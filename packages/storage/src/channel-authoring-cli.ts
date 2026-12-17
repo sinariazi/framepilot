@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+import {
+  ChannelEditorialStyleV1Schema,
+  StoredCreatorChannelV1Schema,
+  editorialStyleMatchesChannel,
+  IdSchema,
+  DIAGRAM_OBJECT_KINDS,
+  ILLUSTRATED_ASSET_KINDS_V1,
+  ILLUSTRATED_LAYOUTS_V1,
+  FIGURE_ACTIONS,
+  channelEditorialAssets,
+  channelEditorialWorlds,
+  cinematicBackdrops,
+  CinematicCastSchema,
+  ArchitectureArtworkBindingSchema,
+  getStoryboardJsonSchema,
+  NarrationSettingsSchema,
+  DEFAULT_NARRATION_SETTINGS,
+  VISUAL_SOURCE_IDS,
+} from "@framepilot/schemas";
+import { createPool } from "./database.ts";
+import { artifactHash } from "./cache.ts";
+import { decodeBrandPresetRow, type PresetRow } from "./brand-presets.ts";
+import { decodeNativeThemeRow, assertNativeBrandPresentation } from "./creator-native-themes.ts";
+import { decodeChannelProfileRow } from "./channel-profiles.ts";
+import { ChannelEditorialStyleRepository, readEditorialStyle } from "./channel-editorial-styles.ts";
+
+const root = findWorkspaceRoot();
+const run = (cmd: string, args: string[]) =>
+  execFileSync(cmd, args, { cwd: root, encoding: "utf8", timeout: 180_000, maxBuffer: 32 * 1024 * 1024 }).trim();
+
+function localPool() {
+  const value = loadRuntimeConfig().databaseUrl;
+  if (!value) throw Error("DATABASE_URL missing.");
+  const url = new URL(value);
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+      url.pathname !== "/framepilot" || url.search || url.hash)
+    throw Error("Expected local FramePilot database.");
+  return createPool(value);
+}
+
+async function exportContext(channelId: string) {
+  const pool = localPool();
+  const client = await pool.connect();
+  let snapshot;
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const ledger = (await client.query<{version: number; sha256: string}>(
+      "SELECT version,sha256 FROM framepilot_migrations ORDER BY version")).rows;
+    assert.ok(ledger.some((row) => row.version === 25), "Native channel schema unavailable.");
+    const row = (await client.query<{
+      id: string; name: string; default_preset_id: string; edit_version: number;
+    }>("SELECT id,name,default_preset_id,edit_version FROM creator_channels WHERE id=$1", [channelId])).rows[0];
+    if (!row) throw Error("Channel not found. Use its saved ID.");
+    const rows = (await client.query<PresetRow>(
+      `SELECT p.preset_id,p.version,p.preset,p.sha256,p.created_at
+       FROM creator_channel_themes t JOIN brand_preset_versions p
+       ON p.preset_id=t.preset_id AND p.version=t.version AND p.sha256=t.sha256
+       WHERE t.channel_id=$1 ORDER BY t.position`, [channelId])).rows;
+    const themes = rows.map((r) => ({ presetId: r.preset_id, presetVersion: r.version, sha256: r.sha256 }));
+    const count = (await client.query<{count: number}>(
+      "SELECT count(*)::int AS count FROM creator_channel_themes WHERE channel_id=$1", [channelId])).rows[0]!.count;
+    assert.equal(themes.length, count, "Channel theme digest mismatch.");
+    const channel = StoredCreatorChannelV1Schema.parse({
+      channel: { schemaVersion: 1, id: row.id, name: row.name, defaultPresetId: row.default_preset_id, themes },
+      editVersion: row.edit_version,
+    });
+    const presets = [];
+    for (const presetRow of rows) {
+      const value = presetRow.preset;
+      if (typeof value !== "object" || value === null) throw Error("Invalid preset.");
+      if ("nativeWorkflow" in value) {
+        const saved = decodeNativeThemeRow(presetRow);
+        await assertNativeBrandPresentation(client, saved.preset.theme);
+        const source = saved.preset.theme.brandPresentation?.source;
+        const legacy = source ? (await client.query<PresetRow>(
+          "SELECT preset_id,version,preset,sha256,created_at FROM brand_preset_versions WHERE preset_id=$1 AND version=$2",
+          [source.presetId, source.presetVersion])).rows[0] : undefined;
+        presets.push({ kind: "native", ...saved, brandSource: legacy ? decodeBrandPresetRow(legacy) : null });
+      } else if ("channel" in value) {
+        presets.push({ kind: "channel-profile", ...decodeChannelProfileRow(presetRow) });
+      } else {
+        presets.push({ kind: "brand", ...decodeBrandPresetRow(presetRow) });
+      }
+    }
+    const hasStyle = ledger.some((r) => r.version === 26);
+    const editorial = hasStyle ? await readEditorialStyle(client, channelId) : undefined;
+    const status = !hasStyle ? "migration-pending" : !editorial ? "missing" :
+      !editorialStyleMatchesChannel(editorial.style, channel) ? "stale" :
+      editorial.style.reviewStatus === "approved" ? "approved" : "draft";
+    const projects = (await client.query(
+      `SELECT p.id,p.title,r.id AS "latestApprovedRevisionId",r.revision_number AS "revisionNumber",
+        r.brief, r.storyboard->>'title' AS "storyboardTitle",
+        (SELECT coalesce(jsonb_agg(jsonb_build_object('id',s->>'id','type',s->>'type','title',s->'props'->>'title')),'[]'::jsonb)
+          FROM jsonb_array_elements(coalesce(r.storyboard->'scenes','[]'::jsonb)) s) AS scenes
+       FROM creator_channel_projects m JOIN projects p ON p.id=m.project_id
+       LEFT JOIN LATERAL (SELECT id,revision_number,brief,storyboard FROM revisions
+         WHERE project_id=p.id AND status='approved' ORDER BY revision_number DESC LIMIT 1) r ON true
+       WHERE m.channel_id=$1 ORDER BY p.updated_at DESC,p.id LIMIT 30`, [channelId])).rows;
+    // Metadata only; uploaded/generated media is not a reusable approved
+    // character or artwork merely because an asset exists in storage.
+    const imageInventory = (await client.query(
+      "SELECT id,sha256,metadata->>'mimeType' AS \"mimeType\",metadata->'provenance' AS provenance FROM assets WHERE kind='image' ORDER BY id LIMIT 10001")).rows;
+    snapshot = { channel, presets, editorialStyle: editorial ?? null, editorialStyleStatus: status,
+      ledger, recentProjects: projects, recentProjectsLimit: 30,
+      registeredImageInventory: imageInventory.slice(0, 10000),
+      registeredImageInventoryTruncated: imageInventory.length > 10000 };
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+    await pool.end();
+  }
+  const gitHead = run("git", ["rev-parse", "HEAD"]);
+  assert.equal(run("git", ["status", "--porcelain"]), "", "Commit source changes before exporting context.");
+  const activeImages: Record<string, unknown> = {};
+  for (const service of ["studio", "worker"]) {
+    try {
+      const info = run("docker", ["inspect", "--format", '{{json .Config.Image}} {{json .Image}} {{json .State.Running}} {{json (index .Config.Labels "org.opencontainers.image.revision")}}', "framepilot-" + service + "-1"]);
+      const [tag, id, running, source] = info.split(" ").map((item) => JSON.parse(item));
+      activeImages[service] = { tag, id, running, sourceRevision: source };
+    } catch { activeImages[service] = null; }
+  }
+  const artwork = JSON.parse(run("python3", ["-B", "scripts/framepilot-authoring-artwork-inventory.py"]));
+  const schema = getStoryboardJsonSchema();
+  const capabilities = {
+    note: "Source vocabulary, not a guarantee of deployed or workflow eligibility. Verify the exact selected brief, schema and runtime.",
+    visualSources: VISUAL_SOURCE_IDS,
+    diagramKinds: DIAGRAM_OBJECT_KINDS,
+    architectureAssetIds: ArchitectureArtworkBindingSchema.shape.nodes.element.shape.assetId.options,
+    illustratedAssetKinds: ILLUSTRATED_ASSET_KINDS_V1,
+    illustratedLayouts: ILLUSTRATED_LAYOUTS_V1,
+    figureActions: FIGURE_ACTIONS,
+    editorialAssets: channelEditorialAssets,
+    editorialWorlds: channelEditorialWorlds,
+    backdrops: cinematicBackdrops,
+    cast: CinematicCastSchema.options,
+    narrationVoices: NarrationSettingsSchema.shape.voiceId.options,
+    defaultNarration: DEFAULT_NARRATION_SETTINGS,
+    currentAuthoredImport: "English technical documentaries, 900–1200s, exact native theme; current policy requires flat standard artwork diagrams. Verify source contracts and deployed revision before extending.",
+    authoredMotionV1: ["highlight", "packet"],
+    contracts: ["packages/schemas/src/scenes.ts", "packages/schemas/src/storyboard.ts",
+      "packages/schemas/src/creator-native-theme.ts", "packages/schemas/src/authored-motion.ts",
+      "packages/schemas/src/choreography.ts", "packages/schemas/src/diagram-objects.ts",
+      "packages/schemas/src/illustrated-composition.ts", "packages/schemas/src/object-animations.ts"],
+  };
+  await mkdir(resolve(root, "tmp"), { recursive: true, mode: 0o700 });
+  const dir = await mkdtemp(resolve(root, "tmp", "channel-authoring-" + channelId + "-"));
+  const write = async (name: string, data: unknown) =>
+    writeFile(resolve(dir, name), JSON.stringify(data, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+  await write("artwork-inventory.json", artwork);
+  await write("storyboard-wire-schema.json", schema);
+  await write("context.json", {
+    schemaVersion: 1, exportedAt: new Date().toISOString(), sourceRevision: gitHead,
+    activeImages, ...snapshot, capabilities,
+    artworkSummary: artwork.summary,
+    files: { artwork: { name: "artwork-inventory.json", sha256: artifactHash(artwork) },
+      storyboardWire: { name: "storyboard-wire-schema.json", sha256: artifactHash(schema) } },
+    notes: ["Approved storyboards are not proof of accepted editorial style.",
+      "Registered images are global metadata only, not a rights approval or supported renderer asset.",
+      "The wire schema is supplementary; domain validation in source is authoritative."],
+  });
+  console.log(JSON.stringify({ directory: dir, channelId, editorialStyleStatus: snapshot.editorialStyleStatus,
+    files: ["context.json", "artwork-inventory.json", "storyboard-wire-schema.json"],
+    databaseModifications: false, newInferenceRequests: 0 }, null, 2));
+}
+
+async function main() {
+  const [command, arg, expected, approval, ...extra] = process.argv.slice(2);
+  if (extra.length || !arg) throw Error("Expected export <channel-id> or save <style.json> <expected-version> --approve|--draft.");
+  if (command === "export" && expected === undefined) {
+    await exportContext(IdSchema.parse(arg));
+    return;
+  }
+  if (command !== "save" || !expected || !/^(0|[1-9][0-9]{0,9})$/.test(expected) ||
+      !["--approve", "--draft"].includes(approval ?? ""))
+    throw Error("Expected explicit style save mode and version.");
+  const style = ChannelEditorialStyleV1Schema.parse(JSON.parse(await readFile(resolve(arg), "utf8")));
+  if ((approval === "--approve") !== (style.reviewStatus === "approved"))
+    throw Error("Explicit approval must match the saved style review status.");
+  const pool = localPool();
+  try {
+    const ledger = await pool.query("SELECT 1 FROM framepilot_migrations WHERE version=26");
+    if (ledger.rowCount !== 1) throw Error("Migration 026 is not installed; do not bypass the migration gate.");
+    const saved = await new ChannelEditorialStyleRepository(pool).append(style, Number(expected));
+    console.log(JSON.stringify(saved, null, 2));
+  } finally { await pool.end(); }
+}
+main().catch((error: unknown) => {
+  // Avoid printing credentials or raw DB connection errors.
+  console.error(error instanceof assert.AssertionError ? error.message :
+    "Channel authoring command failed. Check local channel identity, schema, files and expected version.");
+  process.exitCode = 1;
+});
