@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "source": "message-queues-authored-v2.json",
+  "scenes": [
+    {
+      "sceneId": "authored-17",
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "A commit and an acknowledgement are separate outcomes.",
+        "steps": [
+          {
+            "label": "Commit",
+            "phrase": "database transaction succeeds",
+            "summary": "The business transaction succeeds.",
+            "note": "Database commit is not message acknowledgement."
+          },
+          {
+            "label": "Crash",
+            "phrase": "worker crashes before acknowledging",
+            "summary": "The worker crashes before acknowledging.",
+            "note": "The committed result remains."
+          },
+          {
+            "label": "Possible retry",
+            "phrase": "broker may redeliver the message",
+            "summary": "The broker may deliver the same message again.",
+            "note": "Redelivery is possible, not guaranteed."
+          },
+          {
+            "label": "Handle duplicates",
+            "phrase": "worker must tolerate duplicates",
+            "summary": "A durable result does not guarantee removal from the queue.",
+            "note": "Design the worker to avoid repeated effects."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "queue",
+            "cells": [
+              {
+                "text": "ACK pending",
+                "tone": "pending"
+              },
+              {
+                "text": "ACK not received",
+                "tone": "pending"
+              },
+              {
+                "text": "May redeliver",
+                "tone": "pending"
+              },
+              {
+                "text": "Same logical message",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "worker",
+            "cells": [
+              {
+                "text": "Transaction succeeds",
+                "tone": "success"
+              },
+              {
+                "text": "Crashed before ACK",
+                "tone": "failure"
+              },
+              {
+                "text": "Possible new attempt",
+                "tone": "pending"
+              },
+              {
+                "text": "Tolerate duplicates",
+                "tone": "accent"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "Result committed",
+                "tone": "success"
+              },
+              {
+                "text": "Result still committed",
+                "tone": "success"
+              },
+              {
+                "text": "Result still committed",
+                "tone": "success"
+              },
+              {
+                "text": "Avoid repeated effects",
+                "tone": "accent"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
