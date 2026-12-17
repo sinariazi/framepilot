@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
+import { fitText } from "./layout.ts";
 
 // Generic ordered-state presentation. Columns are explanatory steps, not
 // measurements or a second execution state machine. Only reached steps show.
 export type SequenceCell = { text: string; color: string };
 export type SequenceRow = { id: string; label: string; badge?: ReactNode; cells: readonly SequenceCell[] };
-export function IllustrativeStateSequence({ rows, steps, active, portrait, ink, muted, panel, fontFamily }: {
+export function IllustrativeStateSequence({ rows, steps, active, portrait, ink, muted, panel, fontFamily, readable = false }: {
   rows: readonly SequenceRow[];
   steps: readonly string[];
   active: number;
@@ -13,6 +14,7 @@ export function IllustrativeStateSequence({ rows, steps, active, portrait, ink, 
   muted: string;
   panel: string;
   fontFamily: string;
+  readable?: boolean;
 }) {
   const x = 56, y = 266;
   const w = portrait ? 788 : 1488;
@@ -41,7 +43,11 @@ export function IllustrativeStateSequence({ rows, steps, active, portrait, ink, 
               <rect x={cx+7} y={cy+12} width={cw-14} height={rowH-34} rx="10"
                 fill={cell.color} fillOpacity={j===active?.16:.06}
                 stroke={cell.color} strokeWidth={j===active?3:1.5}/>
-              {label(cx+cw/2,cy+(rowH-10)/2+9,cell.text,30,cw-30,cell.color)}
+              {readable?<foreignObject x={cx+15} y={cy+18} width={cw-30} height={rowH-46} data-state-cell-wrapped="true">
+                <div style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",
+                  fontFamily,fontWeight:600,color:cell.color,height:"100%",lineHeight:1.15,
+                  fontSize:fitText(cell.text,cw-40,rowH-50,36,1.15),overflowWrap:"anywhere"}}>{cell.text}</div>
+              </foreignObject>:label(cx+cw/2,cy+(rowH-10)/2+9,cell.text,30,cw-30,cell.color)}
             </g>:<line x1={cx+25} x2={cx+cw-25} y1={cy+(rowH-10)/2} y2={cy+(rowH-10)/2} stroke={muted} strokeOpacity=".28" strokeDasharray="5 6"/>}
           </g>;
         })}
