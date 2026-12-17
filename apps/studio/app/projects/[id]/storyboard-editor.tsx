@@ -554,7 +554,7 @@ export function StoryboardEditor({
                   <p>These explicit directions are compiled against measured captions without generative AI. Keep their spoken phrases and diagram targets intact when editing.</p>
                   <ol>
                     {selected.authoredMotion.anchors.map((anchor, index) => (
-                      <li key={index}>{anchor.type === "packet" ? "Packet " + anchor.edge : "Highlight " + anchor.nodeId}: &quot;{anchor.phrase}&quot;</li>
+                      <li key={index}>{anchor.type + " " + ("edge" in anchor ? anchor.edge : anchor.nodeId) + (anchor.type === "state" ? " → " + anchor.status : anchor.type === "move" ? " → " + anchor.direction : "")}: &quot;{anchor.phrase}&quot;</li>
                     ))}
                   </ol>
                 </div>
