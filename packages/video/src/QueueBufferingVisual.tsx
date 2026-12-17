@@ -1,8 +1,9 @@
 import type {
-  ObjectDiagramProps, QueueBufferingDetail, Theme, VideoFormat,
+  ObjectDiagramProps, ObjectAnimationPlan, QueueBufferingDetail, Theme, VideoFormat,
 } from "@framepilot/schemas";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
+import { conceptualFocus } from "./ConceptualArchitectureDiagram.tsx";
 import { themeTokens } from "./layout.ts";
 
 type Window = { startFrame: number; endFrame: number };
@@ -23,19 +24,21 @@ export function bufferingState(timing: Timing | undefined, frame: number) {
   return { phase: "drain", amount: 5 - 3 * progress(timing.drain) } as const;
 }
 
-export function QueueBufferingVisual({ diagram, detail, theme, format, frame, timing }: {
+export function QueueBufferingVisual({ diagram, detail, theme, format, frame, timing, plan }: {
   diagram: ObjectDiagramProps;
   detail: QueueBufferingDetail;
   theme: Theme;
   format: VideoFormat;
   frame: number;
   timing?: Timing;
+  plan?: ObjectAnimationPlan;
 }) {
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const portrait = format.height > format.width;
   const width = portrait ? 900 : 1600;
   const height = portrait ? 1320 : 900;
   const state = bufferingState(timing, frame);
+  const focus = conceptualFocus(plan, frame);
   const producer = diagram.nodes.find(n => n.id === detail.producerId)!;
   const queue = diagram.nodes.find(n => n.id === detail.queueId)!;
   const consumer = diagram.nodes.find(n => n.id === detail.consumerId)!;
@@ -62,7 +65,7 @@ export function QueueBufferingVisual({ diagram, detail, theme, format, frame, ti
   const actor = (node: typeof producer, x: number, y: number, role: "producer" | "consumer") => (
     <g transform={`translate(${x} ${y})`} data-buffer-role={role}>
       <rect x={-actorW / 2} y={-actorH / 2} width={actorW} height={actorH} rx="18"
-        fill={panel} stroke={accent} strokeOpacity=".65" strokeWidth="2" />
+        fill={panel} stroke={accent} strokeOpacity={focus.has(node.id) ? 1 : .65} strokeWidth={focus.has(node.id) ? 5 : 2} />
       {badge(node, -actorW / 2 + 34, -actorH / 2 + 34)}
       {text(0, -50, role.toUpperCase(), 25, actorW - 110, accent)}
       {role === "producer" ? (
@@ -103,7 +106,7 @@ export function QueueBufferingVisual({ diagram, detail, theme, format, frame, ti
         {actor(consumer, cx, cy, "consumer")}
         <g transform={`translate(${qx} ${qy})`} data-buffer-role="queue" data-buffer-phase={state.phase}>
           <rect x={-queueW / 2} y={-queueH / 2} width={queueW} height={queueH} rx="20"
-            fill={panel} stroke={amber} strokeWidth="3" />
+            fill={panel} stroke={amber} strokeWidth={focus.has(queue.id) ? 5 : 3} />
           {badge(queue, -queueW / 2 + 34, -queueH / 2 + 34)}
           {text(0, -76, queue.label, 34, queueW - 110, amber)}
           {text(0, -36, "PENDING WORK", 24, queueW - 36, muted)}
