@@ -144,3 +144,9 @@ export function editorialStyleMatchesChannel(styleInput: unknown, channelInput: 
       reference.presetVersion === ref.presetVersion &&
       reference.sha256 === ref.sha256));
 }
+
+export const ChannelEditorialStyleViewSchema = z.strictObject({
+  status: z.enum(["migration-pending", "missing", "draft", "stale", "approved"]),
+  editorialStyle: StoredChannelEditorialStyleV1Schema.nullable(),
+});
+export type ChannelEditorialStyleView = z.infer<typeof ChannelEditorialStyleViewSchema>;
