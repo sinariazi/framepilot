@@ -29,10 +29,49 @@ export const ComparisonDetailSchema = z.strictObject({
 });
 export type ComparisonDetail = z.infer<typeof ComparisonDetailSchema>;
 
-function anchors(detail: ComparisonDetail, nodeId: string) {
+// V2 adds bounded, inert evidence panels. No code execution, live
+// telemetry, source fetching, arbitrary markup or automatic factual verification.
+const codeLine = z.string().max(48).regex(/^[^\x00-\x1f\x7f]*$/);
+const provenance = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("illustrative") }),
+  z.strictObject({ kind: z.literal("creator-provided"), source: text(70) }),
+]);
+const codePanel = z.strictObject({
+  type: z.literal("code"), title: text(40), tone,
+  language: text(20),
+  lines: z.array(codeLine).min(1).max(6),
+  highlightLines: z.array(z.number().int().min(1).max(6)).max(6),
+});
+const recordsPanel = z.strictObject({
+  type: z.literal("records"), title: text(40), tone, provenance,
+  columns: z.array(text(24)).min(2).max(3),
+  rows: z.array(z.array(text(30)).min(2).max(3)).min(1).max(4),
+  highlightRows: z.array(z.number().int().min(1).max(4)).max(4),
+});
+const metricsPanel = z.strictObject({
+  type: z.literal("metrics"), title: text(40), tone,
+  // Descriptive signals, intentionally no fabricated numerical readings.
+  items: z.array(z.strictObject({ label: text(32), meaning: text(64), tone })).min(1).max(3),
+});
+const extendedPanel = z.discriminatedUnion("type", [
+  ...panel.options, codePanel, recordsPanel, metricsPanel,
+]);
+export type EvidencePanel = z.infer<typeof codePanel> | z.infer<typeof recordsPanel> | z.infer<typeof metricsPanel>;
+export const ExtendedComparisonDetailSchema = z.strictObject({
+  kind: z.literal("comparison-v2"),
+  intro: text(100),
+  phases: z.array(z.strictObject({
+    phrase: text(160), summary: text(100), note: text(100),
+    panels: z.array(extendedPanel).min(1).max(2),
+  })).min(2).max(4),
+});
+export type ExtendedComparisonDetail = z.infer<typeof ExtendedComparisonDetailSchema>;
+export type IllustrativeComparisonDetail = ComparisonDetail | ExtendedComparisonDetail;
+
+function anchors(detail: IllustrativeComparisonDetail, nodeId: string) {
   return detail.phases.map(phase => ({ type: "highlight" as const, nodeId, phrase: phase.phrase }));
 }
-export function comparisonIssue(detail: ComparisonDetail, narration: string, diagram: ObjectDiagramProps) {
+export function comparisonIssue(detail: IllustrativeComparisonDetail, narration: string, diagram: ObjectDiagramProps) {
   if (diagram.groups.length || diagram.nodes.length < 2 || diagram.nodes.length > 4)
     return "Comparison requires two to four flat graph actors.";
   if (diagram.artworkPresentation && diagram.artworkPresentation.version !== 2)
@@ -43,6 +82,23 @@ export function comparisonIssue(detail: ComparisonDetail, narration: string, dia
     if (new Set(phase.panels.map(p => p.title)).size !== phase.panels.length)
       return "Comparison panel titles must be distinct.";
     for (const p of phase.panels) {
+      if (p.type === "code" || p.type === "records" || p.type === "metrics") {
+        if (phase.panels.length !== 1)
+          return "Evidence panels require the full phase width for legibility.";
+        if (p.type === "code" &&
+            (!p.lines.some(line => line.trim()) ||
+             new Set(p.highlightLines).size !== p.highlightLines.length ||
+             p.highlightLines.some(i => i > p.lines.length)))
+          return "Code highlights must select distinct existing lines.";
+        if (p.type === "records" &&
+            (new Set(p.columns).size !== p.columns.length ||
+             p.rows.some(row => row.length !== p.columns.length) ||
+             new Set(p.highlightRows).size !== p.highlightRows.length ||
+             p.highlightRows.some(i => i > p.rows.length)))
+          return "Record rows must match distinct columns and existing highlight indices.";
+        if (p.type === "metrics" && new Set(p.items.map(item => item.label)).size !== p.items.length)
+          return "Metric labels must be distinct.";
+      }
       if (p.type !== "timeline") continue;
       if (new Set(p.rows.map(r => r.label)).size !== p.rows.length)
         return "Timeline row labels must be distinct within a panel.";
@@ -52,6 +108,6 @@ export function comparisonIssue(detail: ComparisonDetail, narration: string, dia
   }
   return authoredMotionIssue({ version: 1, anchors: anchors(detail, diagram.nodes[0]!.id) }, narration, diagram, true);
 }
-export function comparisonWindows(detail: ComparisonDetail, captions: readonly Caption[], fps: number, durationInFrames: number) {
+export function comparisonWindows(detail: IllustrativeComparisonDetail, captions: readonly Caption[], fps: number, durationInFrames: number) {
   return allocateCaptionWindows(captions, resolveCaptionAnchors(captions, anchors(detail, "comparison")), fps, durationInFrames);
 }
