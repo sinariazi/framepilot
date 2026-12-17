@@ -7,7 +7,7 @@ import {
   type QueueBufferingDetail, type VideoFormat,
 } from "@framepilot/schemas";
 import { DiagramVisual } from "./DiagramScene.tsx";
-import { bufferingState } from "./QueueBufferingVisual.tsx";
+import { bufferingState, bufferingRouteProgress } from "./QueueBufferingVisual.tsx";
 import film from "../../../content/systems-of-tomorrow/message-queues-authored-v2.json";
 import themeInput from "../../../examples/theme.json";
 
@@ -82,6 +82,13 @@ describe("opt-in qualitative queue buffering", () => {
     expect(bufferingState(timing, 299)).toEqual(bufferingState(timing, 239));
     expect(bufferingState(undefined, 299)).toEqual({ phase: "baseline", amount: 1 });
   });
+  it("shows direction only within measured half-open windows", () => {
+    expect(bufferingRouteProgress(timing.growth, 59)).toBeUndefined();
+    expect(bufferingRouteProgress(timing.growth, 60)).toBe(0);
+    expect(bufferingRouteProgress(timing.growth, 149)).toBe(1);
+    expect(bufferingRouteProgress(timing.growth, 150)).toBeUndefined();
+    expect(bufferingRouteProgress(undefined, 60)).toBeUndefined();
+  });
   it.each(formats)("renders the explicit treatment through the canonical DiagramVisual at $width", format => {
     const render = (frame: number) => renderToStaticMarkup(createElement(DiagramVisual, {
       scene, theme, format, frame, durationInFrames: 300, seed: 1, captions,
@@ -94,5 +101,10 @@ describe("opt-in qualitative queue buffering", () => {
     expect(growth.match(/data-architecture-artwork=/g)).toHaveLength(3);
     expect(growth).toContain("Illustrative workload");
     expect(drain).toContain("Consumers can catch up when capacity permits");
+    expect(growth).toContain('data-buffer-flow-marker="order:queue"');
+    expect(drain).toContain('data-buffer-flow-marker="queue:worker"');
+    const end = render(299);
+    expect(end).not.toContain("data-buffer-flow-marker");
+    expect(end).toContain("Buffering buys time, not capacity");
   });
 });
