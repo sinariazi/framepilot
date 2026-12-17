@@ -500,8 +500,16 @@ test("actual creator library and shared saved-theme draft form", async ({
   expect((await approvedResponse).status()).toBe(200);
   const prepare = page.getByRole("button",{name:"Prepare narration and captions",exact:true});
   await expect(prepare).toBeEnabled();
-  await expect(page.getByLabel("Voice",{exact:true})).toBeDisabled();
-  await expect(page.getByRole("slider",{name:/Speech speed/})).toBeDisabled();
+  // Match the native select through its enclosing label, as in studio-media.spec.ts.
+  // An exact label-text locator also includes the option text in this markup.
+  const narrationSettings = page.getByRole("group", { name: "Narration settings" });
+  const voice = narrationSettings.locator("label").filter({hasText: /^Voice/}).locator("select");
+  const speed = narrationSettings.getByRole("slider", {name: /^Speech speed/});
+  await expect(voice).toBeVisible();
+  await expect(voice).toBeDisabled();
+  await expect(voice).toHaveValue("af_sarah");
+  await expect(speed).toBeDisabled();
+  await expect(speed).toHaveValue("1");
   const queuedResponse = page.waitForResponse(r=>r.request().method()==="POST" &&
     new URL(r.url()).pathname==="/api/v1/revisions/"+authoredProject.revisionId+"/jobs");
   await prepare.click();
@@ -512,6 +520,7 @@ test("actual creator library and shared saved-theme draft form", async ({
   expect(authoredState.authoredStoryboard).toBe(true);
   expect(authoredState.generation).toBeNull();
   expect(authoredState.media?.status).toBe("queued");
+  expect(authoredState.narrationSettings).toEqual({voiceId:"af_sarah",speed:1});
   expect(authoredState.theme).toEqual(authoredTheme.preset.theme);
   await expect(page.getByRole("button",{name:"Cancel preparation",exact:true})).toBeEnabled();
   expect(errors).toEqual([]);
