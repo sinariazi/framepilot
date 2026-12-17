@@ -21,7 +21,7 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
-import { queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows } from "./conceptual-detail.ts";
+import { queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows } from "./conceptual-detail.ts";
 import { resolveNativeBrandTransition } from "./brand-presentation.ts";
 import {
   ExecutionBindingSchema,
@@ -240,6 +240,17 @@ export const VideoManifestSchema = z
           commitRedeliveryWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
         } catch {
           issue([...path, "scene", "conceptualDetail"], "Commit/redelivery phases must resolve against measured captions.");
+        }
+      }
+      if (entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "state-sequence-v1") {
+        if (entry.choreography?.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
+          issue([...path, "scene", "conceptualDetail"], "State sequence requires measured creator motion and exact standard artwork.");
+        } else {
+          try {
+            stateSequenceWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+          } catch {
+            issue([...path, "scene", "conceptualDetail"], "State sequence phases must resolve against measured captions.");
+          }
         }
       }
       if (entry.choreography) {
