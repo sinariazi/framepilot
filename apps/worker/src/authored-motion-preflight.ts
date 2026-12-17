@@ -19,7 +19,7 @@ import { stageStandardArchitecture } from "../../cli/src/stage-standard-architec
 async function main() {
   const [revisionId, packagePath, reviewMode, stageMode, ...extra] = process.argv.slice(2);
   assert.ok(!extra.length && (reviewMode === undefined || reviewMode === "--queue-buffering-review" || reviewMode === "--retry-timing-review" || reviewMode === "--commit-redelivery-review" || reviewMode === "--state-sequence-review" || reviewMode === "--production-line-review"), "Unexpected review mode.");
-  assert.ok(stageMode === undefined || (reviewMode !== undefined && reviewMode !== "--production-line-review" && stageMode === "--stage-visual-review"), "Explicit visual review staging required.");
+  assert.ok(stageMode === undefined || (reviewMode !== undefined && stageMode === "--stage-visual-review"), "Explicit visual review staging required.");
   assert.ok(revisionId && /^[a-f0-9-]{36}$/.test(revisionId) && packagePath, "Expected source revision UUID and package path.");
   const film = CreateNativeVideoRequestSchema.parse(JSON.parse(readFileSync(packagePath,"utf8")));
   const board = film.authoredStoryboard!;
@@ -118,44 +118,73 @@ async function main() {
   const reviews = [...bufferingReview, ...retryReview, ...commitReview, ...stateSequenceReview, ...comparisonReview, ...flowReview];
   let reviewDirectory: string | undefined;
   if (stageMode === "--stage-visual-review") {
-    assert.equal(reviews.length, 1);
+    const combined = reviewMode === "--production-line-review";
+    assert.ok(combined ? reviews.length > 1 : reviews.length === 1);
     const root = resolve("../..");
     for (const path of [root, tmpdir()]) {
       const disk = statfsSync(path);
-      assert.ok(disk.bavail * disk.bsize >= 25 * 1024 ** 3, "Private review requires 25 GiB free including 5 GiB scratch reserve.");
+      assert.ok(disk.bavail * disk.bsize >= (combined ? 30 : 25) * 1024 ** 3,
+        "Private review requires scratch-adjusted free disk (30 GiB combined, 25 GiB single).");
     }
-    const selected = next.scenes.find(entry => entry.scene.id === reviews[0]!.sceneId)!;
-    const asset = next.assets.find(a => a.id === selected.audioAssetId);
-    assert.ok(asset?.kind === "audio" && selected.choreography?.origin === "creator");
-    assert.ok(!selected.illustration && !selected.executionBinding && !selected.assetIds.length);
+    const byScene = new Map(reviews.map(review => [review.sceneId, review]));
+    const selected = next.scenes.filter(entry => byScene.has(entry.scene.id));
+    assert.equal(selected.length, reviews.length);
+    let cursor = 0;
+    const scenes = selected.map(entry => {
+      assert.ok(entry.choreography?.origin === "creator");
+      assert.ok(!entry.illustration && !entry.executionBinding && !entry.assetIds.length);
+      const startFrame = cursor;
+      cursor += entry.durationInFrames;
+      return { ...entry, startFrame };
+    });
+    const assetIds = new Set(scenes.map(entry => entry.audioAssetId));
+    const assets = next.assets.filter(asset => assetIds.has(asset.id));
+    assert.equal(assets.length, assetIds.size);
     const manifest = validateNarratedManifest(VideoManifestSchema.parse({
       ...next,
       id: randomUUID(),
-      durationInFrames: selected.durationInFrames,
-      scenes: [{ ...selected, startFrame: 0 }],
-      assets: [asset],
+      durationInFrames: cursor,
+      scenes,
+      assets,
     }), "burned-in");
-    const { bytes, asset: loaded } = await store.read(asset.id);
-    assert.deepEqual(loaded, asset);
-    const digest = (input: Uint8Array | string) => createHash("sha256").update(input).digest("hex");
-    assert.equal(bytes.byteLength, asset.sizeBytes);
-    assert.equal(digest(bytes), asset.sha256);
-    reviewDirectory = mkdtempSync(resolve(root, detailKind === "state-sequence-v1" ? "tmp/state-sequence-visual-" : detailKind === "commit-redelivery-v1" ? "tmp/commit-redelivery-visual-" : detailKind === "retry-timing-v1" ? "tmp/retry-timing-visual-" : "tmp/queue-buffering-visual-"));
+    reviewDirectory = mkdtempSync(resolve(root, combined ? "tmp/production-line-visual-" : detailKind === "state-sequence-v1" ? "tmp/state-sequence-visual-" : detailKind === "commit-redelivery-v1" ? "tmp/commit-redelivery-visual-" : detailKind === "retry-timing-v1" ? "tmp/retry-timing-visual-" : "tmp/queue-buffering-visual-"));
     const publicDir = resolve(reviewDirectory, "public");
     mkdirSync(resolve(publicDir, "narration"), { recursive: true, mode: 0o700 });
     const artwork = await stageStandardArchitecture(root, manifest, publicDir);
     assert.ok(artwork);
+    const digest = (input: Uint8Array | string) => createHash("sha256").update(input).digest("hex");
+    const audioHashes = new Map<string,string>();
+    for (const asset of manifest.assets) {
+      assert.ok(asset.kind === "audio");
+      const { bytes, asset: loaded } = await store.read(asset.id);
+      assert.deepEqual(loaded, asset);
+      assert.equal(bytes.byteLength, asset.sizeBytes);
+      assert.equal(digest(bytes), asset.sha256);
+      writeFileSync(resolve(publicDir, narrationFileName(asset.id)), bytes, { mode: 0o600, flag: "wx" });
+      audioHashes.set(asset.id, asset.sha256);
+    }
     const props = JSON.stringify({ manifest, captionMode: "burned-in" }, null, 2) + "\n";
     const write = (name: string, value: unknown) =>
       writeFileSync(resolve(reviewDirectory!, name), JSON.stringify(value, null, 2) + "\n", { mode: 0o600, flag: "wx" });
-    writeFileSync(resolve(publicDir, narrationFileName(asset.id)), bytes, { mode: 0o600, flag: "wx" });
     writeFileSync(resolve(reviewDirectory, "render-props.json"), props, { mode: 0o600, flag: "wx" });
     write("architecture-artwork.json", artwork);
+    const reviewScenes = selected.map((entry,i) => ({
+      sceneId: entry.scene.id,
+      originalStartFrame: entry.startFrame,
+      reviewStartFrame: scenes[i]!.startFrame,
+      frames: entry.durationInFrames,
+      audioAssetId: entry.audioAssetId,
+      audioSha256: audioHashes.get(entry.audioAssetId!),
+      windows: byScene.get(entry.scene.id)!.windows,
+    }));
     write("review-source.json", {
-      scope: detailKind === "state-sequence-v1" ? "private-retained-state-sequence-scene" : detailKind === "commit-redelivery-v1" ? "private-retained-commit-redelivery-scene" : detailKind === "retry-timing-v1" ? "private-retained-retry-timing-scene" : "private-retained-buffering-scene", sourceRevisionId: revisionId,
-      sourceSceneId: selected.scene.id, originalStartFrame: selected.startFrame,
-      propsSha256: digest(props), audioSha256: asset.sha256, candidateSha256: digest(readFileSync(packagePath)),
-      frames: manifest.durationInFrames, windows: reviews[0]!.windows,
+      scope: combined ? "private-retained-production-line-review" : detailKind === "state-sequence-v1" ? "private-retained-state-sequence-scene" : detailKind === "commit-redelivery-v1" ? "private-retained-commit-redelivery-scene" : detailKind === "retry-timing-v1" ? "private-retained-retry-timing-scene" : "private-retained-buffering-scene", sourceRevisionId: revisionId,
+      ...(combined ? { scenes: reviewScenes } : {
+        sourceSceneId: selected[0]!.scene.id, originalStartFrame: selected[0]!.startFrame,
+        audioSha256: reviewScenes[0]!.audioSha256, windows: reviews[0]!.windows,
+      }),
+      propsSha256: digest(props), candidateSha256: digest(readFileSync(packagePath)),
+      frames: manifest.durationInFrames,
       modelRequests, productionChanges: false, editorialApproval: false, publicationAllowed: false,
     });
   }
