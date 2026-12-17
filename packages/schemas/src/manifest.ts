@@ -21,7 +21,7 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
-import { queueBufferingWindows } from "./conceptual-detail.ts";
+import { queueBufferingWindows, retryTimingWindows } from "./conceptual-detail.ts";
 import { resolveNativeBrandTransition } from "./brand-presentation.ts";
 import {
   ExecutionBindingSchema,
@@ -224,6 +224,14 @@ export const VideoManifestSchema = z
           queueBufferingWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
         } catch {
           issue([...path, "scene", "conceptualDetail"], "Buffering phases must resolve against measured captions.");
+        }
+      }
+      if (entry.choreography && entry.scene.type === "diagram" &&
+          entry.scene.conceptualDetail?.kind === "retry-timing-v1") {
+        try {
+          retryTimingWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+        } catch {
+          issue([...path, "scene", "conceptualDetail"], "Retry phases must resolve against measured captions.");
         }
       }
       if (entry.choreography) {
