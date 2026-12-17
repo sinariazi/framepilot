@@ -3,6 +3,9 @@ import { IdSchema, TimestampSchema } from "./primitives.ts";
 import {
   CreativeBriefSchema,
   supportsInitialDraftDuration,
+  supportsAuthoredNativeDuration,
+  AUTHORED_NATIVE_VISUAL_POLICY,
+  isMixedAuthoredVisualPolicy,
   ThemeSchema,
   StoryboardSchema,
 } from "./storyboard.ts";
@@ -232,7 +235,7 @@ export const CreateProjectRequestSchema = z
   .superRefine(({ brief, theme, automaticPrivateExport }, ctx) => {
     if (
       automaticPrivateExport &&
-      (brief.targetDurationSec < 30 || brief.targetDurationSec > 90)
+      (brief.targetDurationSec < 30 || brief.targetDurationSec > 90 || isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy))
     )
       ctx.addIssue({
         code: "custom",
@@ -243,7 +246,9 @@ export const CreateProjectRequestSchema = z
       brief.themeId !== theme.id ||
       brief.visualStyle !== theme.visualStyle ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
-      !supportsInitialDraftDuration(brief.targetDurationSec) ||
+      !(brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+        ? supportsAuthoredNativeDuration(brief.targetDurationSec) && !theme.brandPresentation
+        : supportsInitialDraftDuration(brief.targetDurationSec)) ||
       !brief.topic.trim() ||
       !brief.audience.trim()
     )
@@ -251,7 +256,9 @@ export const CreateProjectRequestSchema = z
         code: "custom",
         path: ["brief"],
         message:
-          "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
+          brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+            ? "Authored native video requires matching ordinary theme, English and 5–1200 seconds."
+            : "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       });
   });
 export const ListRequestSchema = z.strictObject({

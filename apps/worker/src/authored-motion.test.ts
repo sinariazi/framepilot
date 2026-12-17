@@ -4,6 +4,8 @@ import {
   CreateNativeVideoRequestSchema, SceneSchema, VideoManifestSchema,
   effectiveScene, resolveCaptionAnchors, AUTHORED_DOCUMENTARY_VISUAL_POLICY,
   productionVisualIssue, JobInputSchema, StoryboardSchema,
+  AUTHORED_NATIVE_VISUAL_POLICY, productionVisualBrief, storyboardVisualBrief,
+  standardTechnicalArtworkRequired, CreateProjectRequestSchema,
 } from "@framepilot/schemas";
 import { shouldReconcileSceneCaptions } from "@framepilot/media";
 import { compileAudioTimeline } from "@framepilot/timeline";
@@ -14,10 +16,10 @@ import theme from "../../../examples/theme.json" with { type: "json" };
 
 const board = CreateNativeVideoRequestSchema.parse(film).authoredStoryboard!;
 const selectedTheme = {...theme, id: board.themeId};
-function fixture(inputBoard = board, splitSentences = false) {
+function fixture(inputBoard = board, splitSentences = false, inputTheme = selectedTheme) {
   // Synthetic caption timings exercise the contract only. Actual retained WAV
   // and caption checkpoints must pass the separate local read-only preflight.
-  return compileAudioTimeline(inputBoard, selectedTheme, inputBoard.scenes.map(scene => {
+  return compileAudioTimeline(inputBoard, inputTheme, inputBoard.scenes.map(scene => {
     const words = scene.narration.trim().split(/\s+/);
     const sentences = splitSentences ? scene.narration.split(/(?<=[.!?])\s+/) :
       Array.from({length:Math.ceil(words.length/8)},(_,i)=>words.slice(i*8,(i+1)*8).join(" "));
@@ -207,5 +209,80 @@ describe("mixed external documentary production policy", () => {
     await expect(planMeasuredChoreography(ai,unbound,new AbortController().signal,undefined,{
       authoredMixedCompositions:true,
     })).rejects.toThrow("no-inference");
+  });
+});
+
+describe("shared authored native video policy", () => {
+  const request = CreateNativeVideoRequestSchema.parse(film);
+  const titleScene = SceneSchema.parse({
+    id: "opening", type: "typography", estimatedDurationSec: 30,
+    narration: "A habit becomes easier when the next action is obvious.",
+    props: {headline: "Make the next action obvious", animation: "fade-up"},
+  });
+  const chartScene = SceneSchema.parse({
+    id: "evidence", type: "line-chart", estimatedDurationSec: 30,
+    narration: "This illustrative series represents practice over three sessions.",
+    props: {title: "Illustrative practice", xLabel: "Session", yLabel: "Example repetitions",
+      values: [2,3,4], labels: ["A","B","C"], provenance: "illustrative", animation: "draw-line"},
+  });
+  function candidate(seconds: number, portrait: boolean, channelId?: string) {
+    const format = portrait ? {width:1080 as const,height:1920 as const,fps:30 as const} : board.format;
+    const themeId = portrait ? "habit-theme" : "science-theme";
+    const count = Math.ceil(seconds / 60);
+    const scenes = Array.from({length: count}, (_, i) => ({
+      ...(i % 2 ? chartScene : titleScene), id: "scene-" + i,
+      estimatedDurationSec: Math.min(60, seconds - i * 60),
+    }));
+    const brief = {...request.brief, topic: portrait ? "Building habits" : "Network architecture",
+      audience: "Curious adults", format, themeId, targetDurationSec: seconds,
+      documentaryVisualPolicy: AUTHORED_NATIVE_VISUAL_POLICY};
+    const authoredStoryboard = {...board, themeId, format, scenes};
+    return {title:"Shared authored fixture", brief, authoredStoryboard,
+      reference:{...request.reference,presetId:themeId}, ...(channelId ? {channelId} : {})};
+  }
+
+  it.each([5,60,120,121,600,899,900,1200])("admits a complete native draft at %i seconds only under the explicit policy", seconds => {
+    const input = candidate(seconds, seconds <= 120, seconds <= 120 ? "habits" : undefined);
+    const parsed = CreateNativeVideoRequestSchema.parse(input);
+    expect(productionVisualBrief(parsed.brief)).toEqual(parsed.brief);
+    expect(storyboardVisualBrief(parsed.brief,"Network architecture")).toEqual(parsed.brief);
+    expect(standardTechnicalArtworkRequired(parsed.brief)).toBe(false);
+    expect(CreateNativeVideoRequestSchema.safeParse({...input, authoredStoryboard:undefined}).success).toBe(false);
+    expect(CreateNativeVideoRequestSchema.safeParse({...input, automaticPrivateExport:true}).success).toBe(false);
+    expect(JobInputSchema.safeParse({schemaVersion:1,projectId:"project",revisionId:"revision",
+      kind:"generate-storyboard",brief:parsed.brief,generationSelection:{provider:"ollama"}}).success).toBe(false);
+  });
+
+  it("rejects stale theme and format, bad budgets and unsupported policy or theme combinations", () => {
+    const input = candidate(600, false);
+    for (const invalid of [
+      candidate(1201,false), candidate(4,true),
+      {...input, reference:{...input.reference,presetId:"other"}},
+      {...input, authoredStoryboard:{...input.authoredStoryboard,format:{width:1080,height:1920,fps:30}}},
+      {...input, authoredStoryboard:{...input.authoredStoryboard,scenes:input.authoredStoryboard.scenes.slice(1)}},
+      {...input, brief:{...input.brief,language:"de"}},
+      {...input, brief:{...input.brief,visualSources:["typography"]}},
+      {...input, brief:{...input.brief,documentaryVisualPolicy:AUTHORED_DOCUMENTARY_VISUAL_POLICY}},
+      {...input, brief:{...input.brief,documentaryVisualPolicy:undefined}},
+    ]) expect(CreateNativeVideoRequestSchema.safeParse(invalid).success).toBe(false);
+    expect(CreateProjectRequestSchema.safeParse({
+      title:input.title,brief:{...input.brief,documentaryVisualPolicy:undefined},
+      theme:{...theme,id:input.brief.themeId},
+    }).success).toBe(false);
+  });
+
+  it.each([true,false])("compiles distinct ordinary-theme compositions with no inference (portrait=%s)", async portrait => {
+    const input = candidate(120,portrait,portrait ? "habits" : undefined);
+    const parsed = CreateNativeVideoRequestSchema.parse(input);
+    const inputTheme = {...theme,id:parsed.brief.themeId,accent:portrait ? "#785634" : "#345678"};
+    const unbound = fixture(parsed.authoredStoryboard!,false,inputTheme);
+    const {ai,fetchImpl}=noInference();
+    const resolved=await planMeasuredChoreography(ai,unbound,new AbortController().signal,undefined,{
+      authoredOnly:true,authoredMixedCompositions:true,executionDirector:true,
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(resolved).toEqual(unbound);
+    expect(productionVisualIssue(parsed.brief,resolved.scenes,true)).toBeUndefined();
+    expect(validateNarratedManifest(resolved,"burned-in")).toEqual(resolved);
   });
 });

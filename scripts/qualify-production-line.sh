@@ -180,6 +180,8 @@ for package in schemas storage video cli worker studio; do
 done
 pnpm exec vitest run \
   packages/schemas/src/authored-motion-v2.test.ts \
+  packages/schemas/src/authored-storyboard.test.ts \
+  apps/worker/src/documentary-pacing.test.ts \
   packages/video/src/state-sequence-portability.test.ts \
   packages/video/src/comparison-portability.test.ts \
   packages/video/src/evidence-panel-portability.test.ts \

@@ -9,7 +9,7 @@ import {
   masteredRenderSupervisionMs,
   APPROVED_LOCAL_MODEL,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
-  AUTHORED_DOCUMENTARY_VISUAL_POLICY,
+  isMixedAuthoredVisualPolicy,
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
   AUTHORED_CACHE_DIRECTOR_VERSION,
@@ -258,7 +258,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           entry.illustratedMotion ||
           entry.executionBinding
         ) {
-          if (entry.executionBinding) assertAutomaticLocalInference(config);
+          const mixedAuthored = isMixedAuthoredVisualPolicy(revision.brief.documentaryVisualPolicy);
+          if (entry.executionBinding && !mixedAuthored) assertAutomaticLocalInference(config);
           result = await planMeasuredChoreography(
             new OllamaProvider({
               baseUrl: config.ollamaBaseUrl,
@@ -273,8 +274,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
               technicalContinuity: entry.choreography?.continuity ?? false,
               executionDirector: !!entry.executionBinding,
               executionRequired: !!entry.executionBinding,
+              authoredOnly: mixedAuthored,
+              authoredMixedCompositions: mixedAuthored,
             },
           );
+        }
+        if (isMixedAuthoredVisualPolicy(revision.brief.documentaryVisualPolicy)) {
+          const issue = productionVisualIssue(revision.brief, result.scenes, true);
+          if (issue) throw new WorkflowError(issue);
         }
         selectNarratedRender(result, "burned-in");
         signal.throwIfAborted();
@@ -815,7 +822,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           board.scenes.some((scene) => !scene.narration.trim())
         )
           throw new WorkflowError("Approved narrated storyboard required.");
-        const mixedAuthored = brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY;
+        const mixedAuthored = isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy);
         const requireStandardArtwork = standardTechnicalArtworkRequired(
           brief,
           board.scenes.map((scene) => scene.narration).join(" "),
@@ -1237,7 +1244,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "burned-in",
         );
         const visualIssue =
-          state.revision.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY ||
+          isMixedAuthoredVisualPolicy(state.revision.brief.documentaryVisualPolicy) ||
           standardTechnicalArtworkRequired(
             state.revision.brief,
             manifest.scenes.map((entry) => entry.scene.narration).join(" "),

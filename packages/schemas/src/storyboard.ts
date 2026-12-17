@@ -66,6 +66,16 @@ export const VisualSourcesSchema = z
 export const TECHNICAL_DOCUMENTARY_VISUAL_POLICY = "technical-documentary-v1";
 // Opt-in external authoring only; automatic technical generation remains v1.
 export const AUTHORED_DOCUMENTARY_VISUAL_POLICY = "authored-technical-documentary-v2";
+// Opt-in native import across the shared ordinary-theme duration range.
+export const AUTHORED_NATIVE_VISUAL_POLICY = "authored-native-video-v1";
+
+export function isMixedAuthoredVisualPolicy(policy: unknown): boolean {
+  return policy === AUTHORED_DOCUMENTARY_VISUAL_POLICY || policy === AUTHORED_NATIVE_VISUAL_POLICY;
+}
+
+export function supportsAuthoredNativeDuration(seconds: number): boolean {
+  return Number.isInteger(seconds) && seconds >= 5 && seconds <= 1200;
+}
 
 export const CreativeBriefSchema = z
   .strictObject({
@@ -87,13 +97,15 @@ export const CreativeBriefSchema = z
     visualSources: VisualSourcesSchema.optional(),
     visualStyle: PsychologyCartoonStyleSchema.optional(),
     documentaryVisualPolicy: z
-      .enum([TECHNICAL_DOCUMENTARY_VISUAL_POLICY, AUTHORED_DOCUMENTARY_VISUAL_POLICY])
+      .enum([TECHNICAL_DOCUMENTARY_VISUAL_POLICY, AUTHORED_DOCUMENTARY_VISUAL_POLICY, AUTHORED_NATIVE_VISUAL_POLICY])
       .optional(),
   })
   .superRefine((brief, ctx) => {
     if (
       brief.documentaryVisualPolicy &&
-      (!isDocumentaryDuration(brief.targetDurationSec) ||
+      (!(brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+        ? supportsAuthoredNativeDuration(brief.targetDurationSec)
+        : isDocumentaryDuration(brief.targetDurationSec)) ||
         brief.visualStyle ||
         brief.visualSources ||
         !["en", "en-us"].includes(brief.language.toLowerCase()))
@@ -102,7 +114,9 @@ export const CreativeBriefSchema = z
         code: "custom",
         path: ["documentaryVisualPolicy"],
         message:
-          "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist.",
+          brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+            ? "Authored native video requires a 5–1200 second English ordinary-theme brief without a short visual-source allowlist."
+            : "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist.",
       });
     if (
       brief.visualStyle === "psychology-cartoon-v1" &&
@@ -358,6 +372,8 @@ export function standardTechnicalArtworkRequired(
   narrative = "",
 ): boolean {
   if (brief.visualStyle === "psychology-cartoon-v1") return false;
+  // Mixed authored policy validates eligible artwork per scene, not by topic.
+  if (isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy)) return false;
   if (brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY)
     return isDocumentaryDuration(brief.targetDurationSec);
   if (brief.targetDurationSec > 120) return false;
@@ -376,6 +392,7 @@ export function standardTechnicalArtworkRequired(
 // subjects whose mandatory catalog-only policy is shown before submission.
 // Historical stored briefs are not rewritten.
 export function productionVisualBrief(brief: CreativeBrief): CreativeBrief {
+  if (isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy)) return brief;
   if (brief.visualStyle === "psychology-cartoon-v1")
     return CreativeBriefSchema.parse({
       ...brief,
@@ -439,7 +456,7 @@ export function productionVisualIssue(
   }[],
   requireBinding = false,
 ): string | undefined {
-  if (brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY)
+  if (isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy))
     return authoredDocumentaryVisualIssue(entries, requireBinding);
   // Style validation is independent of the topic classifier and is also
   // used for one-scene repair, manual approval and measured export.

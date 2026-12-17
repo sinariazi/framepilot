@@ -5,7 +5,7 @@ import {
   StoryboardSchema,
   productionVisualIssue,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
-  AUTHORED_DOCUMENTARY_VISUAL_POLICY,
+  isMixedAuthoredVisualPolicy,
 } from "./storyboard.ts";
 import {
   CreateProjectRequestSchema,
@@ -72,14 +72,14 @@ export const CreateNativeVideoRequestSchema = z
       },
       automaticPrivateExport: request.automaticPrivateExport,
     });
-    if (request.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY && !request.authoredStoryboard)
-      ctx.addIssue({ code: "custom", path: ["authoredStoryboard"], message: "Authored documentary v2 requires a complete imported storyboard." });
+    if (isMixedAuthoredVisualPolicy(request.brief.documentaryVisualPolicy) && !request.authoredStoryboard)
+      ctx.addIssue({ code: "custom", path: ["authoredStoryboard"], message: "Authored video requires a complete imported storyboard." });
     if (request.authoredStoryboard) {
       const board = request.authoredStoryboard;
       if (
         request.automaticPrivateExport ||
         (request.brief.documentaryVisualPolicy !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
-          request.brief.documentaryVisualPolicy !== AUTHORED_DOCUMENTARY_VISUAL_POLICY) ||
+          !isMixedAuthoredVisualPolicy(request.brief.documentaryVisualPolicy)) ||
         board.themeId !== request.brief.themeId ||
         board.format.width !== request.brief.format.width ||
         board.format.height !== request.brief.format.height ||
@@ -101,7 +101,7 @@ export const CreateNativeVideoRequestSchema = z
           code: "custom",
           path: ["authoredStoryboard"],
           message:
-            "Imported technical storyboard requires the exact brief, total duration, narration, selected visual policy and manual approval.",
+            "Imported storyboard requires the exact brief, total duration, narration, selected visual policy and manual approval.",
         });
     }
     if (!validated.success)
