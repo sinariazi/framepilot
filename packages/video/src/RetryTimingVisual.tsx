@@ -17,8 +17,18 @@ export function retryTimingPhase(timing: Timing | undefined, frame: number) {
 }
 const amber = "#F2BB65", green = "#6FD19A", red = "#F07888", muted = "#9BAAB5", panel = "#19232C";
 const aligned = [0.12, 0.47, 0.82] as const;
-const fixed = [0.06, 0.23, 0.40, 0.57, 0.74] as const;
-const increasing = [0.06, 0.14, 0.30, 0.56, 0.82] as const;
+// All schedules share a relative-time axis and the same illustrative
+// attempt count. These normalized positions are not system retry settings.
+export function retryIllustrativePositions(kind: "fixed" | "increasing" | "capped") {
+  const positions = [0.04];
+  for (let i = 0; i < 4; i++) {
+    const gap = kind === "fixed" ? 0.17 :
+      kind === "capped" ? Math.min(0.06 * 2 ** i, 0.18) :
+      0.06 * 2 ** i;
+    positions.push(positions[positions.length - 1]! + gap);
+  }
+  return positions;
+}
 
 export function RetryTimingVisual({ diagram, detail, theme, format, frame, timing, plan }: {
   diagram: ObjectDiagramProps;
@@ -93,7 +103,7 @@ export function RetryTimingVisual({ diagram, detail, theme, format, frame, timin
           <rect x={margin} y={top} width={panelW} height={portrait?655:430} rx="20" fill={panel} stroke={muted} strokeWidth="2"/>
           {label(w/2,top+55,phase==="cap"?"Increase the delay, then cap it":"Give the dependency time to recover",43,panelW-60,accent)}
           <IllustrativeTimeline x={margin+42} y={top+155} width={panelW-84} rowHeight={portrait?165:125}
-            rows={[{label:"Fixed delay",positions:fixed,color:muted},{label:phase==="cap"?"Bounded backoff":"Increasing delay",positions:increasing,color:amber}]}
+            rows={[{label:"Fixed delay",positions:retryIllustrativePositions("fixed"),color:muted},{label:phase==="cap"?"Bounded backoff":"Increasing delay",positions:retryIllustrativePositions(phase==="cap"?"capped":"increasing"),color:amber}]}
             ink={foreground} muted={muted} fontFamily={fontFamily} reveal={reveal}/>
           {label(w/2,top+(portrait?570:365),phase==="cap"?"Later gaps stop growing at the configured maximum.":"Later attempts are spaced farther apart.",34,panelW-60)}
           {label(w/2,top+(portrait?620:406),"Relative time →",24,panelW-60,muted)}
