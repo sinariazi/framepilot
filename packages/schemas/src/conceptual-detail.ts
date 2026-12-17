@@ -6,7 +6,7 @@ import { resolveCaptionAnchors } from "./authored-motion.ts";
 import { IdSchema } from "./primitives.ts";
 import { StateSequenceDetailSchema, stateSequenceIssue } from "./illustrative-state-sequence.ts";
 export * from "./illustrative-state-sequence.ts";
-import { ComparisonDetailSchema, comparisonIssue } from "./illustrative-comparison.ts";
+import { ComparisonDetailSchema, ExtendedComparisonDetailSchema, comparisonIssue } from "./illustrative-comparison.ts";
 export * from "./illustrative-comparison.ts";
 import { FlowDetailSchema, RoutedFlowDetailSchema, flowIssue } from "./illustrative-flow.ts";
 export * from "./illustrative-flow.ts";
@@ -64,6 +64,7 @@ export const ConceptualDetailSchema = z.union([
   CommitRedeliveryDetailSchema,
   StateSequenceDetailSchema,
   ComparisonDetailSchema,
+  ExtendedComparisonDetailSchema,
   FlowDetailSchema,
   RoutedFlowDetailSchema,
 ]);
@@ -133,7 +134,7 @@ export function conceptualDetailIssue(
   diagram: ObjectDiagramProps,
 ): string | undefined {
   if (detail.kind === "flow-v1" || detail.kind === "flow-v2") return flowIssue(detail, narration, diagram);
-  if (detail.kind === "comparison-v1") return comparisonIssue(detail, narration, diagram);
+  if (detail.kind === "comparison-v1" || detail.kind === "comparison-v2") return comparisonIssue(detail, narration, diagram);
   if (detail.kind === "state-sequence-v1") return stateSequenceIssue(detail, narration, diagram);
   if (detail.kind === "queue-buffering-v1") {
     const { producerId, queueId, consumerId, anchor, drainAnchor } = detail;
@@ -261,7 +262,7 @@ export function conceptualDetailStart(
   );
   const locations = matches(
     words.map((item) => item.word),
-    tokens(detail.kind === "state-sequence-v1" ? detail.steps[0]!.phrase : (detail.kind === "comparison-v1" || detail.kind === "flow-v1" || detail.kind === "flow-v2") ? detail.phases[0]!.phrase : detail.anchor),
+    tokens(detail.kind === "state-sequence-v1" ? detail.steps[0]!.phrase : (detail.kind === "comparison-v1" || detail.kind === "comparison-v2" || detail.kind === "flow-v1" || detail.kind === "flow-v2") ? detail.phases[0]!.phrase : detail.anchor),
   );
   if (locations.length !== 1)
     throw Error("Conceptual detail has no unique measured caption anchor.");
