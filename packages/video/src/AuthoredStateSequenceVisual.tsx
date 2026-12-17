@@ -63,7 +63,7 @@ export function AuthoredStateSequenceVisual({ diagram, detail, theme, format, fr
       {label(139,detail.intro,40)}
       {label(212,step?.summary ?? "Before the first step",40,accent)}
       <IllustrativeStateSequence rows={rows} steps={detail.steps.map(s=>s.label)} active={active} portrait={portrait}
-        ink={foreground} muted={foreground} panel={background} fontFamily={fontFamily}/>
+        ink={foreground} muted={foreground} panel={background} fontFamily={fontFamily} readable/>
       {step ? label(portrait?1020:746,step.note,34) : null}
       {label(portrait?1120:815,windows?"Illustrative states · not measured system activity":"Draft preview · measured motion pending",25)}
     </svg>
