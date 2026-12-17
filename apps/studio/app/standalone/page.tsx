@@ -22,12 +22,10 @@ export default function StandalonePage() {
           New standalone video
         </Link>
       </div>
+      <nav aria-label="Video library views" className="form-actions"><Link href="/projects" className="button secondary">All videos</Link><Link href="/standalone" aria-current="page" className="button primary">Standalone videos</Link></nav>
       <p>
         <Link className="button secondary" href="/projects/new?savedTheme=1">
           Reuse a saved theme
-        </Link>{" "}
-        <Link className="button secondary" href="/channels/native-themes">
-          Manage production themes
         </Link>
       </p>
       <ProjectList channelId={null} />
