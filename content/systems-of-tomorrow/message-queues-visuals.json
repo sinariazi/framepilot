@@ -558,6 +558,105 @@
           }
         ]
       }
+    },
+    {
+      "sceneId": "authored-47",
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Observe outcomes across the complete pipeline.",
+        "phases": [
+          {
+            "phrase": "Track publish failures and confirmations",
+            "summary": "Observe arrival and delivery signals.",
+            "note": "These definitions are not live readings.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Publishing and delivery",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Publish failures / confirmations",
+                    "meaning": "Was publishing unsuccessful or confirmed?",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Backlog age",
+                    "meaning": "How long has pending work been waiting?",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Delivery attempts",
+                    "meaning": "How often has work been delivered?",
+                    "tone": "neutral"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "processing latency",
+            "summary": "Observe processing, isolation and completion.",
+            "note": "Queue health alone does not establish business success.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Processing and outcomes",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Processing latency",
+                    "meaning": "How long does handling take?",
+                    "tone": "neutral"
+                  },
+                  {
+                    "label": "Dead letter growth",
+                    "meaning": "Is isolated work accumulating?",
+                    "tone": "failure"
+                  },
+                  {
+                    "label": "Business completion",
+                    "meaning": "Was the intended business result achieved?",
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "If arrival rate exceeds sustainable processing rate",
+            "summary": "Respond to sustained overload.",
+            "note": "Choose a response based on the actual bottleneck.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Admission control",
+                "tone": "pending",
+                "body": "Limit incoming demand when necessary."
+              },
+              {
+                "type": "statement",
+                "title": "Capacity or workload",
+                "tone": "accent",
+                "body": "Increase sustainable processing capacity or reduce the work."
+              }
+            ]
+          },
+          {
+            "phrase": "Storage and retention have limits too",
+            "summary": "Account for finite storage and retention.",
+            "note": "Buffers do not remove the need for capacity planning.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Storage and retention",
+                "tone": "pending",
+                "body": "Pending work must fit within storage and retention constraints."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
