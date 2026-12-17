@@ -43,7 +43,7 @@ function localPool() {
   return createPool(value);
 }
 
-async function exportContext(channelId: string) {
+async function exportContext(channelId: string, bootstrap = false) {
   const pool = localPool();
   const client = await pool.connect();
   let snapshot;
@@ -55,8 +55,12 @@ async function exportContext(channelId: string) {
     const row = (await client.query<{
       id: string; name: string; default_preset_id: string; edit_version: number;
     }>("SELECT id,name,default_preset_id,edit_version FROM creator_channels WHERE id=$1", [channelId])).rows[0];
-    if (!row) throw Error("Channel not found. Use its saved ID.");
-    const rows = (await client.query<PresetRow>(
+    if (bootstrap && row) throw Error("Channel already exists. Use export instead.");
+    if (!bootstrap && !row) throw Error("Channel not found. Use its saved ID or bootstrap for a new channel.");
+    const rows = bootstrap ? (await client.query<PresetRow>(
+      `SELECT DISTINCT ON (preset_id) preset_id,version,preset,sha256,created_at
+       FROM brand_preset_versions ORDER BY preset_id,version DESC LIMIT 1001`,
+    )).rows : (await client.query<PresetRow>(
       `SELECT p.preset_id,p.version,p.preset,p.sha256,p.created_at
        FROM creator_channel_themes t JOIN brand_preset_versions p
        ON p.preset_id=t.preset_id AND p.version=t.version AND p.sha256=t.sha256
@@ -64,11 +68,12 @@ async function exportContext(channelId: string) {
     const themes = rows.map((r) => ({ presetId: r.preset_id, presetVersion: r.version, sha256: r.sha256 }));
     const count = (await client.query<{count: number}>(
       "SELECT count(*)::int AS count FROM creator_channel_themes WHERE channel_id=$1", [channelId])).rows[0]!.count;
-    assert.equal(themes.length, count, "Channel theme digest mismatch.");
-    const channel = StoredCreatorChannelV1Schema.parse({
+    if (!bootstrap) assert.equal(themes.length, count, "Channel theme digest mismatch.");
+    assert.ok(!bootstrap || rows.length <= 1000, "Preset inventory exceeds bootstrap limit; select a bounded roster first.");
+    const channel = row ? StoredCreatorChannelV1Schema.parse({
       channel: { schemaVersion: 1, id: row.id, name: row.name, defaultPresetId: row.default_preset_id, themes },
       editVersion: row.edit_version,
-    });
+    }) : null;
     const presets = [];
     for (const presetRow of rows) {
       const value = presetRow.preset;
@@ -88,8 +93,8 @@ async function exportContext(channelId: string) {
       }
     }
     const hasStyle = ledger.some((r) => r.version === 26);
-    const editorial = hasStyle ? await readEditorialStyle(client, channelId) : undefined;
-    const status = !hasStyle ? "migration-pending" : !editorial ? "missing" :
+    const editorial = hasStyle && channel ? await readEditorialStyle(client, channelId) : undefined;
+    const status = !channel ? "new-channel" : !hasStyle ? "migration-pending" : !editorial ? "missing" :
       !editorialStyleMatchesChannel(editorial.style, channel) ? "stale" :
       editorial.style.reviewStatus === "approved" ? "approved" : "draft";
     const projects = (await client.query(
@@ -105,7 +110,14 @@ async function exportContext(channelId: string) {
     // character or artwork merely because an asset exists in storage.
     const imageInventory = (await client.query(
       "SELECT id,sha256,metadata->>'mimeType' AS \"mimeType\",metadata->'provenance' AS provenance FROM assets WHERE kind='image' ORDER BY id LIMIT 10001")).rows;
+    const existingChannelIds = bootstrap ? (await client.query<{id: string; name: string}>(
+      "SELECT id,name FROM creator_channels ORDER BY id LIMIT 1001",
+    )).rows : [];
+    assert.ok(existingChannelIds.length <= 1000, "Channel inventory exceeds bootstrap limit.");
     snapshot = { channel, presets, editorialStyle: editorial ?? null, editorialStyleStatus: status,
+      contextMode: bootstrap ? "bootstrap" : "existing-channel", proposedChannelId: bootstrap ? channelId : null,
+      presetScope: bootstrap ? "latest-version-of-each-existing-preset" : "exact-channel-roster",
+      existingChannelIds, editorialStyleSchemaInstalled: hasStyle,
       ledger, recentProjects: projects, recentProjectsLimit: 30,
       registeredImageInventory: imageInventory.slice(0, 10000),
       registeredImageInventoryTruncated: imageInventory.length > 10000 };
@@ -174,9 +186,9 @@ async function exportContext(channelId: string) {
 
 async function main() {
   const [command, arg, expected, approval, ...extra] = process.argv.slice(2);
-  if (extra.length || !arg) throw Error("Expected export <channel-id> or save <style.json> <expected-version> --approve|--draft.");
-  if (command === "export" && expected === undefined) {
-    await exportContext(IdSchema.parse(arg));
+  if (extra.length || !arg) throw Error("Expected export <channel-id>, bootstrap <new-channel-id>, or save <style.json> <expected-version> --approve|--draft.");
+  if ((command === "export" || command === "bootstrap") && expected === undefined) {
+    await exportContext(IdSchema.parse(arg), command === "bootstrap");
     return;
   }
   if (command !== "save" || !expected || !/^(0|[1-9][0-9]{0,9})$/.test(expected) ||
