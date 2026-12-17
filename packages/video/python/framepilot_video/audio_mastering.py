@@ -127,6 +127,9 @@ def master(source, output, frames, fps, width, height, *,
         raise ValueError("Invalid mastering timeline or deadline")
     source, output = Path(source), Path(output)
     original = check_local(source)
+    disk = os.statvfs(output.parent)
+    if disk.f_bavail * disk.f_frsize < 20 * 1024**3 + 2 * original[2] + 64 * 1024**2:
+        raise ValueError("Insufficient scratch-adjusted mastering disk space")
     if os.path.lexists(output) or source.resolve() == output.resolve():
         raise ValueError("Mastering output must be new")
     deadline = time.monotonic() + timeout
@@ -136,6 +139,8 @@ def master(source, output, frames, fps, width, height, *,
             raise TimeoutError("Mastering deadline exceeded")
         return left
     a = verify_probe(source, frames, fps, width, height, ffprobe, remaining())
+    if abs(float(a["start_time"])) > 1/48000 or abs(float(a["duration"]) - frames/fps) > max(1/fps, 0.045):
+        raise ValueError("Input audio timing exceeds bounded AAC padding; mastering cannot repair it")
     picture = picture_hash(source, ffmpeg, remaining())
     before = measure(source, TARGET, ffmpeg=ffmpeg, timeout=remaining())
     samples = frames * 48000 // fps
@@ -159,7 +164,7 @@ def master(source, output, frames, fps, width, height, *,
         final = verify_probe(output, frames, fps, width, height, ffprobe, remaining())
         if int(final["sample_rate"]) != 48000 or final["channels"] != a["channels"]:
             raise ValueError("Mastered audio format mismatch")
-        if abs(float(final["duration"]) - frames/fps) > 1/fps:
+        if abs(float(final["duration"]) - frames/fps) > 1/fps or abs(float(final["start_time"])) > 1/48000:
             raise ValueError("Mastered audio differs by more than one frame")
         if picture_hash(output, ffmpeg, remaining()) != picture or check_local(source) != original:
             raise ValueError("Picture or mastering source changed")
