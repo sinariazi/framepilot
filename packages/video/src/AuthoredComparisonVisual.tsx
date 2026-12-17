@@ -1,5 +1,6 @@
-import type { ComparisonDetail, ObjectDiagramProps, Theme, VideoFormat } from "@framepilot/schemas";
+import type { IllustrativeComparisonDetail, ObjectDiagramProps, Theme, VideoFormat } from "@framepilot/schemas";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
+import { AuthoredEvidencePanel } from "./AuthoredEvidencePanel.tsx";
 import { IllustrativeTimeline } from "./IllustrativeTimeline.tsx";
 import { semanticPalette, stateSequenceStage } from "./AuthoredStateSequenceVisual.tsx";
 import { themeTokens } from "./layout.ts";
@@ -8,7 +9,7 @@ type Window = { startFrame: number; endFrame: number };
 
 export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame, windows }: {
   diagram: ObjectDiagramProps;
-  detail: ComparisonDetail;
+  detail: IllustrativeComparisonDetail;
   theme: Theme;
   format: VideoFormat;
   frame: number;
@@ -33,7 +34,7 @@ export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame
   const panelH=portrait?(panelCount===1?650:340):435;
   return <div style={{position:"absolute",inset:0,background}}>
     <svg viewBox={`0 0 ${w} ${h}`} style={{width:"100%",height:"100%"}} role="img"
-      aria-label={diagram.title} data-conceptual-composition="comparison-v1" data-comparison-stage={active}>
+      aria-label={diagram.title} data-conceptual-composition={detail.kind} data-comparison-stage={active}>
       {label(w/2,58,diagram.title,58,span)}
       {diagram.nodes.map((node,i)=>{
         const x=margin+(i+.5)*actorWidth;
@@ -61,16 +62,17 @@ export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame
               rows={panel.rows.map(row=>({label:row.label,positions:row.positions,color:palette[row.tone]}))}
               ink={foreground} muted={foreground} fontFamily={fontFamily} reveal={reveal}/>
             {label(x+panelW/2,y+panelH-25,"Relative time →",24,panelW-42)}
-          </>:<foreignObject x={x+32} y={y+85} width={panelW-64} height={panelH-112}>
+          </>:panel.type==="statement"?<foreignObject x={x+32} y={y+85} width={panelW-64} height={panelH-112}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",
               height:"100%",fontFamily,fontSize:portrait?36:39,lineHeight:1.2,color:foreground,overflowWrap:"anywhere"}}>
               {panel.body}
             </div>
-          </foreignObject>}
+          </foreignObject>:<AuthoredEvidencePanel panel={panel} x={x} y={y+84} width={panelW} height={panelH-104}
+            background={background} foreground={foreground} accent={accent} fontFamily={fontFamily}/>}
         </g>;
       })}
       {phase?label(w/2,portrait?1110:785,phase.note,31,span):null}
-      {label(w/2,portrait?1190:850,windows?"Illustrative comparison · not measured data":"Draft preview · measured motion pending",25,span)}
+      {label(w/2,portrait?1190:850,windows?(detail.kind==="comparison-v2"?"Authored explanations · see record provenance":"Illustrative comparison · not measured data"):"Draft preview · measured motion pending",25,span)}
     </svg>
   </div>;
 }
