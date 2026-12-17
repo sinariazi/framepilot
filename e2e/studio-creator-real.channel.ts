@@ -40,6 +40,12 @@ test("actual creator library and shared saved-theme draft form", async ({
     expect(errors).toEqual([]);
     return;
   }
+  await expect(nav.getByRole("link")).toHaveCount(5);
+  await expect(nav.getByRole("link", { name: "Standalone videos" })).toHaveCount(0);
+  await nav.getByRole("link", { name: "Styles & themes", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Manage production themes" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage brand presets" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage legacy profiles" })).toBeVisible();
   const profiles = [];
   for (const input of [techInput, humanInput]) {
     const response = await page.request.post("/api/v1/channel-profiles", {
@@ -89,6 +95,9 @@ test("actual creator library and shared saved-theme draft form", async ({
   expect(group.channel.themes).toHaveLength(2);
   expect(group.channel.defaultPresetId).toBe(human.profile.theme.id);
   await expect(page.getByText("Channel saved.", { exact: true })).toBeVisible();
+  const styleView = page.getByRole("region", { name: "Channel style bible" });
+  await expect(styleView.getByText("Not configured", { exact: true })).toBeVisible();
+  expect(await (await page.request.get("/api/v1/creator-channels/systems/editorial-style")).json()).toEqual({status:"missing",editorialStyle:null});
   // A successor must not change the pinned channel selection; standalone
   // reuse must still offer the historical pinned version as well as v2.
   const successor = await page.request.post(
@@ -136,9 +145,8 @@ test("actual creator library and shared saved-theme draft form", async ({
   );
   expect(groupedDraft.binding).toEqual(human);
   await page.waitForURL("**/projects/" + groupedDraft.projectId);
-  await nav
-    .getByRole("link", { name: "Standalone videos", exact: true })
-    .click();
+  await nav.getByRole("link", { name: "Videos", exact: true }).click();
+  await page.getByRole("navigation", { name: "Video library views" }).getByRole("link", { name: "Standalone videos", exact: true }).click();
   await expect(
     page.getByRole("link", { name: /Grouped psychology draft/ }),
   ).toHaveCount(0);
@@ -169,9 +177,8 @@ test("actual creator library and shared saved-theme draft form", async ({
   );
   expect(standaloneDraft.binding).toEqual(human);
   await page.waitForURL("**/projects/" + standaloneDraft.projectId);
-  await nav
-    .getByRole("link", { name: "Standalone videos", exact: true })
-    .click();
+  await nav.getByRole("link", { name: "Videos", exact: true }).click();
+  await page.getByRole("navigation", { name: "Video library views" }).getByRole("link", { name: "Standalone videos", exact: true }).click();
   await expect(
     page.getByRole("link", { name: /Standalone psychology draft/ }),
   ).toBeVisible();
