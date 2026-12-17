@@ -2,21 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 import { OllamaProvider } from "@framepilot/ai";
 import {
   CreateNativeVideoRequestSchema, SceneSchema, VideoManifestSchema,
-  effectiveScene, resolveCaptionAnchors,
+  effectiveScene, resolveCaptionAnchors, AUTHORED_DOCUMENTARY_VISUAL_POLICY,
+  productionVisualIssue, JobInputSchema, StoryboardSchema,
 } from "@framepilot/schemas";
 import { shouldReconcileSceneCaptions } from "@framepilot/media";
 import { compileAudioTimeline } from "@framepilot/timeline";
-import { validateNarratedManifest } from "@framepilot/video/contracts";
+import { validateNarratedManifest, validateUnboundNarratedTimeline } from "@framepilot/video/contracts";
 import { planMeasuredChoreography } from "./measured-choreography.ts";
 import film from "../../../content/systems-of-tomorrow/message-queues-authored-v2.json" with { type: "json" };
 import theme from "../../../examples/theme.json" with { type: "json" };
 
 const board = CreateNativeVideoRequestSchema.parse(film).authoredStoryboard!;
 const selectedTheme = {...theme, id: board.themeId};
-function fixture() {
+function fixture(inputBoard = board) {
   // Synthetic caption timings exercise the contract only. Actual retained WAV
   // and caption checkpoints must pass the separate local read-only preflight.
-  return compileAudioTimeline(board, selectedTheme, board.scenes.map(scene => {
+  return compileAudioTimeline(inputBoard, selectedTheme, inputBoard.scenes.map(scene => {
     const words = scene.narration.trim().split(/\s+/);
     const sentences = Array.from({length:Math.ceil(words.length/8)},(_,i)=>words.slice(i*8,(i+1)*8).join(" "));
     const cueDurationMs = 3500;
@@ -118,5 +119,92 @@ describe("complete authored phrase motion", () => {
       authoredOnly:true,
     })).rejects.toThrow("Complete authored motion");
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("mixed external documentary production policy", () => {
+  const request = CreateNativeVideoRequestSchema.parse(film);
+  const old = board.scenes.find(scene => scene.id === "authored-05")!;
+  if (old.type !== "diagram" || !("objectVersion" in old.props))
+    throw Error("Expected retained architecture fixture.");
+  const diagram = SceneSchema.parse({
+    ...old,
+    narration: "The producer submits new work. The consumer handles pending work.",
+    authoredMotion: {version:1, anchors:[{type:"highlight",nodeId:old.props.nodes[0]!.id,phrase:"producer submits new work"}]},
+    conceptualDetail: {
+      kind:"comparison-v2",intro:"Illustrative stages of work.",
+      phases:[
+        {phrase:"producer submits new work",summary:"Work enters the system.",note:"Illustrative stage.",
+          panels:[{type:"metrics",title:"Arrival",tone:"accent",items:[{label:"Arrival rate",meaning:"Work entering the system.",tone:"accent"}]}]},
+        {phrase:"consumer handles pending work",summary:"Work is handled.",note:"Illustrative stage.",
+          panels:[{type:"statement",title:"Processing",tone:"success",body:"Processing requires capacity."}]},
+      ],
+    },
+  });
+  const chart = SceneSchema.parse({
+    id:"mixed-chart",estimatedDurationSec:board.scenes[1]!.estimatedDurationSec,
+    narration:"This illustrative series shows how pending work may increase.",
+    type:"line-chart",props:{title:"Example backlog",xLabel:"Illustrative interval",yLabel:"Illustrative items",
+      values:[1,3,5],labels:["A","B","C"],provenance:"illustrative",animation:"draw-line"},
+  });
+  const text = SceneSchema.parse({
+    id:"mixed-title",estimatedDurationSec:board.scenes[2]!.estimatedDurationSec,
+    narration:"Capacity and demand must be considered together.",
+    type:"typography",props:{headline:"Demand and capacity",animation:"fade-up"},
+  });
+  const brief = {...request.brief,documentaryVisualPolicy:AUTHORED_DOCUMENTARY_VISUAL_POLICY} as const;
+  const mixedBoard = StoryboardSchema.parse({
+    ...board,scenes:[diagram,chart,text,...board.scenes.filter(s=>s.id!==old.id).slice(2)],
+  });
+  // Retain exact duration budget for the full import, independently of
+  // the compact media compilation fixture below.
+  const fullBoard = StoryboardSchema.parse({...board,scenes:board.scenes.map((scene,i)=>
+    i===0 ? {...chart,id:scene.id,estimatedDurationSec:scene.estimatedDurationSec} :
+    i===1 ? {...text,id:scene.id,estimatedDurationSec:scene.estimatedDurationSec} :
+    scene.id===old.id ? diagram : scene)});
+  const candidate = {...request,brief,authoredStoryboard:fullBoard};
+
+  it("allows explicit existing compositions only in the new imported policy", () => {
+    expect(CreateNativeVideoRequestSchema.safeParse(candidate).success).toBe(true);
+    expect(CreateNativeVideoRequestSchema.safeParse({...candidate,brief:request.brief}).success).toBe(false);
+    expect(CreateNativeVideoRequestSchema.safeParse({...candidate,authoredStoryboard:undefined}).success).toBe(false);
+    expect(CreateNativeVideoRequestSchema.safeParse({...candidate,automaticPrivateExport:true}).success).toBe(false);
+    expect(JobInputSchema.safeParse({schemaVersion:1,projectId:"project",revisionId:"revision",
+      kind:"generate-storyboard",brief,generationSelection:{provider:"ollama"}}).success).toBe(false);
+    expect(productionVisualIssue(brief,mixedBoard.scenes.map(scene=>({scene})))).toBeUndefined();
+  });
+
+  it("rejects unlabeled evidence, unsupported families and incomplete authored coverage", () => {
+    if(chart.type!=="line-chart" || diagram.type!=="diagram")throw Error("Fixture types.");
+    expect(productionVisualIssue(brief,[{scene:{...chart,props:{...chart.props,provenance:undefined}}}])).toContain("provenance");
+    expect(productionVisualIssue(brief,[{scene:{...chart,props:{...chart.props,labels:undefined}}}])).toContain("provenance");
+    expect(productionVisualIssue(brief,[{scene:{...diagram,authoredMotion:undefined}}])).toContain("Explicit authored");
+    const unsupported=SceneSchema.parse({...text,type:"quote",props:{mode:"quotation",text:"Example",attribution:"Example",source:"Example",animation:"reveal"}});
+    expect(productionVisualIssue(brief,[{scene:unsupported}])).toContain("takeaway");
+  });
+
+  it("compiles mixed native scenes without inference and enforces strict final measured bindings", async () => {
+    const compact=StoryboardSchema.parse({...board,scenes:[diagram,chart,text]});
+    const unbound=fixture(compact);
+    expect(validateUnboundNarratedTimeline(unbound,"burned-in")).toEqual(unbound);
+    expect(()=>validateNarratedManifest(unbound,"burned-in")).toThrow("measured creator motion");
+    expect(productionVisualIssue(brief,unbound.scenes,true)).toBeDefined();
+    const {ai,fetchImpl}=noInference();
+    const resolved=await planMeasuredChoreography(ai,unbound,new AbortController().signal,undefined,{
+      authoredOnly:true,authoredMixedCompositions:true,executionDirector:true,
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(resolved.scenes.map(e=>e.scene)).toEqual(compact.scenes);
+    expect(resolved.scenes[0]!.choreography?.origin).toBe("creator");
+    expect(resolved.scenes[0]!.architectureArtwork?.version).toBe(2);
+    expect(resolved.scenes.slice(1).every(e=>!e.choreography && !e.architectureArtwork)).toBe(true);
+    expect(resolved.assets).toEqual(unbound.assets);
+    expect(resolved.durationInFrames).toBe(unbound.durationInFrames);
+    expect(productionVisualIssue(brief,resolved.scenes,true)).toBeUndefined();
+    expect(validateNarratedManifest(resolved,"burned-in")).toEqual(resolved);
+    await expect(planMeasuredChoreography(ai,unbound,new AbortController().signal,undefined,{
+      authoredMixedCompositions:true,
+    })).rejects.toThrow("no-inference");
   });
 });
