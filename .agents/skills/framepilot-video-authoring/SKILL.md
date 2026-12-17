@@ -1,6 +1,6 @@
 ---
 name: framepilot-video-authoring
-description: Author complete, channel-specific FramePilot video production packages when the owner asks to create, make, generate or prepare a video (short or long-form) from a topic. Research the subject, write narration, design semantic scene descriptions and diagrams or supported illustrated visuals, specify narration-grounded animation, validate against the current production contracts, commit directly to main and return a Mac command to import a new editable project in the selected channel. Do not use for requests merely to brainstorm topics, analyze existing videos or repair an existing production job.
+description: Author complete, channel-specific FramePilot video production packages when the owner asks to create, make, generate or prepare a video (short or long-form) from a topic. Research the subject, write narration, design semantic scene descriptions and diagrams or supported illustrated visuals, specify narration-grounded animation, validate against the current production contracts, commit directly to main, return a Mac command to import a new editable project in the selected channel, and deliver the required chat-only YouTube publishing package with an actual thumbnail. Do not use for requests merely to brainstorm topics, analyze existing videos or repair an existing production job.
 ---
 
 # FramePilot video authoring
@@ -140,7 +140,11 @@ Simplify/adapt validation to the actual Node runtime and existing test scripts. 
 
 After import the result must be a draft, with ordinary storyboard editing and explicit approval available, no authoring inference job and no fabricated provider grant. The owner reviews/approves in Studio, then uses ordinary Media, Preview and Export. Actual Kokoro speech, Whisper captions, measured choreography (which may still use local inference), frozen manifest and Remotion/FFmpeg rendering remain downstream. No automatic approval, export or publication unless separately requested and supported.
 
-## 8. Report status without overclaiming
+## 8. Mandatory YouTube publishing handoff
+
+For every actual new video, invoke [framepilot-youtube-publishing](../framepilot-youtube-publishing/SKILL.md) without a separate user request. Return all upload texts, title alternatives, SEO research/keywords, paste-ready tags and hashtags, first/pinned comment, actual generated thumbnail, Studio settings and launch plan directly in chat. Keep the existing seven-file production package unchanged; no per-video publishing files, media registrations or app changes. Label draft packaging provisional and finalize against actual measured export, including exact chapter times and relevant disclosures. If the owner explicitly uses the automatic/manual app workflow with chat assistance, retrieve its actual video evidence and still deliver the publishing package; do not modify the automated application to do so. Never publish without separate authorization.
+
+## 9. Report status without overclaiming
 
 Return title, channel/theme, requested/planned length, chapter and scene counts, total words vs target, per-scene budget audit result, supported visual/animation strategy, files and verified main commit, one local import block, and exact blockers/unexecuted checks. Distinguish source-validated, deployed, imported, editorially approved, measured, rendered and publishable. Do not claim perfect timing or quality before actual audiovisual review. If the user requests only the skill or its update, save the workflow and do not invent a new video.
 
