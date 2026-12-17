@@ -158,6 +158,12 @@ async function exportContext(channelId: string, bootstrap = false) {
     currentAuthoredImport: "English technical documentaries, 900–1200s, exact native theme; current policy requires flat standard artwork diagrams. Verify source contracts and deployed revision before extending.",
     authoredMotionV1: ["highlight", "packet"],
     authoredMotionV2: ["highlight", "packet", "enter", "exit", "pulse", "reject", "state", "move", "draw", "probe"],
+    productionLine: {
+      contract: "docs/production-line.md",
+      routineProduction: "Data-only seven-file authored package, ordinary Studio lifecycle. No per-video renderer or build.",
+      portabilityGate: "bash scripts/qualify-production-line.sh",
+      stateSequenceV1: "Source-only generic state-sequence-v1: 2–4 exact spoken steps, 2–3 graph actor rows, authored summaries/cells and semantic tones. Verify actual deployed runtime and qualification. Existing review-specific treatments are compatibility evidence, not the preferred generic vocabulary.",
+    },
     commitRedeliveryDetailV1: "Source-only illustrative ordered state lanes for a committed transaction, crash before acknowledgement, possible redelivery and duplicate handling. Exact graph and caption phrases required; no inferred outcomes or measured data. Qualification and deployment pending.",
     retryTimingDetailV1: "Source-only explicit illustrative retry schedule comparisons, broker/worker/dependency routes, four exact measured narration phases. No actual delay values, retry counts or guarantees. Local qualification and deployment pending.",
     queueBufferingDetailV1: "Source-only explicit illustrative producer/queue/consumer graph, two exact growth/catch-up anchors, canonical measured windows and original panel geometry with retained standard artwork badges. Requires local qualification and deployed runtime.",
