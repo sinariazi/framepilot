@@ -1,0 +1,2360 @@
+{
+  "schemaVersion": 1,
+  "note": "Executable animation is already in storyboard.json. This sidecar describes actual consumed fields; no frame or caption IDs fabricated. Native non-diagram reveals are existing scene-relative animations, not measured phrase synchronization.",
+  "scenes": [
+    {
+      "sceneId": "authored-01",
+      "intendedPayoff": "Browser checkout, order and payment dependency; focus customer and waiting service chain; conclude that waiting must be designed.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "browser",
+            "phrase": "customer clicks Place Order"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "payment",
+            "phrase": "inventory, payment and notifications"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "order",
+            "phrase": "every slow dependency"
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-02",
+      "intendedPayoff": "Show synchronous request and return paths; emphasize payment deadline without equating timeout with cancellation.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "packet",
+            "edge": "browser:order",
+            "phrase": "browser sends the checkout request"
+          },
+          {
+            "type": "packet",
+            "edge": "order:payment",
+            "phrase": "calls the payment service"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "browser",
+            "phrase": "browser may report failure"
+          }
+        ]
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-03",
+      "intendedPayoff": "Split caller timeout from independent remote outcome; hold uncertainty, not claimed success or failure.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-04",
+      "intendedPayoff": "Canonical request, enqueue, accepted response, receive and processing; maintain distinct acceptance and completion.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "queueExample": {
+        "version": 1,
+        "request": "In this simplified checkout example, the client sends an order request to the API.",
+        "enqueue": "The API places the job in the message queue.",
+        "acknowledge": "The API returns an HTTP Accepted response to the client.",
+        "receive": "An available worker receives the job from the queue.",
+        "process": "The worker processes the job independently of the original connection."
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-05",
+      "intendedPayoff": "Keep producer, queue and worker stable; illustrate backlog growth and catch-up with distinct tokens; no numeric capacity claim.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "boundary between two rates of work"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "order",
+            "phrase": "Producers submit messages"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "Consumers handle them"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "the backlog grows"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v1",
+        "intro": "The queue separates arrival and processing rates.",
+        "actors": [
+          {
+            "nodeId": "order",
+            "role": "Incoming work",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "queue",
+            "role": "Pending work",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Handled work",
+            "tone": "success"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "work-a",
+            "label": "A",
+            "nodeId": "queue"
+          },
+          {
+            "id": "work-b",
+            "label": "B",
+            "nodeId": "order"
+          },
+          {
+            "id": "work-c",
+            "label": "C",
+            "nodeId": "order"
+          },
+          {
+            "id": "work-d",
+            "label": "D",
+            "nodeId": "order"
+          },
+          {
+            "id": "work-e",
+            "label": "E",
+            "nodeId": "order"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "Producers submit messages",
+            "summary": "Producers submit incoming work.",
+            "note": "The queue holds pending messages.",
+            "from": "order",
+            "to": "queue",
+            "tokenIds": [
+              "work-b"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "Consumers handle them",
+            "summary": "Consumers handle work at available capacity.",
+            "note": "Arrival and processing rates can differ.",
+            "from": "queue",
+            "to": "worker",
+            "tokenIds": [
+              "work-a"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "the backlog grows",
+            "summary": "Incoming work temporarily exceeds processing.",
+            "note": "The pending backlog grows in this illustration.",
+            "from": "order",
+            "to": "queue",
+            "tokenIds": [
+              "work-c",
+              "work-d",
+              "work-e"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "consumers can catch up",
+            "summary": "Consumers can catch up when capacity permits.",
+            "note": "The backlog can shrink; it need not become empty.",
+            "from": "queue",
+            "to": "worker",
+            "tokenIds": [
+              "work-b",
+              "work-c",
+              "work-d"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "it does not create processing capacity",
+            "summary": "Buffering buys time, not capacity.",
+            "note": "Sustained overload still needs additional capacity or reduced demand."
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-06",
+      "intendedPayoff": "Draw broker, delivery and business confirmations separately; keep all visible for final distinction.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "authored-07",
+      "intendedPayoff": "Contrast acceptance and status lookup with pending/completed/failed business results.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-08",
+      "intendedPayoff": "Show an illustrative envelope, privacy and traceability; logical identity is not authorization.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "order",
+            "phrase": "producer builds a message"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "schema version"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "A message envelope carries the intent, not the whole system.",
+        "phases": [
+          {
+            "phrase": "producer builds a message",
+            "summary": "Describe one logical operation.",
+            "note": "Illustrative envelope, not an actual broker message.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Example order message",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Field",
+                  "Example"
+                ],
+                "rows": [
+                  [
+                    "operation_id",
+                    "order-42"
+                  ],
+                  [
+                    "schema_version",
+                    "v1"
+                  ],
+                  [
+                    "order_id",
+                    "42"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Avoid placing sensitive credentials",
+            "summary": "Keep secrets and large objects out of the envelope.",
+            "note": "Include only what the consumer needs.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Carry the reference",
+                "tone": "success",
+                "body": "Order ID and relevant business fields, not credentials."
+              },
+              {
+                "type": "statement",
+                "title": "Avoid the payload trap",
+                "tone": "pending",
+                "body": "Large artifacts belong in an appropriate external store."
+              }
+            ]
+          },
+          {
+            "phrase": "identifier makes the request traceable",
+            "summary": "Identity supports tracing, not automatic correctness.",
+            "note": "Authorization and deduplication are separate controls.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Traceability",
+                "tone": "accent",
+                "body": "Correlate the operation across systems."
+              },
+              {
+                "type": "statement",
+                "title": "Not implied",
+                "tone": "failure",
+                "body": "No automatic authorization or duplicate prevention."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-09",
+      "intendedPayoff": "Show confirmation followed by conditional durability and separate business result panels.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "order",
+            "phrase": "When a producer publishes"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "broker can return a confirmation"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "A broker confirmation has a specific durability contract.",
+        "phases": [
+          {
+            "phrase": "broker can return a confirmation",
+            "summary": "The producer can learn that the broker accepted publication.",
+            "note": "Interpret the confirmation using the selected broker contract.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Accepted",
+                "tone": "accent",
+                "body": "The broker confirms according to its configuration."
+              }
+            ]
+          },
+          {
+            "phrase": "specified durability condition was met",
+            "summary": "Durability is conditional on the implementation.",
+            "note": "Do not infer business completion from a broker response.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Durability",
+                "tone": "pending",
+                "body": "Check persistence and replication settings."
+              },
+              {
+                "type": "statement",
+                "title": "Business result",
+                "tone": "neutral",
+                "body": "Still independent of broker acceptance."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-10",
+      "intendedPayoff": "Compare two dual-write orders and their respective possible failure windows; neither is a live event.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-11",
+      "intendedPayoff": "Retain order, database, outbox relay and queue topology; follow declared routes and transaction boundary.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "Inside the same database transaction"
+          },
+          {
+            "type": "packet",
+            "edge": "db:relay",
+            "phrase": "relay reads committed outbox records"
+          },
+          {
+            "type": "packet",
+            "edge": "relay:queue",
+            "phrase": "and publishes them"
+          }
+        ]
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-12",
+      "intendedPayoff": "Show committed intent, accepted publication, missing progress, possible repeat and distinct consumer control.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "relay",
+            "phrase": "relay can still publish"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "broker accepts it"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "relay",
+            "phrase": "relay crashes"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "The outbox prevents lost intent but does not prevent duplicate delivery.",
+        "phases": [
+          {
+            "phrase": "broker accepts it",
+            "summary": "The publication may already exist.",
+            "note": "Illustrative relay state, not measured delivery.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Before relay crash",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Record",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Outbox intent",
+                    "Committed"
+                  ],
+                  [
+                    "Publication",
+                    "Accepted"
+                  ],
+                  [
+                    "Relay progress",
+                    "Not recorded"
+                  ]
+                ],
+                "highlightRows": [
+                  2,
+                  3
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "On recovery it may publish again",
+            "summary": "A repeat publication remains possible.",
+            "note": "Use the same logical operation identity.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Possible recovery",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Attempt",
+                  "Logical ID",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "First",
+                    "order-42",
+                    "Accepted"
+                  ],
+                  [
+                    "Repeat",
+                    "order-42",
+                    "May publish"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Consumers still need a reliable strategy",
+            "summary": "Prevent repeated business effects at the consumer.",
+            "note": "The outbox and deduplication solve different problems.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Outbox",
+                "tone": "success",
+                "body": "Do not lose committed publication intent."
+              },
+              {
+                "type": "statement",
+                "title": "Consumer",
+                "tone": "pending",
+                "body": "Handle repeated logical operations."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-13",
+      "intendedPayoff": "Compare broker push and worker pull; do not imply identical state ownership.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-14",
+      "intendedPayoff": "Show available and outstanding records, then worker and broker responsibility, then database boundary.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "available messages"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "worker can be processing a message"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "worker's business state"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Outstanding delivery and business state are separate.",
+        "phases": [
+          {
+            "phrase": "distinguish available messages",
+            "summary": "Availability is a delivery state.",
+            "note": "Illustrative terminology; implementations differ.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Delivery state",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Item",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Message A",
+                    "Available"
+                  ],
+                  [
+                    "Message B",
+                    "Outstanding"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "worker can be processing a message",
+            "summary": "The broker may retain redelivery responsibility.",
+            "note": "Processing does not mean committed.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Worker",
+                "tone": "pending",
+                "body": "Processing business operation."
+              },
+              {
+                "type": "statement",
+                "title": "Broker",
+                "tone": "pending",
+                "body": "Delivery may still require acknowledgement."
+              }
+            ]
+          },
+          {
+            "phrase": "not one shared transaction",
+            "summary": "Delivery and business state have different owners.",
+            "note": "Keep their durable boundaries explicit.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Broker",
+                "tone": "accent",
+                "body": "Tracks delivery according to its protocol."
+              },
+              {
+                "type": "statement",
+                "title": "Database",
+                "tone": "success",
+                "body": "Tracks the business transaction."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-15",
+      "intendedPayoff": "Follow queue delivery, database commit and acknowledgement in order; ACK is not commit.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "successful business transaction"
+          },
+          {
+            "type": "packet",
+            "edge": "worker:queue",
+            "phrase": "worker acknowledges the delivery"
+          }
+        ]
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-16",
+      "intendedPayoff": "Contrast early ACK against after-commit ACK; crash/loss risk is conditional.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-17",
+      "intendedPayoff": "Use qualified commit/crash/possible redelivery/duplicate-handling lanes; preserve committed result.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "database transaction succeeds"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "worker crashes before acknowledging"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "broker may redeliver the message"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "A commit and an acknowledgement are separate outcomes.",
+        "steps": [
+          {
+            "label": "Commit",
+            "phrase": "database transaction succeeds",
+            "summary": "The business transaction succeeds.",
+            "note": "Database commit is not message acknowledgement."
+          },
+          {
+            "label": "Crash",
+            "phrase": "worker crashes before acknowledging",
+            "summary": "The worker crashes before acknowledging.",
+            "note": "The committed result remains."
+          },
+          {
+            "label": "Possible retry",
+            "phrase": "broker may redeliver the message",
+            "summary": "The broker may deliver the same message again.",
+            "note": "Redelivery is possible, not guaranteed."
+          },
+          {
+            "label": "Handle duplicates",
+            "phrase": "worker must tolerate duplicates",
+            "summary": "A durable result does not guarantee removal from the queue.",
+            "note": "Design the worker to avoid repeated effects."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "queue",
+            "cells": [
+              {
+                "text": "ACK pending",
+                "tone": "pending"
+              },
+              {
+                "text": "ACK not received",
+                "tone": "pending"
+              },
+              {
+                "text": "May redeliver",
+                "tone": "pending"
+              },
+              {
+                "text": "Same logical message",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "worker",
+            "cells": [
+              {
+                "text": "Transaction succeeds",
+                "tone": "success"
+              },
+              {
+                "text": "Crashed before ACK",
+                "tone": "failure"
+              },
+              {
+                "text": "Possible new attempt",
+                "tone": "pending"
+              },
+              {
+                "text": "Tolerate duplicates",
+                "tone": "accent"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "Result committed",
+                "tone": "success"
+              },
+              {
+                "text": "Result still committed",
+                "tone": "success"
+              },
+              {
+                "text": "Result still committed",
+                "tone": "success"
+              },
+              {
+                "text": "Avoid repeated effects",
+                "tone": "accent"
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-18",
+      "intendedPayoff": "Illustrative chart: one job per worker, fixed downstream cap of four; eight workers cannot exceed four concurrent jobs in this example.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "authored-19",
+      "intendedPayoff": "Compare disposable telemetry and checkout loss; emphasize consequences rather than universal guarantees.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-20",
+      "intendedPayoff": "Example logical ID with distinct deliveries, recovery and repeated-effect boundaries.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "message can be delivered again"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "every consumer must account"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "At-least-once delivery permits another attempt.",
+        "phases": [
+          {
+            "phrase": "message can be delivered again",
+            "summary": "An accepted operation may appear in multiple deliveries.",
+            "note": "Possible sequence, not a live trace.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Illustrative delivery identities",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Delivery",
+                  "Logical ID"
+                ],
+                "rows": [
+                  [
+                    "Attempt A",
+                    "order-42"
+                  ],
+                  [
+                    "Attempt B",
+                    "order-42"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "recovery and retry mechanisms",
+            "summary": "Recovery aims to preserve accepted work under stated assumptions.",
+            "note": "It does not promise every external effect occurs once.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Recovery",
+                "tone": "pending",
+                "body": "A repeated delivery may be necessary."
+              }
+            ]
+          },
+          {
+            "phrase": "same logical operation appearing more than once",
+            "summary": "Consumer correctness must tolerate repetition.",
+            "note": "Distinguish logical identity from delivery identity.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Same logical operation",
+                "tone": "accent",
+                "body": "One order identifier."
+              },
+              {
+                "type": "statement",
+                "title": "Multiple attempts",
+                "tone": "pending",
+                "body": "Each attempt must respect the business contract."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-21",
+      "intendedPayoff": "Compare messaging transaction boundary and external payment cooperation.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-22",
+      "intendedPayoff": "Show stable key across attempts, then valid reuse and retention/parameter conflict rules.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "logical operation"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "how long keys are retained"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "A logical key stays stable across delivery attempts.",
+        "phases": [
+          {
+            "phrase": "idempotency key names a logical operation",
+            "summary": "The key identifies work, not a specific delivery.",
+            "note": "Illustrative logical operation identities.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Same key, separate attempts",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Attempt",
+                  "Operation key"
+                ],
+                "rows": [
+                  [
+                    "Attempt A",
+                    "order-42"
+                  ],
+                  [
+                    "Attempt B",
+                    "order-42"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Repeating the operation with the same key",
+            "summary": "Under the applicable contract, avoid repeating the effect.",
+            "note": "Validity and scope depend on the receiving system.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Same valid key",
+                "tone": "success",
+                "body": "Reuse the operation identity."
+              }
+            ]
+          },
+          {
+            "phrase": "key arrives with different parameters",
+            "summary": "Define conflict handling and key lifetime.",
+            "note": "Do not assume arbitrary key reuse is safe.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Retention",
+                "tone": "pending",
+                "body": "State the valid lifetime of a key."
+              },
+              {
+                "type": "statement",
+                "title": "Conflict",
+                "tone": "failure",
+                "body": "Reject or reconcile different parameters."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-23",
+      "intendedPayoff": "Show unsafe read-before-write pseudocode, racing workers and atomic claim/effect; rollback if the effect fails.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "database check followed by an independent write"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "Two workers can both observe"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "unique constraint"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "A read followed by a write is not a concurrency guard.",
+        "phases": [
+          {
+            "phrase": "database check followed by an independent write",
+            "summary": "A separate read can race with another worker.",
+            "note": "Inert pseudocode; this is intentionally unsafe.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Unsafe check then write",
+                "tone": "failure",
+                "language": "Pseudocode",
+                "lines": [
+                  "if not exists(key):",
+                  "    apply_database_effect()",
+                  "    record_key(key)"
+                ],
+                "highlightLines": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Two workers can both observe",
+            "summary": "Both workers can see the same missing key.",
+            "note": "A preliminary read cannot serialize the effect.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Possible interleaving",
+                "tone": "pending",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Worker",
+                  "Read result"
+                ],
+                "rows": [
+                  [
+                    "A",
+                    "Key absent"
+                  ],
+                  [
+                    "B",
+                    "Key absent"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Use a unique constraint",
+            "summary": "Claim and database effect must share a transaction.",
+            "note": "Illustrative only; rollback both if the effect fails.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Atomic claim and effect",
+                "tone": "success",
+                "language": "Pseudocode",
+                "lines": [
+                  "BEGIN TRANSACTION",
+                  "claim = insert_unique(key)",
+                  "if claim.succeeded:",
+                  "    apply_database_effect()",
+                  "COMMIT"
+                ],
+                "highlightLines": [
+                  2,
+                  3,
+                  4
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-24",
+      "intendedPayoff": "Show local/remote boundary, inert idempotency-key pseudocode and reconciliation for ambiguous results.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "payment",
+            "phrase": "payment API supports idempotency"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "same operation key"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "local database"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "A local database cannot guarantee an external effect alone.",
+        "phases": [
+          {
+            "phrase": "local transaction cannot close every crash window",
+            "summary": "An external provider has a separate consistency boundary.",
+            "note": "Treat ambiguous outcomes explicitly.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Local database",
+                "tone": "accent",
+                "body": "Can protect its own transaction."
+              },
+              {
+                "type": "statement",
+                "title": "Payment provider",
+                "tone": "pending",
+                "body": "Has a separate outcome and contract."
+              }
+            ]
+          },
+          {
+            "phrase": "send the same operation key",
+            "summary": "Use the documented idempotency contract where supported.",
+            "note": "Inert pseudocode, not a real provider request.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Retry with the same identity",
+                "tone": "accent",
+                "language": "Pseudocode",
+                "lines": [
+                  "key = logical_operation_id",
+                  "charge(order, idempotency_key=key)",
+                  "retry_with_same_key_if_allowed()"
+                ],
+                "highlightLines": [
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "reconcile ambiguous results",
+            "summary": "If the contract cannot settle ambiguity, reconcile.",
+            "note": "Never infer exactly-once charging from a local row.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Ambiguous result",
+                "tone": "pending",
+                "body": "Check provider state or initiate reconciliation."
+              },
+              {
+                "type": "statement",
+                "title": "Do not assume",
+                "tone": "failure",
+                "body": "A local record is not an external guarantee."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-25",
+      "intendedPayoff": "Draw outage, rate-limit and invalid-request classification; show different decisions.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "authored-26",
+      "intendedPayoff": "Follow original conditional retry/release routes; no implied successful packet through an unavailable dependency.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "packet",
+            "edge": "worker:payment",
+            "phrase": "worker contacting a payment service"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "release or reject the delivery"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "schedule a retry"
+          }
+        ]
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-27",
+      "intendedPayoff": "Qualified retry timelines: increase, cap, jitter and scheduling; relative positions not measured times.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "payment",
+            "phrase": "struggling dependency"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "many workers retry together"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "broker may offer delayed delivery"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v1",
+        "intro": "Retry policies determine when another attempt can occur.",
+        "phases": [
+          {
+            "phrase": "Backoff spaces out attempts",
+            "summary": "Give the dependency time to recover.",
+            "note": "Increasing delays reduce pressure from repeated failures.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Compare retry spacing",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Fixed delay",
+                    "tone": "neutral",
+                    "positions": [
+                      0.04,
+                      0.21,
+                      0.38,
+                      0.55,
+                      0.72
+                    ]
+                  },
+                  {
+                    "label": "Increasing delay",
+                    "tone": "pending",
+                    "positions": [
+                      0.04,
+                      0.1,
+                      0.22,
+                      0.46,
+                      0.94
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "sets a maximum delay",
+            "summary": "Increase the delay, then cap it.",
+            "note": "Later gaps stop growing at the configured maximum.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Compare retry spacing",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Increasing delay",
+                    "tone": "neutral",
+                    "positions": [
+                      0.04,
+                      0.1,
+                      0.22,
+                      0.46,
+                      0.94
+                    ]
+                  },
+                  {
+                    "label": "Capped backoff",
+                    "tone": "pending",
+                    "positions": [
+                      0.04,
+                      0.1,
+                      0.22,
+                      0.4,
+                      0.58
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Jitter reduces the chance that many workers retry together",
+            "summary": "Compare aligned and staggered attempts.",
+            "note": "Jitter reduces synchronization; it does not eliminate collisions.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Aligned retries",
+                "tone": "failure",
+                "rows": [
+                  {
+                    "label": "Worker A",
+                    "tone": "failure",
+                    "positions": [
+                      0.12,
+                      0.47,
+                      0.82
+                    ]
+                  },
+                  {
+                    "label": "Worker B",
+                    "tone": "failure",
+                    "positions": [
+                      0.12,
+                      0.47,
+                      0.82
+                    ]
+                  },
+                  {
+                    "label": "Worker C",
+                    "tone": "failure",
+                    "positions": [
+                      0.12,
+                      0.47,
+                      0.82
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "timeline",
+                "title": "Staggered retries with jitter",
+                "tone": "success",
+                "rows": [
+                  {
+                    "label": "Worker A",
+                    "tone": "accent",
+                    "positions": [
+                      0.09,
+                      0.36,
+                      0.78
+                    ]
+                  },
+                  {
+                    "label": "Worker B",
+                    "tone": "success",
+                    "positions": [
+                      0.18,
+                      0.53,
+                      0.88
+                    ]
+                  },
+                  {
+                    "label": "Worker C",
+                    "tone": "pending",
+                    "positions": [
+                      0.27,
+                      0.62,
+                      0.94
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "broker may offer delayed delivery",
+            "summary": "Who schedules the next attempt?",
+            "note": "Choose scheduling based on the broker and application.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Broker delayed delivery",
+                "tone": "pending",
+                "body": "If supported, the broker makes work available after a delay."
+              },
+              {
+                "type": "statement",
+                "title": "Application retry scheduler",
+                "tone": "accent",
+                "body": "Otherwise, application logic may need to schedule the next attempt."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-28",
+      "intendedPayoff": "Contrast outstanding-delivery visibility/lease with application retry delay.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-29",
+      "intendedPayoff": "Draw retry budget, rate limits and terminal outcome; do not invent numeric limits.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "authored-30",
+      "intendedPayoff": "Illustrative 12 pending jobs, no arrivals, one hold interval then drains 2, 3, 4 and 3; no real telemetry.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "draw-line"
+    },
+    {
+      "sceneId": "authored-31",
+      "intendedPayoff": "Qualified flow treatment isolates an illustrative token to dead-letter path; no actual delivery claimed.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "normal consumer"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "dead",
+            "phrase": "dead letter queue isolates those messages"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v1",
+        "intro": "Separate unprocessable work from the normal delivery path.",
+        "actors": [
+          {
+            "nodeId": "primary",
+            "role": "Normal delivery",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Consumer",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "dead",
+            "role": "Isolated work",
+            "tone": "pending"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "example-a",
+            "label": "A",
+            "nodeId": "primary"
+          },
+          {
+            "id": "example-b",
+            "label": "B",
+            "nodeId": "primary"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "Some messages cannot be handled by the normal consumer",
+            "summary": "One message cannot be handled normally.",
+            "note": "Other pending work remains separate.",
+            "from": "primary",
+            "to": "worker",
+            "tokenIds": [
+              "example-a"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "exceed the retry budget",
+            "summary": "Several conditions can make work unprocessable.",
+            "note": "The appropriate failure policy depends on the system."
+          },
+          {
+            "type": "transfer",
+            "phrase": "A dead letter queue isolates those messages",
+            "summary": "The unprocessable message is isolated.",
+            "note": "An illustrative terminal failure route.",
+            "from": "worker",
+            "to": "dead",
+            "tokenIds": [
+              "example-a"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "it is an operational boundary for work that still requires a decision",
+            "summary": "Isolation is not disposal.",
+            "note": "The isolated work still requires an operational decision."
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-32",
+      "intendedPayoff": "Compare broker-managed route and application publish/ACK failure handling.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-33",
+      "intendedPayoff": "Example diagnostic record and privacy/traceability panels.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "dead",
+            "phrase": "dead letter record preserves the original message identity"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "failure classification"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "trace the failed work"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Keep enough context to investigate terminal failures.",
+        "phases": [
+          {
+            "phrase": "preserves the original message identity",
+            "summary": "Keep the logical identity and the reason processing stopped.",
+            "note": "Illustrative diagnostic record; no production data.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Dead-letter record",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Field",
+                  "Example"
+                ],
+                "rows": [
+                  [
+                    "operation_id",
+                    "order-42"
+                  ],
+                  [
+                    "failure_class",
+                    "Schema rejected"
+                  ],
+                  [
+                    "attempt",
+                    "Final allowed"
+                  ],
+                  [
+                    "occurred_at",
+                    "Recorded by broker"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Avoid storing secrets",
+            "summary": "Preserve diagnostic value without disclosing credentials.",
+            "note": "Redact sensitive fields before storing error context.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Useful context",
+                "tone": "success",
+                "body": "Failure class, identity and supported attempt metadata."
+              },
+              {
+                "type": "statement",
+                "title": "Exclude",
+                "tone": "failure",
+                "body": "Credentials and unnecessary private payload data."
+              }
+            ]
+          },
+          {
+            "phrase": "trace the failed work",
+            "summary": "An operator must identify the business operation.",
+            "note": "This supports investigation, not automatic replay.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Trace to order-42",
+                "tone": "accent",
+                "body": "Link the failure to its original logical operation."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-34",
+      "intendedPayoff": "Descriptive depth, age, failure-class metrics; distinguish isolated invalid data and broad failures, then investigation.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "dead",
+            "phrase": "dead letter queue is valuable"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "Investigate the pattern"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Monitor isolated work instead of replaying it blindly.",
+        "phases": [
+          {
+            "phrase": "Alert on meaningful changes",
+            "summary": "Look at depth, age and recurring failure classes.",
+            "note": "Descriptive signals only; no fabricated readings.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Dead-letter signals",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Depth",
+                    "meaning": "How much isolated work is pending?",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Oldest age",
+                    "meaning": "How long has it waited?",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Failure class",
+                    "meaning": "Which causes recur?",
+                    "tone": "failure"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "single poison message",
+            "summary": "Distinguish an individual data issue from broad failures.",
+            "note": "The response depends on the observed pattern.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Isolated invalid data",
+                "tone": "accent",
+                "body": "Investigate the record and correction path."
+              },
+              {
+                "type": "statement",
+                "title": "Many similar failures",
+                "tone": "failure",
+                "body": "Check for an unhealthy release or dependency."
+              }
+            ]
+          },
+          {
+            "phrase": "Investigate the pattern",
+            "summary": "Choose a remediation before returning messages.",
+            "note": "Replay is a separate, controlled operation.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Recovery decision",
+                "tone": "success",
+                "body": "Fix the cause and assess safe replay."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-35",
+      "intendedPayoff": "Trace dead-letter to relay to primary queue to worker after correction; no replay success claim.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "verify that the consumer can read"
+          },
+          {
+            "type": "packet",
+            "edge": "relay:primary",
+            "phrase": "replay at a controlled rate"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "dead",
+            "phrase": "failure that populated the dead letter queue"
+          }
+        ]
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-36",
+      "intendedPayoff": "Contrast delivery failure and durable customer-facing business status.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-37",
+      "intendedPayoff": "Draw ordering scope, retries/consumers and completion-order checks.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "authored-38",
+      "intendedPayoff": "Qualified routed flow with independent groups and distinct tokens; a key alone is not ordering correctness.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "order",
+            "phrase": "An order identifier"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "Unrelated orders can be processed in parallel"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "broker's partitioning"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Illustrative grouping by business identity.",
+        "actors": [
+          {
+            "nodeId": "order",
+            "role": "Order changes",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "queue",
+            "role": "Partitioned work",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Example consumer A",
+            "tone": "success"
+          },
+          {
+            "nodeId": "worker2",
+            "role": "Example consumer B",
+            "tone": "group"
+          }
+        ],
+        "groups": [
+          {
+            "id": "example-consumers",
+            "label": "Illustrative consumer lanes",
+            "nodeIds": [
+              "worker",
+              "worker2"
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "id": "a1",
+            "label": "A1",
+            "nodeId": "queue"
+          },
+          {
+            "id": "a2",
+            "label": "A2",
+            "nodeId": "queue"
+          },
+          {
+            "id": "b1",
+            "label": "B1",
+            "nodeId": "queue"
+          },
+          {
+            "id": "b2",
+            "label": "B2",
+            "nodeId": "queue"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "changes to the same order may need to be applied in sequence",
+            "summary": "A1 and A2 share an identity; B1 and B2 share another.",
+            "note": "This example assumes a sequence is needed within each order."
+          },
+          {
+            "type": "parallel",
+            "phrase": "Unrelated orders can be processed in parallel",
+            "summary": "Different identities can use separate consumer lanes.",
+            "note": "Within each illustrative lane, its two changes move in sequence.",
+            "transfers": [
+              {
+                "from": "queue",
+                "to": "worker",
+                "tokenIds": [
+                  "a1",
+                  "a2"
+                ]
+              },
+              {
+                "from": "queue",
+                "to": "worker2",
+                "tokenIds": [
+                  "b1",
+                  "b2"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "broker's partitioning and consumer model",
+            "summary": "Implementation depends on the broker and consumer model.",
+            "note": "The illustrated lanes are not a specific broker configuration."
+          },
+          {
+            "type": "hold",
+            "phrase": "A key alone is not a guarantee of correct processing order",
+            "summary": "A grouping key alone is not an ordering guarantee.",
+            "note": "Processing correctness depends on the complete delivery and consumer design."
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-39",
+      "intendedPayoff": "Show expected create/cancel record order, out-of-order arrival and conditional predecessor check.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "cancellation is processed before creation"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "Design the consumer"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "valid state transitions"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Business ordering is about valid transitions.",
+        "phases": [
+          {
+            "phrase": "creating an order and then cancelling it",
+            "summary": "Creation and cancellation have a logical predecessor relationship.",
+            "note": "Illustrative versioned events.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Expected sequence",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Event",
+                  "Version"
+                ],
+                "rows": [
+                  [
+                    "Order created",
+                    "v1"
+                  ],
+                  [
+                    "Order cancelled",
+                    "v2"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "cancellation is processed before creation",
+            "summary": "A cancellation can arrive before its predecessor.",
+            "note": "A naive state update can produce the wrong outcome.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Possible out-of-order arrival",
+                "tone": "pending",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Arrival",
+                  "Event"
+                ],
+                "rows": [
+                  [
+                    "First",
+                    "Cancel v2"
+                  ],
+                  [
+                    "Later",
+                    "Create v1"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Design the consumer around valid state transitions",
+            "summary": "Check the predecessor or version before applying an event.",
+            "note": "Defer or reject according to the actual domain rules.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Valid predecessor",
+                "tone": "success",
+                "body": "Apply only a permitted state transition."
+              },
+              {
+                "type": "statement",
+                "title": "Missing predecessor",
+                "tone": "pending",
+                "body": "Defer or reconcile rather than silently discard."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-40",
+      "intendedPayoff": "Compare hot ordered group and independently parallel groups; no arbitrary speedup claim.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-41",
+      "intendedPayoff": "Inert version-check pseudocode; distinguish idempotency and version guards; domain invariant.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "resilient consumer records progress"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "conditional update"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Choose state guards based on the operation contract.",
+        "phases": [
+          {
+            "phrase": "conditional update can reject an older version",
+            "summary": "A version check protects the transition boundary.",
+            "note": "Inert pseudocode; policy depends on the store.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Version guard",
+                "tone": "accent",
+                "language": "Pseudocode",
+                "lines": [
+                  "if event.version == current.version + 1:",
+                  "    apply_transition(event)",
+                  "else:",
+                  "    reconcile_or_defer(event)"
+                ],
+                "highlightLines": [
+                  1,
+                  2,
+                  4
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "idempotency record may prevent repeating",
+            "summary": "A command identity protects a different boundary.",
+            "note": "Claiming an identity does not establish version order.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Idempotency",
+                "tone": "success",
+                "body": "Protect against a repeated logical command."
+              },
+              {
+                "type": "statement",
+                "title": "Version check",
+                "tone": "accent",
+                "body": "Protect against stale or missing predecessors."
+              }
+            ]
+          },
+          {
+            "phrase": "clear definition of valid state",
+            "summary": "Define the domain transition rules before combining guards.",
+            "note": "Neither mechanism is a universal guarantee.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Business invariant",
+                "tone": "accent",
+                "body": "State exactly which transition and effect are permitted."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-42",
+      "intendedPayoff": "Contrast ephemeral work queue and durable business record; retained event-log architecture is a separate contract.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-43",
+      "intendedPayoff": "Return to checkout with order service and database; pending commit/outbox and acceptance routes.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "packet",
+            "edge": "browser:order",
+            "phrase": "browser submits an order"
+          },
+          {
+            "type": "packet",
+            "edge": "order:db",
+            "phrase": "commits a pending order with an outbox record"
+          },
+          {
+            "type": "packet",
+            "edge": "order:browser",
+            "phrase": "service returns acceptance"
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-44",
+      "intendedPayoff": "Follow publication via relay and queue; broker confirmation is not fulfillment; ambiguous result may lead to repeat.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "packet",
+            "edge": "relay:queue",
+            "phrase": "relay publishes the work to the queue"
+          },
+          {
+            "type": "packet",
+            "edge": "relay:db",
+            "phrase": "records its progress"
+          },
+          {
+            "type": "packet",
+            "edge": "queue:relay",
+            "phrase": "broker confirms publication"
+          }
+        ]
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-45",
+      "intendedPayoff": "Follow worker, database, payment and queue; preserve commit-before-ACK and external cooperation.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "packet",
+            "edge": "queue:worker",
+            "phrase": "worker receives the message"
+          },
+          {
+            "type": "packet",
+            "edge": "worker:db",
+            "phrase": "applies the required database changes"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "payment",
+            "phrase": "calls a payment system"
+          },
+          {
+            "type": "packet",
+            "edge": "worker:queue",
+            "phrase": "acknowledge the delivery"
+          }
+        ]
+      },
+      "animation": "flow"
+    },
+    {
+      "sceneId": "authored-46",
+      "intendedPayoff": "Return to primary, worker and dead-letter topology; conditional retry/isolation distinct from completion.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "follows the bounded retry policy"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "dead",
+            "phrase": "dead letter path isolates the message"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "recovery process examines the cause"
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-47",
+      "intendedPayoff": "Qualified metrics and statements for publishing, backlog, delivery, processing and business completion; respond to overload and finite retention.",
+      "timing": "Canonical measured captions; exact phrase windows resolved by Worker.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "order",
+            "phrase": "publish failures and confirmations"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "backlog age"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "processing latency"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "business completion"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Observe outcomes across the complete pipeline.",
+        "phases": [
+          {
+            "phrase": "Track publish failures and confirmations",
+            "summary": "Observe arrival and delivery signals.",
+            "note": "These definitions are not live readings.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Publishing and delivery",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Publish failures / confirmations",
+                    "meaning": "Was publishing unsuccessful or confirmed?",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Backlog age",
+                    "meaning": "How long has pending work been waiting?",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Delivery attempts",
+                    "meaning": "How often has work been delivered?",
+                    "tone": "neutral"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "processing latency",
+            "summary": "Observe processing, isolation and completion.",
+            "note": "Queue health alone does not establish business success.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Processing and outcomes",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Processing latency",
+                    "meaning": "How long does handling take?",
+                    "tone": "neutral"
+                  },
+                  {
+                    "label": "Dead letter growth",
+                    "meaning": "Is isolated work accumulating?",
+                    "tone": "failure"
+                  },
+                  {
+                    "label": "Business completion",
+                    "meaning": "Was the intended business result achieved?",
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "If arrival rate exceeds sustainable processing rate",
+            "summary": "Respond to sustained overload.",
+            "note": "Choose a response based on the actual bottleneck.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Admission control",
+                "tone": "pending",
+                "body": "Limit incoming demand when necessary."
+              },
+              {
+                "type": "statement",
+                "title": "Capacity or workload",
+                "tone": "accent",
+                "body": "Increase sustainable processing capacity or reduce the work."
+              }
+            ]
+          },
+          {
+            "phrase": "Storage and retention have limits too",
+            "summary": "Account for finite storage and retention.",
+            "note": "Buffers do not remove the need for capacity planning.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Storage and retention",
+                "tone": "pending",
+                "body": "Pending work must fit within storage and retention constraints."
+              }
+            ]
+          }
+        ]
+      },
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "authored-48",
+      "intendedPayoff": "Finish on one authored takeaway with the synchronous/asynchronous decision in narration; no external quote.",
+      "timing": "Native scene-relative animation, no invented cue bindings.",
+      "animation": "reveal"
+    }
+  ]
+}

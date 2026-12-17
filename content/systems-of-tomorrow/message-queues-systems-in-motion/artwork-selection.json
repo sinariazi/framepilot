@@ -1,0 +1,851 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "inventorySha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+  "selectionStatus": "private review only; publication HOLD",
+  "policy": "The standard-v2 resolver supplies exact bound generic concept assets. Generic role badges do not represent actual AWS services. Role-distinct flow/state/evidence vectors are existing FramePilot components; no new downloaded or invented artwork. Some underlying compatibility badges are generic and must not be mistaken for role-specific artwork; review against approved style. No vendor marks intentionally selected.",
+  "sourceAssets": [
+    {
+      "concept": "generic:application",
+      "id": "aws:res-generic-application-48-dark-b1ec5f70c630b664",
+      "previewSha256": "b55fd8fba7d4fa5780e58a37178ea90d6b9bcc5e9bcc3f19298f068d6e61bc6b",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:database",
+      "id": "aws:res-database-48-dark-5e0f6094877bddac",
+      "previewSha256": "73b7891bd8942c8afefd221bb1effec43b57cebb50489e6698fac84fdb505ab2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:desktop",
+      "id": "aws:res-client-48-dark-f13bb48fe43a5d83",
+      "previewSha256": "e4666d0fdba4b26c6d2515b4178318d5b0d107c498c7e4d8309845b496dfbeb2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:server",
+      "id": "aws:res-server-48-dark-953792bc1eca05a4",
+      "previewSha256": "1bacf100d800f83a8c6145729f5c066e908f514319387c3fec3e328f737ca6d0",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    }
+  ],
+  "sceneBindings": [
+    {
+      "sceneId": "authored-01",
+      "bindings": [
+        {
+          "nodeId": "browser",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "payment",
+          "label": "Payment Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-02",
+      "bindings": [
+        {
+          "nodeId": "browser",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "payment",
+          "label": "Payment Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-04",
+      "bindings": [
+        {
+          "nodeId": "queue-example-client",
+          "label": "Client",
+          "kind": "computer",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "queue-example-service",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "queue-example-queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue-example-worker",
+          "label": "Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "queueExample",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-05",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v1",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-08",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-09",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-11",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "relay",
+          "label": "Outbox Relay",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-12",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "relay",
+          "label": "Outbox Relay",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-14",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-15",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-17",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-20",
+      "bindings": [
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-22",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-23",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker2",
+          "label": "Order Worker 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-24",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "payment",
+          "label": "Payment Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-26",
+      "bindings": [
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "payment",
+          "label": "Payment Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-27",
+      "bindings": [
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "payment",
+          "label": "Payment Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v1",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-31",
+      "bindings": [
+        {
+          "nodeId": "primary",
+          "label": "Primary Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "dead",
+          "label": "Dead-letter Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v1",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-33",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "dead",
+          "label": "Dead-letter Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-34",
+      "bindings": [
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "dead",
+          "label": "Dead-letter Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-35",
+      "bindings": [
+        {
+          "nodeId": "relay",
+          "label": "Outbox Relay",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "primary",
+          "label": "Primary Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "dead",
+          "label": "Dead-letter Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-38",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker2",
+          "label": "Order Worker 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-39",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-41",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-43",
+      "bindings": [
+        {
+          "nodeId": "browser",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-44",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "relay",
+          "label": "Outbox Relay",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-45",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "payment",
+          "label": "Payment Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-46",
+      "bindings": [
+        {
+          "nodeId": "primary",
+          "label": "Primary Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "dead",
+          "label": "Dead-letter Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "existing semantic diagram",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    },
+    {
+      "sceneId": "authored-47",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "label": "Order Service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message Queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Order Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 runtime resolver authoritative"
+    }
+  ],
+  "nonDiagramScenes": [
+    {
+      "sceneId": "authored-03",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-06",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-07",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-10",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-13",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-16",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-18",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-19",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-21",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-25",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-28",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-29",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-30",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-32",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-36",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-37",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-40",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-42",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    },
+    {
+      "sceneId": "authored-48",
+      "source": "Existing original native FramePilot composition, no external artwork"
+    }
+  ],
+  "note": "Actual renderer resolution and artwork file hashes must be checked at media/export; the supplied inventory only proves preview availability."
+}

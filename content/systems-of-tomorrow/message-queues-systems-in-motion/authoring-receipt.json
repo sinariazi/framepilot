@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "style": {
+    "version": 2,
+    "sha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+    "status": "approved"
+  },
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "context": {
+    "exportedAt": "2026-12-17T21:56:34.008Z",
+    "canonicalSha256": "4de25945b2daf8cadc6889baefa3c4d5148dd29fb469e1e7278c15c9143c4f05",
+    "artworkSha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+    "wireSha256": "cc7c46312035d3601bc949dae6f62092cbfa37c968de039220c7188dfc8f88b2"
+  },
+  "sourceRevision": "ed65386f0f2cadc9b897aa5cab6a3d629daecbab",
+  "deployedRevision": "ecae9ca5eb345c50045b7c477d74211a4a0fedd7",
+  "originalProjectId": "0ce3dd0f-0fb8-4616-b0e6-695c44bcaffc",
+  "originalApprovedRevisionId": "fe237e10-eaae-4fa4-a1e7-f0544b47d811",
+  "decision": "New editable native project because existing storyboard PATCH cannot change old brief policy. Preserve original approved project and retained audio; project-local speech/caption cache may not carry into new project. No production writes or inference. New title distinguishes visual successor.",
+  "policy": "authored-technical-documentary-v2",
+  "plannedSeconds": 900,
+  "sceneCount": 48,
+  "wordCount": 2566,
+  "sceneTypes": {
+    "diagram": 29,
+    "comparison": 12,
+    "whiteboard": 4,
+    "bar-chart": 1,
+    "line-chart": 1,
+    "quote": 1
+  },
+  "conceptualDetails": {
+    "flow-v1": 2,
+    "comparison-v2": 13,
+    "state-sequence-v1": 1,
+    "comparison-v1": 1,
+    "flow-v2": 1
+  },
+  "sceneBudgets": [
+    {
+      "sceneId": "authored-01",
+      "words": 50,
+      "target": 47,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-02",
+      "words": 49,
+      "target": 46,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-03",
+      "words": 51,
+      "target": 48,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-04",
+      "words": 52,
+      "target": 47,
+      "withinCalibratedRange": false
+    },
+    {
+      "sceneId": "authored-05",
+      "words": 50,
+      "target": 47,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-06",
+      "words": 47,
+      "target": 44,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-07",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-08",
+      "words": 51,
+      "target": 48,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-09",
+      "words": 51,
+      "target": 48,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-10",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-11",
+      "words": 52,
+      "target": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-12",
+      "words": 52,
+      "target": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-13",
+      "words": 55,
+      "target": 51,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-14",
+      "words": 52,
+      "target": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-15",
+      "words": 50,
+      "target": 47,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-16",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-17",
+      "words": 54,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-18",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-19",
+      "words": 57,
+      "target": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-20",
+      "words": 54,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-21",
+      "words": 55,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-22",
+      "words": 56,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-23",
+      "words": 55,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-24",
+      "words": 56,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-25",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-26",
+      "words": 52,
+      "target": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-27",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-28",
+      "words": 55,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-29",
+      "words": 54,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-30",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-31",
+      "words": 54,
+      "target": 51,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-32",
+      "words": 52,
+      "target": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-33",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-34",
+      "words": 55,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-35",
+      "words": 54,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-36",
+      "words": 55,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-37",
+      "words": 52,
+      "target": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-38",
+      "words": 53,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-39",
+      "words": 55,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-40",
+      "words": 56,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-41",
+      "words": 55,
+      "target": 51,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-42",
+      "words": 56,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-43",
+      "words": 52,
+      "target": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-44",
+      "words": 57,
+      "target": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-45",
+      "words": 54,
+      "target": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-46",
+      "words": 55,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-47",
+      "words": 56,
+      "target": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "authored-48",
+      "words": 61,
+      "target": 57,
+      "withinCalibratedRange": true
+    }
+  ],
+  "validation": {
+    "retainedNarrationSceneIdsAndDurationsIdentical": true,
+    "uniqueOrderedAnchorsChecked": true,
+    "graphConnectivityAndPanelBoundsChecked": true,
+    "exactContextDigestsVerified": true,
+    "fullCanonicalSchema": "PENDING local schema gate before import",
+    "actualMedia": "PENDING; prior retained qualification not proof for this mixed board",
+    "editorialApproval": false,
+    "rightsApproval": false,
+    "publicationAllowed": false
+  },
+  "files": {
+    "storyboard.json": {
+      "sha256": "34918823b33c30bcb5c081c307cc854cfe487f2336b99bb5ab084c2e02bd2341"
+    },
+    "narration.md": {
+      "sha256": "c2803adaa2f9ee534b3aec2ee0b3535e07782a1973160be126f98cc75a776de4"
+    },
+    "research.md": {
+      "sha256": "6846447a7b3fe99f0679d2efddc98602acb8077c847085309f1935a1826172cb"
+    },
+    "scene-direction.json": {
+      "sha256": "0a98bc4523bac2930a7f5895a11fb4583ec3b7d8eac08179a17e8f5c237d55d8"
+    },
+    "animation-direction.json": {
+      "sha256": "e07bdbd01c69c3f254c3f31f95537803a3aa8e48c480c09c0bdea891c85cc63f"
+    },
+    "artwork-selection.json": {
+      "sha256": "42ba7bcce085191a4d8b3cc80bd28929d9fc27236500b52d0146f82c69a4ba44"
+    }
+  }
+}
