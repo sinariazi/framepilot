@@ -28,6 +28,7 @@ import {
 } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { stageStandardArchitecture } from "./stage-standard-architecture.ts";
+import { masterNarratedExport } from "./audio-mastering.ts";
 import { CliError, sha256, verifyProbe } from "./workflow.ts";
 
 export function parseNarratedArgs(args: readonly string[]) {
@@ -189,6 +190,7 @@ async function readManifest(
 export async function renderNarrated(
   args: readonly string[],
   expected?: { id: string; projectId: string; revisionId: string },
+  masterAudio = false,
 ) {
   const { runId, hash, captionMode } = parseNarratedArgs(args);
   const root = findWorkspaceRoot();
@@ -345,6 +347,14 @@ export async function renderNarrated(
           ").",
       );
     const renderElapsedMs = Math.round(performance.now() - started);
+    if (masterAudio) {
+      const mastered = resolve(temporary, "video-mastered.mp4");
+      const audioMastering = masterNarratedExport(root, pending, mastered, manifest, config);
+      await rename(mastered, pending);
+      const approvalPath = resolve(temporary, "approval.json");
+      const approval = JSON.parse(await readFile(approvalPath, "utf8")) as Record<string, unknown>;
+      await writeFile(approvalPath, JSON.stringify({ ...approval, audioMastering }, null, 2) + "\n", { mode: 0o600 });
+    }
     const probe = spawnSync(
       config.ffprobePath,
       [
