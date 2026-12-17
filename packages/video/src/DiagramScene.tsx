@@ -1,4 +1,4 @@
-import { conceptualDetailStart, queueBufferingWindows, retryTimingWindows, type Scene } from "@framepilot/schemas";
+import { conceptualDetailStart, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, type Scene } from "@framepilot/schemas";
 import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { graphLayout, edgeEndpoints, stagedProgress } from "./geometry.ts";
@@ -10,6 +10,7 @@ import {
   ConceptualArchitectureDiagram,
   isCacheConceptualProjection,
 } from "./ConceptualArchitectureDiagram.tsx";
+import { CommitRedeliveryVisual } from "./CommitRedeliveryVisual.tsx";
 import { RetryTimingVisual } from "./RetryTimingVisual.tsx";
 import { QueueBufferingVisual } from "./QueueBufferingVisual.tsx";
 import { IllustratedTransportVisual } from "./IllustratedTransportVisual.tsx";
@@ -29,6 +30,17 @@ export function DiagramVisual({
   if ("objectVersion" in scene.props) {
     if (scene.objectAnimation && scene.objectAnimation.fps !== format.fps)
       throw new Error("Animation frame rate does not match the scene format.");
+    if (scene.conceptualDetail?.kind === "commit-redelivery-v1")
+      return (
+        <CommitRedeliveryVisual
+          diagram={scene.props}
+          detail={scene.conceptualDetail}
+          theme={theme}
+          format={format}
+          frame={frame}
+          timing={captions?.length ? commitRedeliveryWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+        />
+      );
     if (scene.conceptualDetail?.kind === "retry-timing-v1")
       return (
         <RetryTimingVisual
