@@ -580,3 +580,7 @@ scope. Exact word-level alignment, continuous listening, actual
 standard/branded worker export publication and mid-inference
 cancellation remain outside this certification. Applicable remaining
 production checks carry forward to FP-059. No production deployment.
+
+## Explicit authored motion v2 (source staged)
+
+The opt-in scene contract `authoredMotion: {version:2, anchors:[...]}` expands the original highlight/packet vocabulary to the existing renderer's enter, exit, pulse, reject, state, move, draw and probe actions. Each anchor quotes an exact unique nonoverlapping spoken phrase and binds an existing node or directed edge; state and move retain their typed status/direction. The existing shared measured compiler allocates caption-segment frames and enforces object-animation graph, visibility, route and state prerequisites. V1 and historical manifests remain unchanged; conceptual-v1 permits highlights only. No generated planning fallback, new scheduler, disconnect/continuity extension or arbitrary executable properties. Local qualification and deployment pending. This change does not add queue occupancy, code panels, new artwork or broader documentary scene eligibility.
