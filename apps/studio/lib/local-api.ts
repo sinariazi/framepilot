@@ -66,10 +66,15 @@ import {
   ListRequestSchema,
   ProjectDetailResponseSchema,
   ProjectListResponseSchema,
+  ProjectSchema,
+  RenameVideoRequestSchema,
+  DeleteVideoRequestSchema,
+  VideoTrashResponseSchema,
   type ApiErrorCode,
 } from "@framepilot/schemas";
 import {
   repositories,
+  ProjectLibraryConflict,
   BrandPresetRepository,
   ChannelProfileRepository,
   CreatorChannelRepository,
@@ -364,6 +369,38 @@ export function createLocalApi(
         );
       }
       const [resource, rawId, action, filename] = segments;
+      if (resource === "project-trash" && segments.length === 1) {
+        if (request.method !== "GET") throw method();
+        const { limit, after } = page(request);
+        return json(ProjectListResponseSchema.parse(await repositories(getDatabase()).projects.listTrash(limit, after)));
+      }
+      if (resource === "project-trash" && segments.length === 2) {
+        if (request.method !== "POST") throw method();
+        noQuery(request);
+        return json(VideoTrashResponseSchema.parse(await repositories(getDatabase()).projects.restoreVideo(id(rawId))));
+      }
+      if (resource === "projects" && segments.length === 2 && request.method === "PATCH") {
+        noQuery(request);
+        const parsed = RenameVideoRequestSchema.safeParse(await readJson(request));
+        if (!parsed.success) throw invalid();
+        return json(ProjectSchema.parse(await repositories(getDatabase()).projects.renameVideo(id(rawId), parsed.data)));
+      }
+      if (resource === "projects" && segments.length === 3 && action === "trash") {
+        if (request.method !== "POST") throw method();
+        noQuery(request);
+        const parsed = DeleteVideoRequestSchema.safeParse(await readJson(request));
+        if (!parsed.success) throw invalid();
+        return json(VideoTrashResponseSchema.parse(await repositories(getDatabase()).projects.trashVideo(id(rawId), parsed.data)));
+      }
+      // Archived projects cannot be edited or reopened through stale revision links.
+      if ((resource === "revisions" || resource === "jobs") && rawId && segments.length >= 2) {
+        const table = resource === "revisions" ? "revisions" : "jobs";
+        const hidden = await getDatabase().query(
+          "SELECT 1 FROM " + table + " r JOIN project_trash t ON t.project_id=r.project_id WHERE r.id=$1",
+          [id(rawId)],
+        );
+        if (hidden.rowCount) throw missing();
+      }
       // Separate opt-in until migration 024 and the new UI are qualified.
       // No legacy project list, creation or job route changes.
       if (resource === "creator-native-themes") {
@@ -1621,6 +1658,10 @@ export function createLocalApi(
           }),
           409,
         );
+      if (error instanceof ProjectLibraryConflict ||
+          (error instanceof Error && "code" in error && error.code === "23514" &&
+            ["Cancel or finish active video jobs before deleting", "Restore deleted video before starting work"].includes(error.message)))
+        return json(ApiErrorSchema.parse({error:{code:"CONFLICT",message:error.message}}),409);
       if (error instanceof CreatorChannelConflict)
         return json(
           ApiErrorSchema.parse({
