@@ -120,7 +120,7 @@ export function validateNarratedManifest(
           throw Error("State sequence requires measured creator motion and exact standard artwork.");
         stateSequenceWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
       }
-      if (entry.scene.conceptualDetail.kind === "comparison-v1") {
+      if (entry.scene.conceptualDetail.kind === "comparison-v1" || entry.scene.conceptualDetail.kind === "comparison-v2") {
         if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
           throw Error("Comparison requires measured creator motion and exact standard artwork.");
         comparisonWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
