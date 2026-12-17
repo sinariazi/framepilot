@@ -1,4 +1,4 @@
-import { conceptualDetailStart, type Scene } from "@framepilot/schemas";
+import { conceptualDetailStart, queueBufferingWindows, type Scene } from "@framepilot/schemas";
 import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { graphLayout, edgeEndpoints, stagedProgress } from "./geometry.ts";
@@ -10,6 +10,7 @@ import {
   ConceptualArchitectureDiagram,
   isCacheConceptualProjection,
 } from "./ConceptualArchitectureDiagram.tsx";
+import { QueueBufferingVisual } from "./QueueBufferingVisual.tsx";
 import { IllustratedTransportVisual } from "./IllustratedTransportVisual.tsx";
 
 type Diagram = Extract<Scene, { type: "diagram" }>;
@@ -27,6 +28,18 @@ export function DiagramVisual({
   if ("objectVersion" in scene.props) {
     if (scene.objectAnimation && scene.objectAnimation.fps !== format.fps)
       throw new Error("Animation frame rate does not match the scene format.");
+    if (scene.conceptualDetail?.kind === "queue-buffering-v1")
+      return (
+        <QueueBufferingVisual
+          diagram={scene.props}
+          detail={scene.conceptualDetail}
+          theme={theme}
+          format={format}
+          frame={frame}
+          plan={scene.objectAnimation?.plan}
+          timing={captions?.length ? queueBufferingWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+        />
+      );
     if (
       scene.visualIntent === "conceptual-v1" &&
       scene.props.artworkPresentation?.version === 2 &&
