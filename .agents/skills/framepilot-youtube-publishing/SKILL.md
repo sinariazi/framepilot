@@ -5,6 +5,10 @@ description: Mandatory chat-delivered YouTube upload and discovery package for e
 
 # FramePilot YouTube publishing package
 
+## Production-line reuse
+
+Follow the shared FramePilot production-line contract in AGENTS.md and docs/production-line.md. This chat-only publishing handoff is a standard final stage for every actual video, regardless of channel or creative style. Adapt all metadata and thumbnail art from the approved channel identity and actual video, not by altering the production engine, creating channel-specific application code or rerunning the same foundation qualification. No publication or paid usage is authorized by the skill.
+
 ## Trigger and boundaries
 
 For every actual new video the owner asks the assistant to create, build, generate or prepare, run this skill in addition to the video-authoring workflow without waiting for a second request. Apply it to channel and standalone videos, long-form and Shorts, including chat-assisted Fast/Manual outputs. A channel-only setup, skill change, infrastructure fix, status check or topic brainstorm does not trigger a new video/thumbnail. Packaging-only requests may use this skill independently.
