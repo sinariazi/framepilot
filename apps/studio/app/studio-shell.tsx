@@ -72,6 +72,15 @@ export function StudioShell({
   creatorWorkflow?: boolean;
 }) {
   const pathname = usePathname();
+  const items = creatorWorkflow
+    ? [
+        navigation[0],
+        { href: "/channels", label: "Channels", icon: "film" as const },
+        { href: "/projects", label: "Videos", icon: "projects" as const },
+        { href: "/styles", label: "Styles & themes", icon: "film" as const },
+        { href: "/settings", label: "Settings", icon: "settings" as const },
+      ]
+    : [...navigation, ...(channelAuthoring ? [{ href: "/channels", label: "Channels", icon: "film" as const }] : [])];
   return (
     <div className="studio">
       <a className="skip-link" href="#studio-main">
@@ -90,35 +99,16 @@ export function StudioShell({
         </Link>
         <Link className="button primary sidebar-create" href="/projects/new">
           <StudioIcon name="plus" />
-          New project
+          {creatorWorkflow ? "New video" : "New project"}
         </Link>
         <nav aria-label="Main navigation" className="navigation">
-          {[
-            ...navigation,
-            ...(channelAuthoring || creatorWorkflow
-              ? [
-                  {
-                    href: "/channels",
-                    label: "Channels",
-                    icon: "film" as const,
-                  },
-                ]
-              : []),
-            ...(creatorWorkflow
-              ? [
-                  {
-                    href: "/standalone",
-                    label: "Standalone videos",
-                    icon: "projects" as const,
-                  },
-                ]
-              : []),
-          ].map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href ||
-                  pathname.startsWith(item.href + "/");
+          {items.map((item) => {
+            const styleRoute = pathname === "/brand-presets" || pathname.startsWith("/brand-presets/") ||
+              pathname === "/channels/native-themes" || pathname === "/channels/profiles";
+            const active = creatorWorkflow && styleRoute ? item.href === "/styles" :
+              creatorWorkflow && pathname === "/standalone" ? item.href === "/projects" :
+              creatorWorkflow && pathname === "/diagnostics" ? item.href === "/settings" :
+              item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(item.href + "/");
             return (
               <Link
                 key={item.href}
