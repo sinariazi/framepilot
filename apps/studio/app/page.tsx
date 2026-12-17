@@ -28,7 +28,7 @@ export default function Home() {
             Define a creative brief, keep your work on your machine, and build
             toward a reviewed, narrated animation.
           </p>
-          <Link className="button primary" href="/projects/new">
+          <Link className="button primary" href={creator ? "/projects/new?choose=1" : "/projects/new"}>
             {creator ? "Create a video" : "Create a project"} <StudioIcon name="arrow" />
           </Link>
         </div>
@@ -51,7 +51,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <ProjectList compact />
+      <ProjectList compact createHref={creator ? "/projects/new?choose=1" : "/projects/new"} />
       <HealthPanel />
     </>
   );
