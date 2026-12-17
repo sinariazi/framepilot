@@ -5,11 +5,64 @@ cd "$(dirname "$0")/.."
 test -z "$(git status --porcelain)"
 test "$(git branch --show-current)" = main
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+# Reuse an existing private review without re-rendering the picture.
+if [ "${1:-}" = "--audio-mastering-review" ]; then
+  test "$#" -eq 2
+  review="$(cd "$2" && pwd -P)"
+  test -f "$review/review.mp4"
+  test -f "$review/render-props.json"
+  test -f "$review/review-source.json"
+  for package in schemas cli worker; do
+    pnpm --filter "@framepilot/$package" typecheck
+    pnpm --filter "@framepilot/$package" lint
+  done
+  pnpm exec vitest run \
+    packages/schemas/src/render-limits.test.ts \
+    apps/cli/src/audio-mastering.test.ts \
+    apps/cli/src/narrated-render.test.ts \
+    apps/worker/src/process-supervisor.test.ts
+  python3 -B -m unittest discover -s packages/video/python/tests -p 'test_audio_mastering.py'
+  target="$(mktemp -d "$PWD/tmp/production-line-audio-XXXXXXXX")"
+  echo "=== Master existing private video via canonical export adapter ==="
+  REVIEW_DIR="$review" MASTER_DIR="$target" pnpm --filter @framepilot/cli exec tsx -e '
+    import { readFileSync, writeFileSync } from "node:fs";
+    import { createHash } from "node:crypto";
+    import { resolve } from "node:path";
+    import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+    import { VideoManifestSchema } from "@framepilot/schemas";
+    import { masterNarratedExport } from "./src/audio-mastering.ts";
+    const review=process.env.REVIEW_DIR!, target=process.env.MASTER_DIR!;
+    const source=resolve(review,"review.mp4");
+    const sha=(path:string)=>createHash("sha256").update(readFileSync(path)).digest("hex");
+    const props=resolve(review,"render-props.json");
+    const evidence=JSON.parse(readFileSync(resolve(review,"review-source.json"),"utf8"));
+    if(evidence.scope!=="private-retained-production-line-review" || evidence.propsSha256!==sha(props) ||
+      evidence.editorialApproval!==false || evidence.publicationAllowed!==false)
+      throw Error("Private review evidence mismatch.");
+    const manifest=VideoManifestSchema.parse(JSON.parse(readFileSync(props,"utf8")).manifest);
+    const original=sha(source);
+    const output=resolve(target,"review-mastered.mp4");
+    const receipt=masterNarratedExport(findWorkspaceRoot(),source,output,manifest,loadRuntimeConfig());
+    if(sha(source)!==original || sha(output)!==receipt.videoSha256)
+      throw Error("Mastered or source file fingerprint mismatch.");
+    const result={...receipt,sourceSha256:original,productionChanges:false,editorialApproval:false,publicationAllowed:false};
+    writeFileSync(resolve(target,"mastering-receipt.json"),JSON.stringify(result,null,2)+"\n",{flag:"wx",mode:0o600});
+    console.log(JSON.stringify(result,null,2));
+  '
+  ffmpeg -nostdin -v error -xerror -i "$target/review-mastered.mp4" -f null -
+  git diff --check
+  test -z "$(git status --porcelain)"
+  echo "AUDIO MASTERING PRIVATE GATE PASSED: $(git rev-parse HEAD)"
+  echo "Evidence: $target"
+  echo "No new picture rendering, inference, production writes or deployment."
+  open "$target"
+  exit 0
+fi
 case "${1:-}" in
   "") retained=0; combined=0 ;;
   --retained-review) retained=1; combined=0 ;;
   --combined-visual-review) retained=1; combined=1 ;;
-  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review|--combined-visual-review]" >&2; exit 2 ;;
+  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review|--combined-visual-review|--audio-mastering-review <review-dir>]" >&2; exit 2 ;;
 esac
 test "$#" -le 1
 
