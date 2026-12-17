@@ -38,10 +38,24 @@ export const RetryTimingDetailSchema = z.strictObject({
   schedulerAnchor: spokenAnchor,
 });
 export type RetryTimingDetail = z.infer<typeof RetryTimingDetailSchema>;
+// Explicit illustrative commit/acknowledgement separation. This is a
+// possible failure sequence, not an actual transaction or delivery outcome.
+export const CommitRedeliveryDetailSchema = z.strictObject({
+  kind: z.literal("commit-redelivery-v1"),
+  brokerId: IdSchema,
+  workerId: IdSchema,
+  databaseId: IdSchema,
+  anchor: spokenAnchor,
+  crashAnchor: spokenAnchor,
+  redeliveryAnchor: spokenAnchor,
+  duplicateAnchor: spokenAnchor,
+});
+export type CommitRedeliveryDetail = z.infer<typeof CommitRedeliveryDetailSchema>;
 export const ConceptualDetailSchema = z.union([
   LegacyConceptualDetailSchema,
   QueueBufferingDetailSchema,
   RetryTimingDetailSchema,
+  CommitRedeliveryDetailSchema,
 ]);
 export type ConceptualDetail = z.infer<typeof ConceptualDetailSchema>;
 const tokens = (text: string) =>
@@ -163,6 +177,36 @@ export function conceptualDetailIssue(
       return "Quote spoken backoff, maximum-delay, jitter and scheduling explanations.";
     return undefined;
   }
+  if (detail.kind === "commit-redelivery-v1") {
+    const { brokerId, workerId, databaseId } = detail;
+    if (new Set([brokerId, workerId, databaseId]).size !== 3 ||
+        diagram.nodes.length !== 3 || diagram.groups.length ||
+        (diagram.artworkPresentation !== undefined && diagram.artworkPresentation.version !== 2) ||
+        diagram.edges.length !== 3 ||
+        !diagram.nodes.some(n => n.id === brokerId && n.kind === "queue") ||
+        !diagram.nodes.some(n => n.id === workerId && n.kind === "server") ||
+        !diagram.nodes.some(n => n.id === databaseId && n.kind === "database") ||
+        !diagram.edges.some(e => e.from === brokerId && e.to === workerId) ||
+        !diagram.edges.some(e => e.from === workerId && e.to === databaseId) ||
+        !diagram.edges.some(e => e.from === databaseId && e.to === workerId))
+      return "Commit/redelivery requires the explicit broker, worker and database transaction routes.";
+    const anchors = [detail.anchor, detail.crashAnchor, detail.redeliveryAnchor, detail.duplicateAnchor];
+    const words = tokens(narration);
+    let previousEnd = 0;
+    for (const phrase of anchors) {
+      const phraseWords = tokens(phrase);
+      const hits = matches(words, phraseWords);
+      if (hits.length !== 1 || hits[0]! < previousEnd)
+        return "Commit/redelivery phases must quote unique ordered nonoverlapping spoken phrases.";
+      previousEnd = hits[0]! + phraseWords.length;
+    }
+    if (!/\b(?:transaction succeeds|commit(?:s|ted)?)\b/i.test(detail.anchor) ||
+        !/\bcrash(?:es|ed)?\b.*\bbefore acknowledging\b/i.test(detail.crashAnchor) ||
+        !/\bmay redeliver\b/i.test(detail.redeliveryAnchor) ||
+        !/\b(?:tolerate|handle)\b.*\bduplicates\b/i.test(detail.duplicateAnchor))
+      return "Quote spoken commit, pre-acknowledgement crash, possible redelivery and duplicate handling.";
+    return undefined;
+  }
   if (!availableConceptualDetails(narration).includes(detail.kind))
     return "The selected illustrative detail is not supported by the spoken explanation.";
   if (matches(tokens(narration), tokens(detail.anchor)).length !== 1)
@@ -244,4 +288,22 @@ export function retryTimingWindows(
   if (!backoff || !cap || !jitter || !scheduler)
     throw Error("Missing measured retry timing phases.");
   return { backoff, cap, jitter, scheduler };
+}
+
+export function commitRedeliveryWindows(
+  detail: CommitRedeliveryDetail,
+  captions: readonly Caption[],
+  fps: number,
+  durationInFrames: number,
+) {
+  const cues = resolveCaptionAnchors(captions, [
+    { type: "highlight", nodeId: detail.databaseId, phrase: detail.anchor },
+    { type: "highlight", nodeId: detail.workerId, phrase: detail.crashAnchor },
+    { type: "highlight", nodeId: detail.brokerId, phrase: detail.redeliveryAnchor },
+    { type: "highlight", nodeId: detail.workerId, phrase: detail.duplicateAnchor },
+  ]);
+  const [commit, crash, redelivery, duplicates] = allocateCaptionWindows(captions, cues, fps, durationInFrames);
+  if (!commit || !crash || !redelivery || !duplicates)
+    throw Error("Missing measured commit/redelivery phases.");
+  return { commit, crash, redelivery, duplicates };
 }
