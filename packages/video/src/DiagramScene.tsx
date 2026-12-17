@@ -56,7 +56,7 @@ export function DiagramVisual({
           windows={captions?.length ? flowWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
         />
       );
-    if (scene.conceptualDetail?.kind === "comparison-v1")
+    if (scene.conceptualDetail?.kind === "comparison-v1" || scene.conceptualDetail?.kind === "comparison-v2")
       return (
         <AuthoredComparisonVisual
           diagram={scene.props}
