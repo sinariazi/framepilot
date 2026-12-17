@@ -1,5 +1,6 @@
 import {
   CreateCreatorChannelRequestSchema,
+  ChannelEditorialStyleViewSchema,
   ReplaceCreatorChannelRequestSchema,
   StoredCreatorChannelV1Schema,
   CreatorChannelListResponseSchema,
@@ -69,3 +70,6 @@ export const createGroupedChannelDraft = (channelId: string, input: unknown) =>
     CreateChannelDraftResponseSchema,
     json(CreateChannelDraftRequestSchema.parse(input)),
   );
+
+export const getChannelEditorialStyle = (id: string, signal?: AbortSignal) =>
+  apiRequest("creator-channels/" + path(id) + "/editorial-style", ChannelEditorialStyleViewSchema, { signal });
