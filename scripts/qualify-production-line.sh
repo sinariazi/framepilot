@@ -6,13 +6,19 @@ test -z "$(git status --porcelain)"
 test "$(git branch --show-current)" = main
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
 case "${1:-}" in
-  "") retained=0 ;;
-  --retained-review) retained=1 ;;
-  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review]" >&2; exit 2 ;;
+  "") retained=0; combined=0 ;;
+  --retained-review) retained=1; combined=0 ;;
+  --combined-visual-review) retained=1; combined=1 ;;
+  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review|--combined-visual-review]" >&2; exit 2 ;;
 esac
 test "$#" -le 1
 
-echo "=== Shared source qualification ==="
+if [ "$combined" = 1 ]; then
+  echo "=== Qualify changed staging implementation ==="
+  pnpm --filter @framepilot/worker typecheck
+  pnpm --filter @framepilot/worker lint
+else
+  echo "=== Shared source qualification ==="
 for package in schemas storage ai video worker studio; do
   pnpm --filter "@framepilot/$package" typecheck
 done
@@ -32,10 +38,30 @@ pnpm exec vitest run \
   packages/video/src/conceptual-architecture-diagram.test.ts \
   packages/video/src/object-animation-visual.test.ts \
   apps/worker/src/authored-motion.test.ts
+fi
 
 if [ "$retained" = 1 ]; then
   echo "=== Read-only first-film retained-media gate ==="
   test "$(docker exec framepilot-db-1 psql -X -U framepilot -d framepilot -At -c "SELECT count(*) FROM jobs WHERE status IN ('queued','running');")" = 0
+  if [ "$combined" = 1 ]; then
+    python3 -B <<'PY'
+import os
+import re
+import subprocess
+import tempfile
+for path in [".", tempfile.gettempdir()]:
+    disk = os.statvfs(path)
+    free = disk.f_bavail * disk.f_frsize / 2**30
+    print(f"{path}: {free:.2f} GiB free")
+    assert free >= 30, "Combined review requires 20 GiB floor + 10 GiB scratch reserve."
+swap = subprocess.check_output(["sysctl", "-n", "vm.swapusage"], text=True)
+m = re.search(r"used\s*=\s*([\d.]+)([KMG])", swap)
+assert m
+used = float(m.group(1)) * {"K":1/1024, "M":1, "G":1024}[m.group(2)]
+print(f"Swap used: {used:.2f} MiB")
+assert used < 1024, "Memory pressure HOLD"
+PY
+  fi
   candidate="$(mktemp -d "$PWD/tmp/production-line-review-XXXXXXXX")"
   python3 -B - "$candidate" <<'PY'
 import json
@@ -57,15 +83,83 @@ for item in design["scenes"]:
     scene["conceptualDetail"] = item["conceptualDetail"]
 (Path(sys.argv[1]) / "candidate.json").write_text(json.dumps(film, indent=2) + "\n")
 PY
+  stage=()
+  if [ "$combined" = 1 ]; then stage=(--stage-visual-review); fi
   pnpm --filter @framepilot/worker exec tsx src/authored-motion-preflight.ts \
     27d2ff07-2463-40e5-877d-72a9a189c09d \
-    "$candidate/candidate.json" --production-line-review \
+    "$candidate/candidate.json" --production-line-review ${stage[@]+"${stage[@]}"} \
     | tee "$candidate/receipt.json"
   echo "Retained-media evidence: $candidate"
+
+  if [ "$combined" = 1 ]; then
+    target="$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["reviewDirectory"])' "$candidate/receipt.json")"
+    python3 -B - "$target" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+receipt = json.loads((root / "review-source.json").read_text())
+props = root / "render-props.json"
+manifest = json.loads(props.read_text())["manifest"]
+assert receipt["scope"] == "private-retained-production-line-review"
+assert receipt["sourceRevisionId"] == "27d2ff07-2463-40e5-877d-72a9a189c09d"
+assert receipt["modelRequests"] == 0 and not receipt["productionChanges"]
+assert not receipt["editorialApproval"] and not receipt["publicationAllowed"]
+assert hashlib.sha256(props.read_bytes()).hexdigest() == receipt["propsSha256"]
+assert len(manifest["scenes"]) == len(receipt["scenes"]) == 6
+assert [e["scene"]["id"] for e in manifest["scenes"]] == ["authored-05","authored-17","authored-27","authored-31","authored-38","authored-47"]
+assert manifest["durationInFrames"] == receipt["frames"] == 3885
+for entry, scene in zip(manifest["scenes"], receipt["scenes"]):
+    assert entry["scene"]["id"] == scene["sceneId"]
+    assert entry["startFrame"] == scene["reviewStartFrame"]
+    assert entry["durationInFrames"] == scene["frames"]
+    assert entry["audioAssetId"] == scene["audioAssetId"]
+    wav = root / "public/narration" / (scene["audioAssetId"] + ".wav")
+    assert hashlib.sha256(wav.read_bytes()).hexdigest() == scene["audioSha256"]
+print("Combined props, six original WAV bindings and exact scene order verified.")
+PY
+    test "$(docker exec framepilot-db-1 psql -X -U framepilot -d framepilot -At -c "SELECT count(*) FROM jobs WHERE status IN ('queued','running');")" = 0
+    browser="${REMOTION_BROWSER_EXECUTABLE:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+    test -x "$browser"
+    test ! -e "$target/review.mp4"
+    echo "=== Render six-scene private review ==="
+    caffeinate -i pnpm --filter @framepilot/video exec remotion render \
+      src/entry.ts FramePilot "$target/review.mp4" \
+      --props="$target/render-props.json" --public-dir="$target/public" \
+      --browser-executable="$browser" --codec=h264 --audio-codec=aac \
+      --pixel-format=yuv420p --concurrency=1 --disallow-parallel-encoding
+    ffprobe -v error -show_streams -show_format -of json "$target/review.mp4" > "$target/ffprobe.json"
+    REVIEW_DIR="$target" pnpm --filter @framepilot/cli exec tsx -e '
+      import { readFileSync } from "node:fs";
+      import { resolve } from "node:path";
+      import { verifyNarratedProbe } from "./src/narrated-render.ts";
+      const root=process.env.REVIEW_DIR!;
+      const manifest=JSON.parse(readFileSync(resolve(root,"render-props.json"),"utf8")).manifest;
+      const probe=JSON.parse(readFileSync(resolve(root,"ffprobe.json"),"utf8"));
+      console.log(JSON.stringify(verifyNarratedProbe(probe,manifest),null,2));
+    ' | tee "$target/media-verification.json"
+    ffmpeg -nostdin -v error -xerror -i "$target/review.mp4" -f null -
+    ffmpeg -nostdin -hide_banner -i "$target/review.mp4" -vn \
+      -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - \
+      > "$target/loudness.log" 2>&1
+    echo "=== Combined private review ==="
+    echo "Evidence: $target"
+    echo "Video: $target/review.mp4"
+    echo "Loudness: $target/loudness.log (measurement only, original export unchanged)"
+    df -h .
+    sysctl vm.swapusage
+    open "$target"
+  fi
 fi
 
 git diff --check
 test -z "$(git status --porcelain)"
-echo "SHARED SOURCE GATE PASSED: $(git rev-parse HEAD)"
-echo "No deployment, new inference, rendering or production changes."
+if [ "$combined" = 1 ]; then
+  echo "COMBINED PRIVATE RENDER GATE PASSED: $(git rev-parse HEAD)"
+  echo "No deployment, new inference or production changes. Editorial review pending."
+else
+  echo "SHARED SOURCE GATE PASSED: $(git rev-parse HEAD)"
+  echo "No deployment, new inference, rendering or production changes."
+fi
 echo "This gate is not full release or editorial approval."
