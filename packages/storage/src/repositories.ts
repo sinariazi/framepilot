@@ -9,6 +9,8 @@ import {
   IdSchema,
   JobInputSchema,
   ProjectSchema,
+  RenameVideoRequestSchema,
+  DeleteVideoRequestSchema,
   ListRequestSchema,
   RevisionSummarySchema,
   ProjectRevisionSchema,
@@ -21,6 +23,7 @@ import {
 } from "@framepilot/schemas";
 
 type DB = Pool | PoolClient;
+export class ProjectLibraryConflict extends Error {}
 type ProjectRow = {
   id: string;
   title: string;
@@ -121,7 +124,7 @@ export class ProjectRepository {
   }
   async get(id: string) {
     const r = await this.db.query<ProjectRow>(
-      "SELECT * FROM projects WHERE id=$1",
+      "SELECT * FROM projects p WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM project_trash t WHERE t.project_id=p.id)",
       [IdSchema.parse(id)],
     );
     return r.rows[0] ? project(r.rows[0]) : undefined;
@@ -129,7 +132,7 @@ export class ProjectRepository {
   async list(limit = 50, after?: string) {
     const page = ListRequestSchema.parse({ limit, after });
     const result = await this.db.query<ProjectRow>(
-      'SELECT * FROM projects WHERE ($1::text IS NULL OR id COLLATE "C" > $1::text COLLATE "C") ORDER BY id COLLATE "C" LIMIT $2',
+      'SELECT * FROM projects p WHERE NOT EXISTS (SELECT 1 FROM project_trash t WHERE t.project_id=p.id) AND ($1::text IS NULL OR id COLLATE "C" > $1::text COLLATE "C") ORDER BY id COLLATE "C" LIMIT $2',
       [page.after ?? null, page.limit + 1],
     );
     const projects = result.rows.slice(0, page.limit).map(project);
@@ -146,7 +149,7 @@ export class ProjectRepository {
   ) {
     const page = ListRequestSchema.parse({ limit, after });
     const result = await this.db.query<ProjectRow>(
-      'SELECT p.* FROM projects p LEFT JOIN creator_channel_projects m ON m.project_id=p.id WHERE m.channel_id IS NOT DISTINCT FROM $1::text AND ($2::text IS NULL OR p.id COLLATE "C" > $2::text COLLATE "C") ORDER BY p.id COLLATE "C" LIMIT $3',
+      'SELECT p.* FROM projects p LEFT JOIN creator_channel_projects m ON m.project_id=p.id WHERE NOT EXISTS (SELECT 1 FROM project_trash t WHERE t.project_id=p.id) AND m.channel_id IS NOT DISTINCT FROM $1::text AND ($2::text IS NULL OR p.id COLLATE "C" > $2::text COLLATE "C") ORDER BY p.id COLLATE "C" LIMIT $3',
       [
         channelId === null ? null : IdSchema.parse(channelId),
         page.after ?? null,
@@ -158,6 +161,44 @@ export class ProjectRepository {
       projects,
       nextCursor: result.rows.length > page.limit ? projects.at(-1)!.id : null,
     };
+  }
+  async listTrash(limit = 50, after?: string) {
+    const page = ListRequestSchema.parse({ limit, after });
+    const result = await this.db.query<ProjectRow>(
+      'SELECT p.* FROM projects p JOIN project_trash t ON t.project_id=p.id WHERE ($1::text IS NULL OR p.id COLLATE "C" > $1::text COLLATE "C") ORDER BY p.id COLLATE "C" LIMIT $2',
+      [page.after ?? null, page.limit + 1],
+    );
+    const projects = result.rows.slice(0,page.limit).map(project);
+    return { projects, nextCursor: result.rows.length > page.limit ? projects.at(-1)!.id : null };
+  }
+  async renameVideo(id: string, input: unknown) {
+    const { title: name, expectedTitle } = RenameVideoRequestSchema.parse(input);
+    const result = await this.db.query<ProjectRow>(
+      "UPDATE projects p SET title=$2,updated_at=now() WHERE id=$1 AND title=$3 AND NOT EXISTS (SELECT 1 FROM project_trash t WHERE t.project_id=p.id) RETURNING p.*",
+      [IdSchema.parse(id),name,expectedTitle],
+    );
+    if (!result.rows[0]) throw new ProjectLibraryConflict("Video changed or was deleted. Refresh the library.");
+    return project(result.rows[0]);
+  }
+  async trashVideo(id: string, input: unknown) {
+    const { expectedTitle } = DeleteVideoRequestSchema.parse(input);
+    const projectId = IdSchema.parse(id);
+    // The trigger locks the project and rejects active jobs. A concurrent rename
+    // must not delete a newly named video using an outdated confirmation.
+    const result = await this.db.query(
+      "WITH selected AS (SELECT id FROM projects WHERE id=$1 AND title=$2 FOR UPDATE) INSERT INTO project_trash(project_id) SELECT id FROM selected ON CONFLICT DO NOTHING RETURNING project_id",
+      [projectId,expectedTitle],
+    );
+    if (result.rowCount !== 1) throw new ProjectLibraryConflict("Video changed or was already deleted. Refresh the library.");
+    return { projectId, trashed: true };
+  }
+  async restoreVideo(id: string) {
+    const projectId = IdSchema.parse(id);
+    const result = await this.db.query(
+      "DELETE FROM project_trash WHERE project_id=$1 RETURNING project_id", [projectId],
+    );
+    if (result.rowCount !== 1) throw new ProjectLibraryConflict("Video is no longer in Trash. Refresh the library.");
+    return { projectId, trashed: false };
   }
   async updateTitle(id: string, name: string) {
     const r = await this.db.query<ProjectRow>(
