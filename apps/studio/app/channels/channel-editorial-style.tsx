@@ -55,7 +55,7 @@ export function ChannelEditorialStyle({ channelId }: { channelId: string }) {
           <details>
             <summary>Full versioned specification</summary>
             <pre style={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>{JSON.stringify(style, null, 2)}</pre>
-            <p className="muted small" style={{overflowWrap: "anywhere"}}>SHA-256: {saved.sha256}</p>
+            <p className="muted small" style={{overflowWrap: "anywhere"}}>SHA-256: {saved?.sha256}</p>
           </details>
         </details>
       )}
