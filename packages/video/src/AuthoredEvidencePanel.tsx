@@ -33,7 +33,7 @@ export function AuthoredEvidencePanel({panel,x,y,width,height,background,foregro
     const rowH=Math.min(58,(height-42)/(panel.rows.length+1));
     const colW=span/panel.columns.length;
     return <g data-evidence-type="records" data-record-provenance={panel.provenance.kind}>
-      {panel.columns.map((column,i)=>label(left+colW*(i+.5),y+rowH*.65,column,28,colW-18,accent))}
+      {panel.columns.map((column,i)=><g key={column}>{label(left+colW*(i+.5),y+rowH*.65,column,28,colW-18,accent)}</g>)}
       {panel.rows.map((row,i)=>{
         const ry=y+(i+1)*rowH;
         const selected=panel.highlightRows.includes(i+1);
@@ -45,7 +45,7 @@ export function AuthoredEvidencePanel({panel,x,y,width,height,background,foregro
         </g>;
       })}
       {label(x+width/2,y+height-10,panel.provenance.kind==="illustrative"?
-        "Illustrative records · not measured data":"Creator-provided · "+panel.provenance.source,21,span,foreground)}
+        "Illustrative records · not measured data":"Creator-provided, not independently verified · "+panel.provenance.source,21,span,foreground)}
     </g>;
   }
   const rowH=Math.min(104,height/panel.items.length);
