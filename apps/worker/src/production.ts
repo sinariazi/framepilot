@@ -6,7 +6,7 @@ import {
   productionVisualIssue,
   isDocumentaryDuration,
   MODULAR_DOCUMENTARY_ENGINE,
-  narratedRenderDeadlines,
+  masteredRenderSupervisionMs,
   APPROVED_LOCAL_MODEL,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   isTechnicalDocumentaryHostedModel,
@@ -1304,8 +1304,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           {
             cwd: resolve(root, "apps", "worker"),
             signal,
-            timeoutMs: narratedRenderDeadlines(manifest.durationInFrames)
-              .supervisorMs,
+            timeoutMs: masteredRenderSupervisionMs(manifest.durationInFrames),
           },
         );
         signal.throwIfAborted();
@@ -1326,6 +1325,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           config,
           signal,
           mode,
+          true,
         );
         await progress(95);
         const publish = service.renderCompletion(job, manifest, attempt);
