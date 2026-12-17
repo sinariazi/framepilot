@@ -404,6 +404,45 @@ test("actual creator library and shared saved-theme draft form", async ({
       ...nativeResults.filter((p) => !p.groupedOrigin).map((p) => p.projectId),
     ]),
   );
+  // Use the same card controls in channel, all and standalone views.
+  await nav.getByRole("link", { name: "Channels", exact: true }).click();
+  await page.getByRole("button", { name: "Systems and stories", exact: true }).click();
+  await page.getByRole("button", {name:"Rename Grouped psychology draft",exact:true}).click();
+  await page.getByLabel("Video name", {exact:true}).fill("Renamed grouped video");
+  await page.getByRole("button",{name:"Save name",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed grouped video/})).toBeVisible();
+  await nav.getByRole("link",{name:"Videos",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed grouped video/})).toBeVisible();
+  await page.getByRole("button",{name:"Delete Renamed grouped video",exact:true}).click();
+  await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed grouped video/})).toBeVisible();
+  await page.getByRole("button",{name:"Delete Renamed grouped video",exact:true}).click();
+  await page.getByRole("button",{name:"Move to Trash",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed grouped video/})).toHaveCount(0);
+  expect((await page.request.get("/api/v1/projects/"+groupedDraft.projectId)).status()).toBe(404);
+  expect((await page.request.get("/api/v1/revisions/"+groupedDraft.revisionId)).status()).toBe(404);
+  expect(ProjectListResponseSchema.parse(await (await page.request.get("/api/v1/creator-channels/systems/projects")).json()).projects.some(p=>p.id===groupedDraft.projectId)).toBe(false);
+  await page.getByRole("button",{name:"Trash",exact:true}).click();
+  await page.getByRole("button",{name:"Restore Renamed grouped video",exact:true}).click();
+  await expect(page.getByText("Trash is empty",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Active videos",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed grouped video/})).toBeVisible();
+  await page.getByRole("navigation",{name:"Video library views"}).getByRole("link",{name:"Standalone videos",exact:true}).click();
+  await page.getByRole("button",{name:"Rename Standalone psychology draft",exact:true}).click();
+  await page.getByLabel("Video name",{exact:true}).fill("Renamed standalone video");
+  await page.getByRole("button",{name:"Save name",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed standalone video/})).toBeVisible();
+  await page.getByRole("button",{name:"Delete Renamed standalone video",exact:true}).click();
+  await page.getByRole("button",{name:"Move to Trash",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed standalone video/})).toHaveCount(0);
+  await nav.getByRole("link",{name:"Videos",exact:true}).click();
+  await page.getByRole("button",{name:"Trash",exact:true}).click();
+  await page.getByRole("button",{name:"Restore Renamed standalone video",exact:true}).click();
+  await expect(page.getByText("Trash is empty",{exact:true})).toBeVisible();
+  const activeVideo = nativeResults.find(p=>p.automatic && p.groupedOrigin)!;
+  const refused = await page.request.post("/api/v1/projects/"+activeVideo.projectId+"/trash",{data:{expectedTitle:"Grouped Fast"}});
+  expect(refused.status()).toBe(409);
+  expect((await refused.json()).error.message).toMatch(/Cancel or finish active video jobs/);
   expect(errors).toEqual([]);
   await writeFile(
     info.outputPath("creator-browser-report.json"),
@@ -418,6 +457,7 @@ test("actual creator library and shared saved-theme draft form", async ({
         nativeResults,
         nativeTheme: native,
         exactBrandPresentation: true,
+        videoLibraryManagement: true,
         actualAiOrRendering: false,
         browserErrors: errors,
       },
