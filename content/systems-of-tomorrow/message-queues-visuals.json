@@ -274,6 +274,113 @@
           }
         ]
       }
+    },
+    {
+      "sceneId": "authored-05",
+      "conceptualDetail": {
+        "kind": "flow-v1",
+        "intro": "The queue separates arrival and processing rates.",
+        "actors": [
+          {
+            "nodeId": "order",
+            "role": "Incoming work",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "queue",
+            "role": "Pending work",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Handled work",
+            "tone": "success"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "work-a",
+            "label": "A",
+            "nodeId": "queue"
+          },
+          {
+            "id": "work-b",
+            "label": "B",
+            "nodeId": "order"
+          },
+          {
+            "id": "work-c",
+            "label": "C",
+            "nodeId": "order"
+          },
+          {
+            "id": "work-d",
+            "label": "D",
+            "nodeId": "order"
+          },
+          {
+            "id": "work-e",
+            "label": "E",
+            "nodeId": "order"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "Producers submit messages",
+            "summary": "Producers submit incoming work.",
+            "note": "The queue holds pending messages.",
+            "from": "order",
+            "to": "queue",
+            "tokenIds": [
+              "work-b"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "Consumers handle them",
+            "summary": "Consumers handle work at available capacity.",
+            "note": "Arrival and processing rates can differ.",
+            "from": "queue",
+            "to": "worker",
+            "tokenIds": [
+              "work-a"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "the backlog grows",
+            "summary": "Incoming work temporarily exceeds processing.",
+            "note": "The pending backlog grows in this illustration.",
+            "from": "order",
+            "to": "queue",
+            "tokenIds": [
+              "work-c",
+              "work-d",
+              "work-e"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "consumers can catch up",
+            "summary": "Consumers can catch up when capacity permits.",
+            "note": "The backlog can shrink; it need not become empty.",
+            "from": "queue",
+            "to": "worker",
+            "tokenIds": [
+              "work-b",
+              "work-c",
+              "work-d"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "it does not create processing capacity",
+            "summary": "Buffering buys time, not capacity.",
+            "note": "Sustained overload still needs additional capacity or reduced demand."
+          }
+        ]
+      }
     }
   ]
 }
