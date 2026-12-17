@@ -41,10 +41,10 @@ async function main() {
       );
       assert.deepEqual(
         await migrate(pool),
-        Array.from({ length: 25 }, (_, i) => i + 1),
+        Array.from({ length: 26 }, (_, i) => i + 1),
       );
       assert.deepEqual(await migrate(pool), []);
-      console.log("Isolated browser database migrated (1–25).");
+      console.log("Isolated browser database migrated (1–26).");
       return;
     }
     const counts = (
