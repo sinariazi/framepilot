@@ -9,7 +9,7 @@ import theme from "../../../examples/theme.json" with { type: "json" };
 import brief from "../../../examples/creative-brief.json" with { type: "json" };
 import {
   createPool, transaction, migrate, NativeThemeRepository, CreatorChannelRepository,
-  ChannelEditorialStyleRepository, WorkflowService,
+  ChannelEditorialStyleRepository, WorkflowService, repositories,
 } from "./index.ts";
 import { editorialStyleFixture } from "./channel-editorial-style.fixture.ts";
 
@@ -55,7 +55,7 @@ async function main() {
     const existing = await workflow.createNativeVideo(request);
     const before = await workflow.get(existing.revisionId);
     const oldLedger = (await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")).rows;
-    assert.deepEqual(await migrate(pool), [26]);
+    assert.deepEqual(await migrate(pool), [26, 27]);
     assert.deepEqual(await migrate(pool), []);
     assert.deepEqual((await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")).rows.slice(0,25), oldLedger);
     assert.deepEqual(await channels.get(channel.channel.id), channel);
@@ -87,7 +87,25 @@ async function main() {
     const ordinary = await workflow.createNativeVideo({ ...request, title: "New ordinary project" });
     assert.equal((await workflow.get(ordinary.revisionId)).revision.status, "draft");
     assert.equal((await pool.query("SELECT 1 FROM jobs LIMIT 1")).rowCount, 0);
-    console.log(JSON.stringify({ passed: true, migrated: [26], priorLedgerPreserved: true,
+    const projects = repositories(pool).projects;
+    const originalProject = (await projects.get(existing.projectId))!;
+    const renamed = await projects.renameVideo(existing.projectId, {title:"Renamed video",expectedTitle:originalProject.title});
+    assert.equal(renamed.title,"Renamed video");
+    await assert.rejects(projects.renameVideo(existing.projectId,{title:"Stale edit",expectedTitle:originalProject.title}));
+    await assert.rejects(projects.trashVideo(existing.projectId,{expectedTitle:originalProject.title}));
+    assert.deepEqual(await projects.trashVideo(existing.projectId,{expectedTitle:renamed.title}),{projectId:existing.projectId,trashed:true});
+    assert.equal(await projects.get(existing.projectId),undefined);
+    assert.ok(!(await projects.list()).projects.some(p=>p.id===existing.projectId));
+    assert.ok(!(await projects.listByCreatorChannel(channel.channel.id)).projects.some(p=>p.id===existing.projectId));
+    assert.ok((await projects.listTrash()).projects.some(p=>p.id===existing.projectId));
+    await assert.rejects(pool.query("UPDATE revisions SET updated_at=now() WHERE id=$1",[existing.revisionId]), /Restore deleted video/);
+    await assert.rejects(pool.query("INSERT INTO jobs(id,project_id,revision_id,kind,input) VALUES ('trash-fixture-job',$1,$2,'generate-storyboard',jsonb_build_object('projectId',$1::text,'revisionId',$2::text,'kind','generate-storyboard'))",[existing.projectId,existing.revisionId]), /Restore deleted video/);
+    await projects.restoreVideo(existing.projectId);
+    assert.equal((await projects.get(existing.projectId))?.title,renamed.title);
+    assert.deepEqual(await workflow.get(existing.revisionId),before);
+    assert.ok((await projects.listByCreatorChannel(channel.channel.id)).projects.some(p=>p.id===existing.projectId));
+    assert.equal((await projects.listTrash()).projects.length,0);
+    console.log(JSON.stringify({ passed: true, migrated: [26,27], videoTrash: true, priorLedgerPreserved: true,
       legacyNativeProjectPreserved: true, oldPresetPreserved: true, exactStyleVersioning: true,
       immutability: true, concurrentAppend: true, staleRosterRejected: true,
       ordinaryCreationUnchanged: true, jobsCreated: 0, productionMutation: false }));
