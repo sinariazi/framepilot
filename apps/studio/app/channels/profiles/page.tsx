@@ -9,8 +9,8 @@ export default function ThemeProfilesPage() {
   if (process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1") notFound();
   return (
     <>
-      <Link className="back-link" href="/channels">
-        ← Channels
+      <Link className="back-link" href={process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1" ? "/styles" : "/channels"}>
+        ← Style library
       </Link>
       <div className="page-heading">
         <div>
