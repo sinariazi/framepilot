@@ -4,6 +4,7 @@ import { ProjectList } from "./project-list";
 import { StudioIcon } from "./studio-shell";
 
 export default function Home() {
+  const creator = process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1";
   return (
     <>
       <div className="page-heading">
@@ -14,10 +15,10 @@ export default function Home() {
             Manage your projects and check the local production environment.
           </p>
         </div>
-        <Link href="/projects/new" className="button primary">
+        {!creator && <Link href="/projects/new" className="button primary">
           <StudioIcon name="plus" />
           New project
-        </Link>
+        </Link>}
       </div>
       <section className="hero-panel">
         <div>
@@ -28,7 +29,7 @@ export default function Home() {
             toward a reviewed, narrated animation.
           </p>
           <Link className="button primary" href="/projects/new">
-            Create a project <StudioIcon name="arrow" />
+            {creator ? "Create a video" : "Create a project"} <StudioIcon name="arrow" />
           </Link>
         </div>
         <div className="hero-graphic" aria-hidden="true">
