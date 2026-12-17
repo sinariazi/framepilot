@@ -105,7 +105,7 @@ async function exportContext(channelId: string, bootstrap = false) {
        FROM creator_channel_projects m JOIN projects p ON p.id=m.project_id
        LEFT JOIN LATERAL (SELECT id,revision_number,brief,storyboard FROM revisions
          WHERE project_id=p.id AND status='approved' ORDER BY revision_number DESC LIMIT 1) r ON true
-       WHERE m.channel_id=$1 ORDER BY p.updated_at DESC,p.id LIMIT 30`, [channelId])).rows;
+       WHERE m.channel_id=$1 ${ledger.some((r) => r.version === 27) ? "AND NOT EXISTS (SELECT 1 FROM project_trash t WHERE t.project_id=p.id)" : ""} ORDER BY p.updated_at DESC,p.id LIMIT 30`, [channelId])).rows;
     // Metadata only; uploaded/generated media is not a reusable approved
     // character or artwork merely because an asset exists in storage.
     const imageInventory = (await client.query(
