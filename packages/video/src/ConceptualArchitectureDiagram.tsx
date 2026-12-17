@@ -1,7 +1,7 @@
 import type {
   ObjectDiagramProps,
   ObjectAnimationPlan,
-  ConceptualDetail,
+  LegacyConceptualDetail,
   Theme,
   VideoFormat,
 } from "@framepilot/schemas";
@@ -148,7 +148,7 @@ export function ConceptualArchitectureDiagram({
   format: VideoFormat;
   plan?: ObjectAnimationPlan;
   frame: number;
-  detail?: ConceptualDetail;
+  detail?: LegacyConceptualDetail;
   detailStart?: number;
 }) {
   const {
