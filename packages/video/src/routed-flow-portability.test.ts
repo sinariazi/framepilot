@@ -7,6 +7,7 @@ import {
 } from "@framepilot/schemas";
 import { DiagramVisual } from "./DiagramScene.tsx";
 import { flowFrame } from "./AuthoredFlowVisual.tsx";
+import { routedFlowViewBox } from "./AuthoredRoutedFlowVisual.tsx";
 import { layoutObjectDiagram, diagramRectContains, segmentCrossesDiagramRect } from "./object-diagram-layout.ts";
 import film from "../../../content/systems-of-tomorrow/message-queues-authored-v2.json";
 import design from "../../../content/systems-of-tomorrow/message-queues-visuals.json";
@@ -109,6 +110,15 @@ describe("production-line routed illustrative flow portability",()=>{
   it.each(formats)("reuses safe graph routes and renders both narratives at $width",format=>{
     for(const [props,data] of [[firstObjectProps,detail],[otherObjectProps,otherDetail]] as const){
       const layout=layoutObjectDiagram(routedFlowLayoutInput(data,props),format,"animated");
+      const bounds=routedFlowViewBox(layout);
+      for(const item of [...layout.nodes,...layout.groups])
+        expect(diagramRectContains(bounds,item.rect)).toBe(true);
+      for(const edge of layout.edges) for(const p of edge.points) {
+        expect(p.x).toBeGreaterThan(bounds.x);
+        expect(p.x).toBeLessThan(bounds.x+bounds.width);
+        expect(p.y).toBeGreaterThan(bounds.y);
+        expect(p.y).toBeLessThan(bounds.y+bounds.height);
+      }
       for(const group of layout.groups)
         for(const node of layout.nodes.filter(n=>n.groupId===group.id))
           expect(diagramRectContains(group.rect,node.rect)).toBe(true);
@@ -122,6 +132,7 @@ describe("production-line routed illustrative flow portability",()=>{
     const actual=render(first,detail,dark,105);
     const unrelated=render(other,otherDetail,light,45);
     expect(actual).toContain('data-conceptual-composition="flow-v2"');
+    expect(actual).toContain('data-flow-viewport="fitted"');
     expect(actual).toContain("Illustrative consumer lanes");
     expect(actual.match(/data-flow-moving="true"/g)).toHaveLength(2);
     expect(actual.match(/data-flow-token=/g)).toHaveLength(4);
