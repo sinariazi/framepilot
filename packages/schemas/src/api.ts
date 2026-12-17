@@ -267,6 +267,14 @@ export const CreateProjectResponseSchema = z.strictObject({
   projectId: IdSchema,
   revisionId: IdSchema,
 });
+export const RenameVideoRequestSchema = z.strictObject({
+  title: z.string().trim().min(1).max(160),
+  expectedTitle: z.string().min(1).max(160),
+});
+export const DeleteVideoRequestSchema = z.strictObject({
+  expectedTitle: z.string().min(1).max(160),
+});
+export const VideoTrashResponseSchema = z.strictObject({ projectId: IdSchema, trashed: z.boolean() });
 export const ProjectListResponseSchema = z.strictObject({
   projects: z.array(ProjectSchema),
   nextCursor: IdSchema.nullable(),
