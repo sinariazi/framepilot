@@ -381,6 +381,183 @@
           }
         ]
       }
+    },
+    {
+      "sceneId": "authored-31",
+      "conceptualDetail": {
+        "kind": "flow-v1",
+        "intro": "Separate unprocessable work from the normal delivery path.",
+        "actors": [
+          {
+            "nodeId": "primary",
+            "role": "Normal delivery",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Consumer",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "dead",
+            "role": "Isolated work",
+            "tone": "pending"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "example-a",
+            "label": "A",
+            "nodeId": "primary"
+          },
+          {
+            "id": "example-b",
+            "label": "B",
+            "nodeId": "primary"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "Some messages cannot be handled by the normal consumer",
+            "summary": "One message cannot be handled normally.",
+            "note": "Other pending work remains separate.",
+            "from": "primary",
+            "to": "worker",
+            "tokenIds": [
+              "example-a"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "exceed the retry budget",
+            "summary": "Several conditions can make work unprocessable.",
+            "note": "The appropriate failure policy depends on the system."
+          },
+          {
+            "type": "transfer",
+            "phrase": "A dead letter queue isolates those messages",
+            "summary": "The unprocessable message is isolated.",
+            "note": "An illustrative terminal failure route.",
+            "from": "worker",
+            "to": "dead",
+            "tokenIds": [
+              "example-a"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "it is an operational boundary for work that still requires a decision",
+            "summary": "Isolation is not disposal.",
+            "note": "The isolated work still requires an operational decision."
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "authored-38",
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Illustrative grouping by business identity.",
+        "actors": [
+          {
+            "nodeId": "order",
+            "role": "Order changes",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "queue",
+            "role": "Partitioned work",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Example consumer A",
+            "tone": "success"
+          },
+          {
+            "nodeId": "worker2",
+            "role": "Example consumer B",
+            "tone": "group"
+          }
+        ],
+        "groups": [
+          {
+            "id": "example-consumers",
+            "label": "Illustrative consumer lanes",
+            "nodeIds": [
+              "worker",
+              "worker2"
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "id": "a1",
+            "label": "A1",
+            "nodeId": "queue"
+          },
+          {
+            "id": "a2",
+            "label": "A2",
+            "nodeId": "queue"
+          },
+          {
+            "id": "b1",
+            "label": "B1",
+            "nodeId": "queue"
+          },
+          {
+            "id": "b2",
+            "label": "B2",
+            "nodeId": "queue"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "changes to the same order may need to be applied in sequence",
+            "summary": "A1 and A2 share an identity; B1 and B2 share another.",
+            "note": "This example assumes a sequence is needed within each order."
+          },
+          {
+            "type": "parallel",
+            "phrase": "Unrelated orders can be processed in parallel",
+            "summary": "Different identities can use separate consumer lanes.",
+            "note": "Within each illustrative lane, its two changes move in sequence.",
+            "transfers": [
+              {
+                "from": "queue",
+                "to": "worker",
+                "tokenIds": [
+                  "a1",
+                  "a2"
+                ]
+              },
+              {
+                "from": "queue",
+                "to": "worker2",
+                "tokenIds": [
+                  "b1",
+                  "b2"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "broker's partitioning and consumer model",
+            "summary": "Implementation depends on the broker and consumer model.",
+            "note": "The illustrated lanes are not a specific broker configuration."
+          },
+          {
+            "type": "hold",
+            "phrase": "A key alone is not a guarantee of correct processing order",
+            "summary": "A grouping key alone is not an ordering guarantee.",
+            "note": "Processing correctness depends on the complete delivery and consumer design."
+          }
+        ]
+      }
     }
   ]
 }
