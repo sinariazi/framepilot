@@ -6,6 +6,12 @@ A channel is a recurring creative identity, not merely a palette and font. The n
 
 Migration 026 adds `creator_channel_editorial_styles` with immutable append-only rows, channel FK, version, JSONB style, canonical SHA-256, created time and a trigger requiring the next version and the current exact theme roster/edit version. No existing table or preset bytes are rewritten. The canonical storage repository validates the full strict schema, verifies identity/digest on reads, and serializes appends with channel updates. A later channel edit marks previous styles stale for external authoring. Draft and approved rows are separate immutable versions; only an explicitly reviewed current approved guide is eligible. The migration does not add a Studio editor or change automatic generation; these are intentional boundaries for this external-authoring workflow.
 
+## New channel onboarding from a screen recording
+
+Use `pnpm --filter @framepilot/storage channel:authoring bootstrap <new-channel-id>` before a channel exists. It returns the same three private context files as the existing-channel export, with a null channel, proposed ID, existing channel names/IDs and latest preset versions. It refuses an existing channel ID and makes no database modifications. Use the context plus the screen recording to analyze the reference's actual visible/audio style, document uncertainty, and design an original channel identity. No YouTube URL is required if the supplied recording is sufficient.
+
+Every new channel receives `content/<channel-id>/README.md`, `channel-setup.json`, `style/reference-analysis.md`, `style/style-proposal.md`, `style/production-requirements.md`, `video-package.md`, and any necessary native theme request files under `themes/`. After the existing local creator API persists the channel and exact themes, export its live context and create `style/channel-style-vN.json` and the matching Markdown with real saved theme references. No fabricated digest or channel record. Each requested video receives all seven completed production files in its own slug directory. See the style consultant skill for the exact contract; no empty placeholder video or automatic generation is required to create a channel.
+
 ## Retrieve fresh context first
 
 Works against existing schema 25 (reports migration-pending) or schema 26. No migration or database changes occur during export.
