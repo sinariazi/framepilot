@@ -21,7 +21,7 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
-import { queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows } from "./conceptual-detail.ts";
+import { queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows, flowWindows } from "./conceptual-detail.ts";
 import { resolveNativeBrandTransition } from "./brand-presentation.ts";
 import {
   ExecutionBindingSchema,
@@ -263,6 +263,17 @@ export const VideoManifestSchema = z
             comparisonWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
           } catch {
             issue([...path, "scene", "conceptualDetail"], "Comparison phases must resolve against measured captions.");
+          }
+        }
+      }
+      if (entry.choreography && entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "flow-v1") {
+        if (entry.choreography.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
+          issue([...path, "scene", "conceptualDetail"], "Illustrative flow requires measured creator motion and exact standard artwork.");
+        } else {
+          try {
+            flowWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+          } catch {
+            issue([...path, "scene", "conceptualDetail"], "Illustrative flow phases must resolve against measured captions.");
           }
         }
       }
