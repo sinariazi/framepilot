@@ -59,7 +59,7 @@ async function main() {
     const migrations = await migrate(pool);
     assert.deepEqual(
       migrations,
-      Array.from({ length: 25 }, (_, i) => i + 1),
+      Array.from({ length: 26 }, (_, i) => i + 1),
     );
     const api = createLocalApi(() => pool);
     async function call(
