@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit additive local schema 25 -> 26 maintenance; no image rebuild."""
+"""Explicit additive local schema maintenance (026 or 027); no image rebuild."""
 import argparse
 import importlib.util
 import json
@@ -25,7 +25,9 @@ MIGRATE = """
 import assert from "node:assert/strict";
 import { loadRuntimeConfig } from "@framepilot/runtime";
 import { createPool, migrate } from "./src/index.ts";
-const [name,port,oid] = process.argv.slice(1);
+const [name,port,oid,targetText] = process.argv.slice(1);
+const target=Number(targetText);
+assert.ok([26,27].includes(target));
 assert.match(name,/^(framepilot|fp_style_shadow_[a-f0-9]{12})$/);
 const url = new URL(loadRuntimeConfig().databaseUrl);
 assert.ok(["localhost","127.0.0.1","[::1]"].includes(url.hostname));
@@ -39,17 +41,17 @@ try {
  const result=await pool.query("SELECT current_database() AS name,current_user AS role,(SELECT oid::text FROM pg_database WHERE datname=current_database()) AS oid");
  assert.deepEqual(result.rows,[{name,role:"framepilot",oid}]);
  const ledger=(await pool.query("SELECT version FROM framepilot_migrations ORDER BY version")).rows;
- assert.deepEqual(ledger.map(r=>r.version),Array.from({length:25},(_,i)=>i+1));
- assert.deepEqual(await migrate(pool),[26]);
+ assert.deepEqual(ledger.map(r=>r.version),Array.from({length:target-1},(_,i)=>i+1));
+ assert.deepEqual(await migrate(pool),[target]);
  assert.deepEqual(await migrate(pool),[]);
- console.log("Migration 026 committed; second invocation no-op.");
+ console.log("Migration "+target+" committed; second invocation no-op.");
 } finally { await pool.end(); }
 """
 
 
-def ledger_expected():
+def ledger_expected(target):
     paths = sorted((ROOT / "packages/storage/migrations").glob("[0-9][0-9][0-9]_*.sql"))
-    require([int(p.name[:3]) for p in paths] == list(range(1,27)),
+    require([int(p.name[:3]) for p in paths] == list(range(1,target+1)),
             "Unexpected migration roster")
     return [{"version": int(p.name[:3]), "sha256": digest(p)} for p in paths]
 
@@ -58,10 +60,10 @@ def normalized(rows):
     return [{k: row[k] for k in ("version", "sha256")} for row in rows]
 
 
-def verify_additive(before, after, expected):
-    require(after["ledger"][:25] == before["ledger"]
+def verify_additive(before, after, expected, target):
+    require(after["ledger"][:target-1] == before["ledger"]
             and normalized(after["ledger"]) == expected, "Ledger changed unexpectedly")
-    name = "creator_channel_editorial_styles"
+    name = "creator_channel_editorial_styles" if target == 26 else "project_trash"
     require(set(after["tables"]) == set(before["tables"]) | {name}
             and after["tables"][name]["rows"] == 0, "Unexpected new table contents")
     for table, record in before["tables"].items():
@@ -70,18 +72,20 @@ def verify_additive(before, after, expected):
     require(before["sequences"] == after["sequences"], "Sequence changed")
 
 
-def migrate_exact(database, port):
+def migrate_exact(database, port, target):
     oid = str(a.oids()[database])
     subprocess.run(["pnpm", "--filter", "@framepilot/storage", "exec",
                     "node", "--import", "tsx", "--input-type=module", "-e", MIGRATE,
-                    database, port, oid], cwd=ROOT, timeout=180, check=True)
+                    database, port, oid, str(target)], cwd=ROOT, timeout=180, check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", required=True)
     parser.add_argument("--qualification", type=Path, required=True)
+    parser.add_argument("--target", type=int, choices=(26,27), default=26)
     args = parser.parse_args()
+    target = args.target
     require(run("git", "branch", "--show-current") == "main"
             and not run("git", "status", "--porcelain")
             and run("git", "rev-parse", "HEAD") == run("git", "rev-parse", "origin/main"),
@@ -98,7 +102,10 @@ def main():
             "Run exact-source isolated qualification first")
     require(json.loads((qualification / "database-verification.json").read_text())["passed"] is True,
             "Missing database qualification")
-    expected = ledger_expected()
+    if target == 27:
+        require(json.loads((qualification / "database-verification.json").read_text()).get("videoTrash") is True,
+                "Missing video trash qualification")
+    expected = ledger_expected(target)
     before = a.snapshot()
     old = {s: a.info("framepilot-" + s + "-1") for s in ("db", *SERVICES)}
     require(all(obj["State"]["Running"] for obj in old.values())
@@ -116,16 +123,16 @@ def main():
     a.idle(ROLE)
     ledger = a.inventory(ROLE)["ledger"]
     if normalized(ledger) == expected:
-        print("Migration 026 already installed; no changes.")
+        print(f"Migration {target:03d} already installed; no changes.")
         return
-    require(normalized(ledger) == expected[:25], "Expected exact schema 25")
+    require(normalized(ledger) == expected[:target-1], f"Expected exact schema {target-1}")
     a.r.build.resources(25)
     require(not (ROOT / "data/.native-illustration.lock").exists(), "Native media writer active")
     db_size = int(a.sql(ROLE, "SELECT pg_database_size(current_database())"))
     require(shutil.disk_usage(ROOT).free >= 20*2**30 + 3*db_size, "Insufficient safe database scratch")
     backup = ROOT / "backups"
     require(backup.is_dir() and not backup.is_symlink(), "Missing private backup root")
-    out = Path(tempfile.mkdtemp(prefix="channel-style-migration-", dir=backup))
+    out = Path(tempfile.mkdtemp(prefix=f"schema-{target}-migration-", dir=backup))
     print("Migration evidence:", out, flush=True)
     save(out / "original-runtime.json", before)
     shadow = "fp_style_shadow_" + secrets.token_hex(6)
@@ -142,7 +149,7 @@ def main():
             run("docker", "stop", "--time", "45", old[service]["Id"], timeout=75)
         a.idle(ROLE, True)
         baseline = a.inventory(ROLE)
-        require(normalized(baseline["ledger"]) == expected[:25], "Live ledger changed")
+        require(normalized(baseline["ledger"]) == expected[:target-1], "Live ledger changed")
         save(out / "database-before.json", baseline)
         media = a.r.media_inventory(ROOT / "data")
         dump = out / "database.dump"
@@ -158,17 +165,17 @@ def main():
                             "--exit-on-error", "-U", ROLE, "-d", shadow],
                            stdin=stream, timeout=300, check=True)
         require(a.inventory(shadow) == baseline, "Restored database differs")
-        migrate_exact(shadow, port)
+        migrate_exact(shadow, port, target)
         upgraded = a.inventory(shadow)
-        verify_additive(baseline, upgraded, expected)
+        verify_additive(baseline, upgraded, expected, target)
         save(out / "shadow-upgraded.json", upgraded)
         require(a.inventory(ROLE) == baseline and a.r.media_inventory(ROOT / "data") == media,
                 "Live data changed during rehearsal")
         a.idle(ROLE, True)
         live_attempted = True
-        migrate_exact(ROLE, port)
+        migrate_exact(ROLE, port, target)
         after = a.inventory(ROLE)
-        verify_additive(baseline, after, expected)
+        verify_additive(baseline, after, expected, target)
         require(a.r.media_inventory(ROOT / "data") == media, "Media changed unexpectedly")
         save(out / "database-after.json", after)
         verified = True
@@ -195,9 +202,9 @@ def main():
                 print("Live verification failed; applications held stopped. Preserve backup and inspect evidence.", flush=True)
     require(verified, "Migration not verified")
     save(out / "migration-summary.json", {"passed": True, "sourceRevision": source,
-         "migration": 26, "oldTablesPreserved": True, "mediaPreserved": True,
+         "migration": target, "oldTablesPreserved": True, "mediaPreserved": True,
          "existingContainersReused": True, "newInferenceRequests": 0})
-    print("CHANNEL EDITORIAL STYLE SCHEMA ACTIVE — existing application images unchanged.")
+    print(f"SCHEMA {target:03d} ACTIVE — existing application images unchanged.")
 
 
 if __name__ == "__main__":
