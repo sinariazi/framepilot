@@ -160,6 +160,7 @@ async function exportContext(channelId: string) {
     schemaVersion: 1, exportedAt: new Date().toISOString(), sourceRevision: gitHead,
     activeImages, ...snapshot, capabilities,
     artworkSummary: artwork.summary,
+    hashConvention: "SHA-256 of canonical JSON for JSON file/record digests",
     files: { artwork: { name: "artwork-inventory.json", sha256: artifactHash(artwork) },
       storyboardWire: { name: "storyboard-wire-schema.json", sha256: artifactHash(schema) } },
     notes: ["Approved storyboards are not proof of accepted editorial style.",
