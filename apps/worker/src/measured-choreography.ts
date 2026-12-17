@@ -11,6 +11,7 @@ import {
   requiresArchitectureArtwork,
   bindArchitectureArtwork,
   standardTechnicalArtworkIssue,
+  authoredDocumentaryVisualIssue,
   bindChoreography,
   resolveCaptionAnchors,
   executionEligibilityIssue,
@@ -50,6 +51,7 @@ export class AutomaticChoreographyError extends AiError {
 export interface MeasuredChoreographyOptions {
   compactLocal?: boolean;
   authoredOnly?: boolean;
+  authoredMixedCompositions?: boolean;
   onSceneCompleted?: () => Promise<void>;
   executionDirector?: boolean;
   executionRequired?: boolean;
@@ -97,10 +99,15 @@ export async function planMeasuredChoreography(
   options: MeasuredChoreographyOptions = {},
 ): Promise<VideoManifest> {
   let next = manifest;
-  if (options.authoredOnly && manifest.scenes.some(({scene}) =>
+  if (options.authoredMixedCompositions) {
+    if (!options.authoredOnly) throw Error("Mixed authored compositions require the no-inference path.");
+    const issue = authoredDocumentaryVisualIssue(manifest.scenes);
+    if (issue) throw Error(issue);
+  } else if (options.authoredOnly && manifest.scenes.some(({scene}) =>
     scene.type !== "diagram" || !(scene.authoredMotion || scene.queueExample || scene.cacheExample)
   ))
-    throw new Error("Complete authored motion or a structured mechanism is required for every scene.");  if (options.requireStandardArtwork) {
+    throw new Error("Complete authored motion or a structured mechanism is required for every scene.");
+  if (options.requireStandardArtwork) {
     for (const entry of manifest.scenes) {
       if (standardTechnicalArtworkIssue([entry]))
         throw new UnsupportedArchitectureArtworkError(entry.scene.id);
