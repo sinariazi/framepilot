@@ -4,6 +4,7 @@ No speech generation, scene changes, network inputs or publication. The
 legacy private documentary caller retains its own target and final checks.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -109,6 +110,14 @@ def picture_hash(path, ffmpeg, timeout):
     return value[7:]
 
 
+def file_sha256(path):
+    with path.open("rb") as stream:
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def mastering_pass(stats):
     loudness, peak = float(stats["input_i"]), float(stats["input_tp"])
     return math.isfinite(loudness) and math.isfinite(peak) and abs(loudness + 16) <= 1.0 and peak <= -1.0
@@ -175,7 +184,7 @@ def master(source, output, frames, fps, width, height, *,
             "policy": POLICY, "targetLufs": -16, "filterTruePeakDbtp": -2,
             "frames": frames, "fps": fps, "samples": samples,
             "sampleRate": 48000, "channels": a["channels"], "pictureSha256": picture,
-            "before": before, "after": after,
+            "before": before, "after": after, "videoSha256": file_sha256(output),
         }
     except BaseException:
         output.unlink(missing_ok=True)
