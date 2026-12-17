@@ -1,20 +1,25 @@
 // Operator-only read-only qualification against existing actual media. Does
 // not submit jobs, invoke a provider, publish a manifest or write the database.
+// Optional explicit review staging writes only private tmp evidence.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, statfsSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { OllamaProvider } from "@framepilot/ai";
 import { LocalAssetStore, reconcileCaptionRecord, shouldReconcileSceneCaptions, KOKORO_ID } from "@framepilot/media";
-import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, resolveCaptionAnchors, queueBufferingWindows } from "@framepilot/schemas";
+import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, resolveCaptionAnchors, queueBufferingWindows } from "@framepilot/schemas";
 import { compileAudioTimeline, type VerifiedSceneAudio } from "@framepilot/timeline";
-import { COMPONENT_VERSION, validateNarratedManifest } from "@framepilot/video/contracts";
+import { COMPONENT_VERSION, validateNarratedManifest, narrationFileName } from "@framepilot/video/contracts";
 import { checkedSpeech, checkedCaption } from "./artifact-cache.ts";
 import { planMeasuredChoreography } from "./measured-choreography.ts";
+import { stageStandardArchitecture } from "../../cli/src/stage-standard-architecture.ts";
 
 async function main() {
-  const [revisionId, packagePath, reviewMode, ...extra] = process.argv.slice(2);
+  const [revisionId, packagePath, reviewMode, stageMode, ...extra] = process.argv.slice(2);
   assert.ok(!extra.length && (reviewMode === undefined || reviewMode === "--queue-buffering-review"), "Unexpected review mode.");
+  assert.ok(stageMode === undefined || (reviewMode === "--queue-buffering-review" && stageMode === "--stage-visual-review"), "Explicit buffering review staging required.");
   assert.ok(revisionId && /^[a-f0-9-]{36}$/.test(revisionId) && packagePath, "Expected source revision UUID and package path.");
   const film = CreateNativeVideoRequestSchema.parse(JSON.parse(readFileSync(packagePath,"utf8")));
   const board = film.authoredStoryboard!;
@@ -92,6 +97,49 @@ async function main() {
   assert.equal(next.scenes.filter(s=>s.choreography||s.executionBinding).length,board.scenes.length);
   validateNarratedManifest(next,"burned-in");
   const bufferingReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "queue-buffering-v1" ? [{sceneId:entry.scene.id, windows:queueBufferingWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
-  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,bufferingReview,productionChanges:false},null,2));
+  let reviewDirectory: string | undefined;
+  if (stageMode === "--stage-visual-review") {
+    assert.equal(bufferingReview.length, 1);
+    const root = resolve("../..");
+    for (const path of [root, tmpdir()]) {
+      const disk = statfsSync(path);
+      assert.ok(disk.bavail * disk.bsize >= 25 * 1024 ** 3, "Private review requires 25 GiB free including 5 GiB scratch reserve.");
+    }
+    const selected = next.scenes.find(entry => entry.scene.id === bufferingReview[0]!.sceneId)!;
+    const asset = next.assets.find(a => a.id === selected.audioAssetId);
+    assert.ok(asset?.kind === "audio" && selected.choreography?.origin === "creator");
+    assert.ok(!selected.illustration && !selected.executionBinding && !selected.assetIds.length);
+    const manifest = validateNarratedManifest(VideoManifestSchema.parse({
+      ...next,
+      id: randomUUID(),
+      durationInFrames: selected.durationInFrames,
+      scenes: [{ ...selected, startFrame: 0 }],
+      assets: [asset],
+    }), "burned-in");
+    const { bytes, asset: loaded } = await store.read(asset.id);
+    assert.deepEqual(loaded, asset);
+    const digest = (input: Uint8Array | string) => createHash("sha256").update(input).digest("hex");
+    assert.equal(bytes.byteLength, asset.sizeBytes);
+    assert.equal(digest(bytes), asset.sha256);
+    reviewDirectory = mkdtempSync(resolve(root, "tmp/queue-buffering-visual-"));
+    const publicDir = resolve(reviewDirectory, "public");
+    mkdirSync(resolve(publicDir, "narration"), { recursive: true, mode: 0o700 });
+    const artwork = await stageStandardArchitecture(root, manifest, publicDir);
+    assert.ok(artwork);
+    const props = JSON.stringify({ manifest, captionMode: "burned-in" }, null, 2) + "\n";
+    const write = (name: string, value: unknown) =>
+      writeFileSync(resolve(reviewDirectory!, name), JSON.stringify(value, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+    writeFileSync(resolve(publicDir, narrationFileName(asset.id)), bytes, { mode: 0o600, flag: "wx" });
+    writeFileSync(resolve(reviewDirectory, "render-props.json"), props, { mode: 0o600, flag: "wx" });
+    write("architecture-artwork.json", artwork);
+    write("review-source.json", {
+      scope: "private-retained-buffering-scene", sourceRevisionId: revisionId,
+      sourceSceneId: selected.scene.id, originalStartFrame: selected.startFrame,
+      propsSha256: digest(props), audioSha256: asset.sha256, candidateSha256: digest(readFileSync(packagePath)),
+      frames: manifest.durationInFrames, windows: bufferingReview[0]!.windows,
+      modelRequests, productionChanges: false, editorialApproval: false, publicationAllowed: false,
+    });
+  }
+  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,bufferingReview,reviewDirectory,productionChanges:false},null,2));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
