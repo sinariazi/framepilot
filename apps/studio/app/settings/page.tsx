@@ -8,7 +8,7 @@ export default function ConfigurationPage() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">Local workspace</p>
-          <h1>Configuration</h1>
+          <h1>{process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1" ? "Settings" : "Configuration"}</h1>
           <p className="muted">
             Runtime settings are managed in your local environment. This screen
             is read-only.
