@@ -11,6 +11,10 @@ Produce the complete externally authored creative input for the canonical Studio
 
 This workflow supersedes repeated automated creative generation for owner-requested authored videos. It does not replace the ordinary automatic workflow, the canonical application, or the user's editorial control.
 
+## 0. Mandatory channel context and style gate
+
+For each new channel video request, follow [framepilot-channel-style-consultant](../framepilot-channel-style-consultant/SKILL.md) first. Give the owner the exact local context export command and receive fresh context.json, artwork-inventory.json and storyboard-wire-schema.json before writing final content. Require the current approved editorial style version/digest and exact channel theme reference; resolve a missing/draft/stale style through explicit owner review. Do not treat source-only capabilities as deployed or source artwork as approved. Do not replace unavailable visual requirements with repetitive generic diagrams. Standalone requests without channel membership retain the existing explicit standalone route.
+
 ## 1. Read the actual production contract
 
 Work in `sinariazi/framepilot`, directly on `main`. Fetch current files, not stale conversation summaries. Read `AGENTS.md`, `docs/capability-catalog.md`, `todo.md`, and the relevant current schemas, import script, channel/theme records, pacing and renderer contracts. Primary sources:
@@ -90,9 +94,9 @@ Use the exact allowed registered illustrations/characters/poses, consistent char
 
 ## 6. Package and validate
 
-Write under `content/<channel-id>/<video-slug>-v1.json` (or clearly scoped standalone path). Use the actual current `CreateNativeVideoRequestSchema`: title, brief, exact reference, channelId when appropriate and authoredStoryboard. Brief and board must agree on format, theme, duration, language/policy and supported visuals. Use the explicit authored route, not `automaticPrivateExport`. Preserve the original benchmark and other projects.
+For new channel videos write under `content/<channel-id>/<video-slug>/` (preserve existing package paths on revisions). Deliver `storyboard.json` as the executable strict native-video request, `research.md` with claim/source/date/evidence, `narration.md` with exact script and scene budgets, `scene-direction.json` with visual beats, framing and continuity, `artwork-selection.json` with exact eligible IDs, provenance and capability gaps, `animation-direction.json` with supported actions and unique spoken anchors, and `authoring-receipt.json` with exact style version/digest, context digest, theme reference, source/deployed identities, file checksums and truthful validation results. Use the actual current `CreateNativeVideoRequestSchema`: title, brief, exact reference, channelId when appropriate and authoredStoryboard. Brief and board must agree on format, theme, duration, language/policy and supported visuals. Use the explicit authored route, not `automaticPrivateExport`. Preserve the original benchmark and other projects.
 
-Alongside the strict JSON, save a compact `<video-slug>-v1.editorial.md` or structured review sidecar with chapter/scene IDs, actual word counts and target budgets, complete descriptions, narration-anchored animation instructions, factual references, channel/theme evidence, source provenance and remaining limitations. The narration itself lives once in the canonical package; refer to exact scene IDs and quoted anchors rather than maintaining a second divergent script. Keep editorial evidence explicit that authoring is external. No credentials, paid grants, raw database exports, live secrets or generated media in Git.
+Keep the executable storyboard as the source of truth for narration. The human-readable narration copy must match scene-for-scene and be checked against the storyboard; no independent divergent script. Separate supported executable fields from editorial sidecars. Do not import if essential art direction or animation is not implemented. Recheck the live approved style and theme before import; do not silently use a stale version. Keep editorial evidence explicit that authoring is external. No credentials, paid grants, raw database exports, live secrets or generated media in Git.
 
 Before committing:
 - Parse the entire package using the actual repository schema, not a locally invented JSON validator. Use the existing test runner or read-only Node TypeScript import and `CreateNativeVideoRequestSchema.parse`. If a tool cannot run code, do not claim tests passed; provide exact local validation command before import.
