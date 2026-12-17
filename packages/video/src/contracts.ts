@@ -95,6 +95,8 @@ export function validateNarratedManifest(
     used.add(id);
     if (entry.scene.type === "diagram" && entry.scene.conceptualDetail) {
       if (entry.scene.conceptualDetail.kind === "queue-buffering-v1") {
+        if (entry.architectureArtwork?.version !== 2 || !entry.choreography)
+          throw Error("Buffering presentation requires measured creator motion and exact standard artwork.");
         queueBufferingWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
       }
       const start = conceptualDetailStart(
