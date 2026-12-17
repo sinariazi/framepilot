@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChannelManager } from "./channel-manager";
 import { CreatorChannelLibrary } from "./creator-channel-library";
-import Link from "next/link";
 
 export const metadata: Metadata = { title: "Channels" };
 export const dynamic = "force-dynamic";
@@ -17,14 +16,9 @@ export default function ChannelsPage() {
             <p className="eyebrow">Creator workspace</p>
             <h1>Channels</h1>
             <p className="muted">
-              Organize videos and choose exact theme versions for each channel.
+              Manage each channel’s creative identity, saved themes and videos.
             </p>
           </div>
-          {authoring && (
-            <Link className="button secondary" href="/channels/profiles">
-              Manage theme profiles
-            </Link>
-          )}
         </div>
         <CreatorChannelLibrary authoring={authoring} />
       </>
