@@ -1,6 +1,7 @@
 import {
   VideoManifestSchema,
   conceptualDetailStart,
+  queueBufferingWindows,
   type Caption,
   type VideoManifest,
   type Scene,
@@ -93,6 +94,9 @@ export function validateNarratedManifest(
       );
     used.add(id);
     if (entry.scene.type === "diagram" && entry.scene.conceptualDetail) {
+      if (entry.scene.conceptualDetail.kind === "queue-buffering-v1") {
+        queueBufferingWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+      }
       const start = conceptualDetailStart(
         entry.scene.conceptualDetail,
         entry.captions,
