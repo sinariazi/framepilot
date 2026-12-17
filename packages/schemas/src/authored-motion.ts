@@ -2,16 +2,39 @@ import { z } from "zod";
 import { IdSchema } from "./primitives.ts";
 import type { Caption } from "./media.ts";
 
+import { ObjectStatusSchema } from "./object-animations.ts";
+
 const phrase = z.string().trim().min(1).max(240);
-export const CaptionAnchorSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("packet"), edge: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/), phrase }),
+const edge = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/);
+
+// V1 is an immutable historical contract. V2 opts into the already supported
+// measured object actions; it does not introduce a second animation compiler.
+export const CaptionAnchorV1Schema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("packet"), edge, phrase }),
   z.strictObject({ type: z.literal("highlight"), nodeId: IdSchema, phrase }),
 ]);
+export const CaptionAnchorSchema = z.discriminatedUnion("type", [
+  ...CaptionAnchorV1Schema.options,
+  z.strictObject({ type: z.literal("enter"), nodeId: IdSchema, phrase }),
+  z.strictObject({ type: z.literal("exit"), nodeId: IdSchema, phrase }),
+  z.strictObject({ type: z.literal("pulse"), nodeId: IdSchema, phrase }),
+  z.strictObject({ type: z.literal("reject"), nodeId: IdSchema, phrase }),
+  z.strictObject({ type: z.literal("state"), nodeId: IdSchema, status: ObjectStatusSchema, phrase }),
+  z.strictObject({ type: z.literal("move"), nodeId: IdSchema, direction: z.enum(["left", "right", "up", "down"]), phrase }),
+  z.strictObject({ type: z.literal("draw"), edge, phrase }),
+  z.strictObject({ type: z.literal("probe"), edge, phrase }),
+]);
 export type CaptionAnchor = z.infer<typeof CaptionAnchorSchema>;
-export const AuthoredMotionSchema = z.strictObject({
-  version: z.literal(1),
-  anchors: z.array(CaptionAnchorSchema).min(1).max(12),
-});
+export const AuthoredMotionSchema = z.discriminatedUnion("version", [
+  z.strictObject({
+    version: z.literal(1),
+    anchors: z.array(CaptionAnchorV1Schema).min(1).max(12),
+  }),
+  z.strictObject({
+    version: z.literal(2),
+    anchors: z.array(CaptionAnchorSchema).min(1).max(12),
+  }),
+]);
 
 const tokens = (text: string) =>
   text
@@ -59,12 +82,13 @@ export function authoredMotionIssue(
       if (match.wordStart < end)
         throw Error("Authored motion phrases overlap or are out of spoken order.");
       end = match.wordEnd;
-      if (anchor.type === "highlight") {
-        if (!diagram.nodes.some(node => node.id === anchor.nodeId))
-          throw Error("Authored highlight target is missing.");
-      } else {
-        if (conceptual || !diagram.edges.some(edge => edge.from + ":" + edge.to === anchor.edge))
-          throw Error("Authored packet requires an explicit nonconceptual directed edge.");
+      if (conceptual && anchor.type !== "highlight")
+        throw Error("Conceptual authored motion permits highlights only.");
+      if ("edge" in anchor) {
+        if (!diagram.edges.some(edge => edge.from + ":" + edge.to === anchor.edge))
+          throw Error("Authored edge action requires an explicit directed edge.");
+      } else if (!diagram.nodes.some(node => node.id === anchor.nodeId)) {
+        throw Error("Authored node action target is missing.");
       }
     }
   } catch (error) {
@@ -113,11 +137,17 @@ export function resolveCaptionAnchors(
     };
     for (let i = cursor; i < next; i++) {
       const anchor = anchors[i]!;
-      cues.push(
-        anchor.type === "packet"
-          ? { type: anchor.type, edge: anchor.edge, ...window }
-          : { type: anchor.type, nodeId: anchor.nodeId, ...window },
-      );
+      // Keep V1 cue ordering and representation identical. All V2 actions
+      // resolve through the same caption windows and canonical compiler.
+      if ("edge" in anchor) {
+        cues.push({ type: anchor.type, edge: anchor.edge, ...window });
+      } else if (anchor.type === "state") {
+        cues.push({ type: anchor.type, nodeId: anchor.nodeId, status: anchor.status, ...window });
+      } else if (anchor.type === "move") {
+        cues.push({ type: anchor.type, nodeId: anchor.nodeId, direction: anchor.direction, ...window });
+      } else {
+        cues.push({ type: anchor.type, nodeId: anchor.nodeId, ...window });
+      }
     }
     cursor = next;
   }
