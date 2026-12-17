@@ -14,7 +14,8 @@
     "db:verify": "tsx src/cli.ts verify",
     "db:check": "tsx src/cli.ts check",
     "db:verify-lifecycle": "tsx src/lifecycle-smoke.ts",
-    "db:verify-workflow": "tsx src/workflow-smoke.ts"
+    "db:verify-workflow": "tsx src/workflow-smoke.ts",
+    "channel:authoring": "tsx src/channel-authoring-cli.ts"
   },
   "dependencies": {
     "@framepilot/runtime": "workspace:*",
