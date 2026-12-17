@@ -266,7 +266,7 @@ export const VideoManifestSchema = z
           }
         }
       }
-      if (entry.choreography && entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "flow-v1") {
+      if (entry.choreography && entry.scene.type === "diagram" && (entry.scene.conceptualDetail?.kind === "flow-v1" || entry.scene.conceptualDetail?.kind === "flow-v2")) {
         if (entry.choreography.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
           issue([...path, "scene", "conceptualDetail"], "Illustrative flow requires measured creator motion and exact standard artwork.");
         } else {
