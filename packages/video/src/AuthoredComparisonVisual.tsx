@@ -1,0 +1,76 @@
+import type { ComparisonDetail, ObjectDiagramProps, Theme, VideoFormat } from "@framepilot/schemas";
+import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
+import { IllustrativeTimeline } from "./IllustrativeTimeline.tsx";
+import { semanticPalette, stateSequenceStage } from "./AuthoredStateSequenceVisual.tsx";
+import { themeTokens } from "./layout.ts";
+
+type Window = { startFrame: number; endFrame: number };
+
+export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame, windows }: {
+  diagram: ObjectDiagramProps;
+  detail: ComparisonDetail;
+  theme: Theme;
+  format: VideoFormat;
+  frame: number;
+  windows?: readonly Window[];
+}) {
+  const { background, foreground, accent, fontFamily } = themeTokens(theme);
+  const portrait = format.height > format.width;
+  const w = portrait ? 900 : 1600, h = portrait ? 1320 : 900;
+  const active = stateSequenceStage(windows, frame);
+  const phase = detail.phases[active];
+  const window = windows?.[active];
+  const reveal = window ? Math.max(0, Math.min(1,
+    (frame - window.startFrame + 1) / Math.max(1, Math.min(window.endFrame-window.startFrame, format.fps*1.2)))) : 0;
+  const palette = semanticPalette(background, foreground, accent);
+  const label = (x: number, y: number, value: string, size: number, maxWidth: number, color = foreground) =>
+    <text x={x} y={y} textAnchor="middle" fill={color} fontFamily={fontFamily} fontWeight="600"
+      fontSize={Math.min(size, maxWidth/Math.max(1,value.length)/.62)}>{value}</text>;
+  const margin=52, span=w-2*margin;
+  const actorWidth=span/diagram.nodes.length;
+  const panelCount=phase?.panels.length ?? 1;
+  const panelW=portrait?span:(span-(panelCount-1)*24)/panelCount;
+  const panelH=portrait?(panelCount===1?650:340):435;
+  return <div style={{position:"absolute",inset:0,background}}>
+    <svg viewBox={`0 0 ${w} ${h}`} style={{width:"100%",height:"100%"}} role="img"
+      aria-label={diagram.title} data-conceptual-composition="comparison-v1" data-comparison-stage={active}>
+      {label(w/2,58,diagram.title,58,span)}
+      {diagram.nodes.map((node,i)=>{
+        const x=margin+(i+.5)*actorWidth;
+        const asset=diagram.artworkPresentation?.nodes.find(a=>a.nodeId===node.id);
+        return <g key={node.id} data-comparison-actor={node.id}>
+          <rect x={x-actorWidth/2+6} y="93" width={actorWidth-12} height="76" rx="12"
+            fill={background} stroke={foreground} strokeOpacity=".35"/>
+          {asset?<g transform={`translate(${x} 115)`} data-architecture-artwork={asset.assetId}>
+            <StandardArchitectureArtwork assetId={asset.assetId} kind={node.kind} size={30}/>
+          </g>:null}
+          {label(x,152,node.label,27,actorWidth-22)}
+        </g>;
+      })}
+      {label(w/2,210,detail.intro,35,span)}
+      {phase?label(w/2,270,phase.summary,42,span,accent):null}
+      {phase?.panels.map((panel,i)=>{
+        const x=portrait?margin:margin+i*(panelW+24);
+        const y=portrait?305+i*(panelH+22):305;
+        const color=palette[panel.tone];
+        return <g key={panel.title} data-comparison-panel={panel.type}>
+          <rect x={x} y={y} width={panelW} height={panelH} rx="18" fill={background} stroke={color} strokeWidth="2"/>
+          {label(x+panelW/2,y+52,panel.title,37,panelW-42,color)}
+          {panel.type==="timeline"?<>
+            <IllustrativeTimeline x={x+26} y={y+110} width={panelW-52} rowHeight={Math.min(110,(panelH-155)/panel.rows.length)}
+              rows={panel.rows.map(row=>({label:row.label,positions:row.positions,color:palette[row.tone]}))}
+              ink={foreground} muted={foreground} fontFamily={fontFamily} reveal={reveal}/>
+            {label(x+panelW/2,y+panelH-25,"Relative time →",24,panelW-42)}
+          </>:<foreignObject x={x+32} y={y+85} width={panelW-64} height={panelH-112}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",
+              height:"100%",fontFamily,fontSize:portrait?36:39,lineHeight:1.2,color:foreground,overflowWrap:"anywhere"}}>
+              {panel.body}
+            </div>
+          </foreignObject>}
+        </g>;
+      })}
+      {phase?label(w/2,portrait?1110:785,phase.note,31,span):null}
+      {label(w/2,portrait?1190:850,windows?"Illustrative comparison · not measured data":"Draft preview · measured motion pending",25,span)}
+    </svg>
+  </div>;
+}
