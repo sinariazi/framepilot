@@ -97,7 +97,7 @@ export function StudioShell({
             FramePilot<small>CREATOR STUDIO</small>
           </span>
         </Link>
-        <Link className="button primary sidebar-create" href="/projects/new">
+        <Link className="button primary sidebar-create" href={creatorWorkflow ? "/projects/new?choose=1" : "/projects/new"}>
           <StudioIcon name="plus" />
           {creatorWorkflow ? "New video" : "New project"}
         </Link>
