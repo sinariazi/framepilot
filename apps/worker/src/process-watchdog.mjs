@@ -9,7 +9,7 @@ const timeoutMs = Number(rawTimeout);
 // Keep this standalone watchdog's hard ceiling synchronized with
 // MAX_RENDER_SUPERVISION_MS in packages/schemas/src/render-limits.ts.
 // Do not load application modules in the watchdog process.
-const maxTimeoutMs = 4280000;
+const maxTimeoutMs = 4885000;
 if (
   !["darwin", "linux"].includes(process.platform) ||
   !Number.isSafeInteger(timeoutMs) ||
