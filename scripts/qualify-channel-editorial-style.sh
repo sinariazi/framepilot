@@ -20,6 +20,9 @@ cleanup() {
   diff -u "$target/production-before.txt" "$target/production-after.txt" || result=1
   git diff --check || result=1
   test -z "$(git status --porcelain)" || result=1
+  if [ "$result" = 0 ]; then
+    printf '{"passed":true,"sourceRevision":"%s","productionContainersUnchanged":true}\n' "$(git rev-parse HEAD)" > "$target/qualification-summary.json"
+  fi
   echo "Evidence: $target"
   exit "$result"
 }
