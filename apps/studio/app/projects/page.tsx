@@ -15,13 +15,13 @@ export default function ProjectsPage() {
             Open a saved project or start a new creative brief.
           </p>
         </div>
-        <Link className="button primary" href="/projects/new">
+        {!creator && <Link className="button primary" href="/projects/new">
           <StudioIcon name="plus" />
           {creator ? "New video" : "New project"}
-        </Link>
+        </Link>}
       </div>
       {creator && <nav aria-label="Video library views" className="form-actions"><Link href="/projects" aria-current="page" className="button primary">All videos</Link><Link href="/standalone" className="button secondary">Standalone videos</Link></nav>}
-      <ProjectList />
+      <ProjectList createHref={creator ? "/projects/new?choose=1" : "/projects/new"} />
     </>
   );
 }
