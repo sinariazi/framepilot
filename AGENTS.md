@@ -12,6 +12,8 @@ When the owner asks to create, make, generate or prepare a video from a topic fo
 
 ## Studio navigation and workflow ownership
 
+Use the shared project library for all video title changes and recoverable deletion. Do not duplicate per-channel rename/delete routes or editors. Trash belongs inside Videos; preserve immutable content and original membership, block deletion during active jobs, and never purge shared media as a side effect of deletion.
+
 Maintain one primary entry per purpose: Overview, Channels (channel identity, style bible, assigned themes and videos), Videos (all/standalone library views), Styles & themes (shared native themes, legacy brand presets and opt-in profiles), Settings (configuration and diagnostics). Keep existing deep links and legacy feature-flag mode working. Do not add a duplicate sidebar destination, overlapping editor or second production wizard. New video creation must clearly distinguish channel membership from standalone theme reuse. The existing project stages Script → Media → Preview → Export and revision/approval lifecycle are canonical. Keep channel style viewing read-only; authoring and explicit save remain in the consultant workflow. Verify navigation, keyboard accessibility, scope isolation and actual existing workflow behavior in browser tests before activation.
 
 ## Delivery and duplication control
