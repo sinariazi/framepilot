@@ -5,11 +5,27 @@ import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { semanticPalette } from "./AuthoredStateSequenceVisual.tsx";
 import { flowFrame } from "./AuthoredFlowVisual.tsx";
 import { pointAlongPolyline, type Point } from "./geometry.ts";
-import { layoutObjectDiagram, type DiagramRect } from "./object-diagram-layout.ts";
+import { layoutObjectDiagram, type DiagramRect, type ObjectDiagramLayout } from "./object-diagram-layout.ts";
 import { objectRouteArrow } from "./ObjectDiagramVisual.tsx";
 import { themeTokens } from "./layout.ts";
 
 type Window = { startFrame: number; endFrame: number };
+
+// Remove the layout engine's unused outer viewport, not any graph geometry.
+// Bounds include groups, every routed point and generous stroke/arrow margin.
+export function routedFlowViewBox(layout: ObjectDiagramLayout): DiagramRect {
+  const rects = [...layout.nodes, ...layout.groups].map(item => item.rect);
+  const points = [
+    ...rects.flatMap(r => [{x:r.x,y:r.y},{x:r.x+r.width,y:r.y+r.height}]),
+    ...layout.edges.flatMap(e => e.points),
+  ];
+  if (!points.length) throw Error("Empty routed flow layout.");
+  const pad = Math.max(12, 16 * layout.scale);
+  const x = Math.min(...points.map(p=>p.x))-pad;
+  const y = Math.min(...points.map(p=>p.y))-pad;
+  return {x,y,width:Math.max(...points.map(p=>p.x))+pad-x,
+    height:Math.max(...points.map(p=>p.y))+pad-y};
+}
 
 // Presentation of the same finite flow projection on the existing
 // obstacle-aware diagram layout. Groups are explanatory, not runtime domains.
@@ -22,6 +38,7 @@ export function AuthoredRoutedFlowVisual({diagram,detail,theme,format,frame,wind
   const portrait=format.height>format.width;
   const w=portrait?900:1600,h=portrait?1320:900;
   const layout=useMemo(()=>layoutObjectDiagram(routedFlowLayoutInput(detail,diagram),format,"animated"),[detail,diagram,format]);
+  const bounds=routedFlowViewBox(layout);
   const state=flowFrame(detail,windows,frame);
   const phase=detail.phases[state.active];
   const byId=new Map(layout.nodes.map(n=>[n.id,n.rect]));
@@ -48,7 +65,7 @@ export function AuthoredRoutedFlowVisual({diagram,detail,theme,format,frame,wind
       {label(w/2,58,diagram.title,58,w-100)}
       {label(w/2,132,detail.intro,38,w-100)}
       <svg x="40" y="165" width={w-80} height={portrait?905:480}
-        viewBox={`0 0 ${layout.width} ${layout.height}`}>
+        viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} data-flow-viewport="fitted">
         {layout.groups.map(g=><g key={g.id} data-flow-group={g.id}>
           <rect {...g.rect} rx={8*layout.scale} stroke={palette.group} strokeWidth="2"
             strokeDasharray="5 3" fill={palette.group} fillOpacity=".06"/>
