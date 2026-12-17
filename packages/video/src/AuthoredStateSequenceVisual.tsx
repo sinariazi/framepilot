@@ -1,0 +1,71 @@
+import type {
+  ObjectDiagramProps, StateSequenceDetail, Theme, VideoFormat,
+} from "@framepilot/schemas";
+import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
+import { IllustrativeStateSequence, type SequenceRow } from "./IllustrativeStateSequence.tsx";
+import { themeTokens } from "./layout.ts";
+
+type Window = { startFrame: number; endFrame: number };
+
+export function stateSequenceStage(windows: readonly Window[] | undefined, frame: number) {
+  let active = -1;
+  for (const [i, window] of (windows ?? []).entries())
+    if (frame >= window.startFrame) active = i;
+  return active;
+}
+
+// Renderer-owned semantic tones. Adapt to the selected theme, rather than
+// binding the component to the first channel's dark palette.
+function semanticPalette(background: string, foreground: string, accent: string) {
+  const rgb = [1, 3, 5].map(i => parseInt(background.slice(i, i + 2), 16) / 255);
+  const dark = .2126 * rgb[0]! + .7152 * rgb[1]! + .0722 * rgb[2]! < .5;
+  return {
+    neutral: foreground, accent,
+    pending: dark ? "#F2BB65" : "#805000",
+    success: dark ? "#6FD19A" : "#17663D",
+    failure: dark ? "#F07888" : "#A32139",
+    group: dark ? "#B09AE9" : "#63439B",
+  };
+}
+
+export function AuthoredStateSequenceVisual({ diagram, detail, theme, format, frame, windows }: {
+  diagram: ObjectDiagramProps;
+  detail: StateSequenceDetail;
+  theme: Theme;
+  format: VideoFormat;
+  frame: number;
+  windows?: readonly Window[];
+}) {
+  const { background, foreground, accent, fontFamily } = themeTokens(theme);
+  const portrait = format.height > format.width;
+  const w = portrait ? 900 : 1600, h = portrait ? 1320 : 900;
+  const active = stateSequenceStage(windows, frame);
+  const palette = semanticPalette(background, foreground, accent);
+  const step = detail.steps[active];
+  const rows: SequenceRow[] = detail.rows.map(row => {
+    const node = diagram.nodes.find(n => n.id === row.nodeId)!;
+    const asset = diagram.artworkPresentation?.nodes.find(a => a.nodeId === node.id);
+    return {
+      id: node.id, label: node.label,
+      cells: row.cells.map(cell => ({ text: cell.text, color: palette[cell.tone] })),
+      badge: asset ? <g data-architecture-artwork={asset.assetId}>
+        <StandardArchitectureArtwork assetId={asset.assetId} kind={node.kind} size={34}/>
+      </g> : undefined,
+    };
+  });
+  const label = (y: number, value: string, size: number, color = foreground) =>
+    <text x={w/2} y={y} fill={color} fontFamily={fontFamily} fontWeight="600"
+      textAnchor="middle" fontSize={Math.min(size,(w-100)/Math.max(1,value.length)/.60)}>{value}</text>;
+  return <div style={{position:"absolute",inset:0,background}}>
+    <svg viewBox={`0 0 ${w} ${h}`} style={{width:"100%",height:"100%"}} role="img"
+      aria-label={diagram.title} data-conceptual-composition="state-sequence-v1" data-state-stage={active}>
+      {label(65,diagram.title,58)}
+      {label(139,detail.intro,40)}
+      {label(212,step?.summary ?? "Before the first step",40,accent)}
+      <IllustrativeStateSequence rows={rows} steps={detail.steps.map(s=>s.label)} active={active} portrait={portrait}
+        ink={foreground} muted={foreground} panel={background} fontFamily={fontFamily}/>
+      {step ? label(portrait?1020:746,step.note,34) : null}
+      {label(portrait?1120:815,windows?"Illustrative states · not measured system activity":"Draft preview · measured motion pending",25)}
+    </svg>
+  </div>;
+}
