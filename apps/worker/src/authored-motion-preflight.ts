@@ -6,14 +6,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { OllamaProvider } from "@framepilot/ai";
 import { LocalAssetStore, reconcileCaptionRecord, shouldReconcileSceneCaptions, KOKORO_ID } from "@framepilot/media";
-import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, resolveCaptionAnchors } from "@framepilot/schemas";
+import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, resolveCaptionAnchors, queueBufferingWindows } from "@framepilot/schemas";
 import { compileAudioTimeline, type VerifiedSceneAudio } from "@framepilot/timeline";
 import { COMPONENT_VERSION, validateNarratedManifest } from "@framepilot/video/contracts";
 import { checkedSpeech, checkedCaption } from "./artifact-cache.ts";
 import { planMeasuredChoreography } from "./measured-choreography.ts";
 
 async function main() {
-  const [revisionId, packagePath] = process.argv.slice(2);
+  const [revisionId, packagePath, reviewMode, ...extra] = process.argv.slice(2);
+  assert.ok(!extra.length && (reviewMode === undefined || reviewMode === "--queue-buffering-review"), "Unexpected review mode.");
   assert.ok(revisionId && /^[a-f0-9-]{36}$/.test(revisionId) && packagePath, "Expected source revision UUID and package path.");
   const film = CreateNativeVideoRequestSchema.parse(JSON.parse(readFileSync(packagePath,"utf8")));
   const board = film.authoredStoryboard!;
@@ -33,6 +34,13 @@ async function main() {
   assert.equal(state.manifestId,null);
   const old = StoryboardSchema.parse(state.storyboard);
   const unchanged = structuredClone(board);
+  const buffering = unchanged.scenes.filter(s => s.type === "diagram" && s.conceptualDetail?.kind === "queue-buffering-v1");
+  if (reviewMode === "--queue-buffering-review") {
+    assert.equal(buffering.length, 1, "Expected one explicit queue buffering review.");
+    const selected = buffering[0]!;
+    if (selected.type !== "diagram") throw Error("Expected diagram.");
+    delete selected.conceptualDetail;
+  } else assert.equal(buffering.length, 0, "Explicit buffering review mode required.");
   for (const scene of unchanged.scenes) if(scene.type === "diagram") delete scene.authoredMotion;
   assert.deepEqual(unchanged,old,"Candidate must preserve the approved narration and topology.");
   const theme = ThemeSchema.parse(state.theme);
@@ -83,6 +91,7 @@ async function main() {
   assert.equal(modelRequests,0);
   assert.equal(next.scenes.filter(s=>s.choreography||s.executionBinding).length,board.scenes.length);
   validateNarratedManifest(next,"burned-in");
-  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,productionChanges:false},null,2));
+  const bufferingReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "queue-buffering-v1" ? [{sceneId:entry.scene.id, windows:queueBufferingWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
+  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,bufferingReview,productionChanges:false},null,2));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
