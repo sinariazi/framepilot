@@ -155,7 +155,7 @@ async function exportContext(channelId: string, bootstrap = false) {
     cast: CinematicCastSchema.options,
     narrationVoices: NarrationSettingsSchema.shape.voiceId.options,
     defaultNarration: DEFAULT_NARRATION_SETTINGS,
-    currentAuthoredImport: "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, calibrated Kokoro af_sarah speed 1. Same per-scene eligibility as authored documentary v2; source/runtime qualification pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
+    currentAuthoredImport: "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, calibrated Kokoro af_sarah speed 1. Same per-scene eligibility as authored documentary v2; source and isolated native API qualified at 1ab38905; browser, deployed runtime and actual cross-channel production pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
     authoredMotionV1: ["highlight", "packet"],
     authoredMotionV2: ["highlight", "packet", "enter", "exit", "pulse", "reject", "state", "move", "draw", "probe"],
     productionLine: {

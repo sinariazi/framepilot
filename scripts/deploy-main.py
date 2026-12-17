@@ -249,7 +249,10 @@ def retire(out, protected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--activate", action="store_true", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--activate", action="store_true")
+    mode.add_argument("--prepare-only", action="store_true",
+                      help="Build and scan exact candidates; do not activate or accept security findings")
     parser.add_argument("--retire-old-images", action="store_true")
     parser.add_argument("--enable-host-resources", action="store_true",
                         help="Enable native macOS host preparation for the main Worker")
@@ -259,6 +262,9 @@ def main():
     parser.add_argument("--accept-additional-local-cve", action="append", default=[],
                         help="Explicitly accept one additional unfixable HIGH CVE from the current exact local image scan; repeat for each new finding")
     args = parser.parse_args()
+    require(not args.prepare_only or not (args.retire_old_images or args.enable_host_resources or
+                                          args.accept_local_unfixable_high or args.accept_additional_local_cve),
+            "Preparation cannot activate host management, accept risk or retire images")
     require(not args.accept_additional_local_cve or args.accept_local_unfixable_high,
             "Additional CVE acceptance requires the local-only security exception")
     require(not (args.enable_host_resources and args.reuse_image_revision),
@@ -380,6 +386,27 @@ def main():
     # Reuse the exact-image security gate. Earlier reviewed exceptions do not transfer.
     a.p.CANDIDATES, a.p.TAGS = images, tags
     security = a.p.security_scan(out)
+    if args.prepare_only:
+        a.idle(a.ROLE)
+        ledger_matches(a.inventory(a.ROLE)["ledger"])
+        current = {s: a.info("framepilot-" + s + "-1") for s in ("db", *SERVICES)}
+        require(all(current[s]["Id"] == old[s]["Id"] and current[s]["Image"] == old[s]["Image"] and
+                    current[s]["Mounts"] == old[s]["Mounts"] and current[s]["State"]["Running"]
+                    for s in current), "Production runtime changed during preparation")
+        require(all(image_info(tags[s])["Id"] == images[s] for s in SERVICES),
+                "Candidate moved after security scan")
+        save(out / "candidate-preparation-summary.json", {
+            "source": source, "imageSource": image_source, "images": images, "tags": tags,
+            "scanComplete": True, "securityRiskAccepted": False,
+            "activationPerformed": False, "runtimeUnchanged": True,
+            "migrationPerformed": False, "newInferenceRequests": 0,
+            "retiredImages": False, "editorialApproval": False,
+            "backupRestoreVerifiedForActivation": False,
+        })
+        print("MAIN CANDIDATES PREPARED:", image_source, flush=True)
+        print("Security review and explicit activation required; no images retired.", flush=True)
+        print("Evidence:", out, flush=True)
+        return
     risk_accepted = qualify_security(out, security, images, args.accept_local_unfixable_high,
                                      args.accept_additional_local_cve)
     rollback = {s: "framepilot-" + s + ":rollback-" + source[:12] for s in SERVICES}

@@ -6,6 +6,7 @@ import {
   StoredBrandPresetSchema,
   nativeBrandPresentationFromPreset,
   CreateNativeVideoResponseSchema,
+  AUTHORED_NATIVE_VISUAL_POLICY,
   RevisionDetailResponseSchema,
   StoredChannelProfileSchema,
   CreateChannelDraftResponseSchema,
@@ -13,6 +14,8 @@ import {
   ProjectListResponseSchema,
 } from "../packages/schemas/src/index";
 import brandInput from "../examples/brand-preset.json" with { type: "json" };
+import themeInput from "../examples/theme.json" with { type: "json" };
+import briefInput from "../examples/creative-brief.json" with { type: "json" };
 import techInput from "../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import humanInput from "../examples/channel-the-human-paradox.json" with { type: "json" };
 
@@ -453,6 +456,64 @@ test("actual creator library and shared saved-theme draft form", async ({
   const refused = await page.request.post("/api/v1/projects/"+activeVideo.projectId+"/trash",{data:{expectedTitle:"Grouped Fast"}});
   expect(refused.status()).toBe(409);
   expect((await refused.json()).error.message).toMatch(/Cancel or finish active video jobs/);
+  // Import through the same public native API used by chat authoring, then
+  // review and approve in the actual Studio. No mock or Worker is involved.
+  const authoredThemeResponse = await page.request.post("/api/v1/creator-native-themes", {
+    data:{preset:{schemaVersion:1,nativeWorkflow:1,revision:1,theme:{
+      ...themeInput,id:"portable-browser-theme",name:"Portable browser theme",
+    }}},
+  });
+  expect(authoredThemeResponse.status()).toBe(201);
+  const authoredTheme = StoredNativeThemeV1Schema.parse(await authoredThemeResponse.json());
+  const authoredRef = {presetId:authoredTheme.preset.theme.id,presetVersion:1,sha256:authoredTheme.sha256};
+  const authoredFormat = {width:1080,height:1920,fps:30};
+  const authoredTitle = "Portable authored browser fixture";
+  const authoredResponse = await page.request.post("/api/v1/creator-native-videos", {
+    data:{
+      title:authoredTitle,reference:authoredRef,
+      brief:{...briefInput,targetDurationSec:60,themeId:authoredRef.presetId,format:authoredFormat,
+        documentaryVisualPolicy:AUTHORED_NATIVE_VISUAL_POLICY},
+      authoredStoryboard:{schemaVersion:1,title:authoredTitle,themeId:authoredRef.presetId,format:authoredFormat,scenes:[
+        {id:"opening",type:"typography",estimatedDurationSec:30,
+          narration:"A habit becomes easier when the next action is obvious.",
+          props:{headline:"Make the next action obvious",animation:"fade-up"}},
+        {id:"evidence",type:"line-chart",estimatedDurationSec:30,
+          narration:"These illustrative values represent three practice sessions.",
+          props:{title:"Illustrative practice",xLabel:"Session",yLabel:"Illustrative count",
+            values:[2,3,4],labels:["A","B","C"],provenance:"illustrative",animation:"draw-line"}},
+      ]},
+    },
+  });
+  expect(authoredResponse.status()).toBe(201);
+  const authoredProject = CreateNativeVideoResponseSchema.parse(await authoredResponse.json());
+  await page.goto("/projects/"+authoredProject.projectId);
+  await expect(page.getByText(/Externally authored storyboard imported directly/)).toBeVisible();
+  await expect(page.getByRole("button",{name:"Generate storyboard",exact:true})).toHaveCount(0);
+  const approval = page.getByRole("region",{name:"Approve storyboard"});
+  const approve = approval.getByRole("button",{name:/^Approve saved version/});
+  await expect(approve).toBeDisabled();
+  await approval.getByRole("checkbox",{name:/I have reviewed this saved storyboard/}).check();
+  page.once("dialog", dialog => dialog.accept());
+  const approvedResponse = page.waitForResponse(r=>r.request().method()==="POST" &&
+    new URL(r.url()).pathname==="/api/v1/revisions/"+authoredProject.revisionId+"/approve");
+  await approve.click();
+  expect((await approvedResponse).status()).toBe(200);
+  const prepare = page.getByRole("button",{name:"Prepare narration and captions",exact:true});
+  await expect(prepare).toBeEnabled();
+  await expect(page.getByLabel("Voice",{exact:true})).toBeDisabled();
+  await expect(page.getByRole("slider",{name:/Speech speed/})).toBeDisabled();
+  const queuedResponse = page.waitForResponse(r=>r.request().method()==="POST" &&
+    new URL(r.url()).pathname==="/api/v1/revisions/"+authoredProject.revisionId+"/jobs");
+  await prepare.click();
+  expect((await queuedResponse).status()).toBe(202);
+  const authoredState = RevisionDetailResponseSchema.parse(await (await page.request.get(
+    "/api/v1/revisions/"+authoredProject.revisionId)).json());
+  expect(authoredState.revision.status).toBe("approved");
+  expect(authoredState.authoredStoryboard).toBe(true);
+  expect(authoredState.generation).toBeNull();
+  expect(authoredState.media?.status).toBe("queued");
+  expect(authoredState.theme).toEqual(authoredTheme.preset.theme);
+  await expect(page.getByRole("button",{name:"Cancel preparation",exact:true})).toBeEnabled();
   expect(errors).toEqual([]);
   await writeFile(
     info.outputPath("creator-browser-report.json"),
@@ -468,6 +529,7 @@ test("actual creator library and shared saved-theme draft form", async ({
         nativeTheme: native,
         exactBrandPresentation: true,
         videoLibraryManagement: true,
+        authoredNativeBrowser: {projectId:authoredProject.projectId,revisionId:authoredProject.revisionId,approved:true,mediaQueued:true,portrait:true},
         actualAiOrRendering: false,
         browserErrors: errors,
       },

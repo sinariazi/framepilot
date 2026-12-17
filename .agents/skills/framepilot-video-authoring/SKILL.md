@@ -37,7 +37,7 @@ Work in `sinariazi/framepilot`, directly on `main`. Fetch current files, not sta
 
 Verify both source support and deployed runtime evidence. A successful Git commit is not a successful import. Check exact duration, orientation, language, scene family, import contract, theme, media and renderer support before authoring. Never fake an inference job, bypass approval, rewrite live SQL or resurrect a research renderer to force compatibility.
 
-Ordinary automatic initial draft creation retains 5–120 or 900–1200 seconds. The opt-in `authored-native-video-v1` source contract extends complete imported English ordinary-theme storyboards to 5–1200 seconds for channel/standalone and both orientations, with the same mixed composition rules and calibrated Kokoro af_sarah speed 1 as v2. It does not enable special cartoon/brand presentation or new scene families. Source qualification and deployment are pending. Recheck exact deployed capability before use; never change requested duration, remove policy markers or pass unsupported fields.
+Ordinary automatic initial draft creation retains 5–120 or 900–1200 seconds. The opt-in `authored-native-video-v1` source contract extends complete imported English ordinary-theme storyboards to 5–1200 seconds for channel/standalone and both orientations, with the same mixed composition rules and calibrated Kokoro af_sarah speed 1 as v2. It does not enable special cartoon/brand presentation or new scene families. Source and isolated native API qualification passed at `1ab38905`; browser, deployment and actual cross-channel production are pending. Recheck exact deployed capability before use; never change requested duration, remove policy markers or pass unsupported fields.
 
 ## 2. Resolve video requirements and channel identity
 

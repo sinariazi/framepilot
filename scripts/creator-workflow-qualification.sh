@@ -11,11 +11,13 @@ test "$(git rev-parse 'fp060-technical-accepted-2026-12-14^{commit}')" = "467cd3
 # do not accept arbitrary changes to runtime code or browser test inputs.
 candidate="6a8d1bc05196084344bbf8986939a4e4a84ad1d4"
 api_only=0
+browser_only=0
 # Explicit exact-source qualification of a new reviewed candidate, never a
 # production deployment or retroactive change to the historical pin.
 if [ "$#" -ne 0 ]; then
   if [ "$#" = 3 ] && [ "$3" = "--api-only" ]; then api_only=1; fi
-  test "$#" = "$((2 + api_only))"
+  if [ "$#" = 3 ] && [ "$3" = "--browser-only" ]; then browser_only=1; fi
+  test "$#" = "$((2 + api_only + browser_only))"
   test "$1" = "--candidate"
   [[ "$2" =~ ^[a-f0-9]{40}$ ]]
   test "$(git branch --show-current)" = main
@@ -88,6 +90,8 @@ finish() {
   if [ "$result" = 0 ]; then
     if [ "$api_only" = 1 ]; then
       echo "CREATOR NATIVE THEME MIGRATION AND API QUALIFIED (browser not run)"
+    elif [ "$browser_only" = 1 ]; then
+      echo "CREATOR NATIVE BROWSER QUALIFIED (migration/API gate not rerun)"
     else
       echo "CREATOR NATIVE THEME MIGRATION, API AND BROWSER QUALIFIED"
     fi
@@ -122,6 +126,7 @@ start_database() {
   export FP060_TEST_ROLE="$role"
   export FP060_TEST_DATABASE_URL="postgresql://$role:$password@127.0.0.1:$port/$role"
 }
+if [ "$browser_only" = 0 ]; then
 echo "=== Isolated migration upgrade ==="
 start_database
 pnpm --filter @framepilot/storage exec tsx src/creator-channel-smoke.ts \
@@ -135,6 +140,7 @@ stop_database
 if [ "$api_only" = 1 ]; then
   echo "API-only candidate: no Worker, browser build, inference or render."
   exit 0
+fi
 fi
 echo "=== Isolated Studio browser ==="
 start_database
@@ -161,7 +167,7 @@ counts="$(docker exec "$cid" psql -U "$role" -d "$role" -tAc \
    (SELECT count(*) FROM jobs WHERE status='queued'),
    (SELECT count(*) FROM jobs)")"
 printf '%s\n' "$counts" | tee "$target/browser-counts.txt"
-test "$counts" = "1|6|3|4|2|2"
-echo "Browser: 1 channel, 6 projects, 3 grouped, 4 native, 2 queued Fast jobs."
+test "$counts" = "1|7|3|5|3|3"
+echo "Browser: 1 channel, 7 projects, 3 grouped, 5 native, 2 queued Fast jobs, 1 authored media job."
 echo "Worker started: NO; AI/render executed: NO."
 restore_generated_next_env
