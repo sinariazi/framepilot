@@ -58,12 +58,25 @@ if [ "${1:-}" = "--audio-mastering-review" ]; then
   open "$target"
   exit 0
 fi
-# Actual standard worker lifecycle on a disposable DB, not production.
-if [ "${1:-}" = "--worker-mastering-review" ]; then
-  test "$#" -eq 2
-  review="$(cd "$2" && pwd -P)"
-  test -f "$review/render-props.json"
-  test -f "$review/review-source.json"
+# Actual worker lifecycle on a disposable DB, not production.
+if [ "${1:-}" = "--worker-mastering-review" ] || [ "${1:-}" = "--modular-mastering-review" ]; then
+  worker_mode=standard
+  if [ "$1" = "--modular-mastering-review" ]; then
+    test "$#" -eq 1
+    worker_mode=modular
+    # Reuse the previously qualified short synthetic 64-scene fixture.
+    # No automatic fallback to the 16-minute real-measured fixture.
+    fixture="$PWD/data/cli/45e9f0f6-3aa5-412c-a8ef-c02468267978"
+    if [ ! -f "$fixture/audio-manifests/4fc3610f4e12f4393a19d02486c33bd32dc6aac0c1499fc6fd14fd020acdd0a2.json" ] || [ ! -d "$fixture/fixture-assets/assets" ]; then
+      echo "HOLD: retained short modular fixture unavailable; no rendering or test database started." >&2
+      exit 2
+    fi
+  else
+    test "$#" -eq 2
+    review="$(cd "$2" && pwd -P)"
+    test -f "$review/render-props.json"
+    test -f "$review/review-source.json"
+  fi
   python3 -B <<'PY'
 import os, re, subprocess, tempfile
 for path in [".", tempfile.gettempdir()]:
@@ -85,7 +98,11 @@ PY
   done
   browser="${REMOTION_BROWSER_EXECUTABLE:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
   test -x "$browser"
-  target="$(mktemp -d "$PWD/tmp/production-line-worker-XXXXXXXX")"
+  if [ "$worker_mode" = modular ]; then
+    target="$(mktemp -d "$PWD/tmp/fp059-modular-export-XXXXXXXX")"
+  else
+    target="$(mktemp -d "$PWD/tmp/production-line-worker-XXXXXXXX")"
+  fi
   # Use only the already-installed exact database image. A fresh container,
   # anonymous volume and random loopback port cannot touch the live DB.
   image="$(docker inspect --format '{{.Image}}' framepilot-db-1)"
@@ -119,16 +136,23 @@ PY
   test "$port" -gt 1024
   test "$port" -ne 5432
   test "$port" -ne 5433
-  echo "=== Real standard worker mastering acceptance ==="
-  FRAMEPILOT_MASTERED_EXPORT_TEST_DATABASE_URL="postgresql://framepilot:$password@127.0.0.1:$port/framepilot" \
-    REMOTION_BROWSER_EXECUTABLE="$browser" \
-    caffeinate -i pnpm --filter @framepilot/worker exec tsx src/mastered-export-smoke.ts "$review" "$target"
+  echo "=== Real $worker_mode worker mastering acceptance ==="
+  if [ "$worker_mode" = modular ]; then
+    FRAMEPILOT_MODULAR_EXPORT_TEST_DATABASE_URL="postgresql://framepilot:$password@127.0.0.1:$port/framepilot" \
+      FRAMEPILOT_MODULAR_EXPORT_TARGET="$target" \
+      REMOTION_BROWSER_EXECUTABLE="$browser" \
+      caffeinate -i pnpm --filter @framepilot/worker exec tsx src/modular-render-export-smoke.ts
+  else
+    FRAMEPILOT_MASTERED_EXPORT_TEST_DATABASE_URL="postgresql://framepilot:$password@127.0.0.1:$port/framepilot" \
+      REMOTION_BROWSER_EXECUTABLE="$browser" \
+      caffeinate -i pnpm --filter @framepilot/worker exec tsx src/mastered-export-smoke.ts "$review" "$target"
+  fi
   docker stop -t 5 "$test_container" >/dev/null
   test -z "$(docker ps -aq --filter "id=$test_container")"
   test_container=""
   git diff --check
   test -z "$(git status --porcelain)"
-  echo "STANDARD WORKER MASTERING GATE PASSED: $(git rev-parse HEAD)"
+  echo "$(printf '%s' "$worker_mode" | tr '[:lower:]' '[:upper:]') WORKER MASTERING GATE PASSED: $(git rev-parse HEAD)"
   echo "Evidence: $target"
   echo "Disposable DB removed. No production data changes or new inference."
   open "$target"
@@ -138,7 +162,7 @@ case "${1:-}" in
   "") retained=0; combined=0 ;;
   --retained-review) retained=1; combined=0 ;;
   --combined-visual-review) retained=1; combined=1 ;;
-  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review|--combined-visual-review|--audio-mastering-review <review-dir>|--worker-mastering-review <review-dir>]" >&2; exit 2 ;;
+  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review|--combined-visual-review|--audio-mastering-review <review-dir>|--worker-mastering-review <review-dir>|--modular-mastering-review]" >&2; exit 2 ;;
 esac
 test "$#" -le 1
 
