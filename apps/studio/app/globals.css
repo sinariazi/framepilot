@@ -1633,3 +1633,10 @@ code {
   font-variant-numeric: tabular-nums;
   margin: 0;
 }
+
+.project-grid > li { display: flex; flex-direction: column; min-width: 0; gap: 8px; }
+.project-grid > li > .project-card { height: auto; flex: 1; }
+.video-card-actions { padding: 8px; border: 1px solid var(--line); border-radius: 9px; }
+.video-card-actions .form-actions { flex-wrap: wrap; gap: 6px; }
+.video-card-actions input { width: 100%; min-width: 0; }
+.video-card-actions p { overflow-wrap: anywhere; }
