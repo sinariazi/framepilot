@@ -6,7 +6,7 @@ import { LocalAssetStore, inspectPcmWav } from "@framepilot/media";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
   CreativeBriefSchema, StoryboardSchema, VideoManifestSchema,
-  masteredRenderSupervisionMs,
+  masteredRenderSupervisionMs, bindChoreography, resolveCaptionAnchors,
 } from "@framepilot/schemas";
 import {
   createPool, leaseFor, manifestHash, migrate, repositories, testDatabaseUrl, WorkflowService,
@@ -105,10 +105,32 @@ async function main() {
       schemaVersion: 1, title: original.title, format: original.format,
       themeId: original.theme.id, scenes: [selected.scene],
     });
-    const manifest = VideoManifestSchema.parse({
+    // The source binding contains the original revision identity. It must
+    // fail if copied into a new revision, even with identical speech.
+    const { choreography: retainedMotion, ...unbound } = selected;
+    assert(retainedMotion?.origin === "creator");
+    assert.equal(retainedMotion.continuity, undefined);
+    assert(selected.scene.type === "diagram" && selected.scene.authoredMotion);
+    const input = {
       ...original, ...created, id: randomUUID(), durationInFrames: selected.durationInFrames,
       scenes: [{ ...selected, startFrame: 0 }], assets: [asset],
+    };
+    assert(!VideoManifestSchema.safeParse(input).success, "Stale original choreography must be rejected.");
+    const base = VideoManifestSchema.parse({
+      ...input, scenes: [{ ...unbound, startFrame: 0 }],
     });
+    const manifest = bindChoreography(base, selected.scene.id,
+      { cues: resolveCaptionAnchors(selected.captions, selected.scene.authoredMotion.anchors) },
+      { origin: "creator" });
+    const rebound = manifest.scenes[0]!.choreography;
+    assert(rebound);
+    assert.equal(rebound.source.revisionId, created.revisionId);
+    assert.deepEqual(rebound.source, { ...retainedMotion.source, revisionId: created.revisionId });
+    assert.deepEqual(rebound.cues, retainedMotion.cues);
+    assert.deepEqual(rebound.objectAnimation, retainedMotion.objectAnimation);
+    assert.deepEqual(manifest.scenes[0]!.scene, selected.scene);
+    assert.deepEqual(manifest.scenes[0]!.captions, selected.captions);
+    console.log("PASS: stale revision binding rejected; canonical recompile preserves exact measured motion.");
     const claim = async (kind: "generate-storyboard" | "prepare-media") => {
       const job = await svc.queue.claim({ workerId: randomUUID(), projectId: created.projectId,
         kinds: [kind], workflowOnly: true, leaseMs: 120000 });
@@ -190,6 +212,7 @@ async function main() {
       status: "verified", mode: "standard", realWorkerLoop: true, atomicExport: true,
       frozenManifestSha256: frozen.sha256, exportId: final.exportId, output: paths.target,
       frames: manifest.durationInFrames, audioMastering: mastering,
+      staleChoreographyRejected: true, measuredMotionPreserved: true,
       missingReceiptRejected: true, mismatchedReceiptRejected: true, modifiedSubtitlesRejected: true,
       newInference: 0, productionChanges: false, editorialApproval: false, publicationAllowed: false,
       scope: "disposable-db-fixture-with-retained-media",
