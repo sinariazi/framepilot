@@ -16,7 +16,7 @@ export function stateSequenceStage(windows: readonly Window[] | undefined, frame
 
 // Renderer-owned semantic tones. Adapt to the selected theme, rather than
 // binding the component to the first channel's dark palette.
-function semanticPalette(background: string, foreground: string, accent: string) {
+export function semanticPalette(background: string, foreground: string, accent: string) {
   const rgb = [1, 3, 5].map(i => parseInt(background.slice(i, i + 2), 16) / 255);
   const dark = .2126 * rgb[0]! + .7152 * rgb[1]! + .0722 * rgb[2]! < .5;
   return {
