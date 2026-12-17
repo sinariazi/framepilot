@@ -48,7 +48,7 @@ export function AuthoredEvidencePanel({panel,x,y,width,height,background,foregro
         "Illustrative records · not measured data":"Creator-provided, not independently verified · "+panel.provenance.source,21,span,foreground)}
     </g>;
   }
-  const rowH=Math.min(104,height/panel.items.length);
+  const rowH=Math.min(140,height/panel.items.length);
   return <g data-evidence-type="metrics">
     {panel.items.map((item,i)=>{
       const ry=y+i*rowH;
@@ -57,8 +57,14 @@ export function AuthoredEvidencePanel({panel,x,y,width,height,background,foregro
       return <g key={item.label} data-metric-label={item.label}>
         <rect x={left} y={ry} width={span} height={rowH-6} rx="9" stroke={color} strokeOpacity=".7"
           fill={color} fillOpacity=".06"/>
-        {label(left+labelW/2,ry+rowH*.57,item.label,32,labelW-22,color)}
-        {label(left+labelW+(span-labelW)/2,ry+rowH*.57,item.meaning,30,span-labelW-22,foreground)}
+        {[{value:item.label,x:left+10,w:labelW-20,color,size:32},
+          {value:item.meaning,x:left+labelW+10,w:span-labelW-20,color:foreground,size:30}].map((cell,j)=>
+          <foreignObject key={j} x={cell.x} y={ry+6} width={cell.w} height={rowH-18}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",
+              height:"100%",fontFamily,color:cell.color,fontWeight:600,lineHeight:1.15,
+              fontSize:Math.min(cell.size,cell.w/Math.max(1,Math.ceil(cell.value.length/2))/.72,(rowH-18)/2.4),
+              overflowWrap:"anywhere"}}>{cell.value}</div>
+          </foreignObject>)}
       </g>;
     })}
   </g>;
