@@ -3,7 +3,7 @@
   "channelId": "systems-of-tomorrow",
   "channelEditVersion": 2,
   "version": 2,
-  "reviewStatus": "draft",
+  "reviewStatus": "approved",
   "identity": {
     "audience": "Software engineers, architects, technical product builders and curious developers who want to understand real system behavior and its trade-offs.",
     "positioning": "Systems in Motion: mechanism-first engineering explainers with evidence-driven technology documentary context. Two editorial modes, Mechanism Lab and Systems Briefing, share one identity.",

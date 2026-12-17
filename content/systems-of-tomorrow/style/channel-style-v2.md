@@ -1,6 +1,6 @@
 # Systems of Tomorrow — Channel Style Bible v2
 
-**Review status: draft — not persisted or approved.** Canonical candidate: [channel-style-v2.json](channel-style-v2.json). Version 1 remains immutable in the database and repository.
+**Review status: approved by owner.** Canonical candidate: [channel-style-v2.json](channel-style-v2.json). Version 1 remains immutable in the database and repository.
 
 ## Binding reconciliation
 
