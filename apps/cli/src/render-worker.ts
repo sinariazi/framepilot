@@ -18,9 +18,9 @@ async function main() {
   if (extra[0] === "--modular") {
     if (process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY !== "1")
       throw new Error("Modular documentary rendering is disabled.");
-    await renderModularNarrated(attempt, hash, expected);
+    await renderModularNarrated(attempt, hash, expected, true);
   } else {
-    await renderNarrated([attempt, hash, "--burned-in", "--approve"], expected);
+    await renderNarrated([attempt, hash, "--burned-in", "--approve"], expected, true);
   }
 }
 main().catch(reportNarratedError);
