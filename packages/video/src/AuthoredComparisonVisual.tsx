@@ -29,6 +29,12 @@ export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame
       fontSize={Math.min(size, maxWidth/Math.max(1,value.length)/.62)}>{value}</text>;
   const margin=52, span=w-2*margin;
   const actorWidth=span/diagram.nodes.length;
+  const evidenceType=phase?.panels[0]?.type;
+  const footer = !windows ? "Draft preview · measured motion pending" :
+    detail.kind === "comparison-v2" && evidenceType === "metrics" ? "Metric definitions · no live readings" :
+    detail.kind === "comparison-v2" && evidenceType === "code" ? "Code shown for explanation · not executed" :
+    detail.kind === "comparison-v2" && evidenceType === "records" ? "Authored records · provenance shown above" :
+    "Illustrative comparison · not measured data";
   const panelCount=phase?.panels.length ?? 1;
   const panelW=portrait?span:(span-(panelCount-1)*24)/panelCount;
   const panelH=portrait?(panelCount===1?650:340):435;
@@ -72,7 +78,7 @@ export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame
         </g>;
       })}
       {phase?label(w/2,portrait?1110:785,phase.note,31,span):null}
-      {label(w/2,portrait?1190:850,windows?(detail.kind==="comparison-v2"?"Authored explanations · see record provenance":"Illustrative comparison · not measured data"):"Draft preview · measured motion pending",25,span)}
+      {label(w/2,portrait?1190:850,footer,25,span)}
     </svg>
   </div>;
 }
