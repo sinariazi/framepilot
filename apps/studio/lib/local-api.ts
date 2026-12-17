@@ -2,6 +2,8 @@ import {
   ApiErrorSchema,
   StoredChannelProfileSchema,
   StoredCreatorChannelV1Schema,
+  ChannelEditorialStyleViewSchema,
+  editorialStyleMatchesChannel,
   StoredNativeThemeV1Schema,
   NativeThemeListResponseSchema,
   CreateNativeThemeRequestSchema,
@@ -71,6 +73,7 @@ import {
   BrandPresetRepository,
   ChannelProfileRepository,
   CreatorChannelRepository,
+  readEditorialStyle,
   NativeThemeRepository,
   readNativeProjectTheme,
   CreatorChannelConflict,
@@ -540,6 +543,18 @@ export function createLocalApi(
           );
         }
         if (segments.length !== 3) throw missing();
+        if (action === "editorial-style") {
+          if (request.method !== "GET") throw method();
+          noQuery(request);
+          const db = getDatabase();
+          const channel = await new CreatorChannelRepository(db).get(channelId);
+          if (!channel) throw missing();
+          const installed = (await db.query("SELECT 1 FROM framepilot_migrations WHERE version=26")).rowCount === 1;
+          const style = installed ? await readEditorialStyle(db, channelId) : undefined;
+          const status = !installed ? "migration-pending" : !style ? "missing" :
+            !editorialStyleMatchesChannel(style.style, channel) ? "stale" : style.style.reviewStatus;
+          return json(ChannelEditorialStyleViewSchema.parse({ status, editorialStyle: style ?? null }));
+        }
         if (action === "projects") {
           if (request.method !== "GET") throw method();
           const { limit, after } = page(request);
