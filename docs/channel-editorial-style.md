@@ -1,0 +1,45 @@
+# Channel editorial identity and ChatGPT authoring
+
+## Purpose
+
+A channel is a recurring creative identity, not merely a palette and font. The normal Studio Fast/Manual workflow remains intact. External authoring now has a separate versioned editorial specification, linked to the exact channel and every selected existing theme version/digest. The new specification is descriptive data, not an arbitrary renderer program or a hidden automatic prompt.
+
+Migration 026 adds `creator_channel_editorial_styles` with immutable append-only rows, channel FK, version, JSONB style, canonical SHA-256, created time and a trigger requiring the next version and the current exact theme roster/edit version. No existing table or preset bytes are rewritten. The canonical storage repository validates the full strict schema, verifies identity/digest on reads, and serializes appends with channel updates. A later channel edit marks previous styles stale for external authoring. Draft and approved rows are separate immutable versions; only an explicitly reviewed current approved guide is eligible. The migration does not add a Studio editor or change automatic generation; these are intentional boundaries for this external-authoring workflow.
+
+## Retrieve fresh context first
+
+Works against existing schema 25 (reports migration-pending) or schema 26. No migration or database changes occur during export.
+
+```bash
+cd ~/Projects/framepilot
+git pull --ff-only origin main
+pnpm --filter @framepilot/storage channel:authoring export systems-of-tomorrow
+```
+
+The command exports into a private ignored tmp directory:
+- context.json: channel, exact presets and brand sources, latest style and status, source SHA, active Docker identities, schema ledger, recent channel project summaries (up to 30), registered image metadata (up to 10,000), source capability vocabulary and limitations.
+- artwork-inventory.json: verified existing bundled/source catalog metadata, source families and shortlist, canonical concept vocabulary, staged receipt and live preview checks when available. No source artwork bytes, credentials, database connection string or media content. Source catalog HOLD is not publication permission.
+- storyboard-wire-schema.json: supplementary current source wire contract. The strict domain schemas, production policy and deployed image capabilities remain authoritative.
+
+Return these three files to ChatGPT before any new externally authored video or style update. If data are unavailable, disclose the gap. A large inventory may be searched/filtered; do not equate its size to eligible assets.
+
+## Create and save a channel style
+
+Use the [style consultant skill](../.agents/skills/framepilot-channel-style-consultant/SKILL.md). Analyze supplied reference samples with observed evidence, establish an original direction, and produce `content/<channel-id>/style/channel-style-vN.json` plus an explanatory Markdown file. JSON must pass ChannelEditorialStyleV1Schema. No style has been seeded without owner/reference review. Following qualified migration 026 installation, save with exact expected previous version:
+
+```bash
+pnpm --filter @framepilot/storage channel:authoring save \
+  "$PWD/content/<channel-id>/style/channel-style-vN.json" PREVIOUS_VERSION --approve
+```
+
+The --approve switch is explicit operator approval of this version only. For unapproved proposals use --draft. Export again and verify status, exact version and SHA-256. Keep historical files and rows unchanged. Style review is not publication or rights approval.
+
+## Complete video-specific output
+
+Under `content/<channel-id>/<video-slug>/`, deliver research.md (claim/source/date/limitations), narration.md (full script and budget), scene-direction.json (each scene's composition, continuity, roles and visual beats), artwork-selection.json (exact IDs, provenance, eligibility, missing capabilities), animation-direction.json (explicit actions and unique spoken anchors), storyboard.json (existing native-video import request), and authoring-receipt.json (context SHA, channel style version/digest, exact theme reference, source/deployed identities, file checksums and validation results). These are separate creative evidence and executable input files: only supported fields in storyboard.json are consumed by the ordinary application. Any unimplemented visual direction is a blocker, not a silently discarded instruction.
+
+Use the existing importer and approval/media/render lifecycle. The context check and style binding are external authoring discipline; the existing automatic application does not consume the style JSON. Actual creative quality still requires visual review. Technical documentary v1 currently restricts visual diversity; see the rejected first-film redesign. No full render or new inference is implied by installing editorial metadata.
+
+## Qualification / rollout
+
+Run schema/storage checks and isolated database upgrade/immutability/concurrency smoke before any live migration. Current live database remains at 25 unless the operator performs an approved, backup/restored-copy-qualified migration. The canonical deploy gate expects ledger 26 once the source extension lands and will refuse activation until the migration is installed; do not bypass it. Existing running images do not query the new table. No image rebuild is needed merely to export context or store editorial style from the local CLI after the additive migration.
