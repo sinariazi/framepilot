@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
+
 // Generic ordered-state presentation. Columns are explanatory steps, not
 // measurements or a second execution state machine. Only reached steps show.
 export type SequenceCell = { text: string; color: string };
-export type SequenceRow = { id: string; label: string; cells: readonly SequenceCell[] };
+export type SequenceRow = { id: string; label: string; badge?: ReactNode; cells: readonly SequenceCell[] };
 export function IllustrativeStateSequence({ rows, steps, active, portrait, ink, muted, panel, fontFamily }: {
   rows: readonly SequenceRow[];
   steps: readonly string[];
@@ -29,7 +31,8 @@ export function IllustrativeStateSequence({ rows, steps, active, portrait, ink, 
       const cy=y+85+i*rowH;
       return <g key={row.id} data-sequence-row={row.id}>
         <rect x={x} y={cy} width={w} height={rowH-10} rx="13" fill={panel} stroke={muted} strokeOpacity=".36"/>
-        {label(x+labelW/2,cy+(rowH-10)/2+9,row.label,30,labelW-24,ink)}
+        {row.badge?<g transform={`translate(${x+labelW/2} ${cy+24})`}>{row.badge}</g>:null}
+        {label(x+labelW/2,cy+(rowH-10)/2+(row.badge?24:9),row.label,30,labelW-24,ink)}
         {(portrait?[active]:steps.map((_,j)=>j)).map((j)=>{
           const cell=j>=0&&j<=active?row.cells[j]:undefined;
           const cx=x+labelW+(portrait?0:j*cw);
