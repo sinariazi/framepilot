@@ -13,7 +13,8 @@ function record(value: unknown): Record<string, unknown> {
 function loudness(value: unknown) {
   const data = record(value);
   for (const key of ["input_i", "input_tp", "input_lra", "input_thresh", "target_offset"]) {
-    if (typeof data[key] !== "string" || !data[key].trim() || !Number.isFinite(Number(data[key])))
+    const field = data[key];
+    if (typeof field !== "string" || !field.trim() || !Number.isFinite(Number(field)))
       throw new Error("Invalid measured loudness receipt.");
   }
   return { integrated: Number(data.input_i), truePeak: Number(data.input_tp) };
