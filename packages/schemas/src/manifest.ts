@@ -242,8 +242,10 @@ export const VideoManifestSchema = z
           issue([...path, "scene", "conceptualDetail"], "Commit/redelivery phases must resolve against measured captions.");
         }
       }
-      if (entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "state-sequence-v1") {
-        if (entry.choreography?.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
+      // Intermediate audio timelines are parsed before measured choreography.
+      // Final narrated rendering independently requires the creator binding.
+      if (entry.choreography && entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "state-sequence-v1") {
+        if (entry.choreography.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
           issue([...path, "scene", "conceptualDetail"], "State sequence requires measured creator motion and exact standard artwork.");
         } else {
           try {
