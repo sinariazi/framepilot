@@ -55,3 +55,5 @@ export * from "./queue-worked-example.ts";
 
 export * from "./conceptual-detail.ts";
 export * from "./authored-motion.ts";
+
+export * from "./channel-editorial-style.ts";
