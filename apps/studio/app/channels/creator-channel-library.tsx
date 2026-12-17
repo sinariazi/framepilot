@@ -18,6 +18,7 @@ import {
 } from "../../lib/creator-theme-library";
 import { errorMessage, StudioApiError } from "../../lib/studio-client";
 import { ProjectList } from "../project-list";
+import { ChannelEditorialStyle } from "./channel-editorial-style";
 
 export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
   const [channels, setChannels] = useState<StoredCreatorChannelV1[]>([]);
@@ -354,6 +355,7 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
                   </Link>
                 )}
               </div>
+              <ChannelEditorialStyle key={selected.channel.id + ":" + selected.editVersion} channelId={selected.channel.id} />
               <p className="muted small">
                 Native themes use the existing production engine. Older saved
                 profiles remain authoring-only.
@@ -374,7 +376,7 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
         <ProjectList
           key={selected.channel.id}
           channelId={selected.channel.id}
-          createHref={selectedHref}
+          createHref={null}
         />
       )}
     </>
