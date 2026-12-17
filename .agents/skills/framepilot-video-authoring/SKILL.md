@@ -13,6 +13,8 @@ This workflow supersedes repeated automated creative generation for owner-reques
 
 ## 0. Mandatory channel context and style gate
 
+All channels use the same seven-file video package contract under `content/<actual-channel-id>/<video-slug>/`; Systems of Tomorrow is only an example, never the default directory for another channel. For a request to create a channel from a screen recording, follow the style consultant's complete new-channel onboarding first, including its channel-specific `video-package.md`. Do not invent a video topic or commit blank video artifacts merely to scaffold a channel. When a first video is requested, complete all seven actual files against the approved channel style and verified runtime.
+
 For each new channel video request, follow [framepilot-channel-style-consultant](../framepilot-channel-style-consultant/SKILL.md) first. Give the owner the exact local context export command and receive fresh context.json, artwork-inventory.json and storyboard-wire-schema.json before writing final content. Require the current approved editorial style version/digest and exact channel theme reference; resolve a missing/draft/stale style through explicit owner review. Do not treat source-only capabilities as deployed or source artwork as approved. Do not replace unavailable visual requirements with repetitive generic diagrams. Standalone requests without channel membership retain the existing explicit standalone route.
 
 ## 1. Read the actual production contract
