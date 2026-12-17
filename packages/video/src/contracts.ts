@@ -7,6 +7,7 @@ import {
   stateSequenceWindows,
   comparisonWindows,
   flowWindows,
+  routedFlowLayoutInput,
   type Caption,
   type VideoManifest,
   type Scene,
@@ -16,7 +17,7 @@ import {
   type TechnicalNodeState,
 } from "@framepilot/schemas";
 
-import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
+import { layoutObjectDiagram, type TechnicalSpatialSlots } from "./object-diagram-layout.ts";
 import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 
 export const COMPOSITION_ID = "FramePilot";
@@ -128,6 +129,13 @@ export function validateNarratedManifest(
         if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
           throw Error("Illustrative flow requires measured creator motion and exact standard artwork.");
         flowWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+        if (entry.scene.conceptualDetail.kind === "flow-v2") {
+          if (!("objectVersion" in entry.scene.props))
+            throw Error("Routed flow requires an object diagram.");
+          layoutObjectDiagram(routedFlowLayoutInput(entry.scene.conceptualDetail, {
+            ...entry.scene.props, artworkPresentation: entry.architectureArtwork,
+          }), manifest.format, "animated");
+        }
       }
       const start = conceptualDetailStart(
         entry.scene.conceptualDetail,
