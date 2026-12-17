@@ -33,6 +33,10 @@ import {
   IdSchema,
   ProjectDetailResponseSchema,
   ProjectListResponseSchema,
+  ProjectSchema,
+  RenameVideoRequestSchema,
+  DeleteVideoRequestSchema,
+  VideoTrashResponseSchema,
   RevisionDetailResponseSchema,
   type CreateProjectRequest,
   type Project,
@@ -80,6 +84,20 @@ export const listProjects = (after?: string, signal?: AbortSignal) =>
     ProjectListResponseSchema,
     { signal },
   );
+export const listTrash = (after?: string, signal?: AbortSignal) =>
+  apiRequest("project-trash?limit=50" + (after ? "&after=" + encodeURIComponent(IdSchema.parse(after)) : ""), ProjectListResponseSchema, { signal });
+export const renameVideo = (id: string, title: string, expectedTitle: string) =>
+  apiRequest("projects/" + encodeURIComponent(IdSchema.parse(id)), ProjectSchema, {
+    method: "PATCH", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(RenameVideoRequestSchema.parse({title,expectedTitle})),
+  });
+export const deleteVideo = (id: string, expectedTitle: string) =>
+  apiRequest("projects/" + encodeURIComponent(IdSchema.parse(id)) + "/trash", VideoTrashResponseSchema, {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(DeleteVideoRequestSchema.parse({expectedTitle})),
+  });
+export const restoreVideo = (id: string) =>
+  apiRequest("project-trash/" + encodeURIComponent(IdSchema.parse(id)), VideoTrashResponseSchema, {method:"POST"});
 export const getProject = (id: string, after?: string, signal?: AbortSignal) =>
   apiRequest(
     "projects/" +
