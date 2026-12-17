@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { OllamaProvider } from "@framepilot/ai";
 import { LocalAssetStore, reconcileCaptionRecord, shouldReconcileSceneCaptions, KOKORO_ID } from "@framepilot/media";
-import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, resolveCaptionAnchors, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows } from "@framepilot/schemas";
+import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, resolveCaptionAnchors, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows } from "@framepilot/schemas";
 import { compileAudioTimeline, type VerifiedSceneAudio } from "@framepilot/timeline";
 import { COMPONENT_VERSION, validateNarratedManifest, narrationFileName } from "@framepilot/video/contracts";
 import { checkedSpeech, checkedCaption } from "./artifact-cache.ts";
@@ -18,8 +18,8 @@ import { stageStandardArchitecture } from "../../cli/src/stage-standard-architec
 
 async function main() {
   const [revisionId, packagePath, reviewMode, stageMode, ...extra] = process.argv.slice(2);
-  assert.ok(!extra.length && (reviewMode === undefined || reviewMode === "--queue-buffering-review" || reviewMode === "--retry-timing-review" || reviewMode === "--commit-redelivery-review" || reviewMode === "--state-sequence-review"), "Unexpected review mode.");
-  assert.ok(stageMode === undefined || (reviewMode !== undefined && stageMode === "--stage-visual-review"), "Explicit visual review staging required.");
+  assert.ok(!extra.length && (reviewMode === undefined || reviewMode === "--queue-buffering-review" || reviewMode === "--retry-timing-review" || reviewMode === "--commit-redelivery-review" || reviewMode === "--state-sequence-review" || reviewMode === "--production-line-review"), "Unexpected review mode.");
+  assert.ok(stageMode === undefined || (reviewMode !== undefined && reviewMode !== "--production-line-review" && stageMode === "--stage-visual-review"), "Explicit visual review staging required.");
   assert.ok(revisionId && /^[a-f0-9-]{36}$/.test(revisionId) && packagePath, "Expected source revision UUID and package path.");
   const film = CreateNativeVideoRequestSchema.parse(JSON.parse(readFileSync(packagePath,"utf8")));
   const board = film.authoredStoryboard!;
@@ -44,8 +44,16 @@ async function main() {
     reviewMode === "--commit-redelivery-review" ? "commit-redelivery-v1" :
     reviewMode === "--state-sequence-review" ? "state-sequence-v1" : undefined;
   const treatments = unchanged.scenes.filter(s => s.type === "diagram" &&
-    (s.conceptualDetail?.kind === "queue-buffering-v1" || s.conceptualDetail?.kind === "retry-timing-v1" || s.conceptualDetail?.kind === "commit-redelivery-v1" || s.conceptualDetail?.kind === "state-sequence-v1"));
-  if (detailKind) {
+    (s.conceptualDetail?.kind === "queue-buffering-v1" || s.conceptualDetail?.kind === "retry-timing-v1" || s.conceptualDetail?.kind === "commit-redelivery-v1" || s.conceptualDetail?.kind === "state-sequence-v1" || s.conceptualDetail?.kind === "comparison-v1"));
+  if (reviewMode === "--production-line-review") {
+    assert.ok(treatments.length > 0, "Expected explicit generic production-line treatments.");
+    for (const selected of treatments) {
+      assert.ok(selected.type === "diagram" &&
+        (selected.conceptualDetail?.kind === "state-sequence-v1" || selected.conceptualDetail?.kind === "comparison-v1"),
+        "Only generic production-line treatments are eligible in this review.");
+      delete selected.conceptualDetail;
+    }
+  } else if (detailKind) {
     assert.equal(treatments.length, 1, "Expected exactly one explicit visual review.");
     const selected = treatments[0]!;
     assert.ok(selected.type === "diagram" && selected.conceptualDetail?.kind === detailKind, "Review mode does not match candidate.");
@@ -105,7 +113,8 @@ async function main() {
   const retryReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "retry-timing-v1" ? [{sceneId:entry.scene.id, windows:retryTimingWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const commitReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "commit-redelivery-v1" ? [{sceneId:entry.scene.id, windows:commitRedeliveryWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const stateSequenceReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "state-sequence-v1" ? [{sceneId:entry.scene.id, windows:stateSequenceWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
-  const reviews = [...bufferingReview, ...retryReview, ...commitReview, ...stateSequenceReview];
+  const comparisonReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "comparison-v1" ? [{sceneId:entry.scene.id, windows:comparisonWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
+  const reviews = [...bufferingReview, ...retryReview, ...commitReview, ...stateSequenceReview, ...comparisonReview];
   let reviewDirectory: string | undefined;
   if (stageMode === "--stage-visual-review") {
     assert.equal(reviews.length, 1);
@@ -149,6 +158,6 @@ async function main() {
       modelRequests, productionChanges: false, editorialApproval: false, publicationAllowed: false,
     });
   }
-  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,bufferingReview,retryReview,commitReview,stateSequenceReview,reviewDirectory,productionChanges:false},null,2));
+  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,bufferingReview,retryReview,commitReview,stateSequenceReview,comparisonReview,reviewDirectory,productionChanges:false},null,2));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
