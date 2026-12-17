@@ -5,6 +5,7 @@ import {
   StoryboardSchema,
   isDocumentaryDuration,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  AUTHORED_DOCUMENTARY_VISUAL_POLICY,
 } from "./storyboard.ts";
 import { SceneProposalRequestSchema } from "./scene-proposals.ts";
 import { NarrationSettingsSchema } from "./media.ts";
@@ -256,6 +257,8 @@ export const JobInputSchema = z
     }),
   ])
   .superRefine((input, ctx) => {
+    if (input.kind === "generate-storyboard" && input.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY)
+      ctx.addIssue({ code: "custom", path: ["brief", "documentaryVisualPolicy"], message: "Authored documentary v2 does not support automatic storyboard generation." });
     if (
       input.kind === "generate-storyboard" &&
       input.technicalRecoverySourceJobId &&
