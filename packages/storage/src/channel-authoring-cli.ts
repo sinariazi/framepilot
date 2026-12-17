@@ -157,6 +157,8 @@ async function exportContext(channelId: string, bootstrap = false) {
     defaultNarration: DEFAULT_NARRATION_SETTINGS,
     currentAuthoredImport: "English technical documentaries, 900–1200s, exact native theme; current policy requires flat standard artwork diagrams. Verify source contracts and deployed revision before extending.",
     authoredMotionV1: ["highlight", "packet"],
+    authoredMotionV2: ["highlight", "packet", "enter", "exit", "pulse", "reject", "state", "move", "draw", "probe"],
+    authoredMotionV2Scope: "Explicit nonconceptual authored diagrams; conceptual remains highlight-only. Source vocabulary only; check deployed revision and qualification. No queue occupancy, code/data panels or cross-scene state implied.",
     contracts: ["packages/schemas/src/scenes.ts", "packages/schemas/src/storyboard.ts",
       "packages/schemas/src/creator-native-theme.ts", "packages/schemas/src/authored-motion.ts",
       "packages/schemas/src/choreography.ts", "packages/schemas/src/diagram-objects.ts",
