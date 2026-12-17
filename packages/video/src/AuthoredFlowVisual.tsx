@@ -62,7 +62,7 @@ export function AuthoredFlowVisual({diagram,detail,theme,format,frame,windows}:{
   // Fixed identity slots are a visual layout only, not queue capacity.
   const slot=(node:GraphNode,i:number):Point=>({
     x:node.x+(portrait?112:0)+((i%3)-1)*(tileSize+10),
-    y:node.y+(portrait?-tileSize/2-5:30)+Math.floor(i/3)*(tileSize+10),
+    y:node.y+(portrait?-tileSize/2-5:55)+Math.floor(i/3)*(tileSize+10),
   });
   const tile=(id:string,p:Point,moving=false)=>{
     const token=detail.tokens.find(t=>t.id===id)!;
