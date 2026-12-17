@@ -10,6 +10,16 @@ test "$(git rev-parse 'fp060-technical-accepted-2026-12-14^{commit}')" = "467cd3
 # Pin this isolated gate to the exact staged candidate after source formatting;
 # do not accept arbitrary changes to runtime code or browser test inputs.
 candidate="6a8d1bc05196084344bbf8986939a4e4a84ad1d4"
+# Explicit exact-source qualification of a new reviewed candidate, never a
+# production deployment or retroactive change to the historical pin.
+if [ "$#" -ne 0 ]; then
+  test "$#" = 2 && test "$1" = "--candidate"
+  [[ "$2" =~ ^[a-f0-9]{40}$ ]]
+  test "$(git branch --show-current)" = main
+  test "$(git rev-parse HEAD)" = "$2"
+  test "$(git rev-parse origin/main)" = "$2"
+  candidate="$2"
+fi
 git merge-base --is-ancestor 467cd3e119130ae9e0e967a603ef3640bcef19ac "$candidate"
 git merge-base --is-ancestor "$candidate" HEAD
 protected=(apps packages examples local-assets e2e Dockerfile compose.yaml
@@ -19,7 +29,7 @@ if ! git --no-pager diff --quiet "$candidate" HEAD -- "${protected[@]}"; then
   git --no-pager diff --name-only "$candidate" HEAD -- "${protected[@]}" >&2
   exit 1
 fi
-echo "Historical technical checkpoint retained; exact staged candidate verified."
+echo "Historical technical checkpoint retained; exact staged candidate verified: $candidate"
 mkdir -p tmp
 target="$(mktemp -d "$PWD/tmp/fp060-channel-browser-XXXXXXXX")"
 mkdir -p "$target/data"
