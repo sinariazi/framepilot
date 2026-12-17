@@ -55,7 +55,153 @@ LOCAL_REVIEWED_CVES = frozenset({
 })
 
 
-def qualify_security(out, security, images, accept_local, additional_cves=()):
+# Restricted to the exact December 17 reviewed immutable image pair.
+PERL_REVIEW_IMAGES = {
+    "studio": "sha256:6037923ac0f97e7953cc1b511a6cb113a672bc7cc4930d1685cc438213a4af9b",
+    "worker": "sha256:dc3d848b36b0b633d7ebb465bfdce4d84809ddd84dc8b91734cf8765dcb3e8d0",
+}
+PERL_ABSENT_COMPONENTS = {
+    "CVE-2026-151128": ("Module/Load.pm", "CRITICAL", "9.8"),
+    "CVE-2026-151129": ("Module/Load.pm", "CRITICAL", "9.1"),
+    "CVE-2026-148636": ("CPAN/Meta/YAML.pm", "HIGH", "7.5"),
+}
+PERL_PACKAGE = "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=arm64&distro=debian-13.8&upstream=perl"
+PERL_PROBE = r"""
+set -eu
+unset PERL5LIB PERLLIB PERL5OPT
+packages="$(dpkg-query -W -f='${Package}\t${Version}\t${Status}\n')"
+perl_packages="$(printf '%s\n' "$packages" | grep -E '^(perl|libperl|lib[^[:space:]]*-perl)[[:space:]-]')"
+test "$perl_packages" = "$(printf 'perl-base\t5.40.1-6+deb13u1\tinstall ok installed')"
+files="$(find / -xdev \( -path '*/Module/Load.pm' -o -path '*/CPAN/Meta/YAML.pm' \) -print)"
+test -z "$files"
+owned="$(dpkg-query -L perl-base)"
+if printf '%s\n' "$owned" | grep -E '/(Module/Load|CPAN/Meta/YAML)\.pm$'; then exit 1; fi
+perl -e '
+for my $module ("Module/Load.pm", "CPAN/Meta/YAML.pm") {
+    my $ok = eval { require $module; 1 };
+    die "Unexpected module or load failure: $module\n"
+        if $ok || index($@, "Can\x27t locate $module in \@INC") != 0;
+    print "$module absent\n";
+}'
+printf '%s\n' "$perl_packages"
+"""
+
+
+def verified_scan_records(report_dir, service, variant, summary):
+    path = report_dir / (service + "-" + variant + ".sarif")
+    require(path.is_file() and not path.is_symlink() and digest(path) == summary["sha256"],
+            "Raw scanner report checksum mismatch")
+    data = json.loads(path.read_text())
+    require(data["version"] == "2.1.0" and isinstance(data["runs"], list) and data["runs"],
+            "Invalid scanner report")
+    records = []
+    for entry in data["runs"]:
+        rules = entry.get("tool", {}).get("driver", {}).get("rules", [])
+        for result in entry.get("results", []):
+            cve = result["ruleId"]
+            matching = [rule for rule in rules if rule["id"] == cve]
+            require(len(matching) == 1, "Missing or ambiguous scanner rule metadata")
+            records.append((result, matching[0]))
+    ids = {result["ruleId"] for result, _ in records}
+    require(len(records) == summary["totalRecords"] == len(ids) and
+            ids == set(summary["ruleIds"]) == set(summary["cveIds"]),
+            "Raw scanner record inventory differs from summary")
+    return records
+
+
+def verify_perl_non_applicability(out, report_dir, security, images):
+    require(images == PERL_REVIEW_IMAGES, "Perl review restricted to the exact inspected images")
+    require(set(security["candidates"]) == set(SERVICES), "Unexpected scanner service roster")
+    findings = {}
+    for service in SERVICES:
+        item = security["candidates"][service]
+        image = images[service]
+        obj = image_info(image)
+        require(item["imageId"] == image and obj["Id"] == image and not obj["Config"].get("Volumes"),
+                "Image identity or implicit volume differs")
+        records = {variant: verified_scan_records(report_dir, service, variant, item[variant])
+                   for variant in ("high-critical", "critical", "fixable-high-critical")}
+        excluded = set()
+        for result, rule in records["high-critical"]:
+            cve = result["ruleId"]
+            if cve not in PERL_ABSENT_COMPONENTS:
+                continue
+            _, severity, score = PERL_ABSENT_COMPONENTS[cve]
+            props = rule["properties"]
+            require(props["purls"] == [PERL_PACKAGE] and
+                    props["cvssV3_severity"] == severity and
+                    props["security-severity"] == score and
+                    props["fixed_version"] == "not fixed" and
+                    PERL_PACKAGE in result["message"]["text"],
+                    "Perl scanner finding differs from reviewed component")
+            excluded.add(cve)
+        critical_ids = {result["ruleId"] for result, _ in records["critical"]}
+        require(critical_ids & excluded ==
+                {cve for cve in excluded if PERL_ABSENT_COMPONENTS[cve][1] == "CRITICAL"},
+                "Critical scanner variant differs from reviewed finding")
+        require(not ({result["ruleId"] for result, _ in records["fixable-high-critical"]} & excluded),
+                "A reviewed Perl finding is now fixable; reassess")
+        for result, rule in records["critical"]:
+            if result["ruleId"] in excluded:
+                require(rule["properties"]["purls"] == [PERL_PACKAGE] and
+                        rule["properties"]["cvssV3_severity"] == "CRITICAL" and
+                        PERL_PACKAGE in result["message"]["text"],
+                        "Critical scanner record differs from reviewed package")
+        probe = run("docker", "run", "--rm", "--pull=never", "--network", "none",
+                    "--read-only", "--security-opt", "no-new-privileges", "--user", "0:0",
+                    "--entrypoint", "/bin/sh", image, "-ec", PERL_PROBE, timeout=180)
+        require(probe.splitlines() == [
+            "Module/Load.pm absent", "CPAN/Meta/YAML.pm absent",
+            "perl-base\t5.40.1-6+deb13u1\tinstall ok installed"],
+            "Perl absence probe failed or produced unexpected output")
+        findings[service] = {
+            "imageId": image, "notApplicable": sorted(excluded),
+            "reason": "vulnerable_component_not_present", "package": PERL_PACKAGE,
+            "probe": probe,
+            "rawReportSha256": {variant: item[variant]["sha256"] for variant in records},
+            "remainingHighCritical": sorted(set(item["high-critical"]["cveIds"]) - excluded),
+            "remainingCritical": sorted(critical_ids - excluded),
+        }
+    receipt = {"images": images, "findings": findings,
+               "assessment": "exact-image vulnerable component absence",
+               "securityRiskAccepted": False, "remediated": False,
+               "publicDeploymentAuthorized": False,
+               "verifiedAt": datetime.now(timezone.utc).isoformat()}
+    save(out / "perl-non-applicability.json", receipt)
+    print("Exact-image Perl non-applicability:", json.dumps(receipt, indent=2), flush=True)
+    return {service: set(item["notApplicable"]) for service, item in findings.items()}
+
+
+def review_prepared_perl(report_dir):
+    backup_root = ROOT / "backups"
+    report_dir = report_dir.absolute()
+    require(report_dir.is_dir() and not report_dir.is_symlink() and
+            report_dir.resolve() == report_dir and report_dir.parent == backup_root and
+            report_dir.name == "main-deployment-epez1mnw",
+            "Expected exact retained candidate preparation directory")
+    preparation = json.loads((report_dir / "candidate-preparation-summary.json").read_text())
+    images = preparation["images"]
+    require(images == PERL_REVIEW_IMAGES and preparation["scanComplete"] and
+            not preparation["activationPerformed"] and not preparation["securityRiskAccepted"],
+            "Candidate preparation receipt differs")
+    before = {s: capture(a.info("framepilot-" + s + "-1")) for s in ("db", *SERVICES)}
+    out = Path(tempfile.mkdtemp(prefix="main-security-review-", dir=backup_root))
+    security = json.loads((report_dir / "security-summary.json").read_text())
+    require(not security["riskAccepted"], "Original scan was modified")
+    excluded = verify_perl_non_applicability(out, report_dir, security, images)
+    after = {s: capture(a.info("framepilot-" + s + "-1")) for s in ("db", *SERVICES)}
+    require(all(all(before[s][k] == after[s][k] for k in ("Id", "Image", "Mounts"))
+                and before[s]["State"]["Running"] == after[s]["State"]["Running"]
+                for s in before), "Production runtime changed during assessment")
+    remaining = set().union(*(set(security["candidates"][s]["high-critical"]["cveIds"]) - excluded[s]
+                              for s in SERVICES))
+    print("New residual high/critical IDs requiring review:",
+          json.dumps(sorted(remaining - LOCAL_REVIEWED_CVES)), flush=True)
+    print("Production runtime unchanged; no risk accepted or activation performed.", flush=True)
+    print("Evidence:", out, flush=True)
+
+
+def qualify_security(out, security, images, accept_local, additional_cves=(), nonapplicable=None):
     candidates = security["candidates"]
     require(set(candidates) == set(SERVICES) and
             all(item["imageId"] == images[s] for s, item in candidates.items()),
@@ -63,33 +209,43 @@ def qualify_security(out, security, images, accept_local, additional_cves=()):
     additional = set(additional_cves)
     require(len(additional) == len(additional_cves) and
             all(re.fullmatch(r"CVE-[0-9]{4}-[0-9]{4,}", cve) for cve in additional) and
-            not (additional & LOCAL_REVIEWED_CVES),
+            not (additional & (LOCAL_REVIEWED_CVES | set(PERL_ABSENT_COMPONENTS))),
             "Additional local CVEs must be unique, explicit, previously unaccepted IDs")
-    observed = set().union(*(set(item["high-critical"]["cveIds"])
-                             for item in candidates.values()))
+    excluded = nonapplicable or {s: set() for s in SERVICES}
+    require(set(excluded) == set(SERVICES) and
+            (not any(excluded.values()) or images == PERL_REVIEW_IMAGES) and
+            all(ids <= set(PERL_ABSENT_COMPONENTS) for ids in excluded.values()),
+            "Unexpected non-applicability scope")
+    observed = set().union(*(set(item["high-critical"]["cveIds"]) - excluded[s]
+                             for s, item in candidates.items()))
     require(observed - LOCAL_REVIEWED_CVES == additional,
             "New scan findings differ from the explicit additional local acceptance")
-    if all(item["high-critical"]["totalRecords"] == 0 for item in candidates.values()):
+    for service, item in candidates.items():
+        findings = item["high-critical"]
+        ids = set(findings["ruleIds"])
+        critical = item["critical"]
+        critical_ids = set(critical["ruleIds"])
+        require(critical["totalRecords"] == len(critical_ids) and
+                critical_ids == set(critical["cveIds"]) and critical_ids <= ids and
+                not (critical_ids - excluded[service]) and
+                item["fixable-high-critical"]["totalRecords"] == 0 and
+                findings["totalRecords"] == len(ids) and
+                ids == set(findings["cveIds"]) and excluded[service] <= ids and
+                (ids - excluded[service]) <= (LOCAL_REVIEWED_CVES | additional),
+                "Unreviewed critical or fixable security finding; activation refused")
+    if not observed:
         return False
     require(accept_local,
             "New image security review required; current runtime and all old images retained")
-    for item in candidates.values():
-        findings = item["high-critical"]
-        ids = set(findings["ruleIds"])
-        require(item["critical"]["totalRecords"] == 0 and
-                item["fixable-high-critical"]["totalRecords"] == 0 and
-                findings["totalRecords"] == len(ids) and
-                ids == set(findings["cveIds"]) and ids <= (LOCAL_REVIEWED_CVES | additional),
-                "Unreviewed or fixable security finding; activation refused")
     now = datetime.now(timezone.utc)
     save(out / "security-risk-acceptance.json", {
         "riskAccepted": True, "scope": "local-only; trusted media only",
         "images": images, "findings": candidates,
         "additionalExplicitCves": sorted(additional),
+        "verifiedNotApplicable": {s: sorted(ids) for s, ids in excluded.items()},
         "acceptedAt": now.isoformat(),
         "reviewBy": (now + timedelta(days=7)).isoformat(),
-        "publicDeploymentAuthorized": False,
-        "remediated": False,
+        "publicDeploymentAuthorized": False, "remediated": False,
     })
     print("Local-only risk accepted for the exact reviewed images; not remediated.", flush=True)
     return True
@@ -253,6 +409,10 @@ def main():
     mode.add_argument("--activate", action="store_true")
     mode.add_argument("--prepare-only", action="store_true",
                       help="Build and scan exact candidates; do not activate or accept security findings")
+    mode.add_argument("--review-prepared-perl", type=Path,
+                      help="Review exact retained reports without rebuild or rescan")
+    parser.add_argument("--verify-perl-non-applicability", action="store_true",
+                        help="Reverify exact component absence against a fresh activation scan")
     parser.add_argument("--retire-old-images", action="store_true")
     parser.add_argument("--enable-host-resources", action="store_true",
                         help="Enable native macOS host preparation for the main Worker")
@@ -262,6 +422,17 @@ def main():
     parser.add_argument("--accept-additional-local-cve", action="append", default=[],
                         help="Explicitly accept one additional unfixable HIGH CVE from the current exact local image scan; repeat for each new finding")
     args = parser.parse_args()
+    if args.review_prepared_perl:
+        require(not (args.retire_old_images or args.enable_host_resources or args.reuse_image_revision or
+                     args.accept_local_unfixable_high or args.accept_additional_local_cve or
+                     args.verify_perl_non_applicability), "Review cannot activate or accept risk")
+        require(run("docker", "context", "show") == "desktop-linux" and
+                not os.environ.get("DOCKER_HOST") and not os.environ.get("DOCKER_CONTEXT"),
+                "Expected local Docker Desktop")
+        review_prepared_perl(args.review_prepared_perl)
+        return
+    require(not args.verify_perl_non_applicability or args.activate,
+            "Fresh verification is only for explicit activation")
     require(not args.prepare_only or not (args.retire_old_images or args.enable_host_resources or
                                           args.accept_local_unfixable_high or args.accept_additional_local_cve),
             "Preparation cannot activate host management, accept risk or retire images")
@@ -287,7 +458,7 @@ def main():
         changed_paths = set(run("git", "diff", "--name-only", image_source, source).splitlines())
         require(changed_paths <= {"scripts/deploy-main.py", "scripts/framepilot-provision-preview-artwork.py",
                                   "compose.yaml", "todo.md", "docs/capability-catalog.md",
-                                  "docs/container-deployment.md"},
+                                  "docs/container-deployment.md", "scripts/test-deploy-main-security.py"},
                 "Application source differs; reuse refused")
         if "compose.yaml" in changed_paths:
             prior_compose = run("git", "show", image_source + ":compose.yaml")
@@ -407,8 +578,10 @@ def main():
         print("Security review and explicit activation required; no images retired.", flush=True)
         print("Evidence:", out, flush=True)
         return
+    nonapplicable = (verify_perl_non_applicability(out, out, security, images)
+                     if args.verify_perl_non_applicability else None)
     risk_accepted = qualify_security(out, security, images, args.accept_local_unfixable_high,
-                                     args.accept_additional_local_cve)
+                                     args.accept_additional_local_cve, nonapplicable)
     rollback = {s: "framepilot-" + s + ":rollback-" + source[:12] for s in SERVICES}
     for service in SERVICES:
         run("docker", "image", "tag", old[service]["Image"], rollback[service])
