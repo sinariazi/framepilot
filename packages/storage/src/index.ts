@@ -21,3 +21,5 @@ export {
   type AutomaticNarrationPreparation,
   type AutomaticPreparedSpeech,
 } from "./automatic-private-export.ts";
+
+export * from "./channel-editorial-styles.ts";
