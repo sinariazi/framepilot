@@ -49,7 +49,7 @@ export function AuthoredFlowVisual({diagram,detail,theme,format,frame,windows}:{
   const count=detail.actors.length;
   const gap=portrait?60:56;
   const cardW=portrait?740:(1496-(count-1)*gap)/count;
-  const cardH=portrait?Math.min(190,(840-(count-1)*gap)/count):310;
+  const cardH=portrait?Math.min(190,(840-(count-1)*gap)/count):350;
   const nodes:GraphNode[]=detail.actors.map((a,i)=>({
     id:a.nodeId,width:cardW,height:cardH,
     x:portrait?w/2:52+cardW/2+i*(cardW+gap),
@@ -63,7 +63,7 @@ export function AuthoredFlowVisual({diagram,detail,theme,format,frame,windows}:{
   // Fixed identity slots are a visual layout only, not queue capacity.
   const slot=(node:GraphNode,i:number):Point=>({
     x:node.x+(portrait?112:0)+((i%3)-1)*(tileSize+10),
-    y:node.y+(portrait?-tileSize/2-5:55)+Math.floor(i/3)*(tileSize+10),
+    y:node.y+(portrait?-tileSize/2-5:54)+Math.floor(i/3)*(tileSize+10),
   });
   const tile=(id:string,p:Point,moving=false)=>{
     const token=detail.tokens.find(t=>t.id===id)!;
@@ -112,8 +112,8 @@ export function AuthoredFlowVisual({diagram,detail,theme,format,frame,windows}:{
         const color=palette[actor.tone];
         const asset=diagram.artworkPresentation?.nodes.find(a=>a.nodeId===node.id);
         const gx=portrait?n.x-cardW/2+74:n.x;
-        const gy=portrait?n.y-10:n.y-38;
-        const glyphSize=portrait?62:76;
+        const gy=portrait?n.y-10:n.y-65;
+        const glyphSize=portrait?62:68;
         return <g key={actor.nodeId} data-flow-actor={actor.nodeId}>
           <rect x={n.x-cardW/2} y={n.y-cardH/2} width={cardW} height={cardH} rx="18"
             fill={background} stroke={color} strokeWidth="2.5"/>
@@ -122,7 +122,7 @@ export function AuthoredFlowVisual({diagram,detail,theme,format,frame,windows}:{
           </g>:null}
           <DiagramObjectGlyph kind={node.kind} x={gx-glyphSize/2} y={gy-glyphSize/2} size={glyphSize} color={color}/>
           {label(portrait?n.x-136:n.x,portrait?n.y-22:n.y-cardH/2+42,actor.role,27,portrait?180:cardW-30,color)}
-          {label(portrait?n.x-136:n.x,portrait?n.y+24:n.y+13,node.label,31,portrait?180:cardW-30)}
+          {label(portrait?n.x-136:n.x,portrait?n.y+24:n.y+8,node.label,31,portrait?180:cardW-30)}
           {detail.tokens.map((t,j)=>state.locations.get(t.id)===actor.nodeId?tile(t.id,slot(n,j)):null)}
         </g>;
       })}
