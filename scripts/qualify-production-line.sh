@@ -58,11 +58,87 @@ if [ "${1:-}" = "--audio-mastering-review" ]; then
   open "$target"
   exit 0
 fi
+# Actual standard worker lifecycle on a disposable DB, not production.
+if [ "${1:-}" = "--worker-mastering-review" ]; then
+  test "$#" -eq 2
+  review="$(cd "$2" && pwd -P)"
+  test -f "$review/render-props.json"
+  test -f "$review/review-source.json"
+  python3 -B <<'PY'
+import os, re, subprocess, tempfile
+for path in [".", tempfile.gettempdir()]:
+    disk = os.statvfs(path)
+    free = disk.f_bavail * disk.f_frsize / 2**30
+    print(f"{path}: {free:.2f} GiB free")
+    assert free >= 30, "Worker qualification requires 20 GiB floor + 10 GiB scratch reserve."
+swap = subprocess.check_output(["sysctl", "-n", "vm.swapusage"], text=True)
+m = re.search(r"used\s*=\s*([\d.]+)([KMG])", swap)
+assert m
+used = float(m.group(1)) * {"K":1/1024, "M":1, "G":1024}[m.group(2)]
+print(f"Swap used: {used:.2f} MiB")
+assert used < 1024, "Memory pressure HOLD"
+PY
+  test "$(docker exec framepilot-db-1 psql -X -U framepilot -d framepilot -At -c "SELECT count(*) FROM jobs WHERE status IN ('queued','running');")" = 0
+  for package in schemas cli worker; do
+    pnpm --filter "@framepilot/$package" typecheck
+    pnpm --filter "@framepilot/$package" lint
+  done
+  browser="${REMOTION_BROWSER_EXECUTABLE:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+  test -x "$browser"
+  target="$(mktemp -d "$PWD/tmp/production-line-worker-XXXXXXXX")"
+  # Use only the already-installed exact database image. A fresh container,
+  # anonymous volume and random loopback port cannot touch the live DB.
+  image="$(docker inspect --format '{{.Image}}' framepilot-db-1)"
+  docker image inspect "$image" >/dev/null
+  name="framepilot-mastering-test-$(python3 -B -c 'import secrets; print(secrets.token_hex(8))')"
+  password="$(python3 -B -c 'import secrets; print(secrets.token_hex(24))')"
+  test_container=""
+  cleanup() {
+    if [ -n "$test_container" ]; then
+      docker stop -t 5 "$test_container" >/dev/null 2>&1 || true
+    fi
+  }
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  test_container="$(docker run --detach --rm --pull=never --name "$name" \
+    -p 127.0.0.1::5432 -e POSTGRES_USER=framepilot -e POSTGRES_DB=framepilot_test \
+    -e POSTGRES_PASSWORD="$password" "$image")"
+  ready=0
+  for i in $(seq 1 60); do
+    if docker exec "$test_container" pg_isready -h 127.0.0.1 -U framepilot -d framepilot_test >/dev/null 2>&1; then
+      ready=1
+      break
+    fi
+    sleep 1
+  done
+  test "$ready" = 1
+  binding="$(docker port "$test_container" 5432/tcp)"
+  port="${binding##*:}"
+  case "$port" in ''|*[!0-9]*) exit 2 ;; esac
+  test "$port" -gt 1024
+  test "$port" -ne 5432
+  test "$port" -ne 5433
+  echo "=== Real standard worker mastering acceptance ==="
+  FRAMEPILOT_MASTERED_EXPORT_TEST_DATABASE_URL="postgresql://framepilot:$password@127.0.0.1:$port/framepilot" \
+    REMOTION_BROWSER_EXECUTABLE="$browser" \
+    caffeinate -i pnpm --filter @framepilot/worker exec tsx src/mastered-export-smoke.ts "$review" "$target"
+  docker stop -t 5 "$test_container" >/dev/null
+  test -z "$(docker ps -aq --filter "id=$test_container")"
+  test_container=""
+  git diff --check
+  test -z "$(git status --porcelain)"
+  echo "STANDARD WORKER MASTERING GATE PASSED: $(git rev-parse HEAD)"
+  echo "Evidence: $target"
+  echo "Disposable DB removed. No production data changes or new inference."
+  open "$target"
+  exit 0
+fi
 case "${1:-}" in
   "") retained=0; combined=0 ;;
   --retained-review) retained=1; combined=0 ;;
   --combined-visual-review) retained=1; combined=1 ;;
-  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review|--combined-visual-review|--audio-mastering-review <review-dir>]" >&2; exit 2 ;;
+  *) echo "Usage: bash scripts/qualify-production-line.sh [--retained-review|--combined-visual-review|--audio-mastering-review <review-dir>|--worker-mastering-review <review-dir>]" >&2; exit 2 ;;
 esac
 test "$#" -le 1
 
@@ -72,10 +148,10 @@ if [ "$combined" = 1 ]; then
   pnpm --filter @framepilot/worker lint
 else
   echo "=== Shared source qualification ==="
-for package in schemas storage ai video worker studio; do
+for package in schemas storage ai video cli worker studio; do
   pnpm --filter "@framepilot/$package" typecheck
 done
-for package in schemas storage video worker studio; do
+for package in schemas storage video cli worker studio; do
   pnpm --filter "@framepilot/$package" lint
 done
 pnpm exec vitest run \
@@ -90,7 +166,12 @@ pnpm exec vitest run \
   packages/video/src/queue-buffering-visual.test.ts \
   packages/video/src/conceptual-architecture-diagram.test.ts \
   packages/video/src/object-animation-visual.test.ts \
-  apps/worker/src/authored-motion.test.ts
+  apps/worker/src/authored-motion.test.ts \
+  packages/schemas/src/render-limits.test.ts \
+  apps/cli/src/audio-mastering.test.ts \
+  apps/cli/src/narrated-render.test.ts \
+  apps/worker/src/process-supervisor.test.ts
+python3 -B -m unittest discover -s packages/video/python/tests -p 'test_audio_mastering.py'
 fi
 
 if [ "$retained" = 1 ]; then
