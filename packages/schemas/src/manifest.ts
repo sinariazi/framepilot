@@ -255,7 +255,7 @@ export const VideoManifestSchema = z
           }
         }
       }
-      if (entry.choreography && entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "comparison-v1") {
+      if (entry.choreography && entry.scene.type === "diagram" && (entry.scene.conceptualDetail?.kind === "comparison-v1" || entry.scene.conceptualDetail?.kind === "comparison-v2")) {
         if (entry.choreography.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
           issue([...path, "scene", "conceptualDetail"], "Comparison requires measured creator motion and exact standard artwork.");
         } else {
