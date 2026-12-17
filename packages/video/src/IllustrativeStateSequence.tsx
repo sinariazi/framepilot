@@ -1,0 +1,48 @@
+// Generic ordered-state presentation. Columns are explanatory steps, not
+// measurements or a second execution state machine. Only reached steps show.
+export type SequenceCell = { text: string; color: string };
+export type SequenceRow = { id: string; label: string; cells: readonly SequenceCell[] };
+export function IllustrativeStateSequence({ rows, steps, active, portrait, ink, muted, panel, fontFamily }: {
+  rows: readonly SequenceRow[];
+  steps: readonly string[];
+  active: number;
+  portrait: boolean;
+  ink: string;
+  muted: string;
+  panel: string;
+  fontFamily: string;
+}) {
+  const x = 56, y = 266;
+  const w = portrait ? 788 : 1488;
+  const labelW = portrait ? 245 : 230;
+  const rowH = portrait ? 175 : 116;
+  const cw = portrait ? w-labelW-14 : (w-labelW-14)/steps.length;
+  const label = (cx:number,cy:number,text:string,size:number,max:number,color:string) =>
+    <text x={cx} y={cy} textAnchor="middle" fill={color} fontFamily={fontFamily}
+      fontWeight="600" fontSize={Math.min(size,max/Math.max(1,text.length)/.60)}>{text}</text>;
+  return <g data-state-sequence="true">
+    {portrait ? label(x+labelW+cw/2,y+42,active<0?"Before the outcome":steps[active]!,35,cw-22,ink) :
+      steps.map((step,i)=><g key={step} opacity={i<=active?1:.22}>
+        {label(x+labelW+cw*(i+.5),y+42,step,29,cw-18,ink)}
+      </g>)}
+    {rows.map((row,i)=>{
+      const cy=y+85+i*rowH;
+      return <g key={row.id} data-sequence-row={row.id}>
+        <rect x={x} y={cy} width={w} height={rowH-10} rx="13" fill={panel} stroke={muted} strokeOpacity=".36"/>
+        {label(x+labelW/2,cy+(rowH-10)/2+9,row.label,30,labelW-24,ink)}
+        {(portrait?[active]:steps.map((_,j)=>j)).map((j)=>{
+          const cell=j>=0&&j<=active?row.cells[j]:undefined;
+          const cx=x+labelW+(portrait?0:j*cw);
+          return <g key={j} data-sequence-cell={row.id+":"+j}>
+            {cell?<g>
+              <rect x={cx+7} y={cy+12} width={cw-14} height={rowH-34} rx="10"
+                fill={cell.color} fillOpacity={j===active?.16:.06}
+                stroke={cell.color} strokeWidth={j===active?3:1.5}/>
+              {label(cx+cw/2,cy+(rowH-10)/2+9,cell.text,30,cw-30,cell.color)}
+            </g>:<line x1={cx+25} x2={cx+cw-25} y1={cy+(rowH-10)/2} y2={cy+(rowH-10)/2} stroke={muted} strokeOpacity=".28" strokeDasharray="5 6"/>}
+          </g>;
+        })}
+      </g>;
+    })}
+  </g>;
+}
