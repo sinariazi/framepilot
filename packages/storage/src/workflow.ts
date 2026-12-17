@@ -36,6 +36,7 @@ import {
   PacingProfileIdSchema,
   supportsCalibratedPacing,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  AUTHORED_DOCUMENTARY_VISUAL_POLICY,
   GPT5_DIRECTOR_MODEL,
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
@@ -479,6 +480,8 @@ export class WorkflowService {
   ) {
     const brief = productionVisualBrief(CreativeBriefSchema.parse(briefInput)),
       theme = ThemeSchema.parse(themeInput);
+    if (brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY)
+      throw new WorkflowError("Authored documentary v2 requires native storyboard import.");
     if (theme.brandPresentation)
       throw new WorkflowError(
         "Brand presentation requires a saved native theme.",
@@ -1063,6 +1066,8 @@ export class WorkflowService {
         revisionId,
       };
       if (kind === "generate-storyboard") {
+        if (revision.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY)
+          throw new WorkflowError("Authored documentary v2 requires an imported storyboard.");
         // A claimed recovery lineage cannot be replaced by normal generation
         // with a fresh budget. This shares the existing workflow row lock.
         if (
@@ -1804,6 +1809,9 @@ export class WorkflowService {
       const run = await locked(client, revisionId);
       await proposalSource(client, run.project_id, revisionId, request);
       const repo = repositories(client);
+      const revision = required(await repo.revisions.get(revisionId));
+      if (revision.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY)
+        throw new WorkflowError("Edit the authored storyboard directly; AI scene proposals are not enabled for this policy.");
       if (
         !run.source_revision_id &&
         !(
@@ -2066,8 +2074,8 @@ export class WorkflowService {
         "Review a completed narrated storyboard before approval.",
       );
     if (
-      run.revision.brief.documentaryVisualPolicy ===
-      TECHNICAL_DOCUMENTARY_VISUAL_POLICY
+      run.revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY ||
+      run.revision.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY
     ) {
       const issue = productionVisualIssue(
         run.revision.brief,
@@ -2948,10 +2956,12 @@ export class WorkflowService {
       )
         throw new WorkflowError("Media job no longer current.");
       const repo = repositories(client);
-      matchApprovedManifest(
-        manifest,
-        required(await repo.revisions.get(run.revision_id)),
-      );
+      const approved = required(await repo.revisions.get(run.revision_id));
+      matchApprovedManifest(manifest, approved);
+      if (approved.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY) {
+        const issue = productionVisualIssue(approved.brief, manifest.scenes, true);
+        if (issue) throw new WorkflowError(issue);
+      }
       if (
         manifest.scenes.some(
           (entry) => !entry.audioAssetId || !entry.captions.length,
