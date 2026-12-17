@@ -206,7 +206,7 @@ export function ProjectList({
           <span className="empty-icon">
             <StudioIcon name="film" />
           </span>
-          <h3>{trash ? "Trash is empty" : "No videos yet"}</h3>
+          <h3>{trash ? "Trash is empty" : "No projects yet"}</h3>
           <p>
             {trash ? "Deleted videos can be restored here. No media is permanently erased." : "Start with a topic and create your first video project. Your work is stored locally."}
           </p>
