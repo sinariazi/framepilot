@@ -5,6 +5,32 @@ description: Create or revise a persistent, original channel style bible from sa
 
 # FramePilot channel style consultant
 
+## 0. New channel creation is a complete onboarding deliverable
+
+Trigger this skill whenever the owner asks to create/add a new FramePilot channel, including when a screen recording is the only style reference. Do not treat this as merely adding a database channel name or palette. Derive a stable lowercase filesystem-safe slug from the requested name (e.g. `new-channel-name`); check for collisions in the live context and existing repository paths. Keep the display name separate. Never overwrite another channel's files. Reuse an existing ID only for an explicitly intended update.
+
+For a channel that does not yet exist, first provide the exact command using the proposed slug:
+
+```bash
+cd ~/Projects/framepilot
+git pull --ff-only origin main
+pnpm --filter @framepilot/storage channel:authoring bootstrap NEW_CHANNEL_ID
+```
+
+Request the same three returned context files as for an existing channel. Bootstrap is read-only: it exports existing preset heads, channel names/IDs, asset inventory and capabilities, not fabricated channel/theme/style identities. If the ID already exists, use the normal export command for that ID instead of attempting duplicate creation. Do not claim a new channel exists because its directory exists.
+
+Analyze the supplied reference and produce a self-contained onboarding package under `content/<channel-id>/` every time. Required files:
+
+- `README.md`: channel purpose, target audience, exact folder conventions, style version history pointers, new-video workflow and status.
+- `channel-setup.json`: proposed channel ID/display name, planned exact native themes or exact reusable theme references, default theme, initial settings and setup status. This is an editorial setup plan, not a new executable API schema. For new themes save separate strict native-theme creation requests in `themes/<preset-id>-v1.json`; do not invent stored SHA-256 values.
+- `style/reference-analysis.md`: timecoded observations from the screen recording or other references, what is observed/uncertain, style adaptation decisions, analysis limits, and what must not be copied. Do not commit raw reference footage or third-party assets by default.
+- `style/style-proposal.md`: complete creative identity covering every section below, including original character sheets or detailed character specifications when appropriate, exact existing candidate assets and required new capabilities. Do not label speculative details as observed or supported.
+- `style/production-requirements.md`: scene/shot vocabulary, artwork and renderer mapping, motion and timing, sound/captions, aspect ratios and duration conventions, reusable assets and precise capability gaps; define concrete editorial and technical acceptance criteria.
+- `style/channel-style-v<N>.json` and `style/channel-style-v<N>.md`: the complete strict database-ready style and matching human-readable version, created once exact persisted channel and theme IDs/versions/digests have been returned. Keep the proposal clearly separate until then; never fabricate the roster/digest to complete a strict file prematurely.
+- `video-package.md`: channel-specific instructions for all seven required files (research.md, narration.md, scene-direction.json, artwork-selection.json, animation-direction.json, storyboard.json, authoring-receipt.json), including how the style applies to each. Every actual requested video gets its own `<video-slug>/` with all seven completed files, not empty placeholders. A channel-only request does not invent an unrelated video topic; when the owner requests the first video as part of setup, complete its seven-file package after the style and supported pipeline are qualified.
+
+Use the existing Studio/native theme and creator channel APIs to create the requested channel and exact theme(s) after review (existing POST `creator-native-themes` with `{preset: ...}` and POST `creator-channels` with `{channel: ...}`). Provide precise local setup commands with validated payloads and read back actual stored references; never insert live SQL or modify existing unrelated presets. Re-export the new channel with `channel:authoring export <id>` before finalizing and saving the strict style bible. Mark setup incomplete until these actual steps succeed. Channel creation, style approval and video/publication approval are separate. No automatic job, paid inference, database migration or rendering from onboarding alone.
+
 ## 1. Retrieve the actual channel before designing
 
 Read AGENTS.md, docs/capability-catalog.md, docs/channel-editorial-style.md, todo.md and the existing video-authoring skill. Work on main. Never infer the saved theme, artwork roster, character ID, voice, or installed renderer capabilities from the channel name or chat history.
@@ -21,7 +47,7 @@ Ask for context.json, artwork-inventory.json and storyboard-wire-schema.json fro
 
 ## 2. Research the reference style, not the protected work
 
-For supplied public channel/video links, use available web/video research and accessible transcripts, stills, owner-supplied clips or timecoded samples. Record exact URLs or uploaded reference IDs, observation locations/timecodes, what is directly observed versus inferred, and analysis limits. If only a transcript is accessible, do not claim to have watched visuals or heard music. Analyze multiple representative sections when available: opening, explanation, transitions, payoff, ending; do not infer entire channel identity from one thumbnail. Respect platform access and copyright. Use references for general high-level pacing, staging, storytelling, visual grammar and design principles; create original characters, scripts, artwork, shot arrangements and branding. Never clone voice, imitate exact character design, copy footage, reproduce scripts, logos, music or distinctive frame-by-frame sequences without verified permission. Do not assume asset rights from technical availability.
+A screen recording alone is sufficient input to begin a channel style analysis. Inspect available frames, shot progression, scene boundaries, framing, compositions, typography, palette, lighting, characters, props, object detail, motion, transitions, caption treatment, narration structure and audio if accessible. Use multiple timecoded samples across the recording; when frame/audio access is unavailable, state that explicitly and request representative stills, transcript or audio only if necessary. Do not require a YouTube link or full manual questionnaire when the recording and known context suffice. For supplied public channel/video links, use available web/video research and accessible transcripts, stills, owner-supplied clips or timecoded samples. Record exact URLs or uploaded reference IDs, observation locations/timecodes, what is directly observed versus inferred, and analysis limits. If only a transcript is accessible, do not claim to have watched visuals or heard music. Analyze multiple representative sections when available: opening, explanation, transitions, payoff, ending; do not infer entire channel identity from one thumbnail. Respect platform access and copyright. Use references for general high-level pacing, staging, storytelling, visual grammar and design principles; create original characters, scripts, artwork, shot arrangements and branding. Never clone voice, imitate exact character design, copy footage, reproduce scripts, logos, music or distinctive frame-by-frame sequences without verified permission. Do not assume asset rights from technical availability.
 
 ## 3. Define the complete identity
 
