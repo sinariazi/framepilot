@@ -427,6 +427,16 @@ test("actual creator library and shared saved-theme draft form", async ({
   await expect(page.getByText("Trash is empty",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Active videos",exact:true}).click();
   await expect(page.getByRole("link",{name:/Renamed grouped video/})).toBeVisible();
+  await nav.getByRole("link",{name:"Channels",exact:true}).click();
+  await page.getByRole("button",{name:"Systems and stories",exact:true}).click();
+  await page.getByRole("button",{name:"Delete Renamed grouped video",exact:true}).click();
+  await page.getByRole("button",{name:"Move to Trash",exact:true}).click();
+  await expect(page.getByRole("link",{name:/Renamed grouped video/})).toHaveCount(0);
+  await nav.getByRole("link",{name:"Videos",exact:true}).click();
+  await page.getByRole("button",{name:"Trash",exact:true}).click();
+  await page.getByRole("button",{name:"Restore Renamed grouped video",exact:true}).click();
+  await expect(page.getByText("Trash is empty",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Active videos",exact:true}).click();
   await page.getByRole("navigation",{name:"Video library views"}).getByRole("link",{name:"Standalone videos",exact:true}).click();
   await page.getByRole("button",{name:"Rename Standalone psychology draft",exact:true}).click();
   await page.getByLabel("Video name",{exact:true}).fill("Renamed standalone video");
