@@ -70,7 +70,7 @@ PERL_PROBE = r"""
 set -eu
 unset PERL5LIB PERLLIB PERL5OPT
 packages="$(dpkg-query -W -f='${Package}\t${Version}\t${Status}\n')"
-perl_packages="$(printf '%s\n' "$packages" | grep -E '^(perl|libperl|lib[^[:space:]]*-perl)[[:space:]-]')"
+perl_packages="$(printf '%s\n' "$packages" | grep -E '^(perl|libperl|lib[^[:space:]]*-perl)')"
 test "$perl_packages" = "$(printf 'perl-base\t5.40.1-6+deb13u1\tinstall ok installed')"
 files="$(find / -xdev \( -path '*/Module/Load.pm' -o -path '*/CPAN/Meta/YAML.pm' \) -print)"
 test -z "$files"

@@ -83,20 +83,53 @@ class Gate(unittest.TestCase):
         with self.assertRaises(Exception):
             deploy.verified_scan_records(self.out, "studio", "critical", info)
 
+    def mocked_records(self, _, service, variant, info):
+        result = []
+        for cve in info["ruleIds"]:
+            _, severity, score = deploy.PERL_ABSENT_COMPONENTS.get(cve, ("", "HIGH", "8.0"))
+            result.append(({"ruleId": cve, "message": {"text": deploy.PERL_PACKAGE}},
+                {"properties": {"purls": [deploy.PERL_PACKAGE], "cvssV3_severity": severity,
+                                "security-severity": score, "fixed_version": "not fixed"}}))
+        return result
+
+    def test_verified_absence_publishes_separate_receipt(self):
+        for item in self.security["candidates"].values():
+            for variant in ("high-critical", "critical", "fixable-high-critical"):
+                item[variant]["sha256"] = "mock-report"
+        probe = ("Module/Load.pm absent\nCPAN/Meta/YAML.pm absent\n"
+                 "perl-base\t5.40.1-6+deb13u1\tinstall ok installed")
+        with patch.object(deploy, "verified_scan_records", side_effect=self.mocked_records), \
+             patch.object(deploy, "image_info", side_effect=lambda i: {"Id": i, "Config": {}}), \
+             patch.object(deploy, "run", return_value=probe) as command:
+            self.assertEqual(deploy.verify_perl_non_applicability(
+                self.out, self.out, self.security, self.images), self.excluded)
+            self.assertEqual(command.call_count, 2)
+        receipt = json.loads((self.out / "perl-non-applicability.json").read_text())
+        self.assertFalse(receipt["securityRiskAccepted"])
+        self.assertFalse(receipt["remediated"])
+        self.assertEqual(receipt["findings"]["studio"]["remainingHighCritical"], [self.high])
+
     def test_probe_failure_cannot_publish_disposition(self):
-        def records(_, service, variant, info):
-            result = []
-            for cve in info["ruleIds"]:
-                _, severity, score = deploy.PERL_ABSENT_COMPONENTS.get(cve, ("", "HIGH", "8.0"))
-                result.append(({"ruleId": cve, "message": {"text": deploy.PERL_PACKAGE}},
-                    {"properties": {"purls": [deploy.PERL_PACKAGE], "cvssV3_severity": severity,
-                                    "security-severity": score, "fixed_version": "not fixed"}}))
-            return result
-        with patch.object(deploy, "verified_scan_records", side_effect=records), \
+        with patch.object(deploy, "verified_scan_records", side_effect=self.mocked_records), \
              patch.object(deploy, "image_info", side_effect=lambda i: {"Id": i, "Config": {}}), \
              patch.object(deploy, "run", return_value="unexpected module"):
-            with self.assertRaises(Exception):
+            with self.assertRaises(RuntimeError):
                 deploy.verify_perl_non_applicability(self.out, self.out, self.security, self.images)
+        self.assertFalse((self.out / "perl-non-applicability.json").exists())
+
+    def test_changed_package_cannot_publish_disposition(self):
+        def changed(*args):
+            records = self.mocked_records(*args)
+            for result, rule in records:
+                if result["ruleId"] == "CVE-2026-151128":
+                    rule["properties"]["purls"] = ["different-package"]
+            return records
+        with patch.object(deploy, "verified_scan_records", side_effect=changed), \
+             patch.object(deploy, "image_info", side_effect=lambda i: {"Id": i, "Config": {}}), \
+             patch.object(deploy, "run") as command:
+            with self.assertRaises(RuntimeError):
+                deploy.verify_perl_non_applicability(self.out, self.out, self.security, self.images)
+            command.assert_not_called()
         self.assertFalse((self.out / "perl-non-applicability.json").exists())
 
 
