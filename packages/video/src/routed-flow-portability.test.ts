@@ -2,7 +2,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
-  SceneSchema, ThemeSchema, RoutedFlowDetailSchema, architectureArtworkForDiagram,
+  SceneSchema, ThemeSchema, RoutedFlowDetailSchema, ObjectDiagramPropsSchema, architectureArtworkForDiagram,
   flowWindows, routedFlowLayoutInput, type RoutedFlowDetail, type VideoFormat,
 } from "@framepilot/schemas";
 import { DiagramVisual } from "./DiagramScene.tsx";
@@ -23,7 +23,8 @@ const old=SceneSchema.parse(film.authoredStoryboard.scenes.find(s=>s.id==="autho
 if(old.type!=="diagram"||!("objectVersion" in old.props))throw Error("Expected retained diagram.");
 const first=SceneSchema.parse({...old,conceptualDetail:detail,
   props:{...old.props,artworkPresentation:architectureArtworkForDiagram(old.props,2)}});
-if(first.type!=="diagram"||!("objectVersion" in first.props))throw Error("Expected diagram.");
+if(first.type!=="diagram")throw Error("Expected diagram.");
+const firstObjectProps=ObjectDiagramPropsSchema.parse(first.props);
 
 const otherDetail:RoutedFlowDetail={
   kind:"flow-v2",intro:"Two existing drafts in an illustrative document handoff.",
@@ -52,7 +53,8 @@ const other=SceneSchema.parse({...old,id:"unrelated-routed-flow",
   narration:otherDetail.phases.map(p=>p.phrase+".").join(" "),
   conceptualDetail:otherDetail,authoredMotion:{version:1,anchors:[{type:"highlight",nodeId:"editor",phrase:otherDetail.phases[0]!.phrase}]},
   props:{...otherProps,artworkPresentation:architectureArtworkForDiagram(otherProps,2)}});
-if(other.type!=="diagram"||!("objectVersion" in other.props))throw Error("Expected diagram.");
+if(other.type!=="diagram")throw Error("Expected diagram.");
+const otherObjectProps=ObjectDiagramPropsSchema.parse(other.props);
 
 const dark=ThemeSchema.parse({...themeInput,background:"#101E30",foreground:"#E4EDF5",accent:"#6ED4DF"});
 const light=ThemeSchema.parse(themeInput);
@@ -66,12 +68,12 @@ describe("production-line routed illustrative flow portability",()=>{
     expect(first.narration).toBe(old.narration);
     expect(first.props.nodes).toEqual(old.props.nodes);
     expect(first.props.edges).toEqual(old.props.edges);
-    expect(first.props.groups).toEqual([]);
-    expect(first.props.artworkPresentation?.version).toBe(2);
-    const projected=routedFlowLayoutInput(detail,first.props);
+    expect(firstObjectProps.groups).toEqual([]);
+    expect(firstObjectProps.artworkPresentation?.version).toBe(2);
+    const projected=routedFlowLayoutInput(detail,firstObjectProps);
     expect(projected.groups).toHaveLength(1);
     expect(projected.artworkPresentation).toBeUndefined();
-    expect(first.props.artworkPresentation?.version).toBe(2);
+    expect(firstObjectProps.artworkPresentation?.version).toBe(2);
     expect(other.narration).not.toBe(first.narration);
   });
   it("rejects foreign groups, overlapping members, duplicate transfers and wrong sources",()=>{
@@ -105,8 +107,8 @@ describe("production-line routed illustrative flow portability",()=>{
     expect([...done.locations.values()].sort()).toEqual(["worker","worker","worker2","worker2"]);
   });
   it.each(formats)("reuses safe graph routes and renders both narratives at $width",format=>{
-    for(const [scene,data] of [[first,detail],[other,otherDetail]] as const){
-      const layout=layoutObjectDiagram(routedFlowLayoutInput(data,scene.props),format,"animated");
+    for(const [props,data] of [[firstObjectProps,detail],[otherObjectProps,otherDetail]] as const){
+      const layout=layoutObjectDiagram(routedFlowLayoutInput(data,props),format,"animated");
       for(const group of layout.groups)
         for(const node of layout.nodes.filter(n=>n.groupId===group.id))
           expect(diagramRectContains(group.rect,node.rect)).toBe(true);
