@@ -17,6 +17,10 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 - [ ] Retained unmarked technical compatibility comparison: use original manifests/media and targeted source/render behavior checks, not fresh AI generation. Only a bounded render if needed to establish a changed shared renderer contract.
 - [ ] Reconcile the earlier b929669b activation/security receipt with observed runtime; do not repeat activation or migrations. Before any new activation: verify exact new candidate security, backups, migration and rollback; explicit owner approval. Prior security HOLD and reviewed exception remain scoped to previous images. Existing activation script does not deploy the branded candidate. No automatic release.
 
+## P0 — Channel editorial identity and complete ChatGPT authoring
+
+- [ ] Owner requested persistent channel-wide creative identity, reference analysis and exact context retrieval before every externally authored video. Staged additive migration 026, immutable versioned editorial style schema/storage, read-only local context/artwork export and explicit review/save CLI, channel style consultant skill, mandatory authoring handoff and seven-file production package. Existing Fast/Manual/preset/render behavior untouched; no live migration, style seed or activation. Next qualify source and isolated 25→26 migration, retrieve real channel context, review original style from owner reference samples, then save an approved version. [Workflow and boundaries](docs/channel-editorial-style.md). The first-film visual treatment capability remains HOLD until actual reusable visual design and motion are qualified.
+
 ## P0 — Systems of Tomorrow first publishable technical documentary
 
 - [x] Source architecture audit at `dbf3616e`: accepted technical worker/choreography/export and documentary/assembly modules remain unchanged from the technical tag. Remove the duplicate detached launch harness from active source; exact historical source and all local evidence remain preserved. [Capability catalog](docs/capability-catalog.md) indexes current features and qualification boundaries. See [launch audit](docs/technical-channel-launch.md).
