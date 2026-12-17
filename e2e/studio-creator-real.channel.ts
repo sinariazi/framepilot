@@ -46,6 +46,11 @@ test("actual creator library and shared saved-theme draft form", async ({
   await expect(page.getByRole("link", { name: "Manage production themes" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Manage brand presets" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Manage legacy profiles" })).toBeVisible();
+  await page.getByRole("link", { name: "New video", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "New video", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Choose channel" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Use a new visual setup" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reuse a saved theme" })).toBeVisible();
   const profiles = [];
   for (const input of [techInput, humanInput]) {
     const response = await page.request.post("/api/v1/channel-profiles", {
