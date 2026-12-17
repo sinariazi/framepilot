@@ -235,4 +235,4 @@ No photo-app UI, code, source diagrams, logos, brush headline, voice, music or e
 
 ## Persistence and review
 
-The unpersisted v2 candidate may be marked approved only after explicit owner acceptance, then saved with expected head 1 and --approve. If instead saved as a draft, a subsequent approval requires a new immutable successor. Never overwrite v1 or any persisted style version. Approval is editorial direction only, not proof of renderer capabilities, rights clearance, video approval or publication permission.
+Owner explicitly approved and pushed v2 in commit `5a1cce21`. The guarded append succeeded on 2026-12-17T02:15:50.037Z with SHA-256 `6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54`; Studio displays Approved · v2 against channel edit 2. Version 1 remains immutable. Any further revision requires a successor. Approval is editorial direction only, not proof of renderer capabilities, rights clearance, video approval or publication permission.
