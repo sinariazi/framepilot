@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "styleVersion": 2,
+  "composition": "Portrait native Mechanism Lab. Keep one dominant focal point per phase, central caption-safe composition, navy/cyan bound native theme. Original native geometry and staged generic assets only; no custom coordinates or unconsumed action claims.",
+  "scenes": [
+    {
+      "sceneId": "sharding-01",
+      "title": "One database, growing traffic",
+      "plannedDurationSec": 8.5,
+      "narration": "Your app keeps growing, but every request hits the same database. A bigger server can help, until one machine becomes the bottleneck.",
+      "type": "diagram",
+      "direction": "Open immediately on the application-to-database flow. Four labeled illustrative request tiles start at the application; transfer sequentially to the same database during the narrated route. Hold the finite-resource warning. No literal queue length, measured speed, or claimed failure.",
+      "props": {
+        "objectVersion": 1,
+        "title": "One database, growing traffic",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "api",
+            "kind": "api",
+            "label": "API"
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "flow-v1",
+        "intro": "One database serves the application.",
+        "actors": [
+          {
+            "nodeId": "api",
+            "role": "Application requests",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "db",
+            "role": "Single database",
+            "tone": "pending"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "q1",
+            "label": "Q1",
+            "nodeId": "api"
+          },
+          {
+            "id": "q2",
+            "label": "Q2",
+            "nodeId": "api"
+          },
+          {
+            "id": "q3",
+            "label": "Q3",
+            "nodeId": "api"
+          },
+          {
+            "id": "q4",
+            "label": "Q4",
+            "nodeId": "api"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "Your app keeps growing",
+            "summary": "Requests accumulate at the application.",
+            "note": "Illustrative requests, not measured traffic."
+          },
+          {
+            "type": "transfer",
+            "phrase": "every request hits the same database",
+            "summary": "All four example requests target one store.",
+            "note": "One database must handle the illustrated workload.",
+            "from": "api",
+            "to": "db",
+            "tokenIds": [
+              "q1",
+              "q2",
+              "q3",
+              "q4"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "one machine becomes the bottleneck",
+            "summary": "One machine has finite resources.",
+            "note": "Scaling up can help, but has limits."
+          }
+        ]
+      },
+      "continuity": "Opening application bottleneck."
+    },
+    {
+      "sceneId": "sharding-02",
+      "title": "Split rows, not copies",
+      "plannedDurationSec": 12.3,
+      "narration": "Sharding splits the rows of a logical database across multiple databases. In this example, a range of user identifiers belongs to each shard. Each stores a different subset of the data.",
+      "type": "diagram",
+      "direction": "Maintain the database visual language. Recompose vertically with source and three range roles, distinct example IDs 42, 142, 242. The canonical routed flow transfers the three tokens concurrently along separate declared routes, then holds the partitioned result. The source represents the logical input set, not a fourth live shard or a real migration.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Split rows, not copies",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "source",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "a",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "b",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "c",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "source",
+            "to": "a"
+          },
+          {
+            "from": "source",
+            "to": "b"
+          },
+          {
+            "from": "source",
+            "to": "c"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "One logical dataset; three illustrative range shards.",
+        "actors": [
+          {
+            "nodeId": "source",
+            "role": "Original dataset",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "a",
+            "role": "Shard A: 1–100",
+            "tone": "success"
+          },
+          {
+            "nodeId": "b",
+            "role": "Shard B: 101–200",
+            "tone": "group"
+          },
+          {
+            "nodeId": "c",
+            "role": "Shard C: 201–300",
+            "tone": "pending"
+          }
+        ],
+        "groups": [],
+        "tokens": [
+          {
+            "id": "u42",
+            "label": "42",
+            "nodeId": "source"
+          },
+          {
+            "id": "u142",
+            "label": "142",
+            "nodeId": "source"
+          },
+          {
+            "id": "u242",
+            "label": "242",
+            "nodeId": "source"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "Sharding splits the rows",
+            "summary": "Three example user records begin together.",
+            "note": "Conceptual partitioning, not a migration procedure."
+          },
+          {
+            "type": "parallel",
+            "phrase": "a range of user identifiers belongs to each shard",
+            "summary": "Each record goes to the shard for its range.",
+            "note": "Example IDs: 42, 142 and 242.",
+            "transfers": [
+              {
+                "from": "source",
+                "to": "a",
+                "tokenIds": [
+                  "u42"
+                ]
+              },
+              {
+                "from": "source",
+                "to": "b",
+                "tokenIds": [
+                  "u142"
+                ]
+              },
+              {
+                "from": "source",
+                "to": "c",
+                "tokenIds": [
+                  "u242"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "Each stores a different subset",
+            "summary": "Different rows reside on different shards.",
+            "note": "Shards may also be replicated; copies are not shown."
+          }
+        ]
+      },
+      "continuity": "Explain the logical division of the same kind of user data."
+    },
+    {
+      "sceneId": "sharding-03",
+      "title": "Route using the shard key",
+      "plannedDurationSec": 12,
+      "narration": "Suppose a customer requests their profile. The router uses the shard key, here the user identifier, to locate the matching range. A targeted query needs only the shard holding that profile.",
+      "type": "diagram",
+      "direction": "Replace a bare graph with full-width inert SQL, a three-row range map highlighting B, and a concise targeted-query payoff. Exact spoken phrases drive panel changes. Code is display only. Visual example ID 142 is not spoken as a number; narration explains the generic mechanism.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Route using the shard key",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "router",
+            "kind": "api",
+            "label": "API"
+          },
+          {
+            "id": "a",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "b",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "c",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "router",
+            "to": "a"
+          },
+          {
+            "from": "router",
+            "to": "b"
+          },
+          {
+            "from": "router",
+            "to": "c"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "A profile lookup uses the illustrative user ranges.",
+        "phases": [
+          {
+            "phrase": "requests their profile",
+            "summary": "The query includes the user identifier.",
+            "note": "Example query; not executed.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Profile lookup",
+                "tone": "accent",
+                "language": "SQL",
+                "lines": [
+                  "SELECT * FROM users",
+                  "WHERE user_id = 142;"
+                ],
+                "highlightLines": [
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "to locate the matching range",
+            "summary": "The router looks up the key in its range map.",
+            "note": "Illustrative shard map.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Shard map",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "User ID range",
+                  "Shard"
+                ],
+                "rows": [
+                  [
+                    "1–100",
+                    "A"
+                  ],
+                  [
+                    "101–200",
+                    "B"
+                  ],
+                  [
+                    "201–300",
+                    "C"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "A targeted query needs only the shard",
+            "summary": "User 142 belongs to shard B.",
+            "note": "Other shards are not needed for this lookup.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Route to shard B",
+                "tone": "success",
+                "body": "The range containing 142 is 101–200."
+              }
+            ]
+          }
+        ]
+      },
+      "continuity": "Use identical A/B/C ranges and example user 142."
+    },
+    {
+      "sceneId": "sharding-04",
+      "title": "Illustrative: uneven request load",
+      "plannedDurationSec": 12.4,
+      "narration": "Look at this example: most requests land on shard A, even though the records are evenly divided. That is a hot shard. Choose a key for your workload, not just data size.",
+      "type": "bar-chart",
+      "direction": "Reveal the three bars for 80, 10 and 10 illustrative requests. Keep the title, units and labels visible. The example assumes an equal number of rows per shard; request distribution is independent. The native chart has scene-relative animation, not caption-bound per-bar events.",
+      "props": {
+        "title": "Illustrative: uneven request load",
+        "xLabel": "Shard",
+        "yLabel": "Requests (out of 100)",
+        "labels": [
+          "A",
+          "B",
+          "C"
+        ],
+        "values": [
+          80,
+          10,
+          10
+        ],
+        "provenance": "illustrative",
+        "animation": "grow-bars"
+      },
+      "continuity": "Retain A/B/C identities; change focus from data distribution to traffic."
+    },
+    {
+      "sceneId": "sharding-05",
+      "title": "Capacity versus complexity",
+      "plannedDurationSec": 14.8,
+      "narration": "Sharding can increase storage and write capacity, but a query that spans shards may need results from multiple databases. Transactions across shards can also become more complicated. Study your access patterns. The goal is to distribute the work, not just the data.",
+      "type": "diagram",
+      "direction": "Use progressive caption-bound benefit, fan-out/transaction and design-decision panels. The final statement resolves the opening bottleneck. Retain the existing theme. Do not imply cross-shard operations are impossible or that sharding always improves capacity.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Capacity versus complexity",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "router",
+            "kind": "api",
+            "label": "API"
+          },
+          {
+            "id": "a",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "b",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "router",
+            "to": "a"
+          },
+          {
+            "from": "router",
+            "to": "b"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Scale out only when the workload justifies it.",
+        "phases": [
+          {
+            "phrase": "increase storage and write capacity",
+            "summary": "Independent shards can share the workload.",
+            "note": "Gains depend on distribution and resources.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Potential benefit",
+                "tone": "success",
+                "body": "More storage and write capacity."
+              }
+            ]
+          },
+          {
+            "phrase": "a query that spans shards",
+            "summary": "Some queries need multiple databases.",
+            "note": "Coordination depends on the system.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Fan-out query",
+                "tone": "pending",
+                "body": "Collect and combine results."
+              },
+              {
+                "type": "statement",
+                "title": "Cross-shard transaction",
+                "tone": "pending",
+                "body": "Coordinate effects across boundaries."
+              }
+            ]
+          },
+          {
+            "phrase": "Study your access patterns",
+            "summary": "Select a key for common access patterns.",
+            "note": "The goal is to distribute the work.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Choose for the workload",
+                "tone": "accent",
+                "body": "Distribute the work, not just the data."
+              }
+            ]
+          }
+        ]
+      },
+      "continuity": "Resolve the opening scaling problem without claiming guaranteed performance."
+    }
+  ]
+}

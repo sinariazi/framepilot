@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "style": {
+    "version": 2,
+    "sha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+    "status": "approved"
+  },
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "context": {
+    "exportedAt": "2026-12-17T23:24:01.195Z",
+    "canonicalSha256": "ffd0df563fd3b9a95276181f49c7b5011ebc8f080dbaecd4a873937c7db26949",
+    "artworkSha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+    "wireSha256": "cc7c46312035d3601bc949dae6f62092cbfa37c968de039220c7188dfc8f88b2"
+  },
+  "sourceRevision": "5372c82e5402d9867263a484334a149a0d833dcb",
+  "deployedRevision": "ecae9ca5eb345c50045b7c477d74211a4a0fedd7",
+  "policy": "authored-native-video-v1",
+  "plannedSeconds": 60,
+  "sceneCount": 5,
+  "wordCount": 158,
+  "wordBudget": 160,
+  "sceneBudgets": [
+    {
+      "sceneId": "sharding-01",
+      "plannedSeconds": 8.5,
+      "words": 22,
+      "target": 22,
+      "min": 20,
+      "max": 24,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-02",
+      "plannedSeconds": 12.3,
+      "words": 31,
+      "target": 33,
+      "min": 30,
+      "max": 36,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-03",
+      "plannedSeconds": 12,
+      "words": 31,
+      "target": 32,
+      "min": 29,
+      "max": 35,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-04",
+      "plannedSeconds": 12.4,
+      "words": 32,
+      "target": 33,
+      "min": 30,
+      "max": 36,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-05",
+      "plannedSeconds": 14.8,
+      "words": 42,
+      "target": 40,
+      "min": 36,
+      "max": 44,
+      "withinCalibratedRange": true
+    }
+  ],
+  "sceneTypes": {
+    "diagram": 4,
+    "bar-chart": 1
+  },
+  "conceptualDetails": {
+    "flow-v1": 1,
+    "flow-v2": 1,
+    "comparison-v2": 2
+  },
+  "decision": "New original portrait Short. No original documentary revision or media changes. No basic diagram-only scenes. Use actual canonical components; portrait full-film visual acceptance pending.",
+  "validation": {
+    "contextDigestsVerified": true,
+    "wordBudgetsWithinRange": true,
+    "uniqueOrderedAnchorsChecked": true,
+    "graphAndTokenChecks": true,
+    "panelBoundsChecked": true,
+    "fullCanonicalSchema": "PENDING local TypeScript validation and API import",
+    "actualMedia": "PENDING",
+    "editorialApproval": false,
+    "rightsApproval": false,
+    "publicationAllowed": false,
+    "newPaidInference": false
+  },
+  "files": {
+    "storyboard.json": {
+      "sha256": "9bd3046b24874e8c0066929c06d0907bb22e76ec30bf52ee9c0f66b7d665da10"
+    },
+    "narration.md": {
+      "sha256": "205a765540d0d2a110716c07b5214fd774c105b12cb55fda72cfb079f84d6d0e"
+    },
+    "research.md": {
+      "sha256": "4290ad93f1aa32ad513b64a4c2286e01490e99e344d1dbce647e7c2d2ae86cbe"
+    },
+    "scene-direction.json": {
+      "sha256": "1f250907539f558f7c7d7ae285c4dca7bf95b67834b4cf5a8d7c3566aa01b0ac"
+    },
+    "animation-direction.json": {
+      "sha256": "1ab6b67b77ef7634bcf32bd0daa8eadfb68a7f91930840f6824a0d10727b762f"
+    },
+    "artwork-selection.json": {
+      "sha256": "34d7551b842ddf0a6af56e0586055d572d278d374f2d81659afa433c0cfb8f66"
+    }
+  }
+}

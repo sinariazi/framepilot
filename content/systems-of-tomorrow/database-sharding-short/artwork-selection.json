@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "inventorySha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+  "selectionStatus": "private review only; publication HOLD",
+  "policy": "Exact standard-v2 generic role bindings; no named vendor services. Original native token/evidence/chart components carry the instructional content. Exact staged artwork hashes and actual rendered use require review.",
+  "sourceAssets": [
+    {
+      "concept": "generic:application",
+      "id": "aws:res-generic-application-48-dark-b1ec5f70c630b664",
+      "previewSha256": "b55fd8fba7d4fa5780e58a37178ea90d6b9bcc5e9bcc3f19298f068d6e61bc6b",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:database",
+      "id": "aws:res-database-48-dark-5e0f6094877bddac",
+      "previewSha256": "73b7891bd8942c8afefd221bb1effec43b57cebb50489e6698fac84fdb505ab2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    }
+  ],
+  "sceneBindings": [
+    {
+      "sceneId": "sharding-01",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v1",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-02",
+      "bindings": [
+        {
+          "nodeId": "source",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "c",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-03",
+      "bindings": [
+        {
+          "nodeId": "router",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "c",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-05",
+      "bindings": [
+        {
+          "nodeId": "router",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    }
+  ],
+  "nonDiagramScenes": [
+    {
+      "sceneId": "sharding-04",
+      "source": "Existing original native chart composition; no external artwork"
+    }
+  ]
+}
