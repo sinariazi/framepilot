@@ -151,7 +151,7 @@ export function ConceptualArchitectureDiagram({
   detail?: ConceptualDetail;
   detailStart?: number;
 }) {
-  if (detail?.kind === "queue-buffering-v1" || detail?.kind === "retry-timing-v1" || detail?.kind === "commit-redelivery-v1" || detail?.kind === "state-sequence-v1" || detail?.kind === "comparison-v1" || detail?.kind === "flow-v1")
+  if (detail?.kind === "queue-buffering-v1" || detail?.kind === "retry-timing-v1" || detail?.kind === "commit-redelivery-v1" || detail?.kind === "state-sequence-v1" || detail?.kind === "comparison-v1" || detail?.kind === "flow-v1" || detail?.kind === "flow-v2")
     throw Error("Explicit measured detail requires its own presentation.");
   const {
     width,
