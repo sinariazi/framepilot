@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { HealthPanel } from "../health-panel";
 export const metadata: Metadata = { title: "Diagnostics" };
 export default function DiagnosticsPage() {
   return (
     <>
+      {process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1" && <Link className="back-link" href="/settings">← Settings</Link>}
       <div className="page-heading">
         <div>
           <p className="eyebrow">Local infrastructure</p>
