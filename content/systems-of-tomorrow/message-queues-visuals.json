@@ -99,6 +99,181 @@
           }
         ]
       }
+    },
+    {
+      "sceneId": "authored-27",
+      "conceptualDetail": {
+        "kind": "comparison-v1",
+        "intro": "Retry policies determine when another attempt can occur.",
+        "phases": [
+          {
+            "phrase": "Backoff spaces out attempts",
+            "summary": "Give the dependency time to recover.",
+            "note": "Increasing delays reduce pressure from repeated failures.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Compare retry spacing",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Fixed delay",
+                    "tone": "neutral",
+                    "positions": [
+                      0.04,
+                      0.21,
+                      0.38,
+                      0.55,
+                      0.72
+                    ]
+                  },
+                  {
+                    "label": "Increasing delay",
+                    "tone": "pending",
+                    "positions": [
+                      0.04,
+                      0.1,
+                      0.22,
+                      0.46,
+                      0.94
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "sets a maximum delay",
+            "summary": "Increase the delay, then cap it.",
+            "note": "Later gaps stop growing at the configured maximum.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Compare retry spacing",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Increasing delay",
+                    "tone": "neutral",
+                    "positions": [
+                      0.04,
+                      0.1,
+                      0.22,
+                      0.46,
+                      0.94
+                    ]
+                  },
+                  {
+                    "label": "Capped backoff",
+                    "tone": "pending",
+                    "positions": [
+                      0.04,
+                      0.1,
+                      0.22,
+                      0.4,
+                      0.58
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Jitter reduces the chance that many workers retry together",
+            "summary": "Compare aligned and staggered attempts.",
+            "note": "Jitter reduces synchronization; it does not eliminate collisions.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Aligned retries",
+                "tone": "failure",
+                "rows": [
+                  {
+                    "label": "Worker A",
+                    "tone": "failure",
+                    "positions": [
+                      0.12,
+                      0.47,
+                      0.82
+                    ]
+                  },
+                  {
+                    "label": "Worker B",
+                    "tone": "failure",
+                    "positions": [
+                      0.12,
+                      0.47,
+                      0.82
+                    ]
+                  },
+                  {
+                    "label": "Worker C",
+                    "tone": "failure",
+                    "positions": [
+                      0.12,
+                      0.47,
+                      0.82
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "timeline",
+                "title": "Staggered retries with jitter",
+                "tone": "success",
+                "rows": [
+                  {
+                    "label": "Worker A",
+                    "tone": "accent",
+                    "positions": [
+                      0.09,
+                      0.36,
+                      0.78
+                    ]
+                  },
+                  {
+                    "label": "Worker B",
+                    "tone": "success",
+                    "positions": [
+                      0.18,
+                      0.53,
+                      0.88
+                    ]
+                  },
+                  {
+                    "label": "Worker C",
+                    "tone": "pending",
+                    "positions": [
+                      0.27,
+                      0.62,
+                      0.94
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "broker may offer delayed delivery",
+            "summary": "Who schedules the next attempt?",
+            "note": "Choose scheduling based on the broker and application.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Broker delayed delivery",
+                "tone": "pending",
+                "body": "If supported, the broker makes work available after a delay."
+              },
+              {
+                "type": "statement",
+                "title": "Application retry scheduler",
+                "tone": "accent",
+                "body": "Otherwise, application logic may need to schedule the next attempt."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
