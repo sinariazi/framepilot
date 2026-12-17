@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { OllamaProvider } from "@framepilot/ai";
 import { LocalAssetStore, reconcileCaptionRecord, shouldReconcileSceneCaptions, KOKORO_ID } from "@framepilot/media";
-import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, resolveCaptionAnchors, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows } from "@framepilot/schemas";
+import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, resolveCaptionAnchors, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows } from "@framepilot/schemas";
 import { compileAudioTimeline, type VerifiedSceneAudio } from "@framepilot/timeline";
 import { COMPONENT_VERSION, validateNarratedManifest, narrationFileName } from "@framepilot/video/contracts";
 import { checkedSpeech, checkedCaption } from "./artifact-cache.ts";
@@ -18,7 +18,7 @@ import { stageStandardArchitecture } from "../../cli/src/stage-standard-architec
 
 async function main() {
   const [revisionId, packagePath, reviewMode, stageMode, ...extra] = process.argv.slice(2);
-  assert.ok(!extra.length && (reviewMode === undefined || reviewMode === "--queue-buffering-review" || reviewMode === "--retry-timing-review" || reviewMode === "--commit-redelivery-review"), "Unexpected review mode.");
+  assert.ok(!extra.length && (reviewMode === undefined || reviewMode === "--queue-buffering-review" || reviewMode === "--retry-timing-review" || reviewMode === "--commit-redelivery-review" || reviewMode === "--state-sequence-review"), "Unexpected review mode.");
   assert.ok(stageMode === undefined || (reviewMode !== undefined && stageMode === "--stage-visual-review"), "Explicit visual review staging required.");
   assert.ok(revisionId && /^[a-f0-9-]{36}$/.test(revisionId) && packagePath, "Expected source revision UUID and package path.");
   const film = CreateNativeVideoRequestSchema.parse(JSON.parse(readFileSync(packagePath,"utf8")));
@@ -41,9 +41,10 @@ async function main() {
   const unchanged = structuredClone(board);
   const detailKind = reviewMode === "--queue-buffering-review" ? "queue-buffering-v1" :
     reviewMode === "--retry-timing-review" ? "retry-timing-v1" :
-    reviewMode === "--commit-redelivery-review" ? "commit-redelivery-v1" : undefined;
+    reviewMode === "--commit-redelivery-review" ? "commit-redelivery-v1" :
+    reviewMode === "--state-sequence-review" ? "state-sequence-v1" : undefined;
   const treatments = unchanged.scenes.filter(s => s.type === "diagram" &&
-    (s.conceptualDetail?.kind === "queue-buffering-v1" || s.conceptualDetail?.kind === "retry-timing-v1" || s.conceptualDetail?.kind === "commit-redelivery-v1"));
+    (s.conceptualDetail?.kind === "queue-buffering-v1" || s.conceptualDetail?.kind === "retry-timing-v1" || s.conceptualDetail?.kind === "commit-redelivery-v1" || s.conceptualDetail?.kind === "state-sequence-v1"));
   if (detailKind) {
     assert.equal(treatments.length, 1, "Expected exactly one explicit visual review.");
     const selected = treatments[0]!;
@@ -103,7 +104,8 @@ async function main() {
   const bufferingReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "queue-buffering-v1" ? [{sceneId:entry.scene.id, windows:queueBufferingWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const retryReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "retry-timing-v1" ? [{sceneId:entry.scene.id, windows:retryTimingWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const commitReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "commit-redelivery-v1" ? [{sceneId:entry.scene.id, windows:commitRedeliveryWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
-  const reviews = [...bufferingReview, ...retryReview, ...commitReview];
+  const stateSequenceReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "state-sequence-v1" ? [{sceneId:entry.scene.id, windows:stateSequenceWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
+  const reviews = [...bufferingReview, ...retryReview, ...commitReview, ...stateSequenceReview];
   let reviewDirectory: string | undefined;
   if (stageMode === "--stage-visual-review") {
     assert.equal(reviews.length, 1);
@@ -128,7 +130,7 @@ async function main() {
     const digest = (input: Uint8Array | string) => createHash("sha256").update(input).digest("hex");
     assert.equal(bytes.byteLength, asset.sizeBytes);
     assert.equal(digest(bytes), asset.sha256);
-    reviewDirectory = mkdtempSync(resolve(root, detailKind === "commit-redelivery-v1" ? "tmp/commit-redelivery-visual-" : detailKind === "retry-timing-v1" ? "tmp/retry-timing-visual-" : "tmp/queue-buffering-visual-"));
+    reviewDirectory = mkdtempSync(resolve(root, detailKind === "state-sequence-v1" ? "tmp/state-sequence-visual-" : detailKind === "commit-redelivery-v1" ? "tmp/commit-redelivery-visual-" : detailKind === "retry-timing-v1" ? "tmp/retry-timing-visual-" : "tmp/queue-buffering-visual-"));
     const publicDir = resolve(reviewDirectory, "public");
     mkdirSync(resolve(publicDir, "narration"), { recursive: true, mode: 0o700 });
     const artwork = await stageStandardArchitecture(root, manifest, publicDir);
@@ -140,13 +142,13 @@ async function main() {
     writeFileSync(resolve(reviewDirectory, "render-props.json"), props, { mode: 0o600, flag: "wx" });
     write("architecture-artwork.json", artwork);
     write("review-source.json", {
-      scope: detailKind === "commit-redelivery-v1" ? "private-retained-commit-redelivery-scene" : detailKind === "retry-timing-v1" ? "private-retained-retry-timing-scene" : "private-retained-buffering-scene", sourceRevisionId: revisionId,
+      scope: detailKind === "state-sequence-v1" ? "private-retained-state-sequence-scene" : detailKind === "commit-redelivery-v1" ? "private-retained-commit-redelivery-scene" : detailKind === "retry-timing-v1" ? "private-retained-retry-timing-scene" : "private-retained-buffering-scene", sourceRevisionId: revisionId,
       sourceSceneId: selected.scene.id, originalStartFrame: selected.startFrame,
       propsSha256: digest(props), audioSha256: asset.sha256, candidateSha256: digest(readFileSync(packagePath)),
       frames: manifest.durationInFrames, windows: reviews[0]!.windows,
       modelRequests, productionChanges: false, editorialApproval: false, publicationAllowed: false,
     });
   }
-  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,bufferingReview,retryReview,commitReview,reviewDirectory,productionChanges:false},null,2));
+  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,bufferingReview,retryReview,commitReview,stateSequenceReview,reviewDirectory,productionChanges:false},null,2));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
