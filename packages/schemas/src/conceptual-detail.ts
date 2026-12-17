@@ -98,6 +98,7 @@ export function conceptualDetailIssue(
     const { producerId, queueId, consumerId, anchor, drainAnchor } = detail;
     if (new Set([producerId, queueId, consumerId]).size !== 3 ||
         diagram.nodes.length !== 3 || diagram.groups.length ||
+        (diagram.artworkPresentation !== undefined && diagram.artworkPresentation.version !== 2) ||
         diagram.edges.length !== 2 ||
         !diagram.nodes.some(n => n.id === producerId && ["server", "api"].includes(n.kind)) ||
         !diagram.nodes.some(n => n.id === queueId && n.kind === "queue") ||
