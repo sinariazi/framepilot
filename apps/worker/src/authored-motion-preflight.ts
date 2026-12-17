@@ -44,12 +44,12 @@ async function main() {
     reviewMode === "--commit-redelivery-review" ? "commit-redelivery-v1" :
     reviewMode === "--state-sequence-review" ? "state-sequence-v1" : undefined;
   const treatments = unchanged.scenes.filter(s => s.type === "diagram" &&
-    (s.conceptualDetail?.kind === "queue-buffering-v1" || s.conceptualDetail?.kind === "retry-timing-v1" || s.conceptualDetail?.kind === "commit-redelivery-v1" || s.conceptualDetail?.kind === "state-sequence-v1" || s.conceptualDetail?.kind === "comparison-v1" || s.conceptualDetail?.kind === "flow-v1" || s.conceptualDetail?.kind === "flow-v2"));
+    (s.conceptualDetail?.kind === "queue-buffering-v1" || s.conceptualDetail?.kind === "retry-timing-v1" || s.conceptualDetail?.kind === "commit-redelivery-v1" || s.conceptualDetail?.kind === "state-sequence-v1" || s.conceptualDetail?.kind === "comparison-v1" || s.conceptualDetail?.kind === "comparison-v2" || s.conceptualDetail?.kind === "flow-v1" || s.conceptualDetail?.kind === "flow-v2"));
   if (reviewMode === "--production-line-review") {
     assert.ok(treatments.length > 0, "Expected explicit generic production-line treatments.");
     for (const selected of treatments) {
       assert.ok(selected.type === "diagram" &&
-        (selected.conceptualDetail?.kind === "state-sequence-v1" || selected.conceptualDetail?.kind === "comparison-v1" || selected.conceptualDetail?.kind === "flow-v1" || selected.conceptualDetail?.kind === "flow-v2"),
+        (selected.conceptualDetail?.kind === "state-sequence-v1" || selected.conceptualDetail?.kind === "comparison-v1" || selected.conceptualDetail?.kind === "comparison-v2" || selected.conceptualDetail?.kind === "flow-v1" || selected.conceptualDetail?.kind === "flow-v2"),
         "Only generic production-line treatments are eligible in this review.");
       delete selected.conceptualDetail;
     }
@@ -113,7 +113,7 @@ async function main() {
   const retryReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "retry-timing-v1" ? [{sceneId:entry.scene.id, windows:retryTimingWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const commitReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "commit-redelivery-v1" ? [{sceneId:entry.scene.id, windows:commitRedeliveryWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const stateSequenceReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "state-sequence-v1" ? [{sceneId:entry.scene.id, windows:stateSequenceWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
-  const comparisonReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "comparison-v1" ? [{sceneId:entry.scene.id, windows:comparisonWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
+  const comparisonReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && (entry.scene.conceptualDetail?.kind === "comparison-v1" || entry.scene.conceptualDetail?.kind === "comparison-v2") ? [{sceneId:entry.scene.id, windows:comparisonWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const flowReview = next.scenes.flatMap(entry => entry.scene.type === "diagram" && (entry.scene.conceptualDetail?.kind === "flow-v1" || entry.scene.conceptualDetail?.kind === "flow-v2") ? [{sceneId:entry.scene.id, windows:flowWindows(entry.scene.conceptualDetail,entry.captions,next.format.fps,entry.durationInFrames), audioAssetId:entry.audioAssetId, durationInFrames:entry.durationInFrames}] : []);
   const reviews = [...bufferingReview, ...retryReview, ...commitReview, ...stateSequenceReview, ...comparisonReview, ...flowReview];
   let reviewDirectory: string | undefined;
