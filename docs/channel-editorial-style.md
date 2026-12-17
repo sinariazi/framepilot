@@ -50,6 +50,21 @@ Use the existing importer and approval/media/render lifecycle. The context check
 
 Every requested video includes the [YouTube publishing skill](../.agents/skills/framepilot-youtube-publishing/SKILL.md) alongside the ordinary production handoff, including chat-assisted Fast/Manual and standalone workflows. The assistant delivers upload-ready title and alternatives, description, researched keywords, tags, hashtags, first/pinned comment, an actual generated thumbnail, relevant YouTube settings and a launch/review plan. Provisional packaging must be reconciled with the actual final export, exact chapter times, rights and current platform requirements. These deliverables are chat-only: no database fields, application UI, source content files or additional production package artifacts. The owner uploads manually; no publishing or paid tools without separate approval. This is external assistant workflow, not an unattended application feature.
 
+## User-wide skill installation
+
+For Codex on the Mac, run from the trusted FramePilot checkout:
+
+```bash
+cd ~/Projects/framepilot
+git pull --ff-only origin main
+python3 -B scripts/install-global-skills.py
+python3 -B scripts/install-global-skills.py --check
+```
+
+This links the three named FramePilot skills into `~/.agents/skills/` (Codex user scope). It is idempotent and refuses unrelated existing paths. The original repository directories remain the source of truth; future git pulls update the linked instructions. Keep the checkout in place; if moving it, resolve old links before reinstalling. Restart Codex if discovery does not refresh; invoke via `$framepilot-video-authoring`, `$framepilot-channel-style-consultant` or `$framepilot-youtube-publishing`. Duplicate repository/user entries may appear in skill selectors; these are the same source, not a second production workflow. These skills remain scoped to FramePilot tasks, even in unrelated repositories.
+
+This is not account-wide cloud ChatGPT installation. Where personal Skills are available in ChatGPT, use Plugins → Skills → Add (upload or create with editor) and install the reviewed skill there. Eligibility and installation/sync differ by product. The repository and this installer do not change the cloud account. See [OpenAI skill documentation](https://developers.openai.com/codex/skills) and [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt). No app changes, migration, Docker build or paid usage is required.
+
 ## Qualification / rollout
 
 Run `bash scripts/qualify-channel-editorial-style.sh` first (source typecheck/lint, focused tests and isolated 25→26 migration with ordinary project preservation, immutable history, concurrent appends and stale roster rejection). The script writes an exact-source qualification receipt. Only after it passes, with the owner explicitly approving a maintenance window, run `python3 -B scripts/install-channel-editorial-style.py --apply --qualification <returned-qualification-directory>`. This gated installer verifies the exact receipt, local idle stack, old ledger and resources, takes a private database dump, restores and migrates a shadow using the canonical migration runner, compares every historical table and sequence, then applies the exact additive migration and restarts the same original containers. It holds on verification failures; no rebuild, inference or asset changes. Current live database remains at 25 until this succeeds. The canonical deploy gate expects ledger 26 once the source extension lands and will refuse activation until the migration is installed; do not bypass it. Existing running images do not query the new table. No image rebuild is needed merely to export context or store editorial style from the local CLI after the additive migration.
