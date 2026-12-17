@@ -285,4 +285,21 @@ describe("shared authored native video policy", () => {
     expect(productionVisualIssue(parsed.brief,resolved.scenes,true)).toBeUndefined();
     expect(validateNarratedManifest(resolved,"burned-in")).toEqual(resolved);
   });
+
+  it("rebinds an authored structured mechanism in the shared mixed policy without model inference", async () => {
+    const example = board.scenes.find(scene => scene.type === "diagram" && !!scene.queueExample)!;
+    const input = candidate(60,false);
+    const parsed = CreateNativeVideoRequestSchema.parse({...input,authoredStoryboard:{...input.authoredStoryboard,
+      scenes:[{...example,estimatedDurationSec:30},{...titleScene,estimatedDurationSec:30}]}});
+    const inputTheme = {...theme,id:parsed.brief.themeId};
+    const unbound = fixture(parsed.authoredStoryboard!,false,inputTheme);
+    const {ai,fetchImpl}=noInference();
+    const resolved=await planMeasuredChoreography(ai,unbound,new AbortController().signal,example.id,{
+      authoredOnly:true,authoredMixedCompositions:true,executionDirector:true,executionRequired:true,
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(resolved.scenes[0]!.executionBinding).toBeDefined();
+    expect(productionVisualIssue(parsed.brief,resolved.scenes,true)).toBeUndefined();
+    expect(validateNarratedManifest(resolved,"burned-in")).toEqual(resolved);
+  });
 });

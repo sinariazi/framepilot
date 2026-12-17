@@ -9,6 +9,7 @@ import {
   CreateNativeThemeRequestSchema,
   AppendNativeThemeRequestSchema,
   CreateNativeVideoRequestSchema,
+  isMixedAuthoredVisualPolicy,
   CreateNativeVideoResponseSchema,
   CreatorChannelListResponseSchema,
   CreateCreatorChannelRequestSchema,
@@ -157,6 +158,7 @@ const lifecycleConflicts = new Set([
   "Branded media preparation requires renderer integration.",
   "Generation requires an empty draft.",
   "Authored video requires an imported storyboard.",
+  "Authored native video requires an ordinary native theme.",
   "Edit the authored storyboard directly; AI scene proposals are not enabled for this policy.",
   "Imported calibrated documentary requires Kokoro af_sarah at speed 1.",
   "Modular documentary generation is not enabled.",
@@ -1151,7 +1153,7 @@ export function createLocalApi(
         );
         if (!parsed.success) throw invalid();
         const input = parsed.data;
-        if (input.theme.brandPresentation) throw invalid();
+        if (input.theme.brandPresentation || isMixedAuthoredVisualPolicy(input.brief.documentaryVisualPolicy)) throw invalid();
         const service = new WorkflowService(getDatabase());
         return json(
           CreateProjectResponseSchema.parse(

@@ -37,6 +37,7 @@ import {
   supportsCalibratedPacing,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   isMixedAuthoredVisualPolicy,
+  AUTHORED_NATIVE_VISUAL_POLICY,
   GPT5_DIRECTOR_MODEL,
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
@@ -548,6 +549,9 @@ export class WorkflowService {
           request.channelId,
           request.reference,
         );
+      if (request.brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY &&
+          (stored.preset.theme.brandPresentation || stored.preset.theme.visualStyle))
+        throw new WorkflowError("Authored native video requires an ordinary native theme.");
       const validated = CreateProjectRequestSchema.parse({
         title: request.title,
         brief: request.brief,
@@ -1529,10 +1533,12 @@ export class WorkflowService {
       )
         throw new WorkflowError("Caption regeneration changed assets.");
       const repo = repositories(client);
-      matchApprovedManifest(
-        manifest,
-        required(await repo.revisions.get(run.revision_id)),
-      );
+      const approved = required(await repo.revisions.get(run.revision_id));
+      matchApprovedManifest(manifest, approved);
+      if (isMixedAuthoredVisualPolicy(approved.brief.documentaryVisualPolicy)) {
+        const issue = productionVisualIssue(approved.brief, manifest.scenes, true);
+        if (issue) throw new WorkflowError(issue);
+      }
       for (const asset of manifest.assets) {
         const existing = await repo.assets.get(asset.id);
         if (existing && !isDeepStrictEqual(existing, asset))

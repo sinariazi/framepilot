@@ -10,10 +10,13 @@ test "$(git rev-parse 'fp060-technical-accepted-2026-12-14^{commit}')" = "467cd3
 # Pin this isolated gate to the exact staged candidate after source formatting;
 # do not accept arbitrary changes to runtime code or browser test inputs.
 candidate="6a8d1bc05196084344bbf8986939a4e4a84ad1d4"
+api_only=0
 # Explicit exact-source qualification of a new reviewed candidate, never a
 # production deployment or retroactive change to the historical pin.
 if [ "$#" -ne 0 ]; then
-  test "$#" = 2 && test "$1" = "--candidate"
+  if [ "$#" = 3 ] && [ "$3" = "--api-only" ]; then api_only=1; fi
+  test "$#" = "$((2 + api_only))"
+  test "$1" = "--candidate"
   [[ "$2" =~ ^[a-f0-9]{40}$ ]]
   test "$(git branch --show-current)" = main
   test "$(git rev-parse HEAD)" = "$2"
@@ -83,7 +86,11 @@ finish() {
     result=1
   fi
   if [ "$result" = 0 ]; then
-    echo "CREATOR NATIVE THEME MIGRATION, API AND BROWSER QUALIFIED"
+    if [ "$api_only" = 1 ]; then
+      echo "CREATOR NATIVE THEME MIGRATION AND API QUALIFIED (browser not run)"
+    else
+      echo "CREATOR NATIVE THEME MIGRATION, API AND BROWSER QUALIFIED"
+    fi
   else
     echo "CREATOR QUALIFICATION INCOMPLETE (exit $result)" >&2
   fi
@@ -125,6 +132,10 @@ start_database
 pnpm --filter @framepilot/studio exec tsx scripts/channel-api-smoke.ts \
   | tee "$target/api-verification.json"
 stop_database
+if [ "$api_only" = 1 ]; then
+  echo "API-only candidate: no Worker, browser build, inference or render."
+  exit 0
+fi
 echo "=== Isolated Studio browser ==="
 start_database
 export FP060_CHANNEL_BROWSER_EVIDENCE="$target"

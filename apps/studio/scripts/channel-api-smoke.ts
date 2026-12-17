@@ -13,6 +13,7 @@ import {
   CreateNativeVideoResponseSchema,
   CreateNativeVideoRequestSchema,
   AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+  AUTHORED_NATIVE_VISUAL_POLICY,
   RevisionDetailResponseSchema,
   NativeThemeListResponseSchema,
   CreatorChannelListResponseSchema,
@@ -618,6 +619,93 @@ async function main() {
     assert.deepEqual(importedJobs.rows, [
       { kind: "prepare-media", status: "queued" },
     ]);
+    // Portability API/queue fixtures, not completed films: two themes,
+    // a grouped portrait Short and a standalone intermediate-duration video.
+    const portableTheme = StoredNativeThemeV1Schema.parse(
+      await call("creator-native-themes", 201, {
+        preset: {
+          schemaVersion: 1, nativeWorkflow: 1, revision: 1,
+          theme: {...themeInput,id:"portable-human-test",name:"Portable human test",accent:"#785634"},
+        },
+      }),
+    );
+    const portableRef = {
+      presetId:portableTheme.preset.theme.id,presetVersion:1,sha256:portableTheme.sha256,
+    };
+    await call("creator-channels", 201, {
+      channel: {schemaVersion:1,id:"portable-human-channel",name:"Portable human channel",
+        themes:[portableRef],defaultPresetId:portableRef.presetId},
+    });
+    const newIds: string[] = [];
+    for (const portrait of [true,false]) {
+      const seconds = portrait ? 60 : 600;
+      const ref = portrait ? portableRef : authoredRef;
+      const format = portrait ? {width:1080,height:1920,fps:30} : {width:1920,height:1080,fps:30};
+      const scenes = Array.from({length:seconds/30}, (_,i) => ({
+        id:"portable-"+i, estimatedDurationSec:30,
+        ...(i%2 === 0 ? {
+          type:"typography",
+          narration:portrait ? "A habit becomes easier when the next action is obvious." : "Work can accumulate while a service is busy.",
+          props:{headline:portrait ? "Make the next action obvious" : "Work can accumulate",animation:"fade-up"},
+        } : {
+          type:"line-chart",
+          narration:portrait ? "These illustrative values represent three practice sessions." : "These illustrative values represent work waiting over three intervals.",
+          props:{title:"Illustrative example",xLabel:"Interval",yLabel:"Illustrative count",
+            values:[2,3,4],labels:["A","B","C"],provenance:"illustrative",animation:"draw-line"},
+        }),
+      }));
+      const portable = CreateNativeVideoRequestSchema.parse({
+        title:portrait ? "Practice habits fixture" : "Workload fixture",
+        reference:ref,
+        ...(portrait ? {channelId:"portable-human-channel"} : {}),
+        brief:{...importRequest.brief,topic:portrait ? "Practice habits" : "Network architecture",
+          targetDurationSec:seconds,themeId:ref.presetId,format,
+          documentaryVisualPolicy:AUTHORED_NATIVE_VISUAL_POLICY},
+        authoredStoryboard:{...importRequest.authoredStoryboard!,themeId:ref.presetId,format,scenes},
+      });
+      await call("projects",400,{title:portable.title,brief:portable.brief,
+        theme:portrait ? portableTheme.preset.theme : authoredTheme.preset.theme});
+      await call("creator-native-videos",400,{...portable,authoredStoryboard:undefined});
+      await call("creator-native-videos",409,{...portable,reference:{...ref,sha256:"0".repeat(64)}});
+      if (portrait) {
+        await call("creator-native-videos",409,{...portable,channelId:authoredFilm.channelId});
+        await call("creator-native-videos",409,{
+          ...portable,channelId:undefined,reference:nativeRef,
+          brief:{...portable.brief,themeId:nativeRef.presetId},
+          authoredStoryboard:{...portable.authoredStoryboard!,themeId:nativeRef.presetId},
+        });
+      }
+      const saved = CreateNativeVideoResponseSchema.parse(await call("creator-native-videos",201,portable));
+      newIds.push(saved.projectId);
+      const path = "revisions/"+saved.revisionId;
+      const draft = RevisionDetailResponseSchema.parse(await call(path,200));
+      assert.equal(draft.authoredStoryboard,true);
+      assert.equal(draft.revision.status,"draft");
+      assert.deepEqual(draft.revision.brief,portable.brief);
+      assert.deepEqual(draft.revision.storyboard,portable.authoredStoryboard);
+      assert.equal(draft.generation,null);
+      assert.equal(draft.media,null);
+      assert.deepEqual(saved.binding,portrait ? portableTheme : authoredTheme);
+      await call(path+"/jobs",409,{kind:"generate-storyboard"});
+      await call(path+"/jobs",409,{kind:"prepare-media"});
+      await call(path,200,{expectedVersion:draft.editVersion,storyboard:portable.authoredStoryboard},"PATCH");
+      const editedPortable = RevisionDetailResponseSchema.parse(await call(path,200));
+      assert.ok(editedPortable.editVersion>draft.editVersion);
+      await call(path+"/approve",200,{expectedVersion:editedPortable.editVersion});
+      const approvedPortable = RevisionDetailResponseSchema.parse(await call(path,200));
+      assert.equal(approvedPortable.revision.status,"approved");
+      assert.deepEqual(approvedPortable.revision.storyboard,portable.authoredStoryboard);
+      await call(path+"/jobs",409,{kind:"prepare-media",narrationSettings:{voiceId:"af_sarah",speed:1.1}});
+      await call(path+"/jobs",202,{kind:"prepare-media",narrationSettings:{voiceId:"af_sarah",speed:1}});
+      assert.deepEqual((await pool.query("SELECT kind,status FROM jobs WHERE project_id=$1",[saved.projectId])).rows,
+        [{kind:"prepare-media",status:"queued"}]);
+      const library = portrait ? "creator-channels/portable-human-channel/projects" : "creator-standalone-projects";
+      assert.ok(ids(await call(library,200)).includes(saved.projectId));
+    }
+    assert.equal(new Set(newIds).size,2);
+    assert.deepEqual((await pool.query(
+      "SELECT (SELECT count(*)::int FROM projects) AS projects,(SELECT count(*)::int FROM jobs) AS jobs"
+    )).rows,[{projects:7,jobs:5}]);
     process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW = "0";
     await call("creator-channels/systems", 404);
     await call("creator-native-themes", 404);
@@ -648,8 +736,10 @@ async function main() {
         invalidBrandPresentationRejected: true,
         authoredNativeImport: true,
         authoredEditApproveAndMediaQueue: true,
-        projects: 5,
-        jobs: 3,
+        authoredNativePortability: {portraitChannelSeconds:60,landscapeStandaloneSeconds:600,distinctThemes:true,
+          exactBindings:true,directCreationRejected:true,generationRejected:true,invalidVoiceRejected:true},
+        projects: 7,
+        jobs: 5,
         workerStarted: false,
         browser: false,
       }),
