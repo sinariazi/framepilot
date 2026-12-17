@@ -3,6 +3,8 @@ import {
   MAX_NARRATED_RENDER_MS,
   MAX_RENDER_DECODE_MS,
   MAX_RENDER_SUPERVISION_MS,
+  MAX_UNMASTERED_RENDER_SUPERVISION_MS,
+  masteredRenderSupervisionMs,
   narratedRenderDeadlines,
 } from "./render-limits.ts";
 
@@ -32,8 +34,13 @@ describe("bounded narrated render deadlines", () => {
     expect(narratedRenderDeadlines(108000)).toEqual({
       renderMs: MAX_NARRATED_RENDER_MS,
       decodeMs: MAX_RENDER_DECODE_MS,
-      supervisorMs: MAX_RENDER_SUPERVISION_MS,
+      supervisorMs: MAX_UNMASTERED_RENDER_SUPERVISION_MS,
     });
+  });
+  it("adds one bounded mastering budget without changing historical deadlines", () => {
+    expect(masteredRenderSupervisionMs(619)).toBe(1225000);
+    expect(masteredRenderSupervisionMs(108000)).toBe(MAX_RENDER_SUPERVISION_MS);
+    expect(() => masteredRenderSupervisionMs(0)).toThrow();
   });
   it("rejects invalid counts rather than accepting arbitrary timeouts", () => {
     for (const frames of [0, -1, 1.5, Infinity, NaN, 108001])
