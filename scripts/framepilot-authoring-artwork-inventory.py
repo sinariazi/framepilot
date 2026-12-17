@@ -17,6 +17,11 @@ from framepilot_video.registry import load_registry, registry_digest
 PREVIEW = ROOT / "local-assets/standard-architecture-preview"
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("Unexpected preview redirect")
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -66,13 +71,15 @@ def inventory():
                 or {item["concept"] for item in receipt["assets"]} != expected):
             raise RuntimeError("Unexpected preview roster")
         output = []
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        source_digests = {item["id"]: item["sha256"] for item in vendor["assets"]}
         for item in receipt["assets"]:
             concept = item["concept"]
             filename = concept.replace(":", "-") + ".svg"
             local = PREVIEW / "icons" / filename
             if (not local.is_file() or local.is_symlink()
                     or sha(local.read_bytes()) != item["sha256"]
+                    or source_digests.get(item["id"]) != item["sha256"]
                     or item["selectionStatus"] != "HOLD"
                     or item["editorialApproval"] is not False
                     or item["rightsApproval"] is not False):
