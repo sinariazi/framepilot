@@ -81,7 +81,9 @@ describe("production-line comparison portability",()=>{
     const before=render(first,detail,dark,29),early=render(first,detail,dark,89);
     const cap=render(first,detail,dark,149),jitter=render(first,detail,dark,209),end=render(first,detail,dark,269);
     const unrelated=render(other,otherDetail,light,149);
+    expect(before).toContain('data-comparison-overview="true"');
     expect(before).not.toContain("Capped backoff");
+    expect(early).not.toContain("data-comparison-overview");
     expect(early).toContain("Fixed delay");
     expect(early).not.toContain("Capped backoff");
     expect(cap).toContain("Capped backoff");
