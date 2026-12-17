@@ -6,6 +6,7 @@ import {
   commitRedeliveryWindows,
   stateSequenceWindows,
   comparisonWindows,
+  flowWindows,
   type Caption,
   type VideoManifest,
   type Scene,
@@ -122,6 +123,11 @@ export function validateNarratedManifest(
         if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
           throw Error("Comparison requires measured creator motion and exact standard artwork.");
         comparisonWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+      }
+      if (entry.scene.conceptualDetail.kind === "flow-v1") {
+        if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
+          throw Error("Illustrative flow requires measured creator motion and exact standard artwork.");
+        flowWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
       }
       const start = conceptualDetailStart(
         entry.scene.conceptualDetail,
