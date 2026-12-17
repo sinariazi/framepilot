@@ -5,6 +5,7 @@ duration. Its final master is 48 kHz mono AAC and H.264 at 30 fps.
 """
 import json
 
+from .audio_mastering import measure, measured_filter
 from .narration import timestamp
 from .runtime import probe, require, run, sha, write_json
 
@@ -33,15 +34,8 @@ def normalize_master(target,base,reports):
     # finish_master verifies the exact complete-film frame count.
     original_video=video_stream_hash(base)
     # Two-pass measured loudness normalization. Resample explicitly for output.
-    import subprocess
-    first=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(base),"-vn","-af",
-                          "loudnorm=I=-14:TP=-1.5:LRA=7:print_format=json","-f","null","-"],
-                         capture_output=True,text=True,check=True,timeout=300)
-    stats=json.loads(first.stderr[first.stderr.rfind("{"):first.stderr.rfind("}")+1])
-    filter_text=("loudnorm=I=-14:TP=-1.5:LRA=7:linear=true:print_format=summary"
-                 f":measured_I={float(stats['input_i'])}:measured_TP={float(stats['input_tp'])}"
-                 f":measured_LRA={float(stats['input_lra'])}:measured_thresh={float(stats['input_thresh'])}"
-                 f":offset={float(stats['target_offset'])}")
+    stats=measure_loudness(base)
+    filter_text=measured_filter((-14,-1.5,7),stats)
     final=target/"documentary.mp4"
     run(["ffmpeg","-nostdin","-v","error","-xerror","-n","-i",base,"-map","0:v:0","-map","0:a:0",
          "-c:v","copy","-af",filter_text,"-c:a","aac","-b:a","160k","-ar","48000","-ac","1","-movflags","+faststart",final],timeout=600)
@@ -51,11 +45,7 @@ def normalize_master(target,base,reports):
 
 
 def measure_loudness(path):
-    import subprocess
-    result=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(path),"-vn","-af",
-                           "loudnorm=I=-14:TP=-1.5:LRA=7:print_format=json","-f","null","-"],
-                          capture_output=True,text=True,check=True,timeout=300)
-    return json.loads(result.stderr[result.stderr.rfind("{"):result.stderr.rfind("}")+1])
+    return measure(path,(-14,-1.5,7))
 
 
 def loudness_pass(measured):
