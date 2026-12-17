@@ -134,6 +134,10 @@ const migrations = [
       import.meta.url,
     ),
   },
+  {
+    version: 26,
+    file: new URL("../migrations/026_channel_editorial_styles.sql", import.meta.url),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(
