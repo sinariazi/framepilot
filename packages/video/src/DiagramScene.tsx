@@ -1,4 +1,4 @@
-import { conceptualDetailStart, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows, type Scene } from "@framepilot/schemas";
+import { conceptualDetailStart, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows, flowWindows, type Scene } from "@framepilot/schemas";
 import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { graphLayout, edgeEndpoints, stagedProgress } from "./geometry.ts";
@@ -10,6 +10,7 @@ import {
   ConceptualArchitectureDiagram,
   isCacheConceptualProjection,
 } from "./ConceptualArchitectureDiagram.tsx";
+import { AuthoredFlowVisual } from "./AuthoredFlowVisual.tsx";
 import { AuthoredComparisonVisual } from "./AuthoredComparisonVisual.tsx";
 import { AuthoredStateSequenceVisual } from "./AuthoredStateSequenceVisual.tsx";
 import { CommitRedeliveryVisual } from "./CommitRedeliveryVisual.tsx";
@@ -32,6 +33,17 @@ export function DiagramVisual({
   if ("objectVersion" in scene.props) {
     if (scene.objectAnimation && scene.objectAnimation.fps !== format.fps)
       throw new Error("Animation frame rate does not match the scene format.");
+    if (scene.conceptualDetail?.kind === "flow-v1")
+      return (
+        <AuthoredFlowVisual
+          diagram={scene.props}
+          detail={scene.conceptualDetail}
+          theme={theme}
+          format={format}
+          frame={frame}
+          windows={captions?.length ? flowWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+        />
+      );
     if (scene.conceptualDetail?.kind === "comparison-v1")
       return (
         <AuthoredComparisonVisual
