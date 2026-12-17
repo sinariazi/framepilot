@@ -24,7 +24,7 @@ import {
   StoryboardSchema,
   VideoManifestSchema,
   MODULAR_DOCUMENTARY_ENGINE,
-  narratedRenderDeadlines,
+  masteredRenderSupervisionMs,
   type Asset,
   type VideoManifest,
 } from "@framepilot/schemas";
@@ -46,6 +46,7 @@ import {
   modularRenderProvenance,
   workflowRenderMode,
 } from "./modular-render-route.ts";
+import { checkedAudioMastering } from "../../cli/src/audio-mastering.ts";
 import { productionHandlers } from "./production.ts";
 import { runWorker } from "./worker.ts";
 
@@ -76,7 +77,7 @@ async function main() {
     assert.equal(db.rows[0]?.existing, null);
     assert.deepEqual(
       await migrate(pool),
-      Array.from({ length: 19 }, (_, i) => i + 1),
+      Array.from({ length: 27 }, (_, i) => i + 1),
     );
     const root = findWorkspaceRoot();
     const source = real
@@ -318,7 +319,7 @@ async function main() {
         once: true,
         signal: AbortSignal.timeout(
           real
-            ? narratedRenderDeadlines(expectedFrames).supervisorMs + 120000
+            ? masteredRenderSupervisionMs(expectedFrames) + 120000
             : 600000,
         ),
       },
@@ -335,7 +336,7 @@ async function main() {
     const paths = attemptPaths(root, data, final.exportId);
     assert.deepEqual(await fingerprintExport(paths.target), metadata.files);
     assert.equal(metadata.video.frames, expectedFrames);
-    assert.equal(metadata.video.audioSampleRate, 24000);
+    assert.equal(metadata.video.audioSampleRate, 48000);
     assert.equal(metadata.video.audioChannels, 1);
     await assert.rejects(lstat(paths.directory), { code: "ENOENT" });
     await assert.rejects(lstat(paths.pending), { code: "ENOENT" });
@@ -346,6 +347,9 @@ async function main() {
     assert.equal(approved.episodeManifestSha256.length, 8);
     assert.equal(approved.episodeVideoSha256.length, 8);
     assert.equal(approved.samples, expectedFrames * 800);
+    const audioMastering = checkedAudioMastering(approved.audioMastering, manifest, metadata.files["video.mp4"]!.sha256);
+    assert.equal(audioMastering.channels, 1);
+    assert.equal(audioMastering.samples, expectedFrames * 1600);
     const copied = resolve(target, "tamper-fixture");
     await cp(paths.target, copied, {
       recursive: true,
@@ -382,6 +386,7 @@ async function main() {
       realWorkerLoop: true,
       atomicExport: true,
       tamperedReceiptRejected: true,
+      audioMastering,
       externalAiRequests: 0,
       syntheticAudio: !real,
       importedMeasuredSource: real,
