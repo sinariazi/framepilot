@@ -22,6 +22,7 @@ done
 pnpm exec vitest run \
   packages/schemas/src/authored-motion-v2.test.ts \
   packages/video/src/state-sequence-portability.test.ts \
+  packages/video/src/comparison-portability.test.ts \
   packages/video/src/commit-redelivery-visual.test.ts \
   packages/video/src/retry-timing-visual.test.ts \
   packages/video/src/queue-buffering-visual.test.ts \
@@ -44,17 +45,18 @@ assert design["source"] == "message-queues-authored-v2.json"
 film = json.loads((base / design["source"]).read_text())
 scenes = film["authoredStoryboard"]["scenes"]
 assert len(scenes) == 48
-assert len(design["scenes"]) == 1
+assert design["scenes"]
+assert len({item["sceneId"] for item in design["scenes"]}) == len(design["scenes"])
 for item in design["scenes"]:
     scene = next(s for s in scenes if s["id"] == item["sceneId"])
     assert "conceptualDetail" not in scene
-    assert item["conceptualDetail"]["kind"] == "state-sequence-v1"
+    assert item["conceptualDetail"]["kind"] in {"state-sequence-v1", "comparison-v1"}
     scene["conceptualDetail"] = item["conceptualDetail"]
 (Path(sys.argv[1]) / "candidate.json").write_text(json.dumps(film, indent=2) + "\n")
 PY
   pnpm --filter @framepilot/worker exec tsx src/authored-motion-preflight.ts \
     27d2ff07-2463-40e5-877d-72a9a189c09d \
-    "$candidate/candidate.json" --state-sequence-review \
+    "$candidate/candidate.json" --production-line-review \
     | tee "$candidate/receipt.json"
   echo "Retained-media evidence: $candidate"
 fi
