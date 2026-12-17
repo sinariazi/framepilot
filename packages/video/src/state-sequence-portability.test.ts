@@ -109,7 +109,20 @@ describe("production-line state sequence portability",()=>{
     expect(unrelated).not.toContain("ACK pending");
     expect(unrelated).toContain("#F5F2EA");
     expect(unrelated).toContain("#17663D");
-    expect(complete).toContain("#6FD19A");
+    // Success is visible at commit. Landscape retains historical columns;
+    // portrait intentionally presents only the current stage for legibility.
+    expect(early).toContain("#6FD19A");
+    expect(early).toContain('data-sequence-cell="db:0"');
+    expect(complete).toContain('data-sequence-cell="db:3"');
+    if (format.height > format.width) {
+      expect(complete).not.toContain('data-sequence-cell="db:0"');
+      expect(complete).not.toContain("Result committed");
+      expect(complete).not.toContain("#6FD19A");
+    } else {
+      expect(complete).toContain('data-sequence-cell="db:0"');
+      expect(complete).toContain("Result committed");
+      expect(complete).toContain("#6FD19A");
+    }
     expect(complete.match(/data-sequence-row=/g)).toHaveLength(3);
     expect(unrelated.match(/data-sequence-row=/g)).toHaveLength(2);
   });
