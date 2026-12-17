@@ -1,4 +1,4 @@
-import type { FlowDetail, ObjectDiagramProps, Theme, VideoFormat } from "@framepilot/schemas";
+import { flowTransfers, type FlowDetail, type IllustrativeFlowDetail, type ObjectDiagramProps, type Theme, type VideoFormat } from "@framepilot/schemas";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { semanticPalette, stateSequenceStage } from "./AuthoredStateSequenceVisual.tsx";
@@ -9,26 +9,27 @@ type Window = { startFrame: number; endFrame: number };
 
 // Pure projection of authored illustrative transfers at a frame. No
 // autonomous execution, queue ordering, retry or workload semantics.
-export function flowFrame(detail: FlowDetail, windows: readonly Window[] | undefined, frame: number) {
+export function flowFrame(detail: IllustrativeFlowDetail, windows: readonly Window[] | undefined, frame: number) {
   const locations = new Map(detail.tokens.map(t => [t.id,t.nodeId]));
-  let moving: { id: string; from: string; to: string; progress: number } | undefined;
+  const movements: { id: string; from: string; to: string; progress: number }[] = [];
   const active = stateSequenceStage(windows,frame);
   for (let i=0;i<=active;i++) {
     const p=detail.phases[i]!;
-    if (p.type==="hold") continue;
     const window=windows![i]!;
     const span=window.endFrame-window.startFrame;
-    for (const [j,id] of p.tokenIds.entries()) {
-      const start=window.startFrame+Math.floor(j*span/p.tokenIds.length);
-      const end=window.startFrame+Math.floor((j+1)*span/p.tokenIds.length);
-      if (frame>=end) locations.set(id,p.to);
-      else if(frame>=start) {
-        locations.delete(id);
-        moving={id,from:p.from,to:p.to,progress:(frame-start)/Math.max(1,end-start-1)};
+    for (const t of flowTransfers(p)) {
+      for (const [j,id] of t.tokenIds.entries()) {
+        const start=window.startFrame+Math.floor(j*span/t.tokenIds.length);
+        const end=window.startFrame+Math.floor((j+1)*span/t.tokenIds.length);
+        if (frame>=end) locations.set(id,t.to);
+        else if(frame>=start) {
+          locations.delete(id);
+          movements.push({id,from:t.from,to:t.to,progress:(frame-start)/Math.max(1,end-start-1)});
+        }
       }
     }
   }
-  return {active,locations,moving};
+  return {active,locations,moving:movements[0],movements};
 }
 
 export function AuthoredFlowVisual({diagram,detail,theme,format,frame,windows}:{
