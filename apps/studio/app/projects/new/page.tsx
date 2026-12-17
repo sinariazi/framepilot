@@ -11,9 +11,22 @@ export default async function NewProjectPage({
   searchParams: Promise<{
     channel?: string | string[];
     savedTheme?: string | string[];
+    choose?: string | string[];
   }>;
 }) {
   const params = await searchParams;
+  const creator = process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1";
+  if (params.choose !== undefined) {
+    if (!creator || params.choose !== "1" || params.channel !== undefined || params.savedTheme !== undefined) notFound();
+    return (
+      <>
+        <Link className="back-link" href="/projects">← Videos</Link>
+        <div className="page-heading"><div><h1>New video</h1><p className="muted">Choose where this video belongs before choosing its production settings.</p></div></div>
+        <section className="panel"><h2>Channel video</h2><p>Use an existing channel and its assigned themes. The video belongs to that channel.</p><Link className="button primary" href="/channels">Choose channel</Link></section>
+        <section className="panel"><h2>Standalone video</h2><p>Create an independent video without changing any channel.</p><div className="form-actions"><Link className="button secondary" href="/projects/new">Use a new visual setup</Link><Link className="button secondary" href="/projects/new?savedTheme=1">Reuse a saved theme</Link></div></section>
+      </>
+    );
+  }
   if (params.channel !== undefined || params.savedTheme !== undefined) {
     if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1") notFound();
     const channel =
@@ -58,7 +71,7 @@ export default async function NewProjectPage({
       </Link>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">New project</p>
+          <p className="eyebrow">{creator ? "Standalone video" : "New project"}</p>
           <h1>Define your video</h1>
           <p className="muted">
             Choose your topic, production mode, visual theme and visual sources.
@@ -67,7 +80,7 @@ export default async function NewProjectPage({
           </p>
         </div>
       </div>
-      {process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1" && <section className="panel" aria-label="Video destination"><h2>Choose where this video belongs</h2><p className="muted">This form creates a standalone video with a new visual setup. For an existing channel, choose it first so its exact saved theme is retained.</p><div className="form-actions"><Link href="/channels" className="button secondary">Create in a channel</Link><Link href="/projects/new?savedTheme=1" className="button secondary">Standalone with saved theme</Link></div></section>}
+      {creator && <p className="muted small">Independent video · <Link href="/projects/new?choose=1">Change destination</Link></p>}
       <NewProjectForm />
     </>
   );
