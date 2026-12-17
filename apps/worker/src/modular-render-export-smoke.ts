@@ -67,7 +67,7 @@ async function main() {
   assert(raw, "Explicit disposable database required.");
   const url = new URL(raw);
   assert.equal(url.hostname, "127.0.0.1");
-  assert(Number(url.port) > 1024 && Number(url.port) !== 5433);
+  assert(Number(url.port) > 1024 && ![5432, 5433].includes(Number(url.port)));
   const pool = createPool(testDatabaseUrl(raw));
   try {
     const db = await pool.query<{ name: string; existing: string | null }>(
@@ -371,6 +371,26 @@ async function main() {
       ),
       /Modular export approval mismatch/,
     );
+    // Mandatory mastering evidence must also survive the modular path.
+    // Only the private tamper copy is changed; the registered export stays immutable.
+    const tamperApproval = resolve(copied, "approval.json");
+    const verifyMastered = () => verifyExport(
+      copied, manifest, frozen.sha256, config,
+      new AbortController().signal, "modular", true,
+    );
+    const { audioMastering: removed, ...withoutMastering } = approved;
+    assert(removed);
+    await writeFile(tamperApproval, JSON.stringify(withoutMastering));
+    await assert.rejects(verifyMastered, /Missing audio mastering receipt/);
+    await writeFile(tamperApproval, JSON.stringify({
+      ...approved,
+      audioMastering: { ...audioMastering, videoSha256: "0".repeat(64) },
+    }));
+    await assert.rejects(verifyMastered, /Audio mastering policy, timeline or artifact binding mismatch/);
+    await writeFile(tamperApproval, JSON.stringify(approved));
+    const subtitlePath = resolve(copied, "captions.vtt");
+    await writeFile(subtitlePath, (await readFile(subtitlePath, "utf8")) + "\nchanged\n");
+    await assert.rejects(verifyMastered, /Modular subtitle artifact mismatch/);
     assert.deepEqual(await fingerprintExport(paths.target), metadata.files);
     assert.deepEqual(await svc.lifecycle.getFrozen(manifest.id), frozen);
     assert.equal(hash(await readFile(inputPath)), expectedHash);
@@ -386,12 +406,17 @@ async function main() {
       realWorkerLoop: true,
       atomicExport: true,
       tamperedReceiptRejected: true,
+      missingMasteringReceiptRejected: true,
+      mismatchedMasteringReceiptRejected: true,
+      modifiedSubtitlesRejected: true,
       audioMastering,
       externalAiRequests: 0,
       syntheticAudio: !real,
       importedMeasuredSource: real,
       sourceManifestSha256: expectedHash,
       editorialReleaseApproved: false,
+      productionChanges: false,
+      publicationAllowed: false,
     };
     await writeFile(
       resolve(target, "publication-report.json"),
