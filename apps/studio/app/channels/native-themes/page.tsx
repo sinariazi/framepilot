@@ -8,8 +8,8 @@ export default function ProductionThemesPage() {
   if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1") notFound();
   return (
     <>
-      <Link className="back-link" href="/channels">
-        ← Channels
+      <Link className="back-link" href="/styles">
+        ← Styles & themes
       </Link>
       <div className="page-heading">
         <div>
