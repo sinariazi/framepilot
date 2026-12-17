@@ -64,6 +64,8 @@ export const VisualSourcesSchema = z
 
 // Explicit master-documentary policy; short child briefs use existing visual sources.
 export const TECHNICAL_DOCUMENTARY_VISUAL_POLICY = "technical-documentary-v1";
+// Opt-in external authoring only; automatic technical generation remains v1.
+export const AUTHORED_DOCUMENTARY_VISUAL_POLICY = "authored-technical-documentary-v2";
 
 export const CreativeBriefSchema = z
   .strictObject({
@@ -85,7 +87,7 @@ export const CreativeBriefSchema = z
     visualSources: VisualSourcesSchema.optional(),
     visualStyle: PsychologyCartoonStyleSchema.optional(),
     documentaryVisualPolicy: z
-      .literal(TECHNICAL_DOCUMENTARY_VISUAL_POLICY)
+      .enum([TECHNICAL_DOCUMENTARY_VISUAL_POLICY, AUTHORED_DOCUMENTARY_VISUAL_POLICY])
       .optional(),
   })
   .superRefine((brief, ctx) => {
@@ -432,9 +434,13 @@ export function productionVisualIssue(
   entries: readonly {
     scene: Scene;
     architectureArtwork?: ArchitectureArtworkBinding;
+    choreography?: { origin: "ai" | "creator" };
+    executionBinding?: unknown;
   }[],
   requireBinding = false,
 ): string | undefined {
+  if (brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY)
+    return authoredDocumentaryVisualIssue(entries, requireBinding);
   // Style validation is independent of the topic classifier and is also
   // used for one-scene repair, manual approval and measured export.
   for (const [index, { scene }] of entries.entries()) {
@@ -512,6 +518,59 @@ export function standardTechnicalArtworkIssue(
         (index + 1) +
         ". Use a flat semantic architecture diagram with two to four exact supported roles and version-2 catalog artwork. No generic glyph, whiteboard, comparison, text-only or unsupported-role fallback."
       );
+  }
+  return undefined;
+}
+
+
+// External authoring may deliberately choose existing native composition
+// families. This is not a fallback or permission for AI generation.
+export function authoredDocumentaryVisualIssue(
+  entries: readonly {
+    scene: Scene;
+    architectureArtwork?: ArchitectureArtworkBinding;
+    choreography?: { origin: "ai" | "creator" };
+    executionBinding?: unknown;
+  }[],
+  requireBinding = false,
+): string | undefined {
+  for (const [index, entry] of entries.entries()) {
+    const { scene } = entry;
+    const prefix = "Authored documentary scene " + (index + 1) + ": ";
+    if (!scene.narration.trim()) return prefix + "Narration required.";
+    switch (scene.type) {
+      case "diagram": {
+        const artworkIssue = standardTechnicalArtworkIssue([entry], requireBinding);
+        if (artworkIssue) return prefix + artworkIssue;
+        if (!(scene.authoredMotion || scene.queueExample || scene.cacheExample))
+          return prefix + "Explicit authored phrase motion or a structured mechanism is required.";
+        if (scene.conceptualDetail && !["state-sequence-v1", "comparison-v1",
+          "comparison-v2", "flow-v1", "flow-v2"].includes(scene.conceptualDetail.kind))
+          return prefix + "Use a generic authored visual treatment, not a legacy review adapter.";
+        if (requireBinding && (scene.authoredMotion
+          ? entry.choreography?.origin !== "creator"
+          : !entry.executionBinding))
+          return prefix + "Missing measured authored motion or structured execution.";
+        break;
+      }
+      case "line-chart":
+      case "bar-chart":
+        if (!scene.props.provenance || !scene.props.labels ||
+            scene.props.labels.some(label => !label.trim()) ||
+            !scene.props.xLabel.trim() || !scene.props.yLabel.trim())
+          return prefix + "Charts require explicit provenance, axes and labels for every value.";
+        break;
+      case "typography":
+      case "comparison":
+      case "whiteboard":
+        break;
+      case "quote":
+        if (scene.props.mode !== "takeaway")
+          return prefix + "Only authored takeaway text is supported by this policy.";
+        break;
+      default:
+        return prefix + "Unsupported authored composition family.";
+    }
   }
   return undefined;
 }
