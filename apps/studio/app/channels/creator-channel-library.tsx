@@ -197,17 +197,9 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
               New channel
             </button>
           </p>
-          <p>
-            <Link href="/standalone">Standalone videos</Link>
-          </p>
-          <p>
-            <Link href="/channels/native-themes">Manage production themes</Link>
-          </p>
-          <p>
-            <Link href="/brand-presets">Manage brand presets</Link>
-          </p>
+          <p className="muted small">Shared presets and themes are managed in <Link href="/styles">Styles &amp; themes</Link>.</p>
         </section>
-        <section className="panel" aria-label="Channel settings">
+        <section className="panel" aria-label="Channel workspace">
           {editing ? (
             <form onSubmit={submit}>
               <h2>{selected ? "Edit channel" : "Create channel"}</h2>
