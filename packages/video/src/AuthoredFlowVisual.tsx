@@ -2,7 +2,7 @@ import { flowTransfers, type FlowDetail, type IllustrativeFlowDetail, type Objec
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { semanticPalette, stateSequenceStage } from "./AuthoredStateSequenceVisual.tsx";
-import { edgeEndpoints, type GraphNode, type Point } from "./geometry.ts";
+import { edgeEndpoints, pointAlongPolyline, type GraphNode, type Point } from "./geometry.ts";
 import { themeTokens } from "./layout.ts";
 
 type Window = { startFrame: number; endFrame: number };
@@ -90,17 +90,7 @@ export function AuthoredFlowVisual({diagram,detail,theme,format,frame,windows}:{
     const i=detail.tokens.findIndex(t=>t.id===movement.id);
     const ends=endpoints(movement.from,movement.to);
     const points=[slot(byId.get(movement.from)!,i),ends.from,ends.to,slot(byId.get(movement.to)!,i)];
-    const lengths=points.slice(1).map((p,j)=>Math.hypot(p.x-points[j]!.x,p.y-points[j]!.y));
-    let distance=movement.progress*lengths.reduce((sum,n)=>sum+n,0);
-    for(const [j,len] of lengths.entries()) {
-      if(distance<=len||j===lengths.length-1) {
-        const a=points[j]!,b=points[j+1]!;
-        const p=len?Math.min(1,distance/len):1;
-        return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p};
-      }
-      distance-=len;
-    }
-    return points[3]!;
+    return pointAlongPolyline(points,movement.progress);
   })():undefined;
   return <div style={{position:"absolute",inset:0,background}}>
     <svg viewBox={`0 0 ${w} ${h}`} style={{width:"100%",height:"100%"}} role="img"
