@@ -7,7 +7,7 @@ import {
   type RetryTimingDetail, type VideoFormat,
 } from "@framepilot/schemas";
 import { DiagramVisual } from "./DiagramScene.tsx";
-import { retryTimingPhase } from "./RetryTimingVisual.tsx";
+import { retryTimingPhase, retryIllustrativePositions } from "./RetryTimingVisual.tsx";
 import film from "../../../content/systems-of-tomorrow/message-queues-authored-v2.json";
 import themeInput from "../../../examples/theme.json";
 
@@ -79,6 +79,16 @@ describe("explicit retry timing comparison",()=>{
     expect(retryTimingPhase(timing,210)).toBe("scheduler");
     expect(()=>retryTimingWindows(detail,captions.slice(0,3),30,300)).toThrow();
     expect(()=>retryTimingWindows(detail,captions,30,299)).toThrow();
+  });
+  it("uses genuinely increasing gaps, then equal capped gaps, without changing attempt count",()=>{
+    const gaps=(values: number[])=>values.slice(1).map((value,i)=>Math.round((value-values[i]!)*100));
+    const fixed=retryIllustrativePositions("fixed");
+    const increasing=retryIllustrativePositions("increasing");
+    const capped=retryIllustrativePositions("capped");
+    expect(gaps(fixed)).toEqual([17,17,17,17]);
+    expect(gaps(increasing)).toEqual([6,12,24,48]);
+    expect(gaps(capped)).toEqual([6,12,18,18]);
+    expect([fixed,increasing,capped].every(row=>row.length===5&&row.every(p=>p>=0&&p<=1))).toBe(true);
   });
   it.each(formats)("renders the four treatments via canonical DiagramVisual at $width",format=>{
     const render=(frame:number)=>renderToStaticMarkup(createElement(DiagramVisual,{
