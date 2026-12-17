@@ -257,7 +257,7 @@ export async function verifyExport(
   const inspected = await inspectExport(
     path,
     signal,
-    mode === "modular"
+    mode === "modular" || requireMastered
       ? EXPORT_FILES.filter((name) => name !== "video.mp4")
       : ["manifest.json", "verification.json", "approval.json"],
   );
@@ -324,6 +324,27 @@ export async function verifyExport(
     )
       throw new Error("Modular subtitle artifact mismatch.");
   }
+  const approved = capturedJson(metadata, "approval.json") as Record<string, unknown> | null;
+  if (requireMastered && mode === "standard") {
+    const { files } = inspected;
+    if (
+      !approved ||
+      approved.method !== "approved-workflow-snapshot" ||
+      approved.captionMode !== "burned-in" ||
+      approved.manifestSha256 !== files["manifest.json"]!.sha256 ||
+      approved.propsSha256 !== files["render-props.json"]!.sha256 ||
+      artifactHash(capturedJson(metadata, "render-props.json")) !==
+        artifactHash({ manifest, captionMode: "burned-in" })
+    ) throw new Error("Standard mastered export approval or render props mismatch.");
+    const captions = videoCaptions(manifest);
+    if (
+      metadata.get("captions.srt")?.toString("utf8") !== captions.srt ||
+      metadata.get("captions.vtt")?.toString("utf8") !== captions.vtt
+    ) throw new Error("Standard mastered subtitle artifact mismatch.");
+  }
+  const receipt = requireMastered || approved?.audioMastering !== undefined
+    ? checkedAudioMastering(approved?.audioMastering, manifest, inspected.files["video.mp4"]!.sha256)
+    : undefined;
   const media = await verifyExportMedia(
     path,
     manifest,
@@ -331,13 +352,11 @@ export async function verifyExport(
     signal,
     inspected,
   );
-  const approved = capturedJson(metadata, "approval.json") as Record<string, unknown> | null;
-  if (requireMastered || approved?.audioMastering !== undefined) {
-    const receipt = checkedAudioMastering(approved?.audioMastering, manifest, media.files["video.mp4"]!.sha256);
+  if (receipt) {
     if (receipt.channels !== media.video.audioChannels || receipt.sampleRate !== media.video.audioSampleRate)
       throw new Error("Mastered audio stream differs from receipt.");
   }
-  if (mode === "modular") {
+  if (mode === "modular" || requireMastered) {
     const recorded = verifyNarratedProbe(
       capturedJson(metadata, "ffprobe.json"),
       manifest,
@@ -351,7 +370,7 @@ export async function verifyExport(
           decodedPeakDbfs: media.decodedPeakDbfs,
         })
     )
-      throw new Error("Modular probe or verification artifact mismatch.");
+      throw new Error(mode === "modular" ? "Modular probe or verification artifact mismatch." : "Standard mastered probe or verification artifact mismatch.");
   }
   return {
     schemaVersion: 1,
