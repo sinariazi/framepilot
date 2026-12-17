@@ -31,3 +31,15 @@ CREATE TRIGGER project_trash_job_guard BEFORE INSERT ON jobs
 FOR EACH ROW EXECUTE FUNCTION guard_trashed_project_work();
 CREATE TRIGGER project_trash_revision_guard BEFORE INSERT OR UPDATE ON revisions
 FOR EACH ROW EXECUTE FUNCTION guard_trashed_project_work();
+
+-- A stale library edit cannot rename a project after its deletion commits.
+CREATE FUNCTION guard_trashed_project_title() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM project_trash WHERE project_id=NEW.id) THEN
+    RAISE EXCEPTION 'Restore deleted video before starting work' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER project_trash_title_guard BEFORE UPDATE OF title ON projects
+FOR EACH ROW EXECUTE FUNCTION guard_trashed_project_title();
