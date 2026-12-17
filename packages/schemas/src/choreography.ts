@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { resolveCaptionAnchors } from "./authored-motion.ts";
-import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
+import { allocateCaptionWindows } from "./caption-boundary-frame.ts";
 import { CaptionSchema } from "./media.ts";
 import {
   IdSchema,
@@ -173,72 +173,19 @@ export function compileChoreographyCues(
   if (!candidate.success)
     throw new Error("Invalid narration choreography cues.");
   const cues = candidate.data.cues;
-  const events = [];
-  const indices = new Map(
-    ctx.captions.map((caption, index) => [caption.id, index]),
-  );
-  let previousEnd = -1;
-  let cursor = 0;
-  while (cursor < cues.length) {
-    const first = cues[cursor]!;
-    const start = indices.get(first.startCaptionId)!;
-    const end = indices.get(first.endCaptionId)!;
-    if (start > end || start <= previousEnd)
-      throw new Error(
-        "Cue windows must be chronological and disjoint or identical.",
-      );
-    let next = cursor + 1;
-    while (
-      next < cues.length &&
-      cues[next]!.startCaptionId === first.startCaptionId &&
-      cues[next]!.endCaptionId === first.endCaptionId
-    )
-      next++;
-    // Use the same half-open timestamp-to-frame convention as captions.
-    const startFrame = captionBoundaryFrame(ctx.captions[start]!.startMs, fps);
-    const endFrame = captionBoundaryFrame(ctx.captions[end]!.endMs, fps);
-    const frames = endFrame - startFrame;
-    const count = next - cursor;
-    if (frames < count || endFrame > durationInFrames)
-      throw new Error(
-        "Caption window has insufficient frames for its actions.",
-      );
-    for (let i = cursor; i < next; i++) {
-      const action = cues[i]!;
-      const timing = {
-        id: "narration-" + (i + 1),
-        startFrame: startFrame + Math.floor(((i - cursor) * frames) / count),
-        endFrame: startFrame + Math.floor(((i - cursor + 1) * frames) / count),
-      };
-      if ("edge" in action) {
-        const edge = ctx.edges.get(action.edge)!;
-        events.push({
-          ...timing,
-          type: action.type,
-          from: edge.from,
-          to: edge.to,
-        });
-      } else if (action.type === "state") {
-        events.push({
-          ...timing,
-          type: action.type,
-          nodeId: action.nodeId,
-          status: action.status,
-        });
-      } else if (action.type === "move") {
-        events.push({
-          ...timing,
-          type: action.type,
-          nodeId: action.nodeId,
-          direction: action.direction,
-        });
-      } else {
-        events.push({ ...timing, type: action.type, nodeId: action.nodeId });
-      }
+  const windows = allocateCaptionWindows(ctx.captions, cues, fps, durationInFrames);
+  const events = cues.map((action, i) => {
+    const timing = { id: "narration-" + (i + 1), ...windows[i]! };
+    if ("edge" in action) {
+      const edge = ctx.edges.get(action.edge)!;
+      return { ...timing, type: action.type, from: edge.from, to: edge.to };
     }
-    previousEnd = end;
-    cursor = next;
-  }
+    if (action.type === "state")
+      return { ...timing, type: action.type, nodeId: action.nodeId, status: action.status };
+    if (action.type === "move")
+      return { ...timing, type: action.type, nodeId: action.nodeId, direction: action.direction };
+    return { ...timing, type: action.type, nodeId: action.nodeId };
+  });
   const animation = SceneObjectAnimationSchema.safeParse({
     fps,
     plan: {
