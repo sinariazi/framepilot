@@ -27,6 +27,7 @@ import {
   verifyNarratedProbe,
   videoCaptions,
 } from "../../cli/src/narrated-render.ts";
+import { checkedAudioMastering } from "../../cli/src/audio-mastering.ts";
 import { partitionModularManifest } from "../../cli/src/modular-render.ts";
 import {
   standardArchitectureConcepts,
@@ -251,6 +252,7 @@ export async function verifyExport(
   config: { ffprobePath: string; ffmpegPath: string },
   signal: AbortSignal,
   mode: "standard" | "modular" = "standard",
+  requireMastered = false,
 ): Promise<ExportArtifactMetadata> {
   const inspected = await inspectExport(
     path,
@@ -329,6 +331,12 @@ export async function verifyExport(
     signal,
     inspected,
   );
+  const approved = capturedJson(metadata, "approval.json") as Record<string, unknown> | null;
+  if (requireMastered || approved?.audioMastering !== undefined) {
+    const receipt = checkedAudioMastering(approved?.audioMastering, manifest, media.files["video.mp4"]!.sha256);
+    if (receipt.channels !== media.video.audioChannels || receipt.sampleRate !== media.video.audioSampleRate)
+      throw new Error("Mastered audio stream differs from receipt.");
+  }
   if (mode === "modular") {
     const recorded = verifyNarratedProbe(
       capturedJson(metadata, "ffprobe.json"),
