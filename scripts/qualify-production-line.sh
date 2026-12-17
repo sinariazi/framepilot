@@ -24,6 +24,7 @@ pnpm exec vitest run \
   packages/video/src/state-sequence-portability.test.ts \
   packages/video/src/comparison-portability.test.ts \
   packages/video/src/flow-portability.test.ts \
+  packages/video/src/routed-flow-portability.test.ts \
   packages/video/src/commit-redelivery-visual.test.ts \
   packages/video/src/retry-timing-visual.test.ts \
   packages/video/src/queue-buffering-visual.test.ts \
@@ -51,7 +52,7 @@ assert len({item["sceneId"] for item in design["scenes"]}) == len(design["scenes
 for item in design["scenes"]:
     scene = next(s for s in scenes if s["id"] == item["sceneId"])
     assert "conceptualDetail" not in scene
-    assert item["conceptualDetail"]["kind"] in {"state-sequence-v1", "comparison-v1", "flow-v1"}
+    assert item["conceptualDetail"]["kind"] in {"state-sequence-v1", "comparison-v1", "flow-v1", "flow-v2"}
     scene["conceptualDetail"] = item["conceptualDetail"]
 (Path(sys.argv[1]) / "candidate.json").write_text(json.dumps(film, indent=2) + "\n")
 PY
