@@ -225,12 +225,12 @@ def review_prepared_perl(report_dir):
 
 
 # Owner disposition for one immutable local preparation. No findings excluded.
-CAPTION_REVISION = "783e83266d3b4fdd189bbae80034a16661d092fa"
-CAPTION_PREPARATION = "main-deployment-3ozox3yh"
+CAPTION_REVISION = "a113f680790b6e4460a9e4b3577f128fcb26aaeb"
+CAPTION_PREPARATION = "main-deployment-aov67v1t"
 CAPTION_EXPIRY = datetime(2026, 12, 25, tzinfo=timezone.utc)
 CAPTION_IMAGES = {
-    "studio": "sha256:87076eb7f46d14d2532e5002fb2878bbab6b9a6ba97c8660d824747b36317bf3",
-    "worker": "sha256:1bfab9f9345c76d9f459598bb540286714479c4d5073b853359f88e01ea56b05"
+    "studio": "sha256:724b2391a5c7e63c38c8847385566ed9e17191afcf47ef456b8349268657841b",
+    "worker": "sha256:55dc6fe052dd0521c330f4ccc3b84954dffe8f27acac5496fdd8a5192b88f1d1"
 }
 CAPTION_REPORTS = {
     "studio": {

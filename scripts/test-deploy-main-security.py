@@ -65,6 +65,12 @@ class Gate(unittest.TestCase):
             clock.now.return_value -= deploy.timedelta(hours=1)
             with self.assertRaises(RuntimeError):
                 deploy.accept_caption_preparation(self.out, self.security, self.images)
+            previous_pair = {
+                "studio": "sha256:87076eb7f46d14d2532e5002fb2878bbab6b9a6ba97c8660d824747b36317bf3",
+                "worker": "sha256:1bfab9f9345c76d9f459598bb540286714479c4d5073b853359f88e01ea56b05",
+            }
+            with self.assertRaises(RuntimeError):
+                deploy.accept_caption_preparation(self.out, self.security, previous_pair)
             item = self.security["candidates"]["worker"]
             item["fixable-high-critical"]["totalRecords"] = 1
             with self.assertRaises(RuntimeError):
