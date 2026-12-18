@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Read-only qualification on the existing local Mac image. Missing speech and
-# alignment are synthesized only inside the disposable container's tmpfs.
+# Read-only live evidence, with a disposable writable container layer.
+# The ordinary speech runtime may need writable home/runtime cache paths.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
@@ -24,9 +24,8 @@ SELECT jsonb_build_object(
     FROM workflow_scene_media m WHERE m.revision_id=r.id), '[]'::jsonb))
 FROM revisions r JOIN workflow_runs w ON w.revision_id=r.id
 JOIN jobs j ON j.id=w.media_job_id WHERE r.id='$revision';" |
-docker run --rm -i --pull=never --network none --read-only --memory 6g --shm-size 1g \
-  --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,size=1g,mode=1777 \
-  -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/cache -e PYTHONDONTWRITEBYTECODE=1 \
+docker run --rm -i --pull=never --network none --init --memory 6g --shm-size 1g \
+  --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,src=$root/data/assets,dst=/live-data/assets,readonly" \
   --mount "type=bind,src=$root/models/kokoro/kokoro-v1.0.onnx,dst=/app/models/kokoro/kokoro-v1.0.onnx,readonly" \
   --mount "type=bind,src=$root/models/kokoro/voices-v1.0.bin,dst=/app/models/kokoro/voices-v1.0.bin,readonly" \

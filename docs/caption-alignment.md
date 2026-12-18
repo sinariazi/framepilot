@@ -79,11 +79,25 @@ caffeinate -i bash scripts/qualify-caption-batch.sh REVISION_UUID
 This command reads the approved revision and saved checkpoint records from
 Postgres and uses the active Worker image, current candidate media source,
 read-only existing assets and base English model files in a disposable
-network-disabled container. Any missing speech and captions are measured
-using the installed local providers in temporary storage. It returns one
-report with the complete scene count, reused and newly measured records and
-all reconciliation/anchor holds. A nonzero exit means stop and investigate
+network-disabled container. Its own writable layer and normal image home
+match the ordinary Worker runtime; all mounted live assets, models and
+candidate sources remain read-only. The disposable container is removed at
+exit. Missing speech and captions are measured in temporary storage. The
+report includes the expected/verified scene counts, reused and newly measured
+records, all measurable reconciliation/anchor holds and unqualified scene IDs.
+If speech synthesis fails, one isolated diagnostic repeat reports only the
+allowlisted Python exception class, exit code or termination status. The
+production provider and cache fingerprint are unchanged. A nonzero exit means stop and investigate
 before building new application images. No database update, hosted inference,
 render, production container replacement or stored asset change is performed.
 The qualification does not replace full media/timeline/preview/render review
 and cannot guarantee that fresh inference after deployment is bit-identical.
+
+Owner evidence: the first isolated run at source 9930fd09 read all 19 saved
+checkpoints but failed when attempting fresh Kokoro synthesis for scene 20.
+The exact seven measured scene 19 captions (0–20120 ms) and both authored
+anchors pass the v3 regression without timing changes; actual WAV verification
+remains on the Mac. The isolated runtime was adjusted to preserve the normal
+image home and disposable writable layer; the precise cause of the earlier
+Kokoro failure is unconfirmed until a new isolated run. A complete 31-scene
+report with qualified=true remains required before preparing application images.

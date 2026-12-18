@@ -448,23 +448,31 @@ describe("shared semantic comparison across mixed numbers and words", () => {
   });
 });
 
-it("reconciles a complete synthetic percentile scene with mixed numeral spellings", () => {
-  // Synthetic recognition of the actual authored scene 19, not a claim about
-  // the unavailable measured Mac transcript.
+it("reconciles the seven actual measured Load Balancing scene 19 cues and both anchors", () => {
   const script =
-    "Here’s why a single average can fool you. Imagine a hundred requests. Ninety finish in twenty milliseconds each. Ten take a full second each. The average is just a hundred and eighteen milliseconds, a time nobody actually experienced. Sort those requests from fastest to slowest. The one in position ninety five took a second.";
-  const { source, record } = fixture(script, [
-    "Here's why a single average can fool you.",
-    "Imagine 100 requests.",
-    "90 finish in 20 milliseconds each.",
-    "10 take a full second each.",
-    "The average is just 118 milliseconds,",
-    "a time nobody actually experienced.",
-    "Sort those requests from fastest to slowest.",
-    "The one in position 95 took a second.",
-  ]);
+    "Here's why a single average can fool you. Imagine a hundred requests. Ninety finish in twenty milliseconds each. Ten take a full second each. The average is just a hundred and eighteen milliseconds, a time nobody actually experienced. Sort those requests from fastest to slowest. The one in position ninety five took a second.";
+  const { source, record } = fixture(
+    script,
+    [
+      "Here's why a single average can fool you.",
+      "Imagine 100 requests, 90 finish in 20 milliseconds each,",
+      "10 take a full second each.",
+      "The average is just 118 milliseconds,",
+      "a time nobody actually experienced.",
+      "Sort those requests from fastest to slowest.",
+      "The one in position 95 took a second.",
+    ],
+    [0, 2520, 7020, 9080, 12080, 14760, 17720, 20120],
+  );
+  // Use the last observed cue end as the synthetic fixture audio extent;
+  // the actual source audio is independently verified on the owner's Mac.
+  source.asset = { ...source.asset, durationMs: 20120 };
+  record.audioDurationMs = 20120;
+  const before = structuredClone(record);
   const result = reconcileCaptionRecord(record, source);
   expect(result.corrected.cues.map((c) => c.text).join(" ")).toBe(script);
+  expect(result.raw).toEqual(before);
+  expect(record).toEqual(before);
   expect(
     result.corrected.cues.map(({ id, startMs, endMs }) => ({
       id,
@@ -474,6 +482,12 @@ it("reconciles a complete synthetic percentile scene with mixed numeral spelling
   ).toEqual(
     record.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
   );
+  expect(
+    resolveCaptionAnchors(result.corrected.cues, [
+      { type: "highlight", nodeId: "lb", phrase: "Ninety finish" },
+      { type: "highlight", nodeId: "b", phrase: "The average" },
+    ]).map((c) => c.startCaptionId),
+  ).toEqual(["cue-2", "cue-4"]);
 });
 
 it("reports every held scene across the batch and leaves later valid cues usable", () => {
