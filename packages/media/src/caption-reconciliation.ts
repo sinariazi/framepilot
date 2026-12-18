@@ -50,7 +50,13 @@ function spokenCue(text: string) {
   const tokens: string[] = [];
   // "and" can be omitted inside one cardinal, never between two values.
   const optionalAnd = new Set<number>();
-  for (const word of words(text)) {
+  // Split only an allowlisted protocol token. Keep the version numeric so
+  // the exact cardinal and full-cue comparison below still apply.
+  const comparable = text.replace(
+    /(^|\s)http(?:\/|\s+)?([23])(?:\.0)?(?=[.,!?]?(?:\s|$))/gi,
+    "$1http $2",
+  );
+  for (const word of words(comparable)) {
     if (!/\d/.test(word)) {
       tokens.push(...normalizedWords(word));
       continue;

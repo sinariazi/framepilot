@@ -1,3 +1,4 @@
+import { resolveCaptionAnchors } from "@framepilot/schemas";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { reconcileCaptionRecord } from "./caption-reconciliation.ts";
@@ -294,6 +295,72 @@ describe("exact English cardinal renderings", () => {
       "The service accepted thirty requests.",
       ["The service accepted " + value + " requests."],
     );
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+  });
+});
+
+describe("protocol versions in measured English cues", () => {
+  it("restores only the protocol spelling and keeps measured animation anchors", () => {
+    const script =
+      "Consider HTTP two. One connection can carry several overlapping streams. Picture a browser loading a seating map, checking prices and fetching availability together. A connection counter can show one while three requests are in progress.";
+    const { source, record } = fixture(
+      script,
+      [
+        "Consider HTTP/2.",
+        "One connection can carry several overlapping streams.",
+        "Picture a browser loading a seating map,",
+        "checking prices and fetching availability together.",
+        "A connection counter can show one",
+        "while three requests are in progress.",
+      ],
+      [0, 2320, 5640, 8000, 11200, 13200, 15140],
+    );
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(record).toEqual(before);
+    expect(result.raw).toEqual(before);
+    const expected = structuredClone(before.cues);
+    expected[0]!.text = "Consider HTTP two.";
+    expect(result.corrected.cues).toEqual(expected);
+    expect(result.timingChanged).toBe(false);
+    expect(result.reviewRequired).toBe(true);
+    expect(
+      resolveCaptionAnchors(result.corrected.cues, [
+        { type: "highlight", nodeId: "proxy", phrase: "One connection" },
+        { type: "highlight", nodeId: "server", phrase: "a seating map" },
+      ]).map((c) => c.startCaptionId),
+    ).toEqual(["cue-2", "cue-3"]);
+  });
+  it.each([
+    ["HTTP2", "two"],
+    ["HTTP 2", "two"],
+    ["HTTP 2.0", "two"],
+    ["HTTP/2.0", "two"],
+    ["http/3", "three"],
+    ["HTTP3", "three"],
+  ])("accepts %s with matching context", (form, n) => {
+    const { source, record } = fixture("Use HTTP " + n + " for two requests.", [
+      "Use " + form + " for 2 requests.",
+    ]);
+    expect(reconcileCaptionRecord(record, source).corrected.cues[0]?.text).toBe(
+      source.transcript,
+    );
+  });
+  it.each([
+    "HTTP/3",
+    "HTTP/2.1",
+    "HTTP/1.1",
+    "HTTPS/2",
+    "HTTP/02",
+    "HTTP/2-beta",
+    "HTTP/2%",
+    "HTTP/2/3",
+    "HTTP -2",
+    "HTTP 2.5",
+    "not HTTP/2",
+    "HTTP/2 with 3 retries",
+  ])("rejects changed meaning or unsupported notation %s", (form) => {
+    const { source, record } = fixture("Use HTTP two.", ["Use " + form + "."]);
     expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
   });
 });
