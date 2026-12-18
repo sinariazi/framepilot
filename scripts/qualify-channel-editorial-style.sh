@@ -31,9 +31,15 @@ pnpm --filter @framepilot/schemas typecheck
 pnpm --filter @framepilot/storage typecheck
 pnpm --filter @framepilot/schemas lint
 pnpm --filter @framepilot/storage lint
+pnpm --filter @framepilot/studio typecheck
+pnpm --filter @framepilot/studio lint
+pnpm typecheck:e2e
+pnpm lint:e2e
+node --experimental-strip-types --test packages/storage/src/project-purge-files.node-test.ts
 pnpm exec vitest run \
   packages/storage/src/channel-editorial-styles.test.ts \
-  packages/storage/src/creator-native-themes.test.ts
+  packages/storage/src/creator-native-themes.test.ts \
+  apps/studio/lib/local-api.test.ts
 image="$(docker inspect --format '{{.Image}}' framepilot-db-1)"
 role="fp060_$(openssl rand -hex 8)"
 password="$(openssl rand -hex 24)"

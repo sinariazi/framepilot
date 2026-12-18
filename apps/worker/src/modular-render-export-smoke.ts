@@ -77,7 +77,7 @@ async function main() {
     assert.equal(db.rows[0]?.existing, null);
     assert.deepEqual(
       await migrate(pool),
-      Array.from({ length: 27 }, (_, i) => i + 1),
+      Array.from({ length: 28 }, (_, i) => i + 1),
     );
     const root = findWorkspaceRoot();
     const source = real

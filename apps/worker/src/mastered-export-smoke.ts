@@ -47,7 +47,7 @@ async function main() {
     );
     assert.equal(db.rows[0]?.name, "framepilot_test");
     assert.equal(db.rows[0]?.existing, null);
-    assert.deepEqual(await migrate(pool), Array.from({ length: 27 }, (_, i) => i + 1));
+    assert.deepEqual(await migrate(pool), Array.from({ length: 28 }, (_, i) => i + 1));
     const data = resolve(target, "data");
     process.env.DATABASE_URL = "";
     process.env.FRAMEPILOT_DATA_DIR = data;

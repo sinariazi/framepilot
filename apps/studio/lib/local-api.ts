@@ -71,11 +71,18 @@ import {
   RenameVideoRequestSchema,
   DeleteVideoRequestSchema,
   VideoTrashResponseSchema,
+  ProjectPurgePlanSchema,
+  ProjectPurgeRequestSchema,
+  ProjectPurgeResultSchema,
+  ProjectPurgePendingSchema,
+  ProjectPurgeBatchPlanSchema,
+  ProjectPurgeBatchResultSchema,
   type ApiErrorCode,
 } from "@framepilot/schemas";
 import {
   repositories,
   ProjectLibraryConflict,
+  ProjectPurgeService,
   BrandPresetRepository,
   ChannelProfileRepository,
   CreatorChannelRepository,
@@ -378,6 +385,34 @@ export function createLocalApi(
         if (request.method !== "GET") throw method();
         const { limit, after } = page(request);
         return json(ProjectListResponseSchema.parse(await repositories(getDatabase()).projects.listTrash(limit, after)));
+      }
+      if (resource === "project-trash" && segments.length === 3 &&
+          ((rawId === "actions" && action === "purge-all") || action === "purge")) {
+        noQuery(request);
+        if (request.method !== "GET" && request.method !== "POST") throw method();
+        const all = action === "purge-all";
+        const projectId = all ? null : id(rawId);
+        const parsed = request.method === "POST"
+          ? ProjectPurgeRequestSchema.safeParse(await readJson(request)) : null;
+        if (parsed && !parsed.success) throw invalid();
+        const service = new ProjectPurgeService(getDatabase(), getDataDir());
+        if (!parsed) return projectId === null
+          ? json(ProjectPurgeBatchPlanSchema.parse(await service.previewAll()))
+          : json(ProjectPurgePlanSchema.parse(await service.preview(projectId)));
+        if (!parsed.success) throw invalid();
+        return projectId === null
+          ? json(ProjectPurgeBatchResultSchema.parse(await service.purgeAll(parsed.data.digest)))
+          : json(ProjectPurgeResultSchema.parse(await service.purge(projectId, parsed.data.digest)));
+      }
+      if (resource === "project-purge-receipts") {
+        noQuery(request);
+        if (segments.length === 1 && request.method === "GET")
+          return json(ProjectPurgePendingSchema.parse(await new ProjectPurgeService(getDatabase(), getDataDir()).pending()));
+        if (segments.length === 2 && request.method === "POST") {
+          const projectId = id(rawId);
+          return json(ProjectPurgeResultSchema.parse(await new ProjectPurgeService(getDatabase(), getDataDir()).cleanup(projectId)));
+        }
+        throw method();
       }
       if (resource === "project-trash" && segments.length === 2) {
         if (request.method !== "POST") throw method();

@@ -63,6 +63,10 @@ A separately authored technical documentary can be supplied as an explicit nativ
 
 Technical explainers use the accepted standard-artwork and execution/continuity direction. Psychology uses a separate opt-in original illustrated style; current storybook output is not editorially accepted. No AI-generated final artwork or unapproved third-party assets.
 
+### Video retention (source-staged)
+
+Videos → Trash keeps the existing Restore action. Migration 028 adds explicit Delete permanently and Empty Trash for ordinary projects after a measured export-file preview, exact confirmation and idle checks. Database records and verified standard exports are removed; the shared registered media pool and backups are retained. The change is not deployed until local isolated qualification and the canonical activation gates pass. See [data lifecycle](docs/data-lifecycle.md) for scope and pending asset ownership/archive work.
+
 ## Local operation
 
 Optional native macOS host preparation: `python3 -B scripts/host-resource-manager.py --check` reports host pressure, swap occupancy, disk and Ollama residency. For a new local installation, after offline/bridge qualification, install the per-user agent with `--install` (or use `--serve` for foreground operation); `--uninstall` removes its launch agent. Activate a freshly built Worker via `scripts/deploy-main.py --activate --enable-host-resources` under the normal deployment gates. Production jobs then require a fresh readiness response before inference/media/render; the host agent prevents idle sleep and monitors resources while the job runs. No forced swap clearing or unrelated process termination. See [roadmap](todo.md) for qualification status.

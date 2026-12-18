@@ -37,6 +37,12 @@ import {
   RenameVideoRequestSchema,
   DeleteVideoRequestSchema,
   VideoTrashResponseSchema,
+  ProjectPurgePlanSchema,
+  ProjectPurgeRequestSchema,
+  ProjectPurgeResultSchema,
+  ProjectPurgePendingSchema,
+  ProjectPurgeBatchPlanSchema,
+  ProjectPurgeBatchResultSchema,
   RevisionDetailResponseSchema,
   type CreateProjectRequest,
   type Project,
@@ -98,6 +104,26 @@ export const deleteVideo = (id: string, expectedTitle: string) =>
   });
 export const restoreVideo = (id: string) =>
   apiRequest("project-trash/" + encodeURIComponent(IdSchema.parse(id)), VideoTrashResponseSchema, {method:"POST"});
+export const previewVideoPurge = (id: string) =>
+  apiRequest("project-trash/" + encodeURIComponent(IdSchema.parse(id)) + "/purge", ProjectPurgePlanSchema);
+export const permanentlyDeleteVideo = (id: string, digest: string) =>
+  apiRequest("project-trash/" + encodeURIComponent(IdSchema.parse(id)) + "/purge", ProjectPurgeResultSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(ProjectPurgeRequestSchema.parse({ digest, confirmation: "DELETE PERMANENTLY" })),
+  });
+export const previewEmptyTrash = () =>
+  apiRequest("project-trash/actions/purge-all", ProjectPurgeBatchPlanSchema);
+export const emptyTrash = (digest: string) =>
+  apiRequest("project-trash/actions/purge-all", ProjectPurgeBatchResultSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(ProjectPurgeRequestSchema.parse({ digest, confirmation: "DELETE PERMANENTLY" })),
+  });
+export const listPendingVideoCleanup = (signal?: AbortSignal) =>
+  apiRequest("project-purge-receipts", ProjectPurgePendingSchema, { signal });
+export const retryVideoCleanup = (id: string) =>
+  apiRequest("project-purge-receipts/" + encodeURIComponent(IdSchema.parse(id)), ProjectPurgeResultSchema, { method: "POST" });
 export const getProject = (id: string, after?: string, signal?: AbortSignal) =>
   apiRequest(
     "projects/" +

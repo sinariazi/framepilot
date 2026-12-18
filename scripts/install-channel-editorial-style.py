@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit additive local schema maintenance (026 or 027); no image rebuild."""
+"""Explicit additive local schema maintenance (026–028); no image rebuild."""
 import argparse
 import importlib.util
 import json
@@ -27,7 +27,7 @@ import { loadRuntimeConfig } from "@framepilot/runtime";
 import { createPool, migrate } from "./src/index.ts";
 const [name,port,oid,targetText] = process.argv.slice(1);
 const target=Number(targetText);
-assert.ok([26,27].includes(target));
+assert.ok([26,27,28].includes(target));
 assert.match(name,/^(framepilot|fp_style_shadow_[a-f0-9]{12})$/);
 const url = new URL(loadRuntimeConfig().databaseUrl);
 assert.ok(["localhost","127.0.0.1","[::1]"].includes(url.hostname));
@@ -63,7 +63,7 @@ def normalized(rows):
 def verify_additive(before, after, expected, target):
     require(after["ledger"][:target-1] == before["ledger"]
             and normalized(after["ledger"]) == expected, "Ledger changed unexpectedly")
-    name = "creator_channel_editorial_styles" if target == 26 else "project_trash"
+    name = {26: "creator_channel_editorial_styles", 27: "project_trash", 28: "project_purge_receipts"}[target]
     require(set(after["tables"]) == set(before["tables"]) | {name}
             and after["tables"][name]["rows"] == 0, "Unexpected new table contents")
     for table, record in before["tables"].items():
@@ -83,7 +83,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", required=True)
     parser.add_argument("--qualification", type=Path, required=True)
-    parser.add_argument("--target", type=int, choices=(26,27), default=26)
+    parser.add_argument("--target", type=int, choices=(26,27,28), default=26)
     args = parser.parse_args()
     target = args.target
     require(run("git", "branch", "--show-current") == "main"
@@ -105,6 +105,9 @@ def main():
     if target == 27:
         require(json.loads((qualification / "database-verification.json").read_text()).get("videoTrash") is True,
                 "Missing video trash qualification")
+    if target == 28:
+        require(json.loads((qualification / "database-verification.json").read_text()).get("projectPurge") is True,
+                "Missing isolated permanent-deletion qualification")
     expected = ledger_expected(target)
     before = a.snapshot()
     old = {s: a.info("framepilot-" + s + "-1") for s in ("db", *SERVICES)}

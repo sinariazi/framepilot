@@ -69,6 +69,22 @@ function isolatedApi() {
   };
 }
 
+describe("permanent video deletion HTTP boundary", () => {
+  it("rejects malformed, unconfirmed and cross-origin purge requests before accessing storage", async () => {
+    const api = isolatedApi();
+    const post = (body: unknown) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    for (const route of ["project-trash/test/purge", "project-trash/actions/purge-all"]) {
+      await api.reject(route, 400, "INVALID_REQUEST", post({ digest: "a".repeat(64) }));
+      await api.reject(route, 400, "INVALID_REQUEST", post({ digest: "invalid", confirmation: "DELETE PERMANENTLY" }));
+      await api.reject(route, 400, "INVALID_REQUEST", post({ digest: "a".repeat(64), confirmation: "DELETE PERMANENTLY", path: "/tmp" }));
+      await api.reject(route, 405, "METHOD_NOT_ALLOWED", { method: "DELETE" });
+      await api.reject(route, 403, "FORBIDDEN", { ...post({ digest: "a".repeat(64), confirmation: "DELETE PERMANENTLY" }), headers: { "content-type": "application/json", origin: "http://remote.example" } });
+      await api.reject(route + "?force=true", 400, "INVALID_REQUEST");
+    }
+    await api.reject("project-purge-receipts/test", 405, "METHOD_NOT_ALLOWED", { method: "DELETE" });
+  });
+});
+
 describe("native creator HTTP boundary", () => {
   it("keeps all native routes disabled without the creator flag", async () => {
     const api = isolatedApi();

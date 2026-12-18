@@ -142,6 +142,10 @@ const migrations = [
     version: 27,
     file: new URL("../migrations/027_project_trash.sql", import.meta.url),
   },
+  {
+    version: 28,
+    file: new URL("../migrations/028_project_purge.sql", import.meta.url),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(

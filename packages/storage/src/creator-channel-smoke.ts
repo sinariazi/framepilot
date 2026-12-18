@@ -116,7 +116,7 @@ async function main() {
       await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")
     ).rows;
     try {
-      assert.deepEqual(await migrate(pool), [24, 25, 26, 27]);
+      assert.deepEqual(await migrate(pool), [24, 25, 26, 27, 28]);
     } catch (error) {
       // Preserve the transaction rollback check and report only safe SQL
       // diagnostics, never the connection URL or row payload.
@@ -322,7 +322,7 @@ async function main() {
         {
           passed: true,
           migration: 24,
-          migrationsApplied: [24, 25, 26, 27],
+          migrationsApplied: [24, 25, 26, 27, 28],
           priorLedgerPreserved: true,
           legacyProjectUnchanged: true,
           channelDefaults: true,

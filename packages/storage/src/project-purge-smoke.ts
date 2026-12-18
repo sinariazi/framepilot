@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdtemp, mkdir, writeFile, readFile, lstat, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Pool } from "pg";
+import { CreativeBriefSchema, StoryboardSchema, VideoManifestSchema } from "@framepilot/schemas";
+import briefInput from "../../../examples/creative-brief.json" with { type: "json" };
+import props from "../../../examples/video-fixture-props.json" with { type: "json" };
+import { ProjectLifecycle, ProjectPurgeService, repositories } from "./index.ts";
+
+// Called only by the existing isolated DB qualification, never against live.
+export async function verifyProjectPurge(pool: Pool, nativeProject: { projectId: string; title: string }) {
+  const database = (await pool.query<{ name: string }>("SELECT current_database() AS name")).rows[0]?.name;
+  assert.match(database ?? "", /^fp060_[a-f0-9]{16}$/);
+  const temp = await mkdtemp(join(tmpdir(), "framepilot-purge-smoke-"));
+  const lifecycle = new ProjectLifecycle(pool);
+  const repo = repositories(pool);
+  const purge = new ProjectPurgeService(pool, temp);
+  try {
+    await repo.projects.trashVideo(nativeProject.projectId, { expectedTitle: nativeProject.title });
+    const nativePlan = await purge.preview(nativeProject.projectId);
+    assert.deepEqual(await purge.purge(nativeProject.projectId, nativePlan.digest), { projectId: nativeProject.projectId, cleanupComplete: true });
+    assert.equal((await pool.query("SELECT 1 FROM creator_native_project_themes WHERE project_id=$1", [nativeProject.projectId])).rowCount, 0);
+    assert.equal((await pool.query("SELECT 1 FROM creator_channel_projects WHERE project_id=$1", [nativeProject.projectId])).rowCount, 0);
+    const brief = CreativeBriefSchema.parse(briefInput);
+    const base = VideoManifestSchema.parse(props.manifest);
+    const board = StoryboardSchema.parse({ schemaVersion: 1, title: base.title, format: base.format,
+      themeId: base.theme.id, scenes: base.scenes.map((entry) => entry.scene) });
+    const { project, draft } = await lifecycle.createProject("Purge fixture", brief);
+    const retained = await lifecycle.createProject("Keep fixture", brief);
+    await lifecycle.editDraft(project.id, draft.revision.id, 1, brief, board);
+    await lifecycle.approve(project.id, draft.revision.id, 2);
+    const manifest = VideoManifestSchema.parse({ ...base, id: randomUUID(), projectId: project.id, revisionId: draft.revision.id });
+    await lifecycle.freeze(manifest);
+    const job = await repo.jobs.create({ schemaVersion: 1, projectId: project.id, revisionId: draft.revision.id, kind: "render", manifestId: manifest.id });
+    await repo.jobs.updateStatus(job.id, "queued", "running");
+    await repo.jobs.updateStatus(job.id, "running", "completed");
+    const exported = await repo.exports.create(job.id, manifest);
+    const target = join(temp, "exports", exported.id);
+    await mkdir(target, { recursive: true });
+    const bytes = Buffer.from("synthetic export fixture; not a rendered video");
+    await writeFile(join(target, "video.mp4"), bytes);
+    await pool.query("INSERT INTO export_artifacts(export_id,metadata) VALUES ($1,$2)", [exported.id, JSON.stringify({ files: { "video.mp4": { sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") } } })]);
+    const sharedAssetId = randomUUID();
+    const sharedMetadata = { schemaVersion: 1, id: sharedAssetId, kind: "audio", mimeType: "audio/wav", sizeBytes: 6, durationMs: 1000, sha256: createHash("sha256").update("shared").digest("hex"), createdAt: new Date().toISOString(), provenance: { source: "generated", provider: "fixture" } };
+    await pool.query("INSERT INTO assets(id,sha256,kind,metadata,created_at) VALUES ($1,$2,'audio',$3,now())", [sharedAssetId, sharedMetadata.sha256, JSON.stringify(sharedMetadata)]);
+    for (const id of [project.id, retained.project.id]) await pool.query("INSERT INTO voice_preview_cache(project_id,cache_key,asset_id) VALUES ($1,$2,$3)", [id, "a".repeat(64), sharedAssetId]);
+    await mkdir(join(temp, "assets"));
+    await writeFile(join(temp, "assets", "protected"), "shared");
+    await assert.rejects(purge.preview(project.id), /no longer in Trash/);
+    await assert.rejects(pool.query("DELETE FROM exports WHERE id=$1", [exported.id]), /immutable/);
+    // Trash remains recoverable and a direct SQL snapshot mutation is forbidden.
+    await repo.projects.trashVideo(project.id, { expectedTitle: project.title });
+    await assert.rejects(pool.query("DELETE FROM frozen_manifests WHERE id=$1", [manifest.id]), /immutable/);
+    const first = await purge.preview(project.id);
+    assert.equal(first.reclaimableBytes, bytes.length);
+    assert.equal(first.exportCount, 1);
+    assert.equal(first.retainedAssetCount, 1);
+    await repo.projects.restoreVideo(project.id);
+    await assert.rejects(purge.purge(project.id, first.digest), /no longer in Trash/);
+    await repo.projects.trashVideo(project.id, { expectedTitle: project.title });
+    await assert.rejects(purge.purge(project.id, first.digest), /plan changed/);
+    const second = await purge.preview(project.id);
+    assert.notEqual(first.digest, second.digest);
+    const active = await repo.jobs.create({ schemaVersion: 1, projectId: retained.project.id, revisionId: retained.draft.revision.id, kind: "generate-storyboard", brief });
+    await assert.rejects(purge.purge(project.id, second.digest), /active jobs/);
+    await repo.jobs.updateStatus(active.id, "queued", "cancelled");
+    const result = await purge.purge(project.id, second.digest);
+    assert.deepEqual(result, { projectId: project.id, cleanupComplete: true });
+    assert.equal((await pool.query("SELECT 1 FROM projects WHERE id=$1", [project.id])).rowCount, 0);
+    assert.equal((await pool.query("SELECT 1 FROM revisions WHERE project_id=$1", [project.id])).rowCount, 0);
+    assert.equal((await pool.query("SELECT 1 FROM exports WHERE id=$1", [exported.id])).rowCount, 0);
+    assert.equal((await pool.query("SELECT 1 FROM export_artifacts WHERE export_id=$1", [exported.id])).rowCount, 0);
+    assert.equal((await pool.query("SELECT 1 FROM frozen_manifests WHERE project_id=$1", [project.id])).rowCount, 0);
+    assert.equal((await pool.query("SELECT 1 FROM jobs WHERE project_id=$1", [project.id])).rowCount, 0);
+    assert.ok(await repo.projects.get(retained.project.id));
+    assert.equal((await pool.query("SELECT 1 FROM assets WHERE id=$1", [sharedAssetId])).rowCount, 1);
+    assert.equal((await pool.query("SELECT 1 FROM voice_preview_cache WHERE project_id=$1 AND asset_id=$2", [retained.project.id, sharedAssetId])).rowCount, 1);
+    assert.deepEqual((await pool.query("SELECT retained_asset_ids FROM project_purge_receipts WHERE project_id=$1", [project.id])).rows, [{retained_asset_ids: [sharedAssetId]}]);
+    await assert.rejects(pool.query("DELETE FROM project_purge_receipts WHERE project_id=$1", [project.id]), /immutable/);
+    assert.equal(await readFile(join(temp, "assets", "protected"), "utf8"), "shared");
+    await assert.rejects(lstat(target), { code: "ENOENT" });
+    assert.deepEqual(await purge.pending(), { pending: [] });
+    assert.deepEqual(await purge.cleanup(project.id), result);
+    // Batch confirmation binds the entire current Trash roster.
+    const a = await lifecycle.createProject("Batch A", brief);
+    const b = await lifecycle.createProject("Batch B", brief);
+    await repo.projects.trashVideo(a.project.id, { expectedTitle: a.project.title });
+    const stale = await purge.previewAll();
+    await repo.projects.trashVideo(b.project.id, { expectedTitle: b.project.title });
+    await assert.rejects(purge.purgeAll(stale.digest), /changed/);
+    const batch = await purge.previewAll();
+    assert.equal(batch.projects.length, 2);
+    const done = await purge.purgeAll(batch.digest);
+    assert.deepEqual(new Set(done.projectIds), new Set([a.project.id, b.project.id]));
+    assert.deepEqual(done.pendingIds, []);
+    assert.equal((await repo.projects.listTrash()).projects.length, 0);
+    assert.ok(await repo.projects.get(retained.project.id));
+  } finally { await rm(temp, { recursive: true, force: true }); }
+}

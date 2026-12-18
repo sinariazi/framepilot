@@ -282,6 +282,36 @@ export const DeleteVideoRequestSchema = z.strictObject({
   expectedTitle: z.string().min(1).max(160),
 });
 export const VideoTrashResponseSchema = z.strictObject({ projectId: IdSchema, trashed: z.boolean() });
+export const ProjectPurgePlanSchema = z.strictObject({
+  projectId: IdSchema,
+  title: z.string().min(1).max(160),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  exportCount: z.number().int().min(0).max(100),
+  retainedAssetCount: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  reclaimableBytes: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+});
+export const ProjectPurgeRequestSchema = z.strictObject({
+  digest: ProjectPurgePlanSchema.shape.digest,
+  confirmation: z.literal("DELETE PERMANENTLY"),
+});
+export const ProjectPurgeResultSchema = z.strictObject({
+  projectId: IdSchema,
+  cleanupComplete: z.boolean(),
+});
+export const ProjectPurgePendingSchema = z.strictObject({
+  pending: z.array(z.strictObject({ projectId: IdSchema, title: z.string().min(1).max(160) })).max(100),
+});
+export const ProjectPurgeBatchPlanSchema = z.strictObject({
+  digest: ProjectPurgePlanSchema.shape.digest,
+  projects: z.array(ProjectPurgePlanSchema).min(1).max(50),
+  reclaimableBytes: ProjectPurgePlanSchema.shape.reclaimableBytes,
+});
+export const ProjectPurgeBatchResultSchema = z.strictObject({
+  projectIds: z.array(IdSchema).min(1).max(50),
+  pendingIds: z.array(IdSchema).max(50),
+});
+export type ProjectPurgeBatchPlan = z.infer<typeof ProjectPurgeBatchPlanSchema>;
+export type ProjectPurgePlan = z.infer<typeof ProjectPurgePlanSchema>;
 export const ProjectListResponseSchema = z.strictObject({
   projects: z.array(ProjectSchema),
   nextCursor: IdSchema.nullable(),

@@ -2,27 +2,142 @@
 
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
-import type { Project } from "@framepilot/schemas";
+import type { Project, ProjectPurgePlan, ProjectPurgeBatchPlan } from "@framepilot/schemas";
 import {
   listProjects,
   listTrash,
   renameVideo,
   deleteVideo,
   restoreVideo,
+  previewVideoPurge,
+  permanentlyDeleteVideo,
+  listPendingVideoCleanup,
+  retryVideoCleanup,
+  previewEmptyTrash,
+  emptyTrash,
   mergeProjects,
   errorMessage,
 } from "../lib/studio-client";
 import { StudioIcon } from "./studio-shell";
 import { listCreatorProjects } from "../lib/creator-client";
 
+function formatReclaimableBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
+}
+
+function EmptyTrashAction({ onSaved }: { onSaved: () => void }) {
+  const [plan, setPlan] = useState<ProjectPurgeBatchPlan | null>(null);
+  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function review() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try { setPlan(await previewEmptyTrash()); }
+    catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+  async function confirm() {
+    if (busy || !plan || confirmation !== "DELETE PERMANENTLY") return;
+    setBusy(true);
+    setError("");
+    try { await emptyTrash(plan.digest); onSaved(); }
+    catch (cause) { setError(errorMessage(cause)); }
+    finally { setPlan(null); setConfirmation(""); setBusy(false); }
+  }
+  return <div className="video-card-actions">
+    {!plan ? <button type="button" className="button secondary" disabled={busy} onClick={() => void review()}>Empty Trash</button> : (
+      <form onSubmit={(event) => {event.preventDefault(); void confirm();}}>
+        <p><strong>Permanently delete all {plan.projects.length} videos?</strong> These projects cannot be restored.</p>
+        <ul>{plan.projects.map((project) => <li key={project.projectId}>{project.title} — {formatReclaimableBytes(project.reclaimableBytes)}</li>)}</ul>
+        <p>Total verified export bytes: {formatReclaimableBytes(plan.reclaimableBytes)}. Registered assets and backups are retained. If the request is interrupted, refresh Trash before trying again.</p>
+        <label htmlFor="empty-trash-confirm">Type DELETE PERMANENTLY to confirm</label>
+        <input id="empty-trash-confirm" autoComplete="off" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={busy} />
+        <div className="form-actions">
+          <button type="submit" className="button secondary" disabled={busy || confirmation !== "DELETE PERMANENTLY"}>Permanently delete all</button>
+          <button type="button" className="button secondary" disabled={busy} onClick={() => {setPlan(null); setConfirmation("");}}>Cancel</button>
+        </div>
+      </form>
+    )}
+    {busy && <p role="status" className="muted small">Checking storage…</p>}
+    {error && <p role="alert" className="notice error">{error}</p>}
+  </div>;
+}
+
+function PendingVideoCleanup({ refresh, onSaved }: { refresh: number; onSaved: () => void }) {
+  const [pending, setPending] = useState<{ projectId: string; title: string }[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    void listPendingVideoCleanup(controller.signal).then((value) => {
+      if (!controller.signal.aborted) { setPending(value.pending); }
+    }).catch((cause) => { if (!controller.signal.aborted) setError(errorMessage(cause)); });
+    return () => controller.abort();
+  }, [refresh]);
+  async function retry(id: string) {
+    if (busy) return;
+    setBusy(id);
+    setError("");
+    try {
+      const result = await retryVideoCleanup(id);
+      if (!result.cleanupComplete) setError("File cleanup is still pending. Finish active work and check the storage location; no unverified file was removed.");
+      onSaved();
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(null); }
+  }
+  return pending.length || error ? (
+    <div className="notice" role="status">
+      <h3>Pending permanent deletion cleanup</h3>
+      <p>These project records are already removed. Retry only the previously confirmed export file cleanup.</p>
+      {pending.map((project) => <div key={project.projectId} className="form-actions">
+        <span>{project.title}</span>
+        <button type="button" className="button secondary" disabled={busy !== null} onClick={() => void retry(project.projectId)}>Retry cleanup</button>
+      </div>)}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  ) : null;
+}
+
 // A single action component serves every library; never nest buttons in links.
 function VideoActions({ video, trashed, onSaved }: {
   video: Project; trashed: boolean; onSaved: () => void;
 }) {
-  const [action, setAction] = useState<"rename" | "delete" | null>(null);
+  const [action, setAction] = useState<"rename" | "delete" | "purge" | null>(null);
   const [name, setName] = useState(video.title);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [purgePlan, setPurgePlan] = useState<ProjectPurgePlan | null>(null);
+  const [confirmation, setConfirmation] = useState("");
+  async function reviewPurge() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setConfirmation("");
+    setPurgePlan(null);
+    try {
+      setPurgePlan(await previewVideoPurge(video.id));
+      setAction("purge");
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+  async function confirmPurge() {
+    if (busy || !purgePlan || confirmation !== "DELETE PERMANENTLY") return;
+    setBusy(true);
+    setError("");
+    try {
+      await permanentlyDeleteVideo(video.id, purgePlan.digest);
+      onSaved();
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setPurgePlan(null);
+      setConfirmation("");
+      setAction(null);
+    } finally { setBusy(false); }
+  }
   async function save(kind: "rename" | "delete" | "restore") {
     if (busy) return;
     setBusy(true);
@@ -40,8 +155,25 @@ function VideoActions({ video, trashed, onSaved }: {
   return (
     <div className="video-card-actions" aria-label={"Manage " + video.title}>
       {trashed ? (
-        <button type="button" className="button secondary" disabled={busy}
-          onClick={() => void save("restore")} aria-label={"Restore " + video.title}>Restore</button>
+        action === "purge" && purgePlan ? (
+          <form onSubmit={(event) => { event.preventDefault(); void confirmPurge(); }}>
+            <p><strong>Permanently delete {video.title}?</strong> This cannot be restored.</p>
+            <p>{purgePlan.exportCount} export bundle(s), {formatReclaimableBytes(purgePlan.reclaimableBytes)} of verified files eligible for cleanup. Project records will be erased; {purgePlan.retainedAssetCount} potentially referenced registered asset(s) and all backups are retained. If interrupted, refresh Trash before trying again.</p>
+            <label htmlFor={"purge-" + video.id}>Type DELETE PERMANENTLY to confirm</label>
+            <input id={"purge-" + video.id} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={busy} autoComplete="off" />
+            <div className="form-actions">
+              <button type="submit" className="button secondary" disabled={busy || confirmation !== "DELETE PERMANENTLY"}>Delete permanently</button>
+              <button type="button" className="button secondary" disabled={busy} onClick={() => {setAction(null); setPurgePlan(null); setConfirmation("");}}>Cancel</button>
+            </div>
+          </form>
+        ) : (
+          <div className="form-actions">
+            <button type="button" className="button secondary" disabled={busy}
+              onClick={() => void save("restore")} aria-label={"Restore " + video.title}>Restore</button>
+            <button type="button" className="button secondary" disabled={busy}
+              onClick={() => void reviewPurge()} aria-label={"Review permanent deletion of " + video.title}>Delete permanently</button>
+          </div>
+        )
       ) : action === null ? (
         <div className="form-actions">
           <button type="button" className="button secondary" disabled={busy}
@@ -184,6 +316,8 @@ export function ProjectList({
           <button type="button" className="button secondary" aria-pressed={trash} onClick={() => {if (!trash) {setProjects([]); setCursor(null); setTrash(true); reload();}}}>Trash</button>
         </div>
       )}
+      {trash && !loading && projects.length > 0 && <EmptyTrashAction onSaved={reload} />}
+      {trash && <PendingVideoCleanup refresh={refresh} onSaved={reload} />}
       {error && (
         <div className="notice error" role="alert">
           <p>{error}</p>
@@ -208,7 +342,7 @@ export function ProjectList({
           </span>
           <h3>{trash ? "Trash is empty" : "No projects yet"}</h3>
           <p>
-            {trash ? "Deleted videos can be restored here. No media is permanently erased." : "Start with a topic and create your first video project. Your work is stored locally."}
+            {trash ? "Videos moved to Trash can be restored or permanently deleted here." : "Start with a topic and create your first video project. Your work is stored locally."}
           </p>
           {!trash && createHref && (
             <Link className="button primary" href={createHref}>

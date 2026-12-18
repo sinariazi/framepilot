@@ -45,6 +45,33 @@ test("actual creator library and shared saved-theme draft form", async ({
   }
   await expect(nav.getByRole("link")).toHaveCount(5);
   await expect(nav.getByRole("link", { name: "Standalone videos" })).toHaveCount(0);
+  // Destructive behavior is exercised before any queued Fast jobs exist and
+  // only on disposable drafts created in the isolated browser database.
+  for (const title of ["Purge browser one", "Purge browser two", "Purge browser three"]) {
+    const created = await page.request.post("/api/v1/projects", { data: { title, theme: themeInput, brief: briefInput } });
+    expect(created.status()).toBe(201);
+  }
+  await nav.getByRole("link", { name: "Videos", exact: true }).click();
+  for (const title of ["Purge browser one", "Purge browser two", "Purge browser three"]) {
+    await page.getByRole("button", { name: "Delete " + title, exact: true }).click();
+    await page.getByRole("button", { name: "Move to Trash", exact: true }).click();
+    await expect(page.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Trash", exact: true }).click();
+  await page.getByRole("button", { name: "Review permanent deletion of Purge browser one", exact: true }).click();
+  // The actual confirmation submit is disabled until the exact phrase is entered.
+  const label = page.getByLabel("Type DELETE PERMANENTLY to confirm", { exact: true });
+  await expect(label).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete permanently", exact: true })).toBeDisabled();
+  await label.fill("DELETE PERMANENTLY");
+  await page.getByRole("button", { name: "Delete permanently", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Purge browser one", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Empty Trash", exact: true }).click();
+  await expect(page.getByText("Permanently delete all 2 videos?", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Permanently delete all", exact: true })).toBeDisabled();
+  await page.getByLabel("Type DELETE PERMANENTLY to confirm", { exact: true }).fill("DELETE PERMANENTLY");
+  await page.getByRole("button", { name: "Permanently delete all", exact: true }).click();
+  await expect(page.getByText("Trash is empty", { exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "Styles & themes", exact: true }).click();
   await expect(page.getByRole("link", { name: "Manage production themes" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Manage brand presets" })).toBeVisible();
