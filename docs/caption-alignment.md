@@ -101,3 +101,20 @@ remains on the Mac. The isolated runtime was adjusted to preserve the normal
 image home and disposable writable layer; the precise cause of the earlier
 Kokoro failure is unconfirmed until a new isolated run. A complete 31-scene
 report with qualified=true remains required before preparing application images.
+
+Follow-up Mac evidence at d22c4077: all 31 scenes produced verified speech
+and raw captions (19 reused, 12 newly synthesized/aligned in isolation).
+Thirty scenes passed review; the sole hold was lb-07, where Whisper rendered
+the approved technical phrase “layer four balancer” as “layer for balancer”.
+There was no runtime failure, no unqualified media record and no live write.
+The v4 directional recognition comparison now recognizes that specific
+English networking homophone only when the approved narration contains
+“layer four/4 [load] balancer(s)” and the raw phrase has the same narrow word
+context, even across fixed cue boundaries. It does not globally turn “for”
+into a number, authorize numeric mismatches or alter raw recognition.
+The remaining full alignment, protected-token, uniqueness and anchor gates
+are unchanged. Output using this repair carries script-reconcile-v4;
+unchanged paths retain their existing versions. Source tests use the exact
+reported combined scene-7 transcript and reconstructed boundaries, not a
+claim that the precise measured cues were supplied. Repeat isolated full
+qualification before preparing the updated normal image pair.

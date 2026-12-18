@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { LIMITS, type Scene } from "@framepilot/schemas";
 import { CaptionError, validateCaptions } from "./captions.ts";
 import { validateCaptionRecord, type CaptionSource } from "./caption-record.ts";
-import { captionEquivalence } from "./caption-equivalence.ts";
+import {
+  captionEquivalence,
+  technicalRecognitionTexts,
+} from "./caption-equivalence.ts";
 
 // Review-only reconciliation of verified, synthesized English narration.
 // Measured cue boundaries are fixed. This is not word-level forced alignment.
@@ -97,8 +100,15 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     (_, i) =>
       captionEquivalence(tokens.slice(0, i + 1).join(" ")).tokens.length,
   );
-  for (const cue of raw.cues) {
-    const rawForm = captionEquivalence(cue.text);
+  const recognized = technicalRecognitionTexts(
+    source.transcript,
+    raw.cues.map((cue) => cue.text),
+  );
+  const usedTechnicalHomophone = recognized.some(
+    (text, i) => normalized(text) !== normalized(raw.cues[i]!.text),
+  );
+  for (const [cueIndex, cue] of raw.cues.entries()) {
+    const rawForm = captionEquivalence(recognized[cueIndex]!);
     const original = rawForm.value;
     const originalWords = normalizedWords(cue.text);
     if (!original) reject("Empty normalized cue.");
@@ -183,7 +193,11 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     start = end;
     return { ...cue, text };
   });
-  const version = best.usedEquivalence ? "script-reconcile-v3" : VERSION;
+  const version = usedTechnicalHomophone
+    ? "script-reconcile-v4"
+    : best.usedEquivalence
+      ? "script-reconcile-v3"
+      : VERSION;
   const corrected = validateCaptionRecord(
     {
       ...raw,

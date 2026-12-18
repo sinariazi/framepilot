@@ -76,6 +76,34 @@ function spokenInteger(
   return i === start ? undefined : { value, end: i };
 }
 
+// Directional ASR-only repair of an observed English networking homophone.
+// Require the approved technical phrase, not just a number elsewhere in
+// the narration. Context may straddle fixed measured cue boundaries.
+export function technicalRecognitionTexts(
+  approved: string,
+  rawTexts: readonly string[],
+): readonly string[] {
+  if (!/\blayer\s+(?:four|4)\s+(?:load\s+)?balancers?\b/iu.test(approved))
+    return rawTexts;
+  const cueWords = rawTexts.map((text) => text.trim().split(/\s+/));
+  const flat = cueWords.flatMap((tokens, cue) =>
+    tokens.map((word, index) => ({ word, cue, index })),
+  );
+  for (let i = 1; i + 1 < flat.length; i++) {
+    // Bare words only: "layer, for" is not a technical compound.
+    if (
+      flat[i - 1]!.word.toLowerCase() !== "layer" ||
+      flat[i]!.word.toLowerCase() !== "for"
+    )
+      continue;
+    const next = flat[i + 1]!.word.toLowerCase() === "load" ? i + 2 : i + 1;
+    if (!/^balancers?[.!?,;:]?$/iu.test(flat[next]?.word ?? "")) continue;
+    const token = flat[i]!;
+    cueWords[token.cue]![token.index] = "four";
+  }
+  return cueWords.map((tokens) => tokens.join(" "));
+}
+
 export function captionEquivalence(text: string) {
   const words = text
     .trim()

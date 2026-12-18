@@ -448,6 +448,116 @@ describe("shared semantic comparison across mixed numbers and words", () => {
   });
 });
 
+describe("directional networking homophone equivalence", () => {
+  it.each([
+    "A typical layer four balancer picks a destination.",
+    "A typical layer 4 balancer picks a destination.",
+    "A typical layer four load balancer picks a destination.",
+  ])("recognizes the approved technical phrase %s", (script) => {
+    const { source, record } = fixture(script, [
+      script.replace(/layer (four|4)/, "layer for"),
+    ]);
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.version).toBe("script-reconcile-v4");
+    expect(result.corrected.cues).toEqual([
+      { ...record.cues[0], text: script },
+    ]);
+    expect(result.raw).toEqual(before);
+    expect(record).toEqual(before);
+    expect(result.editDistance).toBe(0);
+  });
+  it.each([
+    [
+      "A typical layer five balancer picks a destination.",
+      "A typical layer for balancer picks a destination.",
+    ],
+    [
+      "A typical layer four balancer picks a destination.",
+      "A typical layer seven balancer picks a destination.",
+    ],
+    [
+      "A typical layer four balancer picks a destination.",
+      "A typical layer, for balancer picks a destination.",
+    ],
+    [
+      "A typical layer four balancer picks a destination.",
+      "A typical layer for balancing picks a destination.",
+    ],
+    [
+      "The server received four requests and returned a result.",
+      "The server received for requests and returned a result.",
+    ],
+    [
+      "The server receives four requests.",
+      "The server receives five requests.",
+    ],
+    [
+      "The system uses a layer for balancer configuration.",
+      "The system uses a layer four balancer configuration.",
+    ],
+    [
+      "The layer four balancer receives ten requests.",
+      "The layer for balancer receives twelve requests.",
+    ],
+  ])("retains numeric and context protection: %s", (script, raw) => {
+    const { source, record } = fixture(script, [raw]);
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+  });
+  it("does not rewrite an ordinary approved preposition", () => {
+    const script = "The system uses a layer for balancer configuration.";
+    const { source, record } = fixture(script, [script]);
+    expect(reconcileCaptionRecord(record, source).changes).toEqual([]);
+  });
+  it.each([
+    ["A typical layer", "for balancer picks a destination."],
+    ["A typical layer for", "balancer picks a destination."],
+    ["A typical layer", "for", "balancer picks a destination."],
+  ])(
+    "supports unchanged cue boundaries across the technical phrase",
+    (...raw) => {
+      const script = "A typical layer four balancer picks a destination.";
+      const { source, record } = fixture(script, raw);
+      const result = reconcileCaptionRecord(record, source);
+      expect(result.corrected.cues.map((c) => c.text).join(" ")).toBe(script);
+      expect(
+        result.corrected.cues.map(({ id, startMs, endMs }) => ({
+          id,
+          startMs,
+          endMs,
+        })),
+      ).toEqual(
+        record.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+      );
+    },
+  );
+  it("reconciles the observed full scene 7 transcript and animation anchors with synthetic cue boundaries", () => {
+    const script =
+      "Could the balancer have sent Leo somewhere else? That depends on what it can see. A typical layer four balancer picks a destination for a new transport connection. Once that connection reaches server two, later messages on the same connection normally follow it. There may be no new routing decision when Leo clicks.";
+    const { source, record } = fixture(script, [
+      "Could the balancer have sent Leo somewhere else?",
+      "That depends on what it can see.",
+      "A typical layer for balancer picks a destination",
+      "for a new transport connection.",
+      "Once that connection reaches server two,",
+      "later messages on the same connection normally follow it.",
+      "There may be no new routing decision when Leo clicks.",
+    ]);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.corrected.cues.map((c) => c.text).join(" ")).toBe(script);
+    expect(
+      resolveCaptionAnchors(result.corrected.cues, [
+        {
+          type: "highlight",
+          nodeId: "lb",
+          phrase: "a new transport connection",
+        },
+        { type: "highlight", nodeId: "b", phrase: "later messages" },
+      ]).map((c) => c.startCaptionId),
+    ).toEqual(["cue-4", "cue-6"]);
+  });
+});
+
 it("reconciles the seven actual measured Load Balancing scene 19 cues and both anchors", () => {
   const script =
     "Here's why a single average can fool you. Imagine a hundred requests. Ninety finish in twenty milliseconds each. Ten take a full second each. The average is just a hundred and eighteen milliseconds, a time nobody actually experienced. Sort those requests from fastest to slowest. The one in position ninety five took a second.";
