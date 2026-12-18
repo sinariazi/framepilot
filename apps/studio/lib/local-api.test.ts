@@ -85,6 +85,53 @@ describe("permanent video deletion HTTP boundary", () => {
   });
 });
 
+describe("Trash visibility HTTP boundary", () => {
+  it("blocks recognized revision and job reads and mutations belonging to trashed projects", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING", "1");
+    vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", "1");
+    const query = vi.fn().mockResolvedValue({ rowCount: 1 });
+    const db = { query } as unknown as ConstructorParameters<
+      typeof WorkflowService
+    >[0];
+    const handler = createLocalApi(() => db);
+    const post = (body: unknown) => ({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const routes: [string, RequestInit?][] = [
+      ["revisions/r1"],
+      ["revisions/r1/approve", post({ expectedVersion: 1 })],
+      ["revisions/r1/channel-profile"],
+      ["revisions/r1/brand-preset"],
+      [
+        "revisions/r1/brand-preset",
+        post({ expectedVersion: 1, presetId: "p1", presetVersion: 1 }),
+      ],
+      ["revisions/r1/brand-production"],
+      ["revisions/r1/illustration", post(illustrationEditFixture().request)],
+      ["jobs/j1"],
+      ["jobs/j1/cancel", post({})],
+    ];
+    for (const [path, init] of routes) {
+      query.mockClear();
+      const segments = path.split("/");
+      const response = await handler(
+        new Request(origin + prefix + path, init),
+        segments,
+      );
+      expect(response.status, path).toBe(404);
+      expect(ApiErrorSchema.parse(await response.json()).error.code).toBe(
+        "NOT_FOUND",
+      );
+      expect(query).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining("FROM " + segments[0] + " r JOIN project_trash"),
+        [segments[1]],
+      );
+    }
+  });
+});
+
 describe("native creator HTTP boundary", () => {
   it("keeps all native routes disabled without the creator flag", async () => {
     const api = isolatedApi();
@@ -377,7 +424,9 @@ describe("local HTTP boundary without live database", () => {
     const submit = vi
       .spyOn(WorkflowService.prototype, "submit")
       .mockResolvedValue(response);
-    const db = {} as ConstructorParameters<typeof WorkflowService>[0];
+    const db = {
+      query: vi.fn().mockResolvedValue({ rowCount: 0 }),
+    } as unknown as ConstructorParameters<typeof WorkflowService>[0];
     const handler = createLocalApi(() => db);
     const path = ["revisions", revision.id];
     const url = origin + prefix + path.join("/");
@@ -569,7 +618,9 @@ describe("local HTTP boundary without live database", () => {
     const edit = vi
       .spyOn(WorkflowService.prototype, "editIllustration")
       .mockResolvedValue(result);
-    const db = {} as ConstructorParameters<typeof WorkflowService>[0];
+    const db = {
+      query: vi.fn().mockResolvedValue({ rowCount: 0 }),
+    } as unknown as ConstructorParameters<typeof WorkflowService>[0];
     const handler = createLocalApi(() => db);
     const path = ["revisions", manifest.revisionId, "illustration"];
     const post = () =>

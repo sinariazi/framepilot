@@ -343,6 +343,20 @@ async function readJson(
   }
 }
 
+// Only recognized routes may reach the Trash lookup. Preserve existing
+// method, query and feature-gate validation before service access.
+async function requireActiveProject(
+  db: Database,
+  table: "revisions" | "jobs",
+  resourceId: string,
+) {
+  const hidden = await db.query(
+    "SELECT 1 FROM " + table + " r JOIN project_trash t ON t.project_id=r.project_id WHERE r.id=$1",
+    [resourceId],
+  );
+  if (hidden.rowCount) throw missing();
+}
+
 export function createLocalApi(
   getDatabase: () => Database,
   getDataDir = () => loadRuntimeConfig().dataDir,
@@ -431,15 +445,6 @@ export function createLocalApi(
         const parsed = DeleteVideoRequestSchema.safeParse(await readJson(request));
         if (!parsed.success) throw invalid();
         return json(VideoTrashResponseSchema.parse(await repositories(getDatabase()).projects.trashVideo(id(rawId), parsed.data)));
-      }
-      // Archived projects cannot be edited or reopened through stale revision links.
-      if ((resource === "revisions" || resource === "jobs") && rawId && segments.length >= 2) {
-        const table = resource === "revisions" ? "revisions" : "jobs";
-        const hidden = await getDatabase().query(
-          "SELECT 1 FROM " + table + " r JOIN project_trash t ON t.project_id=r.project_id WHERE r.id=$1",
-          [id(rawId)],
-        );
-        if (hidden.rowCount) throw missing();
       }
       // Separate opt-in until migration 024 and the new UI are qualified.
       // No legacy project list, creation or job route changes.
@@ -815,6 +820,7 @@ export function createLocalApi(
         noQuery(request);
         const revisionId = id(rawId);
         const db = getDatabase();
+        await requireActiveProject(db, "revisions", revisionId);
         if (!(await repositories(db).revisions.get(revisionId)))
           throw missing();
         const binding = await new WorkflowService(db).getChannelProfile(
@@ -914,6 +920,7 @@ export function createLocalApi(
         const revisionId = id(rawId);
         if (request.method === "GET") {
           const db = getDatabase();
+          await requireActiveProject(db, "revisions", revisionId);
           if (!(await repositories(db).revisions.get(revisionId)))
             throw missing();
           const binding = await new WorkflowService(db).getBrandPreset(
@@ -926,11 +933,13 @@ export function createLocalApi(
         );
         if (!parsed.success) throw invalid();
         const { expectedVersion, presetId, presetVersion } = parsed.data;
+        const db = getDatabase();
+        await requireActiveProject(db, "revisions", revisionId);
         try {
           return json(
             ApplyBrandPresetResponseSchema.parse(
               await revisionAction(() =>
-                new WorkflowService(getDatabase()).applyBrandPreset(
+                new WorkflowService(db).applyBrandPreset(
                   revisionId,
                   expectedVersion,
                   presetId,
@@ -973,6 +982,7 @@ export function createLocalApi(
         if (media?.success === false || render?.success === false)
           throw invalid();
         const db = getDatabase();
+        await requireActiveProject(db, "revisions", revisionId);
         const service = new WorkflowService(db);
         const revision = await repositories(db).revisions.get(revisionId);
         if (!revision) throw missing();
@@ -1278,7 +1288,9 @@ export function createLocalApi(
           await readJson(request),
         );
         if (!parsed.success) throw invalid();
-        const service = new WorkflowService(getDatabase());
+        const db = getDatabase();
+        await requireActiveProject(db, "revisions", resourceId);
+        const service = new WorkflowService(db);
         try {
           const result = await revisionAction(() =>
             service.editIllustration(resourceId, parsed.data, async (asset) => {
@@ -1308,6 +1320,10 @@ export function createLocalApi(
         }
       }
       const db = getDatabase();
+      if (revision || revisionActionRoute)
+        await requireActiveProject(db, "revisions", resourceId);
+      if (jobRoute || jobActionRoute)
+        await requireActiveProject(db, "jobs", resourceId);
       const service = new WorkflowService(db);
       if (assetRoute) {
         const asset = await repositories(db).assets.get(resourceId);
