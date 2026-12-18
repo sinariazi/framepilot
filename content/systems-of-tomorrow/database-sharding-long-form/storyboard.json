@@ -1,0 +1,2765 @@
+{
+  "title": "Database Sharding Explained: How Databases Scale",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Database sharding: horizontal partitioning, shard keys, request routing, hot shards, distributed queries, transactions, and resharding",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 600,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-video-v1",
+    "instructions": "Original Systems of Tomorrow landscape Mechanism Lab. One illustrative marketplace, explicit record ownership and routing, distinct hot key and hot range, trade-offs and operational correctness. Exact approved theme; calibrated Sarah voice. No fake measurements or vendor substitution. Review measured captions, all artwork and full audiovisual export."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Database Sharding Explained: How Databases Scale",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "sharding-long-01",
+        "narration": "Imagine an online marketplace that starts with one database. Customers browse products, place orders, and check their history. Every request goes through the same store. Growth is good, until storage and write demand exceed what one machine can comfortably handle. How do you add capacity without turning every query into a distributed problem?",
+        "estimatedDurationSec": 19.6,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "One database, growing traffic",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Imagine an online marketplace"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Every request goes through"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Growth is good"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "One database, growing traffic",
+          "actors": [
+            {
+              "nodeId": "app",
+              "role": "Marketplace",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Single database",
+              "tone": "pending"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "q1",
+              "label": "Q1",
+              "nodeId": "app"
+            },
+            {
+              "id": "q2",
+              "label": "Q2",
+              "nodeId": "app"
+            },
+            {
+              "id": "q3",
+              "label": "Q3",
+              "nodeId": "app"
+            },
+            {
+              "id": "q4",
+              "label": "Q4",
+              "nodeId": "app"
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Imagine an online marketplace",
+              "summary": "One store serves the marketplace.",
+              "note": "Illustrative system."
+            },
+            {
+              "type": "transfer",
+              "phrase": "Every request goes through",
+              "summary": "All four example requests target one store.",
+              "note": "Not measured traffic.",
+              "from": "app",
+              "to": "db",
+              "tokenIds": ["q1", "q2", "q3", "q4"]
+            },
+            {
+              "type": "hold",
+              "phrase": "Growth is good",
+              "summary": "One machine has finite capacity.",
+              "note": "Scale only after measurement."
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-02",
+        "narration": "The simplest response is to scale up. Give the database more memory, faster storage, or a more powerful processor. That is often the right first move. But eventually the largest practical machine may become too expensive or too limited. Scaling out means distributing responsibility across machines. Sharding is one way to do that.",
+        "estimatedDurationSec": 19.6,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Scale up or scale out",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "scale up"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Scaling out means"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "The bottleneck",
+          "phases": [
+            {
+              "phrase": "scale up",
+              "summary": "Make one database more capable.",
+              "note": "Often simpler to operate.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Scale up",
+                  "tone": "accent",
+                  "body": "Larger machine; same data owner."
+                }
+              ]
+            },
+            {
+              "phrase": "Scaling out means",
+              "summary": "Distribute responsibility across machines.",
+              "note": "Benefits depend on the workload.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Scale out",
+                  "tone": "success",
+                  "body": "More independent data owners."
+                },
+                {
+                  "type": "statement",
+                  "title": "Trade-off",
+                  "tone": "pending",
+                  "body": "More coordination and operations."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-03",
+        "narration": "Before we split anything, distinguish two ideas. Replication copies the same data to multiple locations. Those copies can help availability and sometimes read throughput. Sharding divides a logical dataset into different subsets. Each shard can itself have replicas. These techniques solve different problems, and real distributed databases frequently combine the two.",
+        "estimatedDurationSec": 18.9,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Partitioning versus replication",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Replication copies"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Sharding divides"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "The bottleneck",
+          "phases": [
+            {
+              "phrase": "Replication copies",
+              "summary": "Multiple copies of the same records.",
+              "note": "A replica is not a new partition.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Same rows on both copies",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Record", "Primary", "Replica"],
+                  "rows": [
+                    ["42", "Present", "Present"],
+                    ["142", "Present", "Present"]
+                  ],
+                  "highlightRows": [1, 2]
+                }
+              ]
+            },
+            {
+              "phrase": "Sharding divides",
+              "summary": "Different shards own different rows.",
+              "note": "Each owner may also have replicas.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Different row ownership",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Record", "Shard A", "Shard B"],
+                  "rows": [
+                    ["42", "Owner", "—"],
+                    ["142", "—", "Owner"]
+                  ],
+                  "highlightRows": [1, 2]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-04",
+        "narration": "Now take our customer table. Instead of storing every row together, assign customers to three range shards. The first owns the lowest identifiers, the second owns the middle identifiers, and the third owns the highest identifiers. The logical table still exists, but physical ownership is distributed. We have partitioned the rows, not copied them.",
+        "estimatedDurationSec": 20,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Split the logical dataset",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "src",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "c",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "src",
+              "to": "a"
+            },
+            {
+              "from": "src",
+              "to": "b"
+            },
+            {
+              "from": "src",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "src",
+              "phrase": "Instead of storing every row together"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "src",
+              "phrase": "The first owns the lowest identifiers"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "src",
+              "phrase": "physical ownership is distributed"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Split the logical dataset",
+          "actors": [
+            {
+              "nodeId": "src",
+              "role": "Logical customer table",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "A: IDs 1–100",
+              "tone": "success"
+            },
+            {
+              "nodeId": "b",
+              "role": "B: IDs 101–200",
+              "tone": "group"
+            },
+            {
+              "nodeId": "c",
+              "role": "C: IDs 201–300",
+              "tone": "pending"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "r1",
+              "label": "42",
+              "nodeId": "src"
+            },
+            {
+              "id": "r2",
+              "label": "142",
+              "nodeId": "src"
+            },
+            {
+              "id": "r3",
+              "label": "242",
+              "nodeId": "src"
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Instead of storing every row together",
+              "summary": "Three example rows start in the logical set.",
+              "note": "The source is not a fourth live shard."
+            },
+            {
+              "type": "parallel",
+              "phrase": "The first owns the lowest identifiers",
+              "summary": "Each row goes to its range owner.",
+              "note": "Illustrative IDs and boundaries.",
+              "transfers": [
+                {
+                  "from": "src",
+                  "to": "a",
+                  "tokenIds": ["r1"]
+                },
+                {
+                  "from": "src",
+                  "to": "b",
+                  "tokenIds": ["r2"]
+                },
+                {
+                  "from": "src",
+                  "to": "c",
+                  "tokenIds": ["r3"]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "physical ownership is distributed",
+              "summary": "Distinct subsets form one logical table.",
+              "note": "Replicas, if any, are not shown."
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-05",
+        "narration": "A shard key is the value or combination of values used to determine where a record belongs. Here it is the customer identifier. The routing rule maps that identifier to a shard. Notice that the key does not have to be identical to the primary key in every database product. Check the actual constraints of your system.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The shard key",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "A shard key is"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "The routing rule"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "How sharding works",
+          "phases": [
+            {
+              "phrase": "A shard key is",
+              "summary": "The key determines the record's placement.",
+              "note": "A product may use a compound key.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Illustrative customer rows",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Customer ID", "Name", "Shard"],
+                  "rows": [
+                    ["42", "Ada", "A"],
+                    ["142", "Lin", "B"],
+                    ["242", "Sam", "C"]
+                  ],
+                  "highlightRows": [1, 2, 3]
+                }
+              ]
+            },
+            {
+              "phrase": "The routing rule",
+              "summary": "The mapping determines the owner.",
+              "note": "Product constraints differ.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Customer ranges",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Shard", "Customer IDs"],
+                  "rows": [
+                    ["A", "1–100"],
+                    ["B", "101–200"],
+                    ["C", "201–300"]
+                  ],
+                  "highlightRows": [1, 2, 3]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-06",
+        "narration": "Suppose a customer opens their order history. The request includes their customer identifier. A routing layer consults the shard mapping and sends the query to the owner of that customer's records. In this example the middle shard receives it. When a query exposes the right key, unrelated shards need not participate, reducing distributed work.",
+        "estimatedDurationSec": 20,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Route one customer request",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "route",
+              "kind": "server",
+              "label": "Server"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "other",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "route"
+            },
+            {
+              "from": "route",
+              "to": "b"
+            },
+            {
+              "from": "route",
+              "to": "other"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "The request includes"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "sends the query to the owner"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "unrelated shards need not participate"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Route one customer request",
+          "actors": [
+            {
+              "nodeId": "app",
+              "role": "Application",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "route",
+              "role": "Shard router",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "b",
+              "role": "Shard B: 101–200",
+              "tone": "success"
+            },
+            {
+              "nodeId": "other",
+              "role": "Other shards",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "q",
+              "label": "142",
+              "nodeId": "app"
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "The request includes",
+              "summary": "The application provides a customer identifier.",
+              "note": "Illustrative query routing.",
+              "from": "app",
+              "to": "route",
+              "tokenIds": ["q"]
+            },
+            {
+              "type": "transfer",
+              "phrase": "sends the query to the owner",
+              "summary": "The mapping selects shard B.",
+              "note": "Other shards are not contacted.",
+              "from": "route",
+              "to": "b",
+              "tokenIds": ["q"]
+            },
+            {
+              "type": "hold",
+              "phrase": "unrelated shards need not participate",
+              "summary": "Only the target shard executes this example.",
+              "note": "Requires a usable routing predicate."
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-07",
+        "narration": "Look at the query itself. An equality condition on the customer identifier supplies the routing key. The router can dispatch the request to the relevant shard, where normal query planning and indexing still matter. Sharding is not an index replacement. Even a perfectly targeted query can be slow if the local database performs an expensive scan.",
+        "estimatedDurationSec": 20.7,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "A targeted SQL query",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "An equality condition"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Sharding is not an index replacement"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "How sharding works",
+          "phases": [
+            {
+              "phrase": "An equality condition",
+              "summary": "The key identifies a single shard.",
+              "note": "Illustrative SQL; actual syntax varies.",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Targeted order history",
+                  "tone": "accent",
+                  "language": "SQL",
+                  "lines": [
+                    "SELECT order_id, total",
+                    "FROM orders",
+                    "WHERE customer_id = 142;"
+                  ],
+                  "highlightLines": [3]
+                }
+              ]
+            },
+            {
+              "phrase": "Sharding is not an index replacement",
+              "summary": "Routing and local execution solve different problems.",
+              "note": "Measure both.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Router",
+                  "tone": "accent",
+                  "body": "Choose the record owner."
+                },
+                {
+                  "type": "statement",
+                  "title": "Local index",
+                  "tone": "success",
+                  "body": "Find matching rows efficiently."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-08",
+        "narration": "Range sharding gives each shard an interval of key values. It is easy to understand and can preserve locality. A query covering nearby identifiers may touch only a small number of partitions. But a sequence of newly generated identifiers can concentrate inserts near the end of the range. The boundary choices and growth pattern matter.",
+        "estimatedDurationSec": 20.4,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Range sharding",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Range sharding gives"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "concentrate inserts"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Choosing a shard key",
+          "phases": [
+            {
+              "phrase": "Range sharding gives",
+              "summary": "Contiguous ranges are mapped to owners.",
+              "note": "Illustrative range map.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Customer ranges",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Shard", "Customer IDs"],
+                  "rows": [
+                    ["A", "1–100"],
+                    ["B", "101–200"],
+                    ["C", "201–300"]
+                  ],
+                  "highlightRows": [1, 2, 3]
+                }
+              ]
+            },
+            {
+              "phrase": "concentrate inserts",
+              "summary": "Ascending keys may put new writes on one active range.",
+              "note": "Depends on partition management.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Older ranges",
+                  "tone": "neutral",
+                  "body": "Existing rows and reads."
+                },
+                {
+                  "type": "statement",
+                  "title": "Newest range",
+                  "tone": "pending",
+                  "body": "Many new inserts can target one owner."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-09",
+        "narration": "Hash sharding first transforms the key using a hash function, then maps the result to a partition. This can spread distinct keys more evenly when the hash and mapping are appropriate. The trade comes from locality. Adjacent customer identifiers may end up far apart, so a contiguous identifier range is less useful for targeting shards.",
+        "estimatedDurationSec": 20.4,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Hash sharding",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Hash sharding first transforms"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "The trade comes from locality"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Choosing a shard key",
+          "phases": [
+            {
+              "phrase": "Hash sharding first transforms",
+              "summary": "Hash output determines placement.",
+              "note": "Illustrative mapping; not a real hash calculation.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Example hash placement",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Input ID", "Bucket", "Shard"],
+                  "rows": [
+                    ["42", "2", "B"],
+                    ["43", "3", "C"],
+                    ["44", "1", "A"]
+                  ],
+                  "highlightRows": [1, 2, 3]
+                }
+              ]
+            },
+            {
+              "phrase": "The trade comes from locality",
+              "summary": "Nearby input keys can map to separate owners.",
+              "note": "Equality routing may still work.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Exact key",
+                  "tone": "success",
+                  "body": "Usually targetable with the mapping."
+                },
+                {
+                  "type": "statement",
+                  "title": "Identifier range",
+                  "tone": "pending",
+                  "body": "May touch many partitions."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-10",
+        "narration": "A lookup directory is another option. Instead of calculating the destination directly from the identifier, the system reads a maintained mapping. That allows flexible placement, such as assigning large customers their own partitions. The extra lookup and its consistency now become operational concerns. The directory needs a reliable strategy for caching, updates, and recovery.",
+        "estimatedDurationSec": 20,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Directory-based routing",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "A lookup directory"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "The extra lookup"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Choosing a shard key",
+          "phases": [
+            {
+              "phrase": "A lookup directory",
+              "summary": "A maintained map locates each tenant.",
+              "note": "Illustrative directory entries.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Tenant placement",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Tenant", "Target"],
+                  "rows": [
+                    ["North", "A"],
+                    ["East", "B"],
+                    ["LargeCo", "C"]
+                  ],
+                  "highlightRows": [3]
+                }
+              ]
+            },
+            {
+              "phrase": "The extra lookup",
+              "summary": "The directory becomes part of the routing path.",
+              "note": "Availability and consistency matter.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Benefit",
+                  "tone": "success",
+                  "body": "Flexible tenant placement."
+                },
+                {
+                  "type": "statement",
+                  "title": "Cost",
+                  "tone": "pending",
+                  "body": "Mapping maintenance and recovery."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-11",
+        "narration": "A good key is not simply a field with many different values. Ask whether common queries contain the key, whether writes spread across its values, and whether related records benefit from being together. A key that looks beautifully balanced on a spreadsheet can still produce an overloaded shard. Workload distribution matters more than appearance.",
+        "estimatedDurationSec": 20,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Choose for the workload",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Ask whether common queries"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "overloaded shard"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Choosing a shard key",
+          "phases": [
+            {
+              "phrase": "Ask whether common queries",
+              "summary": "Evaluate the key against real access patterns.",
+              "note": "Use representative workload traces.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Three selection signals",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Targetability",
+                      "meaning": "Common queries include the key.",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Write distribution",
+                      "meaning": "Busy values spread across owners.",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Locality",
+                      "meaning": "Related records can stay together.",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "overloaded shard",
+              "summary": "Balanced row count does not guarantee balanced demand.",
+              "note": "Measure traffic and resource use.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Data distribution",
+                  "tone": "accent",
+                  "body": "Rows per shard."
+                },
+                {
+                  "type": "statement",
+                  "title": "Work distribution",
+                  "tone": "pending",
+                  "body": "Requests and resource cost."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-12",
+        "narration": "Here is a deliberately small example. Each shard owns one hundred customer records. If we judge the design only by row count, everything looks perfectly balanced. But these are records, not requests. A customer's popularity, activity level, or time of day may change how much work their shard actually performs. Equal storage does not imply equal traffic.",
+        "estimatedDurationSec": 21.1,
+        "type": "bar-chart",
+        "props": {
+          "title": "Illustrative: equal record counts",
+          "xLabel": "Shard",
+          "yLabel": "Customer records",
+          "labels": ["A", "B", "C"],
+          "values": [100, 100, 100],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sharding-long-13",
+        "narration": "Now show a separate sample of one hundred requests. Most target shard A, while the other two receive far fewer. This is a hot shard. The problem is not that the partitions contain different quantities of rows. The requests are uneven. Adding another database without changing the mapping or workload would not automatically remove that concentration.",
+        "estimatedDurationSec": 20.7,
+        "type": "bar-chart",
+        "props": {
+          "title": "Illustrative: uneven request load",
+          "xLabel": "Shard",
+          "yLabel": "Requests (out of 100)",
+          "labels": ["A", "B", "C"],
+          "values": [80, 10, 10],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sharding-long-14",
+        "narration": "There are at least two causes worth separating. A hot range happens when several busy keys are concentrated in the same partition. Moving some of those keys may spread the load. A hot key is different. If one customer's activity overwhelms its owner, moving that entire customer may just move the bottleneck to another machine.",
+        "estimatedDurationSec": 20.4,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Hot key versus hot range",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "A hot range happens"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "A hot key is different"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Hot shards",
+          "phases": [
+            {
+              "phrase": "A hot range happens",
+              "summary": "Multiple hot keys share a shard.",
+              "note": "Splitting or relocating ranges may help.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Illustrative range pressure",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Key", "Owner", "Activity"],
+                  "rows": [
+                    ["41", "A", "High"],
+                    ["42", "A", "High"],
+                    ["43", "A", "High"]
+                  ],
+                  "highlightRows": [1, 2, 3]
+                }
+              ]
+            },
+            {
+              "phrase": "A hot key is different",
+              "summary": "One key can dominate its entire partition.",
+              "note": "Changing owner alone may not solve it.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Illustrative single-key pressure",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Key", "Owner", "Activity"],
+                  "rows": [
+                    ["42", "A", "Very high"],
+                    ["142", "B", "Low"],
+                    ["242", "C", "Low"]
+                  ],
+                  "highlightRows": [1]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-15",
+        "narration": "The remedy depends on why the shard is hot. Caching may absorb repeated reads when freshness requirements permit it. Splitting a range can distribute different busy keys. A composite key can sometimes spread one tenant's workload, at the cost of making queries more complex. Test the proposed change against actual requests rather than promising a universal fix.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "What can relieve a hot shard?",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Caching may absorb"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "A composite key"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Hot shards",
+          "phases": [
+            {
+              "phrase": "Caching may absorb",
+              "summary": "Reduce repeated read work where freshness allows.",
+              "note": "Does not remove all write pressure.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Repeated reads",
+                  "tone": "success",
+                  "body": "Cache eligible query results."
+                },
+                {
+                  "type": "statement",
+                  "title": "Busy writes",
+                  "tone": "pending",
+                  "body": "Require a different strategy."
+                }
+              ]
+            },
+            {
+              "phrase": "A composite key",
+              "summary": "A finer key can divide a tenant's records.",
+              "note": "May make tenant-wide queries fan out.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Potential benefit",
+                  "tone": "success",
+                  "body": "Distribute within a large tenant."
+                },
+                {
+                  "type": "statement",
+                  "title": "Trade-off",
+                  "tone": "pending",
+                  "body": "More routing and aggregation work."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-16",
+        "narration": "Our marketplace also has an administrative page that lists all recent orders. This query does not restrict a customer identifier. If there is no alternate index or other way to identify the relevant shards, the router may fan out to all of them. Each shard executes its part of the query. A coordinator then combines the results.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "When the query lacks a key",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "router",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "c",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "a"
+            },
+            {
+              "from": "router",
+              "to": "b"
+            },
+            {
+              "from": "router",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "does not restrict a customer identifier"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "fan out to all of them"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "A coordinator then combines"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "When the query lacks a key",
+          "actors": [
+            {
+              "nodeId": "router",
+              "role": "Query coordinator",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "Shard A",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "b",
+              "role": "Shard B",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "c",
+              "role": "Shard C",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "qa",
+              "label": "Q-A",
+              "nodeId": "router"
+            },
+            {
+              "id": "qb",
+              "label": "Q-B",
+              "nodeId": "router"
+            },
+            {
+              "id": "qc",
+              "label": "Q-C",
+              "nodeId": "router"
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "does not restrict a customer identifier",
+              "summary": "The example query contains no routing key.",
+              "note": "No alternate routing index assumed."
+            },
+            {
+              "type": "parallel",
+              "phrase": "fan out to all of them",
+              "summary": "Dispatch one query part to each shard.",
+              "note": "Fan-out depends on optimizer and indexes.",
+              "transfers": [
+                {
+                  "from": "router",
+                  "to": "a",
+                  "tokenIds": ["qa"]
+                },
+                {
+                  "from": "router",
+                  "to": "b",
+                  "tokenIds": ["qb"]
+                },
+                {
+                  "from": "router",
+                  "to": "c",
+                  "tokenIds": ["qc"]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "A coordinator then combines",
+              "summary": "Collect and combine partial results.",
+              "note": "The query tokens represent requests, not results."
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-17",
+        "narration": "A distributed query can require extra network traffic, work on several machines, and a merge step. Its response may depend on the slowest shard participating. This does not mean every distributed query is inefficient. Parallel execution can be useful. But the extra work and tail latency should be part of the design, especially for frequently called endpoints.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The cost of fan-out",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "extra network traffic"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Parallel execution can be useful"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Distributed queries",
+          "phases": [
+            {
+              "phrase": "extra network traffic",
+              "summary": "More participating shards can mean more coordination.",
+              "note": "No latency benchmark is claimed.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Fan-out costs",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Network",
+                      "meaning": "Requests and partial results",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Execution",
+                      "meaning": "Work on participating shards",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Merge",
+                      "meaning": "Combine partial results",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Parallel execution can be useful",
+              "summary": "Parallel work may help but tail latency matters.",
+              "note": "Test representative queries.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Possible gain",
+                  "tone": "success",
+                  "body": "Concurrent execution."
+                },
+                {
+                  "type": "statement",
+                  "title": "Possible cost",
+                  "tone": "pending",
+                  "body": "Waiting for a slow participant."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-18",
+        "narration": "Consider searching for an order by its unique order identifier when the table is partitioned by customer identifier. A secondary mapping can associate the order with its customer or physical owner, if the system supports that design. Now the query can target a shard without already knowing the customer. Maintaining that mapping adds write and consistency responsibilities.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "An alternate routing index",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "searching for an order"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "A secondary mapping"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Distributed queries",
+          "phases": [
+            {
+              "phrase": "searching for an order",
+              "summary": "The query key is not the table's partition key.",
+              "note": "Illustrative alternate search.",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Search by order ID",
+                  "tone": "accent",
+                  "language": "SQL",
+                  "lines": [
+                    "SELECT total FROM orders",
+                    "WHERE order_id = 9001;"
+                  ],
+                  "highlightLines": [2]
+                }
+              ]
+            },
+            {
+              "phrase": "A secondary mapping",
+              "summary": "Map the alternate key to the partition owner.",
+              "note": "Mapping updates must be correct.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Illustrative lookup index",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Order ID", "Customer ID", "Shard"],
+                  "rows": [
+                    ["9001", "142", "B"],
+                    ["9002", "42", "A"]
+                  ],
+                  "highlightRows": [1]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-19",
+        "narration": "If most operations load a customer and that customer's orders, consider partitioning both tables by customer identifier using a compatible placement rule. Related records can then live on the same shard. A join may be local instead of distributed. Co-location is a deliberate design choice, not a guarantee merely because two tables have columns with the same name.",
+        "estimatedDurationSec": 21.8,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Keep related records together",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "partitioning both tables"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "A join may be local"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Distributed queries",
+          "phases": [
+            {
+              "phrase": "partitioning both tables",
+              "summary": "Compatible placement keeps related rows together.",
+              "note": "Illustrative shared mapping.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Co-located records",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Table", "Customer ID", "Shard"],
+                  "rows": [
+                    ["customers", "142", "B"],
+                    ["orders", "142", "B"]
+                  ],
+                  "highlightRows": [1, 2]
+                }
+              ]
+            },
+            {
+              "phrase": "A join may be local",
+              "summary": "Queries can use related data on one owner.",
+              "note": "Engine support and plan determine execution.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Co-location",
+                  "tone": "success",
+                  "body": "Local access may avoid network work."
+                },
+                {
+                  "type": "statement",
+                  "title": "Independent mapping",
+                  "tone": "pending",
+                  "body": "Same column name is not enough."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-20",
+        "narration": "For a purchase within one customer's partition, imagine creating an order and updating a customer-specific balance. If both changes belong to one shard, the database may execute them under its local transaction mechanism. The normal isolation and durability settings still matter. Keeping frequent transactional operations local can avoid cross-shard coordination without weakening the guarantees the application requires.",
+        "estimatedDurationSec": 21.8,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Single-shard transaction",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "both changes belong to one shard"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "normal isolation and durability"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Transactions and failure",
+          "phases": [
+            {
+              "phrase": "both changes belong to one shard",
+              "summary": "Both example writes target the same owner.",
+              "note": "A local transaction when supported.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Transaction writes",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Change", "Customer ID", "Shard"],
+                  "rows": [
+                    ["Create order", "142", "B"],
+                    ["Update balance", "142", "B"]
+                  ],
+                  "highlightRows": [1, 2]
+                }
+              ]
+            },
+            {
+              "phrase": "normal isolation and durability",
+              "summary": "Local placement does not define guarantees.",
+              "note": "Confirm engine and configuration.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Local transaction",
+                  "tone": "success",
+                  "body": "Use the database's transaction mechanism."
+                },
+                {
+                  "type": "statement",
+                  "title": "Guarantees",
+                  "tone": "accent",
+                  "body": "Verify isolation and durability settings."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-21",
+        "narration": "Now imagine a business operation that must atomically change records owned by two separate shards. A local transaction on each machine is not automatically one atomic transaction across both. Some systems support distributed transactions and use coordination protocols. Others require the application to use a different workflow. Decide what guarantees the business operation truly needs before choosing.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Coordinating across shards",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Data store"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "atomically change records"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Some systems support distributed transactions"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Decide what guarantees"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Transactions and failure",
+          "steps": [
+            {
+              "label": "Proposed",
+              "phrase": "atomically change records",
+              "summary": "Two owners participate in one proposed operation.",
+              "note": "Illustrative coordination, not protocol steps."
+            },
+            {
+              "label": "Coordination",
+              "phrase": "Some systems support distributed transactions",
+              "summary": "A supported coordinator can manage the shared decision.",
+              "note": "Exact guarantees depend on the system."
+            },
+            {
+              "label": "Outcome",
+              "phrase": "Decide what guarantees",
+              "summary": "The application requires a defined outcome.",
+              "note": "Do not infer atomicity from separate commits."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "a",
+              "cells": [
+                {
+                  "text": "A: Write proposed",
+                  "tone": "pending"
+                },
+                {
+                  "text": "A: Coordinate",
+                  "tone": "accent"
+                },
+                {
+                  "text": "A: Defined outcome",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "b",
+              "cells": [
+                {
+                  "text": "B: Write proposed",
+                  "tone": "pending"
+                },
+                {
+                  "text": "B: Coordinate",
+                  "tone": "accent"
+                },
+                {
+                  "text": "B: Defined outcome",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-22",
+        "narration": "Suppose one partition becomes temporarily unavailable. Requests targeting other shards may still work, if shared dependencies remain healthy. A query that needs the unavailable partition might fail or return a clearly defined partial result, depending on the system. Replication and failover can improve resilience, but sharding alone does not guarantee availability. Test those failure modes explicitly.",
+        "estimatedDurationSec": 20.7,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "What if one shard is unavailable?",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Requests targeting other shards"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Replication and failover"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Transactions and failure",
+          "phases": [
+            {
+              "phrase": "Requests targeting other shards",
+              "summary": "A failure can affect only some operations.",
+              "note": "Shared dependencies may amplify impact.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Illustrative availability",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Shard", "State", "Targeted request"],
+                  "rows": [
+                    ["A", "Healthy", "May succeed"],
+                    ["B", "Unavailable", "Affected"],
+                    ["C", "Healthy", "May succeed"]
+                  ],
+                  "highlightRows": [2]
+                }
+              ]
+            },
+            {
+              "phrase": "Replication and failover",
+              "summary": "Design resilience separately from partition ownership.",
+              "note": "Test actual failover.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Replication",
+                  "tone": "success",
+                  "body": "Copies can support failover."
+                },
+                {
+                  "type": "statement",
+                  "title": "Sharding",
+                  "tone": "accent",
+                  "body": "Partitions independent subsets."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-23",
+        "narration": "Operations change as well. A backup strategy must account for all partitions, not just the machine that happens to serve today's request. If recovery requires a consistent point across shards, the database and backup tooling must provide an appropriate mechanism. Restore tests are essential. A collection of backups is not proof that the distributed system can recover correctly.",
+        "estimatedDurationSec": 21.5,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Backups and recovery",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "account for all partitions"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Restore tests are essential"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Transactions and failure",
+          "phases": [
+            {
+              "phrase": "account for all partitions",
+              "summary": "Back up every data owner and required metadata.",
+              "note": "The required consistency depends on the system.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Recovery scope",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Data",
+                      "meaning": "Every shard and required replicas",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Metadata",
+                      "meaning": "Mapping and configuration",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Consistency",
+                      "meaning": "Recovery point requirements",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Restore tests are essential",
+              "summary": "Prove recovery, not just backup completion.",
+              "note": "Exercise realistic failures.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Backup",
+                  "tone": "accent",
+                  "body": "Create recoverable artifacts."
+                },
+                {
+                  "type": "statement",
+                  "title": "Restore drill",
+                  "tone": "success",
+                  "body": "Verify data and service recovery."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-24",
+        "narration": "When shard sizes or load change, you may need to change the partition mapping. A common online migration approach copies selected data to a new owner while tracking changes made during the copy. It then verifies the destination before switching routing. Specific databases use different mechanisms, but the principle is to keep ownership and data correctness aligned.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Resharding: move without losing data",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Data store"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "copies selected data"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "tracking changes made during the copy"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "before switching routing"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Resharding and growth",
+          "steps": [
+            {
+              "label": "Copy",
+              "phrase": "copies selected data",
+              "summary": "Seed the destination while writes continue.",
+              "note": "Product-specific migration mechanisms."
+            },
+            {
+              "label": "Catch up",
+              "phrase": "tracking changes made during the copy",
+              "summary": "Bring the destination up to date.",
+              "note": "Verification precedes traffic switch."
+            },
+            {
+              "label": "Switch",
+              "phrase": "before switching routing",
+              "summary": "Switch ownership using the supported migration mechanism.",
+              "note": "Do not independently write both owners."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "a",
+              "cells": [
+                {
+                  "text": "Old owner: Serving",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Old owner: Serving",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Former owner",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "b",
+              "cells": [
+                {
+                  "text": "New owner: Copying",
+                  "tone": "pending"
+                },
+                {
+                  "text": "New owner: Catching up",
+                  "tone": "pending"
+                },
+                {
+                  "text": "New owner: Serving",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-25",
+        "narration": "A migration is not complete just because records have been copied. Compare the destination with the expected source data, check that ongoing changes have caught up, and understand what happens to requests during the switch. Define how rollback works before the change begins. Keep the old copy only as long as the chosen migration and recovery policy requires.",
+        "estimatedDurationSec": 21.5,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Verify before cutover",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Compare the destination"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Define how rollback works"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Resharding and growth",
+          "phases": [
+            {
+              "phrase": "Compare the destination",
+              "summary": "Verify data and ongoing changes.",
+              "note": "Checks depend on database tooling.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Before cutover",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Data integrity",
+                      "meaning": "Validate copied records",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Change lag",
+                      "meaning": "Confirm catch-up criteria",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Routing",
+                      "meaning": "Verify supported switch plan",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Define how rollback works",
+              "summary": "Make recovery an explicit part of the plan.",
+              "note": "Never assume stale copies are safe.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Rollback plan",
+                  "tone": "accent",
+                  "body": "Know the valid rollback window."
+                },
+                {
+                  "type": "statement",
+                  "title": "Cleanup",
+                  "tone": "pending",
+                  "body": "Remove old copies only when safe."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-26",
+        "narration": "Averages are dangerous in a partitioned system. One machine might run near its limit while the average across the cluster looks comfortable. Observe per-shard latency, request rate, storage, and resource saturation. Also monitor the routing and coordination layers. When one owner is struggling, these signals help distinguish a distribution problem from an expensive query or shared dependency.",
+        "estimatedDurationSec": 21.5,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Observe each shard",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Observe per-shard latency"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "routing and coordination layers"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Resharding and growth",
+          "phases": [
+            {
+              "phrase": "Observe per-shard latency",
+              "summary": "Observe individual owners, not just the cluster average.",
+              "note": "Signals, not fabricated readings.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Per-shard signals",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Latency",
+                      "meaning": "Look for slow request tails",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Request rate",
+                      "meaning": "Identify concentrated demand",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Saturation",
+                      "meaning": "CPU, I/O and memory pressure",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "routing and coordination layers",
+              "summary": "Shared services may be the bottleneck.",
+              "note": "Investigate cause before moving data.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Shard issue",
+                  "tone": "accent",
+                  "body": "Skew or heavy local queries."
+                },
+                {
+                  "type": "statement",
+                  "title": "Shared issue",
+                  "tone": "pending",
+                  "body": "Routing or coordination pressure."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-27",
+        "narration": "Sharding is a substantial architectural decision. If indexes, query improvements, caching, or a sensible machine upgrade can solve the problem, those changes are usually simpler to operate. Read replicas may help read-heavy workloads, subject to consistency needs. Sharding becomes more compelling when the dataset or write workload must exceed the practical capacity of a single owner.",
+        "estimatedDurationSec": 21.1,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Do not shard prematurely",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "indexes, query improvements"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "Sharding becomes more compelling"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "When to shard",
+          "phases": [
+            {
+              "phrase": "indexes, query improvements",
+              "summary": "Consider simpler capacity and performance changes.",
+              "note": "Measure first.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Alternatives",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Query tuning",
+                      "meaning": "Reduce needless work",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Scale up",
+                      "meaning": "Increase one owner's resources",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Read replicas",
+                      "meaning": "Offload eligible reads",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Sharding becomes more compelling",
+              "summary": "Partition when single-owner capacity is the real limit.",
+              "note": "Account for ongoing operational cost.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Evidence",
+                  "tone": "success",
+                  "body": "Sustained capacity constraint."
+                },
+                {
+                  "type": "statement",
+                  "title": "Cost",
+                  "tone": "pending",
+                  "body": "Additional distributed complexity."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sharding-long-28",
+        "narration": "Before choosing a sharding design, write down the operations your application performs most often. Identify the key that makes those operations targetable. Model skew and future growth. Decide how transactions, failures, migrations, and recovery will work. Then test with realistic data and traffic. Do not select a partitioning scheme because it looks elegant in a diagram.",
+        "estimatedDurationSec": 20.7,
+        "type": "whiteboard",
+        "props": {
+          "title": "A practical design checklist",
+          "steps": [
+            {
+              "label": "Map access patterns",
+              "symbol": "observe"
+            },
+            {
+              "label": "Choose and test the key",
+              "symbol": "check"
+            },
+            {
+              "label": "Plan recovery and growth",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "sharding-long-29",
+        "narration": "Return to our marketplace. We began with one database and split its records into independent owners. The shard key tells the router where a record belongs. Good placement keeps common work local, while poor placement creates hot spots and unnecessary distributed queries. The central lesson is simple: distribute the work, not just the data.",
+        "estimatedDurationSec": 19.9,
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The mental model",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "b",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "split its records into independent owners"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "distribute the work, not just the data"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "When to shard",
+          "phases": [
+            {
+              "phrase": "split its records into independent owners",
+              "summary": "Shards own different subsets.",
+              "note": "One logical dataset; multiple owners.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Customer ranges",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Shard", "Customer IDs"],
+                  "rows": [
+                    ["A", "1–100"],
+                    ["B", "101–200"],
+                    ["C", "201–300"]
+                  ],
+                  "highlightRows": [1, 2, 3]
+                }
+              ]
+            },
+            {
+              "phrase": "distribute the work, not just the data",
+              "summary": "Select the key for real access patterns.",
+              "note": "Validate distribution and correctness.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "The objective",
+                  "tone": "success",
+                  "body": "Distribute the work, not just the data."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

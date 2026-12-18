@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "style": {
+    "version": 2,
+    "sha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+    "status": "approved"
+  },
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "context": {
+    "exportedAt": "2026-12-18T01:10:59.126Z",
+    "canonicalSha256": "bda361d5d3155d47279f2ab685dd50eaea49ca811ffc5cf768ec078c11bed989",
+    "artworkSha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+    "wireSha256": "cc7c46312035d3601bc949dae6f62092cbfa37c968de039220c7188dfc8f88b2"
+  },
+  "sourceRevision": "b0195a540a0016d132543ba0377f328a2696fe15",
+  "deployedRevision": "1fbc09ee170d9533032d741f49c23b3369d29bd8",
+  "policy": "authored-native-video-v1",
+  "plannedSeconds": 600,
+  "sceneCount": 29,
+  "wordCount": 1621,
+  "wordBudget": 1603,
+  "sceneBudgets": [
+    {
+      "sceneId": "sharding-long-01",
+      "plannedSeconds": 19.6,
+      "words": 53,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-02",
+      "plannedSeconds": 19.6,
+      "words": 53,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-03",
+      "plannedSeconds": 18.9,
+      "words": 51,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-04",
+      "plannedSeconds": 20,
+      "words": 54,
+      "target": 53,
+      "min": 48,
+      "max": 58,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-05",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-06",
+      "plannedSeconds": 20,
+      "words": 54,
+      "target": 53,
+      "min": 48,
+      "max": 58,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-07",
+      "plannedSeconds": 20.7,
+      "words": 56,
+      "target": 55,
+      "min": 50,
+      "max": 60,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-08",
+      "plannedSeconds": 20.4,
+      "words": 55,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-09",
+      "plannedSeconds": 20.4,
+      "words": 55,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-10",
+      "plannedSeconds": 20,
+      "words": 54,
+      "target": 53,
+      "min": 48,
+      "max": 58,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-11",
+      "plannedSeconds": 20,
+      "words": 54,
+      "target": 53,
+      "min": 48,
+      "max": 58,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-12",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-13",
+      "plannedSeconds": 20.7,
+      "words": 56,
+      "target": 55,
+      "min": 50,
+      "max": 60,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-14",
+      "plannedSeconds": 20.4,
+      "words": 55,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-15",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-16",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-17",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-18",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-19",
+      "plannedSeconds": 21.8,
+      "words": 59,
+      "target": 58,
+      "min": 53,
+      "max": 63,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-20",
+      "plannedSeconds": 21.8,
+      "words": 59,
+      "target": 58,
+      "min": 53,
+      "max": 63,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-21",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-22",
+      "plannedSeconds": 20.7,
+      "words": 56,
+      "target": 55,
+      "min": 50,
+      "max": 60,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-23",
+      "plannedSeconds": 21.5,
+      "words": 58,
+      "target": 57,
+      "min": 52,
+      "max": 62,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-24",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-25",
+      "plannedSeconds": 21.5,
+      "words": 58,
+      "target": 57,
+      "min": 52,
+      "max": 62,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-26",
+      "plannedSeconds": 21.5,
+      "words": 58,
+      "target": 57,
+      "min": 52,
+      "max": 62,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-27",
+      "plannedSeconds": 21.1,
+      "words": 57,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-28",
+      "plannedSeconds": 20.7,
+      "words": 56,
+      "target": 55,
+      "min": 50,
+      "max": 60,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sharding-long-29",
+      "plannedSeconds": 19.9,
+      "words": 54,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    }
+  ],
+  "chapters": [
+    {
+      "title": "The bottleneck",
+      "startSeconds": 0
+    },
+    {
+      "title": "How sharding works",
+      "startSeconds": 58.1
+    },
+    {
+      "title": "Choosing a shard key",
+      "startSeconds": 139.9
+    },
+    {
+      "title": "Hot shards",
+      "startSeconds": 220.7
+    },
+    {
+      "title": "Distributed queries",
+      "startSeconds": 304
+    },
+    {
+      "title": "Transactions and failure",
+      "startSeconds": 389.1
+    },
+    {
+      "title": "Resharding and growth",
+      "startSeconds": 474.2
+    },
+    {
+      "title": "When to shard",
+      "startSeconds": 538.3
+    }
+  ],
+  "sceneTypes": {
+    "diagram": 26,
+    "bar-chart": 2,
+    "whiteboard": 1
+  },
+  "conceptualDetails": {
+    "flow-v2": 4,
+    "comparison-v2": 20,
+    "state-sequence-v1": 2
+  },
+  "decision": "Original landscape documentary extending first Short. Existing voice, style and production engine unchanged. No previous project changed.",
+  "validation": {
+    "contextDigestsVerified": true,
+    "wordBudgetsWithinRange": true,
+    "fullCanonicalSchema": "PASS: CreateNativeVideoRequestSchema.safeParse",
+    "actualMedia": "PENDING on owner Mac",
+    "editorialApproval": false,
+    "rightsApproval": false,
+    "publicationAllowed": false,
+    "newPaidInference": false,
+    "focusedRegressionTests": {
+      "testFiles": 6,
+      "passed": 28,
+      "failed": 0
+    }
+  },
+  "files": {
+    "animation-direction.json": {
+      "sha256": "5476c14c1e6f614751ee22765b11a11730720eba5efbab20518f436b59a0cae2"
+    },
+    "artwork-selection.json": {
+      "sha256": "105d7bd8c9e1fc7f7713f5d59d36128732825e40f4e91783f00e0e33c7b8270b"
+    },
+    "narration.md": {
+      "sha256": "63dda2d42865d6f8d3426271afd95328eb349d210037ef9a090e791f83f89547"
+    },
+    "research.md": {
+      "sha256": "0a59b4971531d3d84d6e371b1f85d7a40dd7a8d7a84cb00f4927fa7d43a3c4ff"
+    },
+    "scene-direction.json": {
+      "sha256": "b224e4b5df2ec8a6fbdcc4334ec238f06fba763498715fec5828fa854776c4c2"
+    },
+    "storyboard.json": {
+      "sha256": "f5db4cd48c671c9c4125eaccb65bb3953b2b4655d68dee3491bfcdca72a0d70a"
+    }
+  }
+}

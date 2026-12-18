@@ -1,0 +1,575 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "inventorySha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+  "selectionStatus": "Private review only; publication HOLD",
+  "policy": "Exact canonical standard-v2 role bindings; original native panels and tokens. No named vendor service or unapproved artwork. Real staged asset digests and rights require verification.",
+  "sourceAssets": [
+    {
+      "concept": "generic:application",
+      "id": "aws:res-generic-application-48-dark-b1ec5f70c630b664",
+      "previewSha256": "b55fd8fba7d4fa5780e58a37178ea90d6b9bcc5e9bcc3f19298f068d6e61bc6b",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "sourceMember": "Resource-Icons_07312026/Res_General-Icons/Res_48_Dark/Res_Generic-Application_48_Dark.svg",
+      "sourceFileSha256": "d2d166c453526471749d520e0db022c459abef759d2946cf2dd1d1c992dc6526",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:database",
+      "id": "aws:res-database-48-dark-5e0f6094877bddac",
+      "previewSha256": "73b7891bd8942c8afefd221bb1effec43b57cebb50489e6698fac84fdb505ab2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "sourceMember": "Resource-Icons_07312026/Res_General-Icons/Res_48_Dark/Res_Database_48_Dark.svg",
+      "sourceFileSha256": "d2d166c453526471749d520e0db022c459abef759d2946cf2dd1d1c992dc6526",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:server",
+      "id": "aws:res-server-48-dark-953792bc1eca05a4",
+      "previewSha256": "1bacf100d800f83a8c6145729f5c066e908f514319387c3fec3e328f737ca6d0",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "sourceMember": "Resource-Icons_07312026/Res_General-Icons/Res_48_Dark/Res_Server_48_Dark.svg",
+      "sourceFileSha256": "d2d166c453526471749d520e0db022c459abef759d2946cf2dd1d1c992dc6526",
+      "rightsApproval": false,
+      "editorialApproval": false
+    }
+  ],
+  "sceneBindings": [
+    {
+      "sceneId": "sharding-long-01",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-02",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-03",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-04",
+      "bindings": [
+        {
+          "nodeId": "src",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "c",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-05",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-06",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "route",
+          "label": "Server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "other",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-07",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-08",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-09",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-10",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-11",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-14",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-15",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-16",
+      "bindings": [
+        {
+          "nodeId": "router",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "c",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-17",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-18",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-19",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-20",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-21",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Data store",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-22",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-23",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-24",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Data store",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-25",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-26",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-27",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    },
+    {
+      "sceneId": "sharding-long-29",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 resolver authoritative"
+    }
+  ],
+  "nonDiagramArtwork": "Original native bar charts and whiteboard; no external artwork."
+}
