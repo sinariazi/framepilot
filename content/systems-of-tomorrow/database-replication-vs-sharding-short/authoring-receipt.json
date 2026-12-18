@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "style": {
+    "version": 2,
+    "sha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+    "status": "approved"
+  },
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "context": {
+    "exportedAt": "2026-12-18T12:59:56.113Z",
+    "canonicalSha256": "8379b606537610a1404694d6358b0a192b8254dfe7fd12272fa300e234a10f07",
+    "artworkSha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+    "wireSha256": "cc7c46312035d3601bc949dae6f62092cbfa37c968de039220c7188dfc8f88b2"
+  },
+  "sourceRevision": "4a5c96d1221c49892df519c482850ea0b423a180",
+  "deployedRevision": "1fbc09ee170d9533032d741f49c23b3369d29bd8",
+  "exactActiveImages": {
+    "studio": "sha256:16758024fffaa05cb1b006ce54fdae658f60206262cb319d0f163eba36740c12",
+    "worker": "sha256:2541213e338f2cef4831cbeaf61cc430cdf769987c2b154c59361f6aa8f1fb91"
+  },
+  "policy": "authored-native-video-v1",
+  "plannedSeconds": 60,
+  "sceneCount": 6,
+  "wordCount": 160,
+  "wordBudget": 159,
+  "sceneBudgets": [
+    {
+      "sceneId": "rep-shard-01",
+      "plannedSeconds": 6.5,
+      "words": 16,
+      "target": 17,
+      "min": 16,
+      "max": 18,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "rep-shard-02",
+      "plannedSeconds": 10.8,
+      "words": 29,
+      "target": 29,
+      "min": 27,
+      "max": 31,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "rep-shard-03",
+      "plannedSeconds": 10.5,
+      "words": 28,
+      "target": 28,
+      "min": 26,
+      "max": 30,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "rep-shard-04",
+      "plannedSeconds": 13.1,
+      "words": 36,
+      "target": 35,
+      "min": 32,
+      "max": 38,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "rep-shard-05",
+      "plannedSeconds": 9.5,
+      "words": 25,
+      "target": 25,
+      "min": 23,
+      "max": 27,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "rep-shard-06",
+      "plannedSeconds": 9.6,
+      "words": 26,
+      "target": 26,
+      "min": 24,
+      "max": 28,
+      "withinCalibratedRange": true
+    }
+  ],
+  "sceneTypes": {
+    "typography": 1,
+    "diagram": 5
+  },
+  "conceptualDetails": {
+    "comparison-v2": 2,
+    "state-sequence-v1": 1,
+    "flow-v2": 2
+  },
+  "decision": "Original 60-second Short using the existing qualified ordinary native engine, approved style v2, voice and theme v1. Data-only package; existing projects unchanged. No production mutation.",
+  "validation": {
+    "contextDigestsVerified": true,
+    "currentSourceContract": "57 matching exact Git blob IDs for canonical schema, pacing, cache and importer files at sourceRevision",
+    "deployedContract": "12 matching exact Git blob IDs for deployed schema, pacing and measured choreography; prior actual authored Short/long-form evidence in fresh recentProjects",
+    "wordBudgetsWithinRange": true,
+    "uniqueOrderedAnchorsChecked": true,
+    "graphAndTokenChecks": true,
+    "panelBoundsChecked": true,
+    "fullCanonicalSchema": "PASS: CreateNativeVideoRequestSchema.parse and productionVisualIssue",
+    "focusedTests": "PASS: 50 tests across 7 files (authored-storyboard, authored-motion-v2, pacing, state-sequence-portability, routed-flow-portability, evidence-panel-portability, worker authored-motion) on the local source checkout; verified contract files match source and deployed revisions as listed. No render or local Mac tests.",
+    "actualMedia": "PENDING Mac Studio",
+    "editorialApproval": false,
+    "rightsApproval": false,
+    "publicationAllowed": false,
+    "newPaidInference": false,
+    "sidecarAudit": "PASS: narration exact, scene-direction and animation-direction match executable data, six unique scenes, 60s total, file SHA-256 and whitespace checked."
+  },
+  "files": {
+    "animation-direction.json": {
+      "sha256": "13ee108377b6dd60cad045ba0d1623f7c22d671c3d1bf94045865f3d29842553"
+    },
+    "artwork-selection.json": {
+      "sha256": "42e67f4298b86d1114ba982bc8dc439d3a0b6f12f4131342d2868e576d7154bb"
+    },
+    "narration.md": {
+      "sha256": "6cc1b1c29a8e6eb7ec4dd340ddd3c5133a0b233f1de939ebfde81da5b94fc18a"
+    },
+    "research.md": {
+      "sha256": "701893e3f02aa02c2ca2f99d244b1ee6f63f1df341d8c12441cdf9a590ec4eeb"
+    },
+    "scene-direction.json": {
+      "sha256": "05bb67dcac6828d88226eb9fdbcfa106fb7e5d0f8a5324674f907155a64ec738"
+    },
+    "storyboard.json": {
+      "sha256": "79af35ddf021aa27737dda3298b0fef7a91e13c8baf0a66d1bbc1775213afa86"
+    }
+  }
+}

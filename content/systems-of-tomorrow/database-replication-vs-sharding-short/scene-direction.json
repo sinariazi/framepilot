@@ -1,0 +1,558 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "styleVersion": 2,
+  "composition": "Portrait native Mechanism Lab, bound navy/cyan theme. One main visual focus per phase; large record tables, compact state cells, 2–3 diagram actors; captions separate. No per-scene coordinates, proprietary UI, unconsumed action claims or new renderer.",
+  "scenes": [
+    {
+      "sceneId": "rep-shard-01",
+      "title": "Copy or split?",
+      "plannedDurationSec": 6.5,
+      "narration": "Your database needs more servers. Do you copy the same records, or split them across machines?",
+      "type": "typography",
+      "direction": "Open directly on the decision with large central text. No logo, no decorative introduction, no extra on-screen copy. Scale in the existing headline; retain the caption-safe lower area; cut directly to the worked customer-record example.",
+      "props": {
+        "headline": "COPY OR SPLIT?",
+        "subheadline": "Replication vs. sharding",
+        "animation": "scale-in"
+      },
+      "continuity": "The core choice; the same example of customer records will clarify both alternatives."
+    },
+    {
+      "sceneId": "rep-shard-02",
+      "title": "Replication: same records",
+      "plannedDurationSec": 10.8,
+      "narration": "Replication makes copies of the same records. In a common primary and replica setup, the primary accepts writes. Replicas receive those changes and can hold the same customer rows.",
+      "type": "diagram",
+      "direction": "Use the full-width record table for phone readability. Start with Alice and Ben on the primary; the replica is catching up. On the quoted phrase, update both replica cells to Present, leaving primary cells unchanged. This authored table transition illustrates copying without falsely using a token move that removes the original. No vendor-specific replication protocol is implied.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Replication: same records",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "primary",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "replica",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "primary",
+            "to": "replica"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "One logical dataset; two copies.",
+        "phases": [
+          {
+            "phrase": "Replication makes copies",
+            "summary": "A primary has the customer records.",
+            "note": "Illustrative moment before changes reach the replica.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Changes pending",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Customer", "Primary", "Replica"],
+                "rows": [
+                  ["Alice", "Present", "—"],
+                  ["Ben", "Present", "—"]
+                ],
+                "highlightRows": [1, 2]
+              }
+            ]
+          },
+          {
+            "phrase": "Replicas receive those changes",
+            "summary": "The same rows now exist on both servers.",
+            "note": "Illustrative caught-up state, not a latency claim.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Identical record sets",
+                "tone": "success",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Customer", "Primary", "Replica"],
+                "rows": [
+                  ["Alice", "Present", "Present"],
+                  ["Ben", "Present", "Present"]
+                ],
+                "highlightRows": [1, 2]
+              }
+            ]
+          }
+        ]
+      },
+      "continuity": "Introduce Alice and Ben, retained as example customers in the remaining scenes."
+    },
+    {
+      "sceneId": "rep-shard-03",
+      "title": "Replication: resilience",
+      "plannedDurationSec": 10.5,
+      "narration": "Some replicas can serve reads, but a delayed replica may return stale data. If the primary fails, an eligible replica may take over. Availability depends on the system.",
+      "type": "diagram",
+      "direction": "Advance the two actor rows across normal operation, lag and a conditional failure. Keep the primary and replica positions from the preceding example. Use the role names in each cell because the bound standard database icons have the same generic label. Distinguish stale data and failure with text as well as color. The last column is conditional, not a simulated election or guaranteed recovery.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Replication: resilience",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "primary",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "replica",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "primary",
+            "to": "replica"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Illustrative primary and replica states.",
+        "steps": [
+          {
+            "label": "Normal",
+            "phrase": "Some replicas can serve reads",
+            "summary": "An eligible replica may handle read traffic.",
+            "note": "Depends on configuration and read preference."
+          },
+          {
+            "label": "Lag",
+            "phrase": "a delayed replica may return stale data",
+            "summary": "A copy may trail the latest update.",
+            "note": "Freshness depends on consistency settings."
+          },
+          {
+            "label": "Failure",
+            "phrase": "If the primary fails",
+            "summary": "An eligible replica may take over.",
+            "note": "Conditional outcome, not guaranteed failover."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "primary",
+            "cells": [
+              {
+                "text": "Primary: accepts writes",
+                "tone": "accent"
+              },
+              {
+                "text": "Primary: newer update",
+                "tone": "accent"
+              },
+              {
+                "text": "Primary: unavailable",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "replica",
+            "cells": [
+              {
+                "text": "Replica: may serve reads",
+                "tone": "success"
+              },
+              {
+                "text": "Replica: older state",
+                "tone": "pending"
+              },
+              {
+                "text": "Replica: may take over",
+                "tone": "group"
+              }
+            ]
+          }
+        ]
+      },
+      "continuity": "Same two copies; explain what redundancy can and cannot provide."
+    },
+    {
+      "sceneId": "rep-shard-04",
+      "title": "Sharding: different records",
+      "plannedDurationSec": 13.1,
+      "narration": "Sharding does something different. Instead of duplicating customers, assign Alice to one shard and Ben to another. A shard key determines where each record belongs. Each shard owns a distinct part of the same logical dataset.",
+      "type": "diagram",
+      "direction": "Cut to a separate logical partition model. The same two labeled customer records start together, then move in parallel to their distinct range-free example owners. Hold the resulting separate ownership; never imply token duplication or a running migration.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Sharding: different records",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "logical",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "shard-a",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "shard-b",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "logical",
+            "to": "shard-a"
+          },
+          {
+            "from": "logical",
+            "to": "shard-b"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "One logical customer dataset; two owners.",
+        "actors": [
+          {
+            "nodeId": "logical",
+            "role": "Logical customer data",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "shard-a",
+            "role": "Shard A",
+            "tone": "success"
+          },
+          {
+            "nodeId": "shard-b",
+            "role": "Shard B",
+            "tone": "group"
+          }
+        ],
+        "groups": [],
+        "tokens": [
+          {
+            "id": "alice",
+            "label": "Alice",
+            "nodeId": "logical"
+          },
+          {
+            "id": "ben",
+            "label": "Ben",
+            "nodeId": "logical"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "Sharding does something different",
+            "summary": "Both example customer records begin together.",
+            "note": "The source is a logical set, not a third live shard."
+          },
+          {
+            "type": "parallel",
+            "phrase": "assign Alice to one shard",
+            "summary": "Each record goes to a different owner.",
+            "note": "Illustrative assignment, not a real migration.",
+            "transfers": [
+              {
+                "from": "logical",
+                "to": "shard-a",
+                "tokenIds": ["alice"]
+              },
+              {
+                "from": "logical",
+                "to": "shard-b",
+                "tokenIds": ["ben"]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "Each shard owns a distinct part",
+            "summary": "The two shards together hold the logical dataset.",
+            "note": "No replicas are shown in this example."
+          }
+        ]
+      },
+      "continuity": "Retain Alice and Ben; switch from identical copies to distinct ownership. Shard A and B identities remain in the next scenes."
+    },
+    {
+      "sceneId": "rep-shard-05",
+      "title": "Sharding: workload trade-offs",
+      "plannedDurationSec": 9.5,
+      "narration": "This can spread storage and writes across machines. But a popular customer can overload one shard, and queries touching several shards may require extra coordination.",
+      "type": "diagram",
+      "direction": "Keep the two shard owners in the same graph order. Switch from record ownership to request routing: W labels are writes, Q labels are parts of one distributed query. Route writes to both shards, deliberately illustrate uneven target demand, then send distinct query parts to both targets. No measured throughput, actual overloaded state, completed query or response is claimed.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Sharding: workload trade-offs",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "router",
+            "kind": "api",
+            "label": "API"
+          },
+          {
+            "id": "shard-a",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "shard-b",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "router",
+            "to": "shard-a"
+          },
+          {
+            "from": "router",
+            "to": "shard-b"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Illustrative writes and multi-shard query requests.",
+        "actors": [
+          {
+            "nodeId": "router",
+            "role": "Request router",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "shard-a",
+            "role": "Shard A",
+            "tone": "success"
+          },
+          {
+            "nodeId": "shard-b",
+            "role": "Shard B",
+            "tone": "group"
+          }
+        ],
+        "groups": [],
+        "tokens": [
+          {
+            "id": "w1",
+            "label": "W1",
+            "nodeId": "router"
+          },
+          {
+            "id": "w2",
+            "label": "W2",
+            "nodeId": "router"
+          },
+          {
+            "id": "w3",
+            "label": "W3",
+            "nodeId": "router"
+          },
+          {
+            "id": "qa",
+            "label": "Q-A",
+            "nodeId": "router"
+          },
+          {
+            "id": "qb",
+            "label": "Q-B",
+            "nodeId": "router"
+          }
+        ],
+        "phases": [
+          {
+            "type": "parallel",
+            "phrase": "spread storage and writes",
+            "summary": "Writes can be routed to distinct owners.",
+            "note": "Example tokens, not measured request rates.",
+            "transfers": [
+              {
+                "from": "router",
+                "to": "shard-a",
+                "tokenIds": ["w1", "w2"]
+              },
+              {
+                "from": "router",
+                "to": "shard-b",
+                "tokenIds": ["w3"]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "popular customer can overload",
+            "summary": "Uneven demand may create a hot shard.",
+            "note": "Token count alone does not establish overload."
+          },
+          {
+            "type": "parallel",
+            "phrase": "queries touching several shards",
+            "summary": "One query may need work at both shards.",
+            "note": "Q-A and Q-B are query parts, not results.",
+            "transfers": [
+              {
+                "from": "router",
+                "to": "shard-a",
+                "tokenIds": ["qa"]
+              },
+              {
+                "from": "router",
+                "to": "shard-b",
+                "tokenIds": ["qb"]
+              }
+            ]
+          }
+        ]
+      },
+      "continuity": "Same shard A/B roles; request tokens are new illustrative examples, not the earlier customer record tokens."
+    },
+    {
+      "sceneId": "rep-shard-06",
+      "title": "Combine both techniques",
+      "plannedDurationSec": 9.6,
+      "narration": "Many distributed databases combine the two: split the dataset into shards, then copy each shard. Remember, replication copies data for resilience; sharding divides data for scale.",
+      "type": "diagram",
+      "direction": "First show the two distinct owners in a bounded table, then add a separate copy column with the same shard identity for each. The table, not a generic inter-shard link, represents replicas. Finish with one short comparison; retain the caption area and avoid a long logo or generic CTA.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Combine both techniques",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "router",
+            "kind": "api",
+            "label": "API"
+          },
+          {
+            "id": "shard-a",
+            "kind": "database",
+            "label": "Database"
+          },
+          {
+            "id": "shard-b",
+            "kind": "database",
+            "label": "Database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "router",
+            "to": "shard-a"
+          },
+          {
+            "from": "router",
+            "to": "shard-b"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Partition the data, then replicate each owner.",
+        "phases": [
+          {
+            "phrase": "split the dataset into shards",
+            "summary": "The customers belong to different data owners.",
+            "note": "Illustrative record placement.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Partitioned ownership",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Customer", "Owner"],
+                "rows": [
+                  ["Alice", "Shard A"],
+                  ["Ben", "Shard B"]
+                ],
+                "highlightRows": [1, 2]
+              }
+            ]
+          },
+          {
+            "phrase": "then copy each shard",
+            "summary": "Each shard can have its own replica.",
+            "note": "Illustrative copies; replication mode varies.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Replicated shards",
+                "tone": "success",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Customer", "Owner", "Replica"],
+                "rows": [
+                  ["Alice", "A", "A copy"],
+                  ["Ben", "B", "B copy"]
+                ],
+                "highlightRows": [1, 2]
+              }
+            ]
+          },
+          {
+            "phrase": "replication copies data for resilience",
+            "summary": "Different jobs, often combined.",
+            "note": "Neither technique removes every bottleneck.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Replication",
+                "tone": "success",
+                "body": "Copy data for resilience."
+              },
+              {
+                "type": "statement",
+                "title": "Sharding",
+                "tone": "group",
+                "body": "Split data for scale."
+              }
+            ]
+          }
+        ]
+      },
+      "continuity": "Return to the opening decision with Alice and Ben as enduring row identities; both strategies are complementary."
+    }
+  ]
+}

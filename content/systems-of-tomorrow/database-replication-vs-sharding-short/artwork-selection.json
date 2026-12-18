@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "inventorySha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+  "selectionStatus": "Private review only; publication HOLD pending final rights review",
+  "policy": "Exact standard-v2 generic role bindings; original native panels and tokens carry the instructional content. No named vendor product or external imagery. Inventory technical availability does not establish rights approval.",
+  "sourceAssets": [
+    {
+      "concept": "generic:database",
+      "id": "aws:res-database-48-dark-5e0f6094877bddac",
+      "previewSha256": "73b7891bd8942c8afefd221bb1effec43b57cebb50489e6698fac84fdb505ab2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:application",
+      "id": "aws:res-generic-application-48-dark-b1ec5f70c630b664",
+      "previewSha256": "b55fd8fba7d4fa5780e58a37178ea90d6b9bcc5e9bcc3f19298f068d6e61bc6b",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    }
+  ],
+  "sceneBindings": [
+    {
+      "sceneId": "rep-shard-02",
+      "bindings": [
+        {
+          "nodeId": "primary",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "replica",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "rep-shard-03",
+      "bindings": [
+        {
+          "nodeId": "primary",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "replica",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "rep-shard-04",
+      "bindings": [
+        {
+          "nodeId": "logical",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "shard-a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "shard-b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "rep-shard-05",
+      "bindings": [
+        {
+          "nodeId": "router",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "shard-a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "shard-b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "rep-shard-06",
+      "bindings": [
+        {
+          "nodeId": "router",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "shard-a",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "shard-b",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    }
+  ],
+  "nonDiagramScenes": [
+    {
+      "sceneId": "rep-shard-01",
+      "source": "Original native typography; no external artwork"
+    }
+  ]
+}
