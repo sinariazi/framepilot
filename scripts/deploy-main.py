@@ -55,11 +55,30 @@ LOCAL_REVIEWED_CVES = frozenset({
 })
 
 
-# Restricted to the exact December 17 reviewed immutable image pair.
+# Historical December 17 reviewed immutable image pair.
 PERL_REVIEW_IMAGES = {
     "studio": "sha256:6037923ac0f97e7953cc1b511a6cb113a672bc7cc4930d1685cc438213a4af9b",
     "worker": "sha256:dc3d848b36b0b633d7ebb465bfdce4d84809ddd84dc8b91734cf8765dcb3e8d0",
 }
+# Exact retained preparations eligible for read-only component absence probes.
+# Eligibility is not a disposition; every pair must independently pass the
+# raw scanner record, image identity, package and isolated filesystem checks.
+PERL_REVIEW_PREPARATIONS = {
+    "main-deployment-epez1mnw": PERL_REVIEW_IMAGES,
+    "main-deployment-v2t1iryx": {
+        "studio": "sha256:16758024fffaa05cb1b006ce54fdae658f60206262cb319d0f163eba36740c12",
+        "worker": "sha256:2541213e338f2cef4831cbeaf61cc430cdf769987c2b154c59361f6aa8f1fb91",
+    },
+}
+PERL_REVIEW_SOURCES = {
+    "main-deployment-v2t1iryx": "1fbc09ee170d9533032d741f49c23b3369d29bd8",
+}
+
+
+def known_perl_review_pair(images):
+    return images in PERL_REVIEW_PREPARATIONS.values()
+
+
 PERL_ABSENT_COMPONENTS = {
     "CVE-2026-151128": ("Module/Load.pm", "CRITICAL", "9.8"),
     "CVE-2026-151129": ("Module/Load.pm", "CRITICAL", "9.1"),
@@ -110,7 +129,7 @@ def verified_scan_records(report_dir, service, variant, summary):
 
 
 def verify_perl_non_applicability(out, report_dir, security, images):
-    require(images == PERL_REVIEW_IMAGES, "Perl review restricted to the exact inspected images")
+    require(known_perl_review_pair(images), "Perl review restricted to the exact prepared image pairs")
     require(set(security["candidates"]) == set(SERVICES), "Unexpected scanner service roster")
     findings = {}
     for service in SERVICES:
@@ -177,13 +196,17 @@ def review_prepared_perl(report_dir):
     report_dir = report_dir.absolute()
     require(report_dir.is_dir() and not report_dir.is_symlink() and
             report_dir.resolve() == report_dir and report_dir.parent == backup_root and
-            report_dir.name == "main-deployment-epez1mnw",
+            report_dir.name in PERL_REVIEW_PREPARATIONS,
             "Expected exact retained candidate preparation directory")
     preparation = json.loads((report_dir / "candidate-preparation-summary.json").read_text())
     images = preparation["images"]
-    require(images == PERL_REVIEW_IMAGES and preparation["scanComplete"] and
+    require(images == PERL_REVIEW_PREPARATIONS[report_dir.name] and preparation["scanComplete"] and
             not preparation["activationPerformed"] and not preparation["securityRiskAccepted"],
             "Candidate preparation receipt differs")
+    if report_dir.name in PERL_REVIEW_SOURCES:
+        expected_source = PERL_REVIEW_SOURCES[report_dir.name]
+        require(preparation["source"] == preparation["imageSource"] == expected_source,
+                "Candidate preparation source differs")
     before = {s: capture(a.info("framepilot-" + s + "-1")) for s in ("db", *SERVICES)}
     out = Path(tempfile.mkdtemp(prefix="main-security-review-", dir=backup_root))
     security = json.loads((report_dir / "security-summary.json").read_text())
@@ -213,7 +236,7 @@ def qualify_security(out, security, images, accept_local, additional_cves=(), no
             "Additional local CVEs must be unique, explicit, previously unaccepted IDs")
     excluded = nonapplicable or {s: set() for s in SERVICES}
     require(set(excluded) == set(SERVICES) and
-            (not any(excluded.values()) or images == PERL_REVIEW_IMAGES) and
+            (not any(excluded.values()) or known_perl_review_pair(images)) and
             all(ids <= set(PERL_ABSENT_COMPONENTS) for ids in excluded.values()),
             "Unexpected non-applicability scope")
     observed = set().union(*(set(item["high-critical"]["cveIds"]) - excluded[s]

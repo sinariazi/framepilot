@@ -65,6 +65,34 @@ class Gate(unittest.TestCase):
         with self.assertRaises(Exception):
             self.qualify()
 
+    def test_distinct_prepared_pair_requires_own_absence_probes(self):
+        new = deploy.PERL_REVIEW_PREPARATIONS["main-deployment-v2t1iryx"]
+        self.assertTrue(deploy.known_perl_review_pair(new))
+        mixed = dict(new, worker=deploy.PERL_REVIEW_IMAGES["worker"])
+        self.assertFalse(deploy.known_perl_review_pair(mixed))
+        for service in deploy.SERVICES:
+            self.security["candidates"][service]["imageId"] = new[service]
+            for variant in ("high-critical", "critical", "fixable-high-critical"):
+                self.security["candidates"][service][variant]["sha256"] = "mock-report"
+        with patch.object(deploy, "verified_scan_records", side_effect=self.mocked_records), \
+             patch.object(deploy, "image_info", side_effect=lambda i: {"Id": i, "Config": {}}), \
+             patch.object(deploy, "run", return_value="unexpected module") as command:
+            with self.assertRaises(RuntimeError):
+                deploy.verify_perl_non_applicability(self.out, self.out, self.security, new)
+            self.assertEqual(command.call_count, 1)
+        self.assertFalse((self.out / "perl-non-applicability.json").exists())
+        probe = ("Module/Load.pm absent\nCPAN/Meta/YAML.pm absent\n"
+                 "perl-base\t5.40.1-6+deb13u1\tinstall ok installed")
+        with patch.object(deploy, "verified_scan_records", side_effect=self.mocked_records), \
+             patch.object(deploy, "image_info", side_effect=lambda i: {"Id": i, "Config": {}}), \
+             patch.object(deploy, "run", return_value=probe) as command:
+            disposition = deploy.verify_perl_non_applicability(
+                self.out, self.out, self.security, new)
+            self.assertEqual(disposition, self.excluded)
+            self.assertEqual(command.call_count, 2)
+        self.assertTrue(deploy.qualify_security(self.out, self.security, new, True,
+                                               [self.high], disposition))
+
     def test_missing_additional_approval(self):
         with self.assertRaises(Exception):
             self.qualify(extra=[])
