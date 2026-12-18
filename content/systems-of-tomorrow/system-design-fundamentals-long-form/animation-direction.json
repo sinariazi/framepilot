@@ -1,0 +1,3195 @@
+{
+  "schemaVersion": 1,
+  "note": "Storyboards bind exact spoken phrases for diagrams. Native charts, comparisons, whiteboards and closing quote use existing scene-relative animation. No claimed measured windows before speech alignment. Inspect complete playback; hold if insufficient motion or timing.",
+  "scenes": [
+    {
+      "sceneId": "sd-01",
+      "intendedPayoff": "Open on metadata already present, move the independent image request, and leave the delivery unresolved.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "The page opens"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "g",
+            "phrase": "the image stays blank"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "Now thousands"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "What broke"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "One completed metadata response; one unfinished image request",
+        "actors": [
+          {
+            "nodeId": "br",
+            "role": "Browser",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "g",
+            "role": "Gateway",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "app",
+            "role": "Server",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "cache",
+            "role": "Cache",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "r",
+            "label": "META",
+            "nodeId": "br"
+          },
+          {
+            "id": "m",
+            "label": "IMG",
+            "nodeId": "br"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "The page opens",
+            "summary": "The metadata is already back at the browser.",
+            "note": "The metadata token is present from the opening."
+          },
+          {
+            "type": "transfer",
+            "phrase": "the image stays blank",
+            "summary": "The browser requests the image separately.",
+            "note": "No response is depicted.",
+            "from": "br",
+            "to": "cache",
+            "tokenIds": [
+              "m"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "Now thousands",
+            "summary": "A visible page is not proof of completed media delivery.",
+            "note": "The pending image stays unresolved."
+          },
+          {
+            "type": "hold",
+            "phrase": "What broke",
+            "summary": "Investigate the bottleneck.",
+            "note": "No cause is assumed yet."
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "sceneId": "sd-02",
+      "intendedPayoff": "Show the three user operations in order and mark the deliberate boundary.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "sd-03",
+      "intendedPayoff": "Switch from latency indicators to correctness and durability. No fabricated readings.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "return within a chosen latency target"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "survive ordinary infrastructure failure"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Three user promises, three indicators",
+        "phases": [
+          {
+            "phrase": "return within a chosen latency target",
+            "summary": "Measure the user-facing result.",
+            "note": "Define the measured population.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Feed reliability",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Latency",
+                    "meaning": "Time to display usable feed",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Success",
+                    "meaning": "Fraction of usable responses",
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "survive ordinary infrastructure failure",
+            "summary": "Acknowledge only what has been durably recorded.",
+            "note": "Durability is not latency.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Upload and deletion",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Durable upload",
+                    "meaning": "Confirmed bytes and record survive failures",
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Access control",
+                    "meaning": "Denied when caller lacks permission",
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-04",
+      "intendedPayoff": "Use a restrained side-by-side contrast, not an architecture diagram.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "sd-05",
+      "intendedPayoff": "Use a consistent unit and a zero baseline. Make the multiplication visual; narration explains conversion.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-06",
+      "intendedPayoff": "Draw the line across the day; explicit illustrative points, not a reconstruction of actual daily totals.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw-line"
+    },
+    {
+      "sceneId": "sd-07",
+      "intendedPayoff": "Contrast the tenfold transfer volume with identical view count. This is hypothetical egress, not billing.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-08",
+      "intendedPayoff": "The ascending curve is a retained stock. Clearly separate it from throughput and delivered bytes.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw-line"
+    },
+    {
+      "sceneId": "sd-09",
+      "intendedPayoff": "Use visible steps as an actionable calculation handoff.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "sd-10",
+      "intendedPayoff": "Track one labeled request through both directions. Use three actual roles, not a static architecture card.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "A browser sends"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "queries a database"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "It returns a result"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "separate responsibilities"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "A metadata request and response",
+        "actors": [
+          {
+            "nodeId": "br",
+            "role": "Browser",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "app",
+            "role": "Server",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "db",
+            "role": "Database",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "r",
+            "label": "R1",
+            "nodeId": "br"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "A browser sends",
+            "summary": "Request the feed.",
+            "note": "The browser does not query the database.",
+            "from": "br",
+            "to": "app",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "queries a database",
+            "summary": "Read the metadata record.",
+            "note": "This token follows the request path.",
+            "from": "app",
+            "to": "db",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "It returns a result",
+            "summary": "Return the record to the application.",
+            "note": "A successful lookup is illustrated.",
+            "from": "db",
+            "to": "app",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "separate responsibilities",
+            "summary": "Deliver the response.",
+            "note": "Logical boundaries remain even on one host.",
+            "from": "app",
+            "to": "br",
+            "tokenIds": [
+              "r"
+            ]
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "sceneId": "sd-11",
+      "intendedPayoff": "Give the actual object descriptor and corresponding metadata row; no fictitious storage glyph.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "large binary object"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "storage",
+            "phrase": "small queryable records"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "One photograph, two storage responsibilities",
+        "phases": [
+          {
+            "phrase": "large binary object",
+            "summary": "Keep image bytes as an object.",
+            "note": "Object storage is accessed through the storage service.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Object descriptor",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Key",
+                  "Size",
+                  "Version"
+                ],
+                "rows": [
+                  [
+                    "p7/original",
+                    "2 MB",
+                    "v1"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "small queryable records",
+            "summary": "Metadata is separately queryable.",
+            "note": "Illustrative schema, not a real database record.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Metadata record",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "ID",
+                  "Owner",
+                  "Object key"
+                ],
+                "rows": [
+                  [
+                    "p7",
+                    "u42",
+                    "p7/original"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-12",
+      "intendedPayoff": "Use large inert SQL examples; spotlight owner ID, then index; no unsupported code execution.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "a photo identifier"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "An index on the owner"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative schema for a photo",
+        "phases": [
+          {
+            "phrase": "a photo identifier",
+            "summary": "Define persistent identity and ownership.",
+            "note": "Pseudo SQL; not executed.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Photo record",
+                "tone": "accent",
+                "language": "SQL",
+                "lines": [
+                  "photo_id PRIMARY KEY",
+                  "owner_id NOT NULL",
+                  "created_at NOT NULL",
+                  "object_key UNIQUE",
+                  "visibility NOT NULL"
+                ],
+                "highlightLines": [
+                  1,
+                  2,
+                  4,
+                  5
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "An index on the owner",
+            "summary": "Support the owner-and-time access path.",
+            "note": "Index choice depends on actual query shape.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Feed index",
+                "tone": "accent",
+                "language": "SQL",
+                "lines": [
+                  "CREATE INDEX photo_owner_time",
+                  "ON photos(owner_id, created_at DESC);"
+                ],
+                "highlightLines": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-13",
+      "intendedPayoff": "Show the illustrative two-hundred-fold difference using accurate common units.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-14",
+      "intendedPayoff": "State matrix shows the failed application and retained data as distinct states, not implied data loss.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "one server can"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "a failure can interrupt"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "Do not distribute"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Illustrative single-host failure",
+        "steps": [
+          {
+            "label": "Normal",
+            "phrase": "one server can",
+            "summary": "Requests use the one available application.",
+            "note": "A separate durable database is assumed."
+          },
+          {
+            "label": "Failure",
+            "phrase": "a failure can interrupt",
+            "summary": "The application is unavailable.",
+            "note": "No alternative application server exists."
+          },
+          {
+            "label": "Decision",
+            "phrase": "Do not distribute",
+            "summary": "Scale when measured requirements justify it.",
+            "note": "Isolation and recovery matter as much as speed."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "br",
+            "cells": [
+              {
+                "text": "Reading feed",
+                "tone": "success"
+              },
+              {
+                "text": "Cannot reach app",
+                "tone": "failure"
+              },
+              {
+                "text": "Retry later",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "app",
+            "cells": [
+              {
+                "text": "Serving",
+                "tone": "success"
+              },
+              {
+                "text": "Unavailable",
+                "tone": "failure"
+              },
+              {
+                "text": "Recovery needed",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "Records available",
+                "tone": "success"
+              },
+              {
+                "text": "Records retained",
+                "tone": "neutral"
+              },
+              {
+                "text": "Still authoritative",
+                "tone": "accent"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-15",
+      "intendedPayoff": "Compare the shapes of the two approaches; no claim that either scales indefinitely.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "sd-16",
+      "intendedPayoff": "Use a branching grouped layout with three simultaneously moving request tokens.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "in front of several"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "a",
+            "phrase": "different eligible servers"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "a slow shared database"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "One endpoint and three eligible targets",
+        "actors": [
+          {
+            "nodeId": "lb",
+            "role": "Load balancer",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "a",
+            "role": "Server 1",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "b",
+            "role": "Server 2",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "c",
+            "role": "Server 3",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "x",
+            "label": "R1",
+            "nodeId": "lb"
+          },
+          {
+            "id": "y",
+            "label": "R2",
+            "nodeId": "lb"
+          },
+          {
+            "id": "z",
+            "label": "R3",
+            "nodeId": "lb"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "in front of several",
+            "summary": "Three requests arrive at the endpoint.",
+            "note": "Illustrative request-aware routing."
+          },
+          {
+            "type": "parallel",
+            "phrase": "different eligible servers",
+            "summary": "Route independent requests to three targets.",
+            "note": "All three are eligible.",
+            "transfers": [
+              {
+                "from": "lb",
+                "to": "a",
+                "tokenIds": [
+                  "x"
+                ]
+              },
+              {
+                "from": "lb",
+                "to": "b",
+                "tokenIds": [
+                  "y"
+                ]
+              },
+              {
+                "from": "lb",
+                "to": "c",
+                "tokenIds": [
+                  "z"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "a slow shared database",
+            "summary": "The load balancer does not remove shared bottlenecks.",
+            "note": "The database is outside this routing view."
+          }
+        ],
+        "groups": [
+          {
+            "id": "fleet",
+            "label": "Application pool",
+            "nodeIds": [
+              "a",
+              "b",
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-17",
+      "intendedPayoff": "Show the session record independently from two application instances.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "a",
+            "phrase": "signs in on the first"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "the second"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "outside interchangeable instances"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Example of shared session state",
+        "steps": [
+          {
+            "label": "Sign in",
+            "phrase": "signs in on the first",
+            "summary": "Persist session state outside the instance.",
+            "note": "Assume a validated identity."
+          },
+          {
+            "label": "Next request",
+            "phrase": "the second",
+            "summary": "Look up the same session identifier.",
+            "note": "Never trust an arbitrary client identifier."
+          },
+          {
+            "label": "Result",
+            "phrase": "outside interchangeable instances",
+            "summary": "The request can reach either eligible instance.",
+            "note": "The shared dependency must also be available."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "a",
+            "cells": [
+              {
+                "text": "Sign in",
+                "tone": "accent"
+              },
+              {
+                "text": "Idle",
+                "tone": "neutral"
+              },
+              {
+                "text": "Interchangeable",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "b",
+            "cells": [
+              {
+                "text": "Idle",
+                "tone": "neutral"
+              },
+              {
+                "text": "Read session",
+                "tone": "accent"
+              },
+              {
+                "text": "Authenticated",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "Session stored",
+                "tone": "success"
+              },
+              {
+                "text": "Lookup",
+                "tone": "pending"
+              },
+              {
+                "text": "Authoritative",
+                "tone": "accent"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-18",
+      "intendedPayoff": "Compare surviving capacity explicitly; note linear assumption in research and scene direction.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-19",
+      "intendedPayoff": "Full-width metric definitions, not invented production telemetry.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "a database connection pool"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "increasing load"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Observe the whole dependency path",
+        "phases": [
+          {
+            "phrase": "a database connection pool",
+            "summary": "Measure resource contention.",
+            "note": "No actual measurements supplied.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Dependency saturation",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Pool wait",
+                    "meaning": "Time to acquire a database connection",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Lock wait",
+                    "meaning": "Time blocked by another transaction",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Network",
+                    "meaning": "Bytes and transfer delays",
+                    "tone": "accent"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "increasing load",
+            "summary": "Run a representative controlled workload.",
+            "note": "Observe completed work, not arrivals alone.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Application response",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Latency",
+                    "meaning": "Distribution at the user boundary",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Throughput",
+                    "meaning": "Successfully completed operations",
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Errors",
+                    "meaning": "Rejected and failed operations",
+                    "tone": "failure"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-20",
+      "intendedPayoff": "Show three sizes, with a large visual disparity on a real common scale.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-21",
+      "intendedPayoff": "Distinguish two request tokens and separate routes. Metadata is the control path; image is a new request.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "an authorized media URL"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "whether the user may see it"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "storage",
+            "phrase": "image delivery is separated"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "feed logic and account operations"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Metadata control path and separate media path",
+        "actors": [
+          {
+            "nodeId": "br",
+            "role": "Browser",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "api",
+            "role": "API",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "storage",
+            "role": "Storage service",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "db",
+            "role": "Database",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "r",
+            "label": "META",
+            "nodeId": "br"
+          },
+          {
+            "id": "m",
+            "label": "IMG",
+            "nodeId": "br"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "an authorized media URL",
+            "summary": "Request authorization and metadata.",
+            "note": "The image bytes are not sent yet.",
+            "from": "br",
+            "to": "api",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "whether the user may see it",
+            "summary": "Read visibility and ownership metadata.",
+            "note": "Authorization precedes issue of a media reference.",
+            "from": "api",
+            "to": "db",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "image delivery is separated",
+            "summary": "Return authorized metadata to the API.",
+            "note": "The result is scoped to the requester.",
+            "from": "db",
+            "to": "api",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "feed logic and account operations",
+            "summary": "The separate image request uses the storage path.",
+            "note": "The media token illustrates authorized delivery.",
+            "from": "br",
+            "to": "storage",
+            "tokenIds": [
+              "m"
+            ]
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "sceneId": "sd-22",
+      "intendedPayoff": "Contrast two relative timelines with a shorter hit path; cache actor represents the conceptual edge cache.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "On a cache miss"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "On a cache hit"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Cache hit versus origin trip",
+        "phases": [
+          {
+            "phrase": "On a cache miss",
+            "summary": "The edge fetches from its origin.",
+            "note": "Positions illustrate ordering, not measured milliseconds.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Miss",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Browser",
+                    "positions": [
+                      0,
+                      0.85
+                    ],
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Edge cache",
+                    "positions": [
+                      0.15,
+                      0.62
+                    ],
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Origin",
+                    "positions": [
+                      0.35,
+                      0.55
+                    ],
+                    "tone": "group"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "On a cache hit",
+            "summary": "The edge serves a valid cached object.",
+            "note": "No origin transfer is required for this hit.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Hit",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Browser",
+                    "positions": [
+                      0,
+                      0.36
+                    ],
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Edge cache",
+                    "positions": [
+                      0.12,
+                      0.27
+                    ],
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-23",
+      "intendedPayoff": "Quantify the origin workload for explicitly assumed hit rates; no measured CDN performance.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-24",
+      "intendedPayoff": "Visual contrast of policy boundaries, not instructions to expose private media.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "sd-25",
+      "intendedPayoff": "Render a focused readable code panel then switch to an evidence panel; no fake query-plan results.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "recent photos from accounts"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "First examine the query"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative feed query",
+        "phases": [
+          {
+            "phrase": "recent photos from accounts",
+            "summary": "Express the query shape.",
+            "note": "Pseudocode shown for explanation.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Read path",
+                "tone": "accent",
+                "language": "SQL",
+                "lines": [
+                  "SELECT photo_id, created_at",
+                  "FROM photos",
+                  "WHERE owner_id IN (followed_accounts)",
+                  "ORDER BY created_at DESC",
+                  "LIMIT 20;"
+                ],
+                "highlightLines": [
+                  3,
+                  4,
+                  5
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "First examine the query",
+            "summary": "Check query plan and workload before caching.",
+            "note": "A query index is not universally optimal.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Evidence to collect",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Query plan",
+                    "meaning": "Rows scanned and sort strategy",
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Latency",
+                    "meaning": "Slow feed percentile under load",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Hit rate",
+                    "meaning": "Potential repeated result reuse",
+                    "tone": "neutral"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-26",
+      "intendedPayoff": "Use a branched vertical graph and two distinct read tokens. The cache fill is an explicit illustrative successful transfer.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "checks the cache"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "the key is missing"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "fetches the authoritative record"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "comes back to the application"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "populates the cache"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "The next lookup"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "One cold read followed by a warm read",
+        "actors": [
+          {
+            "nodeId": "api",
+            "role": "API",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "cache",
+            "role": "Cache",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "db",
+            "role": "Database",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "x",
+            "label": "F1",
+            "nodeId": "api"
+          },
+          {
+            "id": "y",
+            "label": "F2",
+            "nodeId": "api"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "checks the cache",
+            "summary": "Look up the requested key.",
+            "note": "This first key is absent.",
+            "from": "api",
+            "to": "cache",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "the key is missing",
+            "summary": "Return the miss to the application.",
+            "note": "The cache has no result.",
+            "from": "cache",
+            "to": "api",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "fetches the authoritative record",
+            "summary": "Query durable metadata.",
+            "note": "This is a read, not a write.",
+            "from": "api",
+            "to": "db",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "comes back to the application",
+            "summary": "Return the record to the application.",
+            "note": "The record is available for reuse.",
+            "from": "db",
+            "to": "api",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "populates the cache",
+            "summary": "Store a reusable copy under its key.",
+            "note": "Assume this write succeeds.",
+            "from": "api",
+            "to": "cache",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "The next lookup",
+            "summary": "Issue the second lookup against the cache.",
+            "note": "The warm value is usable only under its policy.",
+            "from": "api",
+            "to": "cache",
+            "tokenIds": [
+              "y"
+            ]
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "sceneId": "sd-27",
+      "intendedPayoff": "The stale red cell persists until invalidation. The final row makes the correctness distinction visible.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "changes a caption"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "the new value"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "invalidating a cache"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "A deletion needs"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Illustrative cache freshness states",
+        "steps": [
+          {
+            "label": "Before",
+            "phrase": "changes a caption",
+            "summary": "Initially both views agree.",
+            "note": "The write will change the source."
+          },
+          {
+            "label": "Write",
+            "phrase": "the new value",
+            "summary": "Database is authoritative.",
+            "note": "An older cache entry may remain."
+          },
+          {
+            "label": "Invalidate",
+            "phrase": "invalidating a cache",
+            "summary": "Remove the old cache entry.",
+            "note": "This operation can fail or arrive late."
+          },
+          {
+            "label": "Read",
+            "phrase": "A deletion needs",
+            "summary": "Validate the relevant access decision.",
+            "note": "Never use stale access state as permission."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "api",
+            "cells": [
+              {
+                "text": "Read old",
+                "tone": "neutral"
+              },
+              {
+                "text": "Write new",
+                "tone": "accent"
+              },
+              {
+                "text": "Invalidate",
+                "tone": "pending"
+              },
+              {
+                "text": "Check access",
+                "tone": "accent"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "v1",
+                "tone": "neutral"
+              },
+              {
+                "text": "v2",
+                "tone": "success"
+              },
+              {
+                "text": "v2",
+                "tone": "success"
+              },
+              {
+                "text": "v2",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "cache",
+            "cells": [
+              {
+                "text": "v1",
+                "tone": "neutral"
+              },
+              {
+                "text": "v1 • stale",
+                "tone": "failure"
+              },
+              {
+                "text": "Miss",
+                "tone": "pending"
+              },
+              {
+                "text": "Refill if allowed",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-28",
+      "intendedPayoff": "Use time lanes to contrast overlapping long refreshes with coordinated release.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "every request independently"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "one eligible request"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative refresh scheduling",
+        "phases": [
+          {
+            "phrase": "every request independently",
+            "summary": "Multiple requests start their own refresh.",
+            "note": "Relative positions, not observed timings.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Independent refreshes",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "R1",
+                    "positions": [
+                      0.1,
+                      0.72
+                    ],
+                    "tone": "failure"
+                  },
+                  {
+                    "label": "R2",
+                    "positions": [
+                      0.13,
+                      0.77
+                    ],
+                    "tone": "failure"
+                  },
+                  {
+                    "label": "R3",
+                    "positions": [
+                      0.18,
+                      0.83
+                    ],
+                    "tone": "failure"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "one eligible request",
+            "summary": "Coordinate refresh around one key.",
+            "note": "Waiting and stale-serving policy must be bounded.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Coordinated refresh",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Refresh",
+                    "positions": [
+                      0.1,
+                      0.65
+                    ],
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Waiters",
+                    "positions": [
+                      0.2,
+                      0.65,
+                      0.76
+                    ],
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-29",
+      "intendedPayoff": "Summarize cache tradeoffs as a design checklist rather than another architecture frame.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "sd-30",
+      "intendedPayoff": "Four-column state progression marks pending and complete separately.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "Authenticate the user"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "accept the bytes"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "storage",
+            "phrase": "produce the smaller renditions"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "ready to display"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "An upload is a stateful operation",
+        "steps": [
+          {
+            "label": "Authorize",
+            "phrase": "Authenticate the user",
+            "summary": "Check identity and quota.",
+            "note": "Do not accept arbitrary object ownership."
+          },
+          {
+            "label": "Receive",
+            "phrase": "accept the bytes",
+            "summary": "Receive and verify the referenced object.",
+            "note": "Bytes alone are not a completed photo record."
+          },
+          {
+            "label": "Process",
+            "phrase": "produce the smaller renditions",
+            "summary": "Prepare the derived images.",
+            "note": "This may happen asynchronously."
+          },
+          {
+            "label": "Ready",
+            "phrase": "ready to display",
+            "summary": "Return a reliable readiness status.",
+            "note": "Only ready renditions are published."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "br",
+            "cells": [
+              {
+                "text": "Request upload",
+                "tone": "accent"
+              },
+              {
+                "text": "Send bytes",
+                "tone": "pending"
+              },
+              {
+                "text": "Check status",
+                "tone": "pending"
+              },
+              {
+                "text": "Display",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "api",
+            "cells": [
+              {
+                "text": "Authorize",
+                "tone": "success"
+              },
+              {
+                "text": "Record pending",
+                "tone": "pending"
+              },
+              {
+                "text": "Track result",
+                "tone": "pending"
+              },
+              {
+                "text": "Publish",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "storage",
+            "cells": [
+              {
+                "text": "Await object",
+                "tone": "neutral"
+              },
+              {
+                "text": "Object held",
+                "tone": "success"
+              },
+              {
+                "text": "Derive versions",
+                "tone": "pending"
+              },
+              {
+                "text": "Renditions ready",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-31",
+      "intendedPayoff": "Distinct direct upload and verified metadata route with five measured transitions. Ready here means source accepted, not rendition ready.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "After authorization"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "time limited upload permission"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "storage",
+            "phrase": "sends its object directly"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "validates the completed upload"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "source as verified"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Separate control messages from bytes",
+        "actors": [
+          {
+            "nodeId": "br",
+            "role": "Browser",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "api",
+            "role": "API",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "storage",
+            "role": "Storage service",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "db",
+            "role": "Database",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "r",
+            "label": "AUTH",
+            "nodeId": "br"
+          },
+          {
+            "id": "o",
+            "label": "IMG",
+            "nodeId": "br"
+          },
+          {
+            "id": "v",
+            "label": "CHECK",
+            "nodeId": "storage"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "After authorization",
+            "summary": "Ask for a scoped upload reference.",
+            "note": "User and quota are checked by application.",
+            "from": "br",
+            "to": "api",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "time limited upload permission",
+            "summary": "Return limited authorization.",
+            "note": "No general storage credentials are shared.",
+            "from": "api",
+            "to": "br",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "sends its object directly",
+            "summary": "Send large bytes to storage.",
+            "note": "Only the assigned object target is authorized.",
+            "from": "br",
+            "to": "storage",
+            "tokenIds": [
+              "o"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "validates the completed upload",
+            "summary": "Check the object via the application.",
+            "note": "Completion must be verified before readiness.",
+            "from": "storage",
+            "to": "api",
+            "tokenIds": [
+              "v"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "source as verified",
+            "summary": "Record the verified source metadata.",
+            "note": "Derived renditions may still be pending.",
+            "from": "api",
+            "to": "db",
+            "tokenIds": [
+              "v"
+            ]
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "sceneId": "sd-32",
+      "intendedPayoff": "Tokens visibly accumulate and leave a queue. Retain two waiting tasks at the end.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "storage",
+            "phrase": "accepts a burst of uploads"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "bounded workers process them"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "processing rate"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "queued work has finished"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Illustrative task identities, not actual queue telemetry",
+        "actors": [
+          {
+            "nodeId": "storage",
+            "role": "Storage service",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "queue",
+            "role": "Message queue",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Worker",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "db",
+            "role": "Database",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "a",
+            "label": "P7",
+            "nodeId": "storage"
+          },
+          {
+            "id": "b",
+            "label": "P8",
+            "nodeId": "storage"
+          },
+          {
+            "id": "c",
+            "label": "P9",
+            "nodeId": "storage"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "accepts a burst of uploads",
+            "summary": "Assign distinct rendition tasks.",
+            "note": "Assume tasks were durably enqueued.",
+            "from": "storage",
+            "to": "queue",
+            "tokenIds": [
+              "a",
+              "b",
+              "c"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "bounded workers process them",
+            "summary": "Start one queued task.",
+            "note": "Two tasks remain queued.",
+            "from": "queue",
+            "to": "worker",
+            "tokenIds": [
+              "a"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "processing rate",
+            "summary": "Record completed rendition metadata.",
+            "note": "Illustrates one successful task.",
+            "from": "worker",
+            "to": "db",
+            "tokenIds": [
+              "a"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "queued work has finished",
+            "summary": "Other tasks are still pending.",
+            "note": "Submission is not completion."
+          }
+        ],
+        "groups": [
+          {
+            "id": "async",
+            "label": "Rendition pipeline",
+            "nodeIds": [
+              "queue",
+              "worker"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-33",
+      "intendedPayoff": "Draw the accumulated difference; explicitly assume an initially empty queue, constant rates and no rejects.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw-line"
+    },
+    {
+      "sceneId": "sd-34",
+      "intendedPayoff": "Use the same scale as growth to reveal the descending slope; direction reverses for a concrete reason.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw-line"
+    },
+    {
+      "sceneId": "sd-35",
+      "intendedPayoff": "Show commit and acknowledgement separately; duplicate message keeps same ID.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "finish a rendition"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "before acknowledging the queue"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "delivered again"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "Check existing completed state"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Possible redelivery of the same task",
+        "steps": [
+          {
+            "label": "Delivered",
+            "phrase": "finish a rendition",
+            "summary": "Worker performs the scheduled task.",
+            "note": "Assume the database record is committed."
+          },
+          {
+            "label": "Lost ack",
+            "phrase": "before acknowledging the queue",
+            "summary": "Delivery acknowledgement is missing.",
+            "note": "Completed durable state remains."
+          },
+          {
+            "label": "Redelivered",
+            "phrase": "delivered again",
+            "summary": "Retry the same logical task.",
+            "note": "This is possible under at-least-once delivery."
+          },
+          {
+            "label": "Deduplicate",
+            "phrase": "Check existing completed state",
+            "summary": "The existing result can be recognized.",
+            "note": "Idempotency must be implemented."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "queue",
+            "cells": [
+              {
+                "text": "P7 delivered",
+                "tone": "accent"
+              },
+              {
+                "text": "Ack missing",
+                "tone": "failure"
+              },
+              {
+                "text": "P7 again",
+                "tone": "pending"
+              },
+              {
+                "text": "Ack success",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "worker",
+            "cells": [
+              {
+                "text": "Generate P7",
+                "tone": "pending"
+              },
+              {
+                "text": "Connection lost",
+                "tone": "failure"
+              },
+              {
+                "text": "Check P7",
+                "tone": "accent"
+              },
+              {
+                "text": "Skip duplicate",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "P7 committed",
+                "tone": "success"
+              },
+              {
+                "text": "P7 retained",
+                "tone": "success"
+              },
+              {
+                "text": "Read P7",
+                "tone": "accent"
+              },
+              {
+                "text": "One logical result",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-36",
+      "intendedPayoff": "Relative schedules reveal synchronization and staggered backoff, not invented measured delays.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "every failed task immediately"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "a cap, and jitter"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Relative retry schedule, illustrative",
+        "phases": [
+          {
+            "phrase": "every failed task immediately",
+            "summary": "Timed-out tasks may retry together.",
+            "note": "Positions are qualitative only.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Synchronized retries",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Worker A",
+                    "positions": [
+                      0.1,
+                      0.3,
+                      0.5,
+                      0.7
+                    ],
+                    "tone": "failure"
+                  },
+                  {
+                    "label": "Worker B",
+                    "positions": [
+                      0.1,
+                      0.3,
+                      0.5,
+                      0.7
+                    ],
+                    "tone": "failure"
+                  },
+                  {
+                    "label": "Worker C",
+                    "positions": [
+                      0.1,
+                      0.3,
+                      0.5,
+                      0.7
+                    ],
+                    "tone": "failure"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "a cap, and jitter",
+            "summary": "Spread bounded retry attempts.",
+            "note": "Not a live scheduler or delivery promise.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Bounded staggered retries",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Worker A",
+                    "positions": [
+                      0.1,
+                      0.35,
+                      0.76
+                    ],
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Worker B",
+                    "positions": [
+                      0.15,
+                      0.43,
+                      0.89
+                    ],
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Worker C",
+                    "positions": [
+                      0.22,
+                      0.55,
+                      0.95
+                    ],
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-37",
+      "intendedPayoff": "Use the native split comparison to teach the distinction; avoid claiming sharding and replication are mutually exclusive.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "sd-38",
+      "intendedPayoff": "Three-row sequence distinguishes primacy from lag using explicit role legend.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "changes a caption"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "older caption could appear"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "store",
+            "phrase": "a primary read"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Database = primary; data store = read replica",
+        "steps": [
+          {
+            "label": "Change",
+            "phrase": "changes a caption",
+            "summary": "Write to the authoritative primary.",
+            "note": "Example uses asynchronous replication."
+          },
+          {
+            "label": "Refresh",
+            "phrase": "older caption could appear",
+            "summary": "A lagging replica can return the prior value.",
+            "note": "The replica is not the source of a new write."
+          },
+          {
+            "label": "Route",
+            "phrase": "a primary read",
+            "summary": "Choose a read path that meets the interaction.",
+            "note": "Appropriate guarantees depend on implementation."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "app",
+            "cells": [
+              {
+                "text": "Write v2",
+                "tone": "accent"
+              },
+              {
+                "text": "Read v1",
+                "tone": "failure"
+              },
+              {
+                "text": "Read primary",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "v2 committed",
+                "tone": "success"
+              },
+              {
+                "text": "v2",
+                "tone": "success"
+              },
+              {
+                "text": "v2 returned",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "store",
+            "cells": [
+              {
+                "text": "v1",
+                "tone": "neutral"
+              },
+              {
+                "text": "v1 lagging",
+                "tone": "pending"
+              },
+              {
+                "text": "Catches up later",
+                "tone": "pending"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-39",
+      "intendedPayoff": "Use concrete IDs and a two-partition mapping; no fake vendor implementation.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "A user identifier"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "multiple partitions"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative partitions, not replicas",
+        "phases": [
+          {
+            "phrase": "A user identifier",
+            "summary": "Assign records to subsets.",
+            "note": "Example mapping is illustrative.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Partition mapping",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "User",
+                  "Partition",
+                  "Photo"
+                ],
+                "rows": [
+                  [
+                    "u42",
+                    "A",
+                    "p7"
+                  ],
+                  [
+                    "u81",
+                    "B",
+                    "p8"
+                  ],
+                  [
+                    "u42",
+                    "A",
+                    "p9"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  3
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "multiple partitions",
+            "summary": "A following feed may span subsets.",
+            "note": "Cross-partition reads can require aggregation.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Read plan",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Followed",
+                  "Partition",
+                  "Action"
+                ],
+                "rows": [
+                  [
+                    "u42",
+                    "A",
+                    "Fetch"
+                  ],
+                  [
+                    "u81",
+                    "B",
+                    "Fetch"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-40",
+      "intendedPayoff": "Large third bar exposes skew despite four partitions; not real traffic or shard placement.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-41",
+      "intendedPayoff": "Show an ordered decision process, not a claim that partitioning is mandatory.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "sd-42",
+      "intendedPayoff": "Mark failed target red and route the two new tokens around it. Distinguish new work from interrupted work.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "stops responding"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "a",
+            "phrase": "only to eligible instances"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "failed",
+            "phrase": "the remaining servers"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Failed target remains visible; new requests avoid it",
+        "actors": [
+          {
+            "nodeId": "lb",
+            "role": "Load balancer",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "a",
+            "role": "Server 1",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "failed",
+            "role": "Failed server",
+            "tone": "failure"
+          },
+          {
+            "nodeId": "c",
+            "role": "Server 3",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "x",
+            "label": "R4",
+            "nodeId": "lb"
+          },
+          {
+            "id": "y",
+            "label": "R5",
+            "nodeId": "lb"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "stops responding",
+            "summary": "The failed target is ineligible.",
+            "note": "Existing in-flight work is not shown."
+          },
+          {
+            "type": "parallel",
+            "phrase": "only to eligible instances",
+            "summary": "Route new requests to the surviving targets.",
+            "note": "No token enters the failed target.",
+            "transfers": [
+              {
+                "from": "lb",
+                "to": "a",
+                "tokenIds": [
+                  "x"
+                ]
+              },
+              {
+                "from": "lb",
+                "to": "c",
+                "tokenIds": [
+                  "y"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "the remaining servers",
+            "summary": "Evaluate capacity after removal.",
+            "note": "Two surviving targets must carry the new demand."
+          }
+        ],
+        "groups": [
+          {
+            "id": "pool",
+            "label": "Application pool",
+            "nodeIds": [
+              "a",
+              "failed",
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-43",
+      "intendedPayoff": "Show timeout earlier than the possible completion marker. Never label uncertain work as committed.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "the caller needs a deadline"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "does not necessarily stop"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Client timeout versus backend completion",
+        "phases": [
+          {
+            "phrase": "the caller needs a deadline",
+            "summary": "The caller stops waiting at a bounded point.",
+            "note": "Relative positions are illustrative.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Wait budget",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Caller",
+                    "positions": [
+                      0,
+                      0.42
+                    ],
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Remote work",
+                    "positions": [
+                      0.12,
+                      0.8
+                    ],
+                    "tone": "accent"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "does not necessarily stop",
+            "summary": "Remote work may continue after timeout.",
+            "note": "The example does not assume success.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Outcome unknown",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Caller timeout",
+                    "positions": [
+                      0.42
+                    ],
+                    "tone": "failure"
+                  },
+                  {
+                    "label": "Remote activity",
+                    "positions": [
+                      0.42,
+                      0.8
+                    ],
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-44",
+      "intendedPayoff": "Reveal a matching retry and conflicting ID reuse with concrete inert records.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "a request identifier"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "repeated requests agree"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative idempotency record",
+        "phases": [
+          {
+            "phrase": "a request identifier",
+            "summary": "Capture a stable operation identity.",
+            "note": "Illustrative record; storage must enforce uniqueness.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "First operation",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Request",
+                  "Payload",
+                  "Result"
+                ],
+                "rows": [
+                  [
+                    "req7",
+                    "hash-A",
+                    "photo7"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "repeated requests agree",
+            "summary": "Compare identity and original input.",
+            "note": "Do not silently treat different inputs as equivalent.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Retry decision",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Request",
+                  "Payload",
+                  "Action"
+                ],
+                "rows": [
+                  [
+                    "req7",
+                    "hash-A",
+                    "Return photo7"
+                  ],
+                  [
+                    "req7",
+                    "hash-B",
+                    "Reject conflict"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-45",
+      "intendedPayoff": "Present overload policy choice as a clear two-sided consequence, not a fabricated live queue.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "reveal"
+    },
+    {
+      "sceneId": "sd-46",
+      "intendedPayoff": "Contrast replicated state with recovery objectives using distinct evidence panels.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "faithfully copy the mistake"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "A tested backup and restore plan"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Replication and restoration solve different problems",
+        "phases": [
+          {
+            "phrase": "faithfully copy the mistake",
+            "summary": "A replica may apply a destructive change.",
+            "note": "Replication is not a historical backup.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Possible replicated state",
+                "tone": "failure",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Copy",
+                  "Before",
+                  "After"
+                ],
+                "rows": [
+                  [
+                    "Primary",
+                    "p7 exists",
+                    "p7 absent"
+                  ],
+                  [
+                    "Replica",
+                    "p7 exists",
+                    "p7 absent"
+                  ]
+                ],
+                "highlightRows": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "A tested backup and restore plan",
+            "summary": "Test recovery from a known historical point.",
+            "note": "No restore success is claimed.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Recovery objectives",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Recovery point",
+                    "meaning": "Acceptable amount of lost recent data",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Recovery time",
+                    "meaning": "Acceptable time to restore service",
+                    "tone": "accent"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-47",
+      "intendedPayoff": "Show only metric definitions, not simulated telemetry; identify actual measurement point.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "completed user tasks"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "the age of queued jobs"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Four user-facing indicators",
+        "phases": [
+          {
+            "phrase": "completed user tasks",
+            "summary": "Start at the customer boundary.",
+            "note": "No invented numeric metrics.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Feed observations",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Usable feeds",
+                    "meaning": "Successful responses with usable content",
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Picture latency",
+                    "meaning": "Time until the image is visible",
+                    "tone": "accent"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the age of queued jobs",
+            "summary": "Inspect the asynchronous path.",
+            "note": "Keep submission separate from completion.",
+            "panels": [
+              {
+                "type": "metrics",
+                "title": "Upload observations",
+                "tone": "accent",
+                "items": [
+                  {
+                    "label": "Queue age",
+                    "meaning": "Age of oldest unfinished task",
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Ready rate",
+                    "meaning": "Accepted uploads reaching ready state",
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-48",
+      "intendedPayoff": "Show an explicit illustrative distribution of 100 observations; not measured latency or exact percentile values.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "sd-49",
+      "intendedPayoff": "Return to the incident with distinct metadata and image tokens and a cold-cache branch.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "requests the feed"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "g",
+            "phrase": "receives authorized metadata"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "using the separate media path"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "storage",
+            "phrase": "A missed copy goes to origin"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "br",
+            "phrase": "capacity and access controls"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "g",
+            "phrase": "returns the authorized picture"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Read path replay, one cold edge",
+        "actors": [
+          {
+            "nodeId": "br",
+            "role": "Browser",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "g",
+            "role": "Gateway",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "cache",
+            "role": "Cache",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "storage",
+            "role": "Storage service",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "r",
+            "label": "META",
+            "nodeId": "br"
+          },
+          {
+            "id": "x",
+            "label": "IMG",
+            "nodeId": "br"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "requests the feed",
+            "summary": "Send the metadata request to the gateway.",
+            "note": "The application path is summarized by this endpoint.",
+            "from": "br",
+            "to": "g",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "receives authorized metadata",
+            "summary": "Return the allowed media reference.",
+            "note": "Assume authorization has succeeded.",
+            "from": "g",
+            "to": "br",
+            "tokenIds": [
+              "r"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "using the separate media path",
+            "summary": "Request the image through the edge cache.",
+            "note": "The image is a separate operation.",
+            "from": "br",
+            "to": "cache",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "A missed copy goes to origin",
+            "summary": "Cold cache fetches the object.",
+            "note": "This branch is the miss case.",
+            "from": "cache",
+            "to": "storage",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "capacity and access controls",
+            "summary": "Origin returns object to edge.",
+            "note": "Actual delivery remains subject to access policy.",
+            "from": "storage",
+            "to": "cache",
+            "tokenIds": [
+              "x"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "returns the authorized picture",
+            "summary": "Deliver the image to the browser.",
+            "note": "Assume the authorization and transfer succeed.",
+            "from": "cache",
+            "to": "br",
+            "tokenIds": [
+              "x"
+            ]
+          }
+        ],
+        "groups": [
+          {
+            "id": "media",
+            "label": "Media delivery path",
+            "nodeIds": [
+              "cache",
+              "storage"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-50",
+      "intendedPayoff": "Revisit pipeline without implying completion of both tasks; preserve distinct P7 and P8.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "api",
+            "phrase": "an authorized upload"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "storage",
+            "phrase": "a durable task is recorded"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "queue",
+            "phrase": "a worker produces"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "worker",
+            "phrase": "still in progress"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Source verification and asynchronous rendition path",
+        "actors": [
+          {
+            "nodeId": "api",
+            "role": "API",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "storage",
+            "role": "Storage service",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "queue",
+            "role": "Message queue",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Worker",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "a",
+            "label": "P7",
+            "nodeId": "api"
+          },
+          {
+            "id": "b",
+            "label": "P8",
+            "nodeId": "api"
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "an authorized upload",
+            "summary": "Associate original with the authorized record.",
+            "note": "Source transfer boundary is summarized.",
+            "from": "api",
+            "to": "storage",
+            "tokenIds": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "a durable task is recorded",
+            "summary": "Queue the verified source for processing.",
+            "note": "Assume durable task creation succeeds.",
+            "from": "storage",
+            "to": "queue",
+            "tokenIds": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "a worker produces",
+            "summary": "Begin work on one source.",
+            "note": "The second task is still pending.",
+            "from": "queue",
+            "to": "worker",
+            "tokenIds": [
+              "a"
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "still in progress",
+            "summary": "Do not claim both images are ready.",
+            "note": "Readiness is recorded only on actual completed work."
+          }
+        ],
+        "groups": [
+          {
+            "id": "processing",
+            "label": "Asynchronous processing",
+            "nodeIds": [
+              "queue",
+              "worker"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "sd-51",
+      "intendedPayoff": "Finish with a practical test sequence and no claim that it has been run.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "sd-52",
+      "intendedPayoff": "Single closing takeaway; return to opening waiting user, no unnecessary outro or invented metrics.",
+      "timing": "Native scene-relative animation; actual playback pending.",
+      "animation": "reveal"
+    }
+  ]
+}

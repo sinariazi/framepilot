@@ -1,0 +1,4816 @@
+{
+  "title": "System Design Fundamentals: From One Server to Millions of Users",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "System design fundamentals through a fictional photo-sharing platform: requirements, traffic sizing, architecture, scaling, media delivery, caching, asynchronous work, reliability and operational validation",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 900,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-video-v1",
+    "instructions": "Original 15-minute landscape technical documentary; follow the lifecycle of the viral photo. Distinct compositions and explicit visual mechanisms. Illustrative numbers, no live telemetry, preserve approved navy/cyan theme and calibrated narration."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "System Design Fundamentals: From One Server to Millions of Users",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "sd-01",
+        "estimatedDurationSec": 14.4,
+        "narration": "A photograph has gone viral on our fictional sharing service. The page opens, the caption appears, but the image stays blank. A minute ago everything worked. Now thousands of people are waiting for the same photograph. What broke?",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "A photo that won't load",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "g",
+              "kind": "api",
+              "label": "Gateway"
+            },
+            {
+              "id": "app",
+              "kind": "server",
+              "label": "Server"
+            },
+            {
+              "id": "cache",
+              "kind": "server",
+              "label": "Cache"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "g"
+            },
+            {
+              "from": "g",
+              "to": "app"
+            },
+            {
+              "from": "br",
+              "to": "cache"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "The page opens"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "g",
+              "phrase": "the image stays blank"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Now thousands"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "What broke"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "One completed metadata response; one unfinished image request",
+          "actors": [
+            {
+              "nodeId": "br",
+              "role": "Browser",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "g",
+              "role": "Gateway",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "app",
+              "role": "Server",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "cache",
+              "role": "Cache",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "r",
+              "label": "META",
+              "nodeId": "br"
+            },
+            {
+              "id": "m",
+              "label": "IMG",
+              "nodeId": "br"
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "The page opens",
+              "summary": "The metadata is already back at the browser.",
+              "note": "The metadata token is present from the opening."
+            },
+            {
+              "type": "transfer",
+              "phrase": "the image stays blank",
+              "summary": "The browser requests the image separately.",
+              "note": "No response is depicted.",
+              "from": "br",
+              "to": "cache",
+              "tokenIds": [
+                "m"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "Now thousands",
+              "summary": "A visible page is not proof of completed media delivery.",
+              "note": "The pending image stays unresolved."
+            },
+            {
+              "type": "hold",
+              "phrase": "What broke",
+              "summary": "Investigate the bottleneck.",
+              "note": "No cause is assumed yet."
+            }
+          ],
+          "groups": []
+        }
+      },
+      {
+        "id": "sd-02",
+        "estimatedDurationSec": 12.7,
+        "narration": "Before choosing technology, define the three jobs our product must do. Upload a picture. See pictures from accounts you follow. Delete your own pictures. We will not build recommendations, chat, or advertising today.",
+        "type": "whiteboard",
+        "props": {
+          "title": "Product contract",
+          "steps": [
+            {
+              "label": "Upload a picture",
+              "symbol": "observe"
+            },
+            {
+              "label": "Read a following feed",
+              "symbol": "idea"
+            },
+            {
+              "label": "Delete your own picture",
+              "symbol": "action"
+            },
+            {
+              "label": "Out of scope: recommendations",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "sd-03",
+        "estimatedDurationSec": 15.2,
+        "narration": "A feed should return within a chosen latency target. An accepted upload should survive ordinary infrastructure failure. Deleting a private picture must stop unauthorized access. These are different promises, and each requires a different measurement rather than one green light.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "What success means",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "return within a chosen latency target"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "survive ordinary infrastructure failure"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Three user promises, three indicators",
+          "phases": [
+            {
+              "phrase": "return within a chosen latency target",
+              "summary": "Measure the user-facing result.",
+              "note": "Define the measured population.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Feed reliability",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Latency",
+                      "meaning": "Time to display usable feed",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Success",
+                      "meaning": "Fraction of usable responses",
+                      "tone": "success"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "survive ordinary infrastructure failure",
+              "summary": "Acknowledge only what has been durably recorded.",
+              "note": "Durability is not latency.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Upload and deletion",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Durable upload",
+                      "meaning": "Confirmed bytes and record survive failures",
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Access control",
+                      "meaning": "Denied when caller lacks permission",
+                      "tone": "pending"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-04",
+        "estimatedDurationSec": 15.4,
+        "narration": "Do not begin with fashionable components. Start with constraints: how much traffic arrives, what data must be retained, when a result must be visible, and what a failure is allowed to destroy. Each extra component should solve one of these problems.",
+        "type": "comparison",
+        "props": {
+          "title": "Two ways to design",
+          "left": {
+            "label": "Components first",
+            "detail": "Collect technologies before defining the problem",
+            "symbol": "network"
+          },
+          "right": {
+            "label": "Constraints first",
+            "detail": "Choose the simplest design that meets the promise",
+            "symbol": "sequence"
+          },
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "sd-05",
+        "estimatedDurationSec": 13.4,
+        "narration": "Suppose a million people are active daily. Each opens twenty pictures. That is twenty million image views per day. Divide by the day's seconds for roughly two hundred thirty views per second. These are assumptions.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Daily activity • illustrative",
+          "xLabel": "Quantity",
+          "yLabel": "Count (millions)",
+          "labels": [
+            "Users",
+            "Image views"
+          ],
+          "values": [
+            1,
+            20
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-06",
+        "estimatedDurationSec": 13.8,
+        "narration": "That average is not capacity planning. Imagine peak arrivals at five times the average. Now the peak is about eleven hundred fifty views each second. Leave headroom. The important question is where that headroom actually exists.",
+        "type": "line-chart",
+        "props": {
+          "title": "Illustrative request arrival curve",
+          "xLabel": "Time of day",
+          "yLabel": "Views per second",
+          "labels": [
+            "00:00",
+            "06:00",
+            "12:00",
+            "18:00",
+            "20:00",
+            "24:00"
+          ],
+          "values": [
+            80,
+            100,
+            170,
+            290,
+            1150,
+            80
+          ],
+          "provenance": "illustrative",
+          "animation": "draw-line"
+        }
+      },
+      {
+        "id": "sd-07",
+        "estimatedDurationSec": 17.5,
+        "narration": "Suppose each delivered picture weighs two hundred kilobytes. Twenty million daily views would move roughly four terabytes of image data. If every image instead weighed two megabytes, the same activity transfers forty terabytes. Request count has not changed at all, yet bandwidth demand is ten times larger.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Transfer per day • decimal units",
+          "xLabel": "Image size",
+          "yLabel": "Terabytes",
+          "labels": [
+            "200 KB",
+            "2 MB"
+          ],
+          "values": [
+            4,
+            40
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-08",
+        "estimatedDurationSec": 17.2,
+        "narration": "Suppose people upload a hundred thousand originals every day, at two megabytes each. That adds two hundred gigabytes a day before thumbnails, replicas, or deleted files. In thirty days we retain about six terabytes if nothing is removed. Storage is a stock; requests are a flow.",
+        "type": "line-chart",
+        "props": {
+          "title": "Retained originals • illustrative",
+          "xLabel": "Days retained",
+          "yLabel": "Terabytes",
+          "labels": [
+            "Day 0",
+            "Day 7",
+            "Day 14",
+            "Day 21",
+            "Day 30"
+          ],
+          "values": [
+            0,
+            1.4,
+            2.8,
+            4.2,
+            6
+          ],
+          "provenance": "illustrative",
+          "animation": "draw-line"
+        }
+      },
+      {
+        "id": "sd-09",
+        "estimatedDurationSec": 13.4,
+        "narration": "Record the assumptions, units, and peak factor. Measure a representative workload. A rough calculation can reveal whether a problem belongs to compute, network, or storage. It cannot tell you the throughput of an untested server.",
+        "type": "whiteboard",
+        "props": {
+          "title": "Capacity notebook",
+          "steps": [
+            {
+              "label": "Daily active users",
+              "symbol": "observe"
+            },
+            {
+              "label": "Views and upload sizes",
+              "symbol": "idea"
+            },
+            {
+              "label": "Peak arrival rate",
+              "symbol": "action"
+            },
+            {
+              "label": "Measure real service capacity",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "sd-10",
+        "estimatedDurationSec": 13.8,
+        "narration": "A browser sends a request to an application server. The server queries a database for the caption and file location. It returns a result. Requests, code, and durable records have separate responsibilities even when deployed together.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "One process, one database",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "app",
+              "kind": "server",
+              "label": "Server"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "br"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "A browser sends"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "queries a database"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "It returns a result"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "separate responsibilities"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "A metadata request and response",
+          "actors": [
+            {
+              "nodeId": "br",
+              "role": "Browser",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "app",
+              "role": "Server",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Database",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "r",
+              "label": "R1",
+              "nodeId": "br"
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "A browser sends",
+              "summary": "Request the feed.",
+              "note": "The browser does not query the database.",
+              "from": "br",
+              "to": "app",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "queries a database",
+              "summary": "Read the metadata record.",
+              "note": "This token follows the request path.",
+              "from": "app",
+              "to": "db",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "It returns a result",
+              "summary": "Return the record to the application.",
+              "note": "A successful lookup is illustrated.",
+              "from": "db",
+              "to": "app",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "separate responsibilities",
+              "summary": "Deliver the response.",
+              "note": "Logical boundaries remain even on one host.",
+              "from": "app",
+              "to": "br",
+              "tokenIds": [
+                "r"
+              ]
+            }
+          ],
+          "groups": []
+        }
+      },
+      {
+        "id": "sd-11",
+        "estimatedDurationSec": 18.2,
+        "narration": "A photograph is a large binary object. Its owner, time, visibility, and object key are small queryable records. Store the bytes where large objects can be retrieved efficiently, and the metadata where transactions and indexes make sense. The record points to the object; it is not the photograph itself.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Two different data shapes",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "api",
+              "to": "storage"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "large binary object"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "storage",
+              "phrase": "small queryable records"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "One photograph, two storage responsibilities",
+          "phases": [
+            {
+              "phrase": "large binary object",
+              "summary": "Keep image bytes as an object.",
+              "note": "Object storage is accessed through the storage service.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Object descriptor",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Key",
+                    "Size",
+                    "Version"
+                  ],
+                  "rows": [
+                    [
+                      "p7/original",
+                      "2 MB",
+                      "v1"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "small queryable records",
+              "summary": "Metadata is separately queryable.",
+              "note": "Illustrative schema, not a real database record.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Metadata record",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "ID",
+                    "Owner",
+                    "Object key"
+                  ],
+                  "rows": [
+                    [
+                      "p7",
+                      "u42",
+                      "p7/original"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-12",
+        "estimatedDurationSec": 18.3,
+        "narration": "Begin with a photo identifier, an owner identifier, a created timestamp, and the object key. Add the visibility state that determines who may read it. An index on the owner and creation time supports listing that owner's newest photos. The table gives us a clear place to enforce ownership.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The first database schema",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "api",
+              "to": "db"
+            },
+            {
+              "from": "api",
+              "to": "storage"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "a photo identifier"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "An index on the owner"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative schema for a photo",
+          "phases": [
+            {
+              "phrase": "a photo identifier",
+              "summary": "Define persistent identity and ownership.",
+              "note": "Pseudo SQL; not executed.",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Photo record",
+                  "tone": "accent",
+                  "language": "SQL",
+                  "lines": [
+                    "photo_id PRIMARY KEY",
+                    "owner_id NOT NULL",
+                    "created_at NOT NULL",
+                    "object_key UNIQUE",
+                    "visibility NOT NULL"
+                  ],
+                  "highlightLines": [
+                    1,
+                    2,
+                    4,
+                    5
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "An index on the owner",
+              "summary": "Support the owner-and-time access path.",
+              "note": "Index choice depends on actual query shape.",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Feed index",
+                  "tone": "accent",
+                  "language": "SQL",
+                  "lines": [
+                    "CREATE INDEX photo_owner_time",
+                    "ON photos(owner_id, created_at DESC);"
+                  ],
+                  "highlightLines": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-13",
+        "estimatedDurationSec": 17.9,
+        "narration": "People view photographs much more often than they upload them in our example. Reads can frequently be served from a reusable copy. Writes must assign an identity and save authoritative state. Treating every operation as the same expensive database call makes the busy path unnecessarily difficult to scale.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Activity mix • illustrative",
+          "xLabel": "Operation",
+          "yLabel": "Operations per day (millions)",
+          "labels": [
+            "Image views",
+            "Uploads"
+          ],
+          "values": [
+            20,
+            0.1
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-14",
+        "estimatedDurationSec": 18.6,
+        "narration": "With a low request rate, one server can be the right choice. It is cheaper to operate and easier to debug. The risk is that its limits are shared by all requests, and a failure can interrupt the service. Do not distribute everything simply because multiple servers look more impressive.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "One server is enough until it is not",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "app",
+              "kind": "server",
+              "label": "Server"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "one server can"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "a failure can interrupt"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "Do not distribute"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Illustrative single-host failure",
+          "steps": [
+            {
+              "label": "Normal",
+              "phrase": "one server can",
+              "summary": "Requests use the one available application.",
+              "note": "A separate durable database is assumed."
+            },
+            {
+              "label": "Failure",
+              "phrase": "a failure can interrupt",
+              "summary": "The application is unavailable.",
+              "note": "No alternative application server exists."
+            },
+            {
+              "label": "Decision",
+              "phrase": "Do not distribute",
+              "summary": "Scale when measured requirements justify it.",
+              "note": "Isolation and recovery matter as much as speed."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "br",
+              "cells": [
+                {
+                  "text": "Reading feed",
+                  "tone": "success"
+                },
+                {
+                  "text": "Cannot reach app",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Retry later",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "app",
+              "cells": [
+                {
+                  "text": "Serving",
+                  "tone": "success"
+                },
+                {
+                  "text": "Unavailable",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Recovery needed",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "Records available",
+                  "tone": "success"
+                },
+                {
+                  "text": "Records retained",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Still authoritative",
+                  "tone": "accent"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-15",
+        "estimatedDurationSec": 18.9,
+        "narration": "A bigger machine might provide more processing power and memory without changing the architecture. Adding interchangeable machines instead requires a routing layer and state that is not trapped in a single process. Both techniques can be useful. Choose based on measured limits, operating cost, and the consequences of losing a machine.",
+        "type": "comparison",
+        "props": {
+          "title": "Two scaling directions",
+          "left": {
+            "label": "Vertical",
+            "detail": "More CPU and memory in one machine",
+            "symbol": "hub"
+          },
+          "right": {
+            "label": "Horizontal",
+            "detail": "More interchangeable application instances",
+            "symbol": "network"
+          },
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "sd-16",
+        "estimatedDurationSec": 18.3,
+        "narration": "Place a load balancer in front of several application instances. The next requests can go to different eligible servers, while the browser sees one endpoint. A good routing policy considers what it can observe. It cannot magically make a slow shared database faster, so we keep that limitation visible.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Distribute the requests",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "a",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "c",
+              "kind": "server",
+              "label": "Server 3"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "a"
+            },
+            {
+              "from": "lb",
+              "to": "b"
+            },
+            {
+              "from": "lb",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "in front of several"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "different eligible servers"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "a slow shared database"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "One endpoint and three eligible targets",
+          "actors": [
+            {
+              "nodeId": "lb",
+              "role": "Load balancer",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "Server 1",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "b",
+              "role": "Server 2",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "c",
+              "role": "Server 3",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "x",
+              "label": "R1",
+              "nodeId": "lb"
+            },
+            {
+              "id": "y",
+              "label": "R2",
+              "nodeId": "lb"
+            },
+            {
+              "id": "z",
+              "label": "R3",
+              "nodeId": "lb"
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "in front of several",
+              "summary": "Three requests arrive at the endpoint.",
+              "note": "Illustrative request-aware routing."
+            },
+            {
+              "type": "parallel",
+              "phrase": "different eligible servers",
+              "summary": "Route independent requests to three targets.",
+              "note": "All three are eligible.",
+              "transfers": [
+                {
+                  "from": "lb",
+                  "to": "a",
+                  "tokenIds": [
+                    "x"
+                  ]
+                },
+                {
+                  "from": "lb",
+                  "to": "b",
+                  "tokenIds": [
+                    "y"
+                  ]
+                },
+                {
+                  "from": "lb",
+                  "to": "c",
+                  "tokenIds": [
+                    "z"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "a slow shared database",
+              "summary": "The load balancer does not remove shared bottlenecks.",
+              "note": "The database is outside this routing view."
+            }
+          ],
+          "groups": [
+            {
+              "id": "fleet",
+              "label": "Application pool",
+              "nodeIds": [
+                "a",
+                "b",
+                "c"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-17",
+        "estimatedDurationSec": 17.9,
+        "narration": "Imagine a user signs in on the first instance. The next request goes to the second. If authentication state lives only inside the first process, that next request may be rejected. Keep authoritative session state outside interchangeable instances, or validate a suitably protected token using shared trust configuration.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Sessions cannot live on one server",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "db"
+            },
+            {
+              "from": "b",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "signs in on the first"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "the second"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "outside interchangeable instances"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Example of shared session state",
+          "steps": [
+            {
+              "label": "Sign in",
+              "phrase": "signs in on the first",
+              "summary": "Persist session state outside the instance.",
+              "note": "Assume a validated identity."
+            },
+            {
+              "label": "Next request",
+              "phrase": "the second",
+              "summary": "Look up the same session identifier.",
+              "note": "Never trust an arbitrary client identifier."
+            },
+            {
+              "label": "Result",
+              "phrase": "outside interchangeable instances",
+              "summary": "The request can reach either eligible instance.",
+              "note": "The shared dependency must also be available."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "a",
+              "cells": [
+                {
+                  "text": "Sign in",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Idle",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Interchangeable",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "b",
+              "cells": [
+                {
+                  "text": "Idle",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Read session",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Authenticated",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "Session stored",
+                  "tone": "success"
+                },
+                {
+                  "text": "Lookup",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Authoritative",
+                  "tone": "accent"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-18",
+        "estimatedDurationSec": 17.5,
+        "narration": "Suppose a test finds that each instance can handle four hundred requests per second at an acceptable latency. Three instances achieve twelve hundred only under ideal independent scaling. If we need to survive one failed instance at a peak of eleven hundred fifty, three are not enough.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Illustrative tested capacity",
+          "xLabel": "Available instances",
+          "yLabel": "Requests per second",
+          "labels": [
+            "2",
+            "3",
+            "4"
+          ],
+          "values": [
+            800,
+            1200,
+            1600
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-19",
+        "estimatedDurationSec": 16.9,
+        "narration": "Four instances give us a little more room in this example. But a database connection pool, a shared lock, or a saturated network link can cap the whole system. Measure application latency and dependency behavior while increasing load. The first exhausted resource sets the limit.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The layer underneath",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "app",
+              "kind": "server",
+              "label": "Server"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "cache",
+              "kind": "server",
+              "label": "Cache"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "db"
+            },
+            {
+              "from": "app",
+              "to": "cache"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "a database connection pool"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "increasing load"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Observe the whole dependency path",
+          "phases": [
+            {
+              "phrase": "a database connection pool",
+              "summary": "Measure resource contention.",
+              "note": "No actual measurements supplied.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Dependency saturation",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Pool wait",
+                      "meaning": "Time to acquire a database connection",
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Lock wait",
+                      "meaning": "Time blocked by another transaction",
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Network",
+                      "meaning": "Bytes and transfer delays",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "increasing load",
+              "summary": "Run a representative controlled workload.",
+              "note": "Observe completed work, not arrivals alone.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Application response",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Latency",
+                      "meaning": "Distribution at the user boundary",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Throughput",
+                      "meaning": "Successfully completed operations",
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Errors",
+                      "meaning": "Rejected and failed operations",
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-20",
+        "estimatedDurationSec": 14.1,
+        "narration": "Our original photograph may be several megabytes. The feed tile needs only a small rendition. A wide desktop view might need a larger one. Create a few renditions so clients request only needed pixels. Keep the original.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Rendition sizes • illustrative",
+          "xLabel": "Version",
+          "yLabel": "Kilobytes",
+          "labels": [
+            "Feed tile",
+            "Large view",
+            "Original"
+          ],
+          "values": [
+            80,
+            400,
+            2000
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-21",
+        "estimatedDurationSec": 18.3,
+        "narration": "Instead of sending every image through the application server, a client can request an authorized media URL. The application still decides whether the user may see it, but image delivery is separated from metadata processing. This reduces unnecessary work on the server that handles feed logic and account operations.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The image path is different",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "br"
+            },
+            {
+              "from": "br",
+              "to": "storage"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "an authorized media URL"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "whether the user may see it"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "storage",
+              "phrase": "image delivery is separated"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "feed logic and account operations"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Metadata control path and separate media path",
+          "actors": [
+            {
+              "nodeId": "br",
+              "role": "Browser",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "api",
+              "role": "API",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "storage",
+              "role": "Storage service",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Database",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "r",
+              "label": "META",
+              "nodeId": "br"
+            },
+            {
+              "id": "m",
+              "label": "IMG",
+              "nodeId": "br"
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "an authorized media URL",
+              "summary": "Request authorization and metadata.",
+              "note": "The image bytes are not sent yet.",
+              "from": "br",
+              "to": "api",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "whether the user may see it",
+              "summary": "Read visibility and ownership metadata.",
+              "note": "Authorization precedes issue of a media reference.",
+              "from": "api",
+              "to": "db",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "image delivery is separated",
+              "summary": "Return authorized metadata to the API.",
+              "note": "The result is scoped to the requester.",
+              "from": "db",
+              "to": "api",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "feed logic and account operations",
+              "summary": "The separate image request uses the storage path.",
+              "note": "The media token illustrates authorized delivery.",
+              "from": "br",
+              "to": "storage",
+              "tokenIds": [
+                "m"
+              ]
+            }
+          ],
+          "groups": []
+        }
+      },
+      {
+        "id": "sd-22",
+        "estimatedDurationSec": 14.7,
+        "narration": "A content delivery network can keep copies of public photographs closer to users. On a cache miss the edge retrieves the object from its origin. On a cache hit it can return a reusable copy without that origin trip.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The content delivery network",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "cache",
+              "kind": "server",
+              "label": "Cache"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "cache"
+            },
+            {
+              "from": "cache",
+              "to": "storage"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "On a cache miss"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "On a cache hit"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Cache hit versus origin trip",
+          "phases": [
+            {
+              "phrase": "On a cache miss",
+              "summary": "The edge fetches from its origin.",
+              "note": "Positions illustrate ordering, not measured milliseconds.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Miss",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Browser",
+                      "positions": [
+                        0,
+                        0.85
+                      ],
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Edge cache",
+                      "positions": [
+                        0.15,
+                        0.62
+                      ],
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Origin",
+                      "positions": [
+                        0.35,
+                        0.55
+                      ],
+                      "tone": "group"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "On a cache hit",
+              "summary": "The edge serves a valid cached object.",
+              "note": "No origin transfer is required for this hit.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Hit",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Browser",
+                      "positions": [
+                        0,
+                        0.36
+                      ],
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Edge cache",
+                      "positions": [
+                        0.12,
+                        0.27
+                      ],
+                      "tone": "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-23",
+        "estimatedDurationSec": 16.6,
+        "narration": "Return to the eleven hundred fifty peak image views per second. If nine out of ten requests are served from an edge, roughly one hundred fifteen still reach the origin. This depends on the actual hit rate. A newly viral photo can start cold.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Peak origin requests • illustrative",
+          "xLabel": "Cache hit rate",
+          "yLabel": "Views per second to origin",
+          "labels": [
+            "0%",
+            "50%",
+            "90%",
+            "99%"
+          ],
+          "values": [
+            1150,
+            575,
+            115,
+            11.5
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-24",
+        "estimatedDurationSec": 18.2,
+        "narration": "A public photograph and a private photograph cannot share the same careless cache rule. If authorization matters, the delivery policy must prevent unauthorized reuse. Use an appropriate access mechanism, cache key, expiration, and invalidation strategy. A signed URL with an expiry is not a general guarantee of immediate revocation.",
+        "type": "comparison",
+        "props": {
+          "title": "Cache boundaries",
+          "left": {
+            "label": "Public, versioned media",
+            "detail": "Reusable copy with explicit cache policy",
+            "symbol": "network"
+          },
+          "right": {
+            "label": "Private media",
+            "detail": "Authorization and restricted reuse required",
+            "symbol": "hub"
+          },
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "sd-25",
+        "estimatedDurationSec": 17.9,
+        "narration": "A feed often lists recent photos from accounts that a person follows. As the number of followed accounts grows, repeatedly rebuilding that list can become expensive. First examine the query and its indexes. Only add a cache or materialized result if the actual access pattern benefits from it.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The expensive feed query",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "recent photos from accounts"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "First examine the query"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative feed query",
+          "phases": [
+            {
+              "phrase": "recent photos from accounts",
+              "summary": "Express the query shape.",
+              "note": "Pseudocode shown for explanation.",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Read path",
+                  "tone": "accent",
+                  "language": "SQL",
+                  "lines": [
+                    "SELECT photo_id, created_at",
+                    "FROM photos",
+                    "WHERE owner_id IN (followed_accounts)",
+                    "ORDER BY created_at DESC",
+                    "LIMIT 20;"
+                  ],
+                  "highlightLines": [
+                    3,
+                    4,
+                    5
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "First examine the query",
+              "summary": "Check query plan and workload before caching.",
+              "note": "A query index is not universally optimal.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Evidence to collect",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Query plan",
+                      "meaning": "Rows scanned and sort strategy",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Latency",
+                      "meaning": "Slow feed percentile under load",
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Hit rate",
+                      "meaning": "Potential repeated result reuse",
+                      "tone": "neutral"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-26",
+        "estimatedDurationSec": 20.4,
+        "narration": "A cache can keep frequently reused feed metadata. For an eligible read, the application checks the cache. If the key is missing, it fetches the authoritative record. The result comes back to the application, which populates the cache. The next lookup may reuse the value while it remains fresh enough for that particular product requirement.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Cache-aside, through one key",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "cache",
+              "kind": "server",
+              "label": "Cache"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "api",
+              "to": "cache"
+            },
+            {
+              "from": "cache",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "api"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "checks the cache"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "the key is missing"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "fetches the authoritative record"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "comes back to the application"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "populates the cache"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "The next lookup"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "One cold read followed by a warm read",
+          "actors": [
+            {
+              "nodeId": "api",
+              "role": "API",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "cache",
+              "role": "Cache",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Database",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "x",
+              "label": "F1",
+              "nodeId": "api"
+            },
+            {
+              "id": "y",
+              "label": "F2",
+              "nodeId": "api"
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "checks the cache",
+              "summary": "Look up the requested key.",
+              "note": "This first key is absent.",
+              "from": "api",
+              "to": "cache",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "the key is missing",
+              "summary": "Return the miss to the application.",
+              "note": "The cache has no result.",
+              "from": "cache",
+              "to": "api",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "fetches the authoritative record",
+              "summary": "Query durable metadata.",
+              "note": "This is a read, not a write.",
+              "from": "api",
+              "to": "db",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "comes back to the application",
+              "summary": "Return the record to the application.",
+              "note": "The record is available for reuse.",
+              "from": "db",
+              "to": "api",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "populates the cache",
+              "summary": "Store a reusable copy under its key.",
+              "note": "Assume this write succeeds.",
+              "from": "api",
+              "to": "cache",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "The next lookup",
+              "summary": "Issue the second lookup against the cache.",
+              "note": "The warm value is usable only under its policy.",
+              "from": "api",
+              "to": "cache",
+              "tokenIds": [
+                "y"
+              ]
+            }
+          ],
+          "groups": []
+        }
+      },
+      {
+        "id": "sd-27",
+        "estimatedDurationSec": 18.6,
+        "narration": "Suppose a user changes a caption. The authoritative database now has the new value, while an older cached value may still exist. Choose a freshness policy. Updating the database and invalidating a cache are separate operations, and any gap between them has consequences. A deletion needs especially careful access enforcement.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "When the cache lies by omission",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "cache",
+              "kind": "server",
+              "label": "Cache"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "api",
+              "to": "db"
+            },
+            {
+              "from": "api",
+              "to": "cache"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "changes a caption"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "the new value"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "invalidating a cache"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "A deletion needs"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Illustrative cache freshness states",
+          "steps": [
+            {
+              "label": "Before",
+              "phrase": "changes a caption",
+              "summary": "Initially both views agree.",
+              "note": "The write will change the source."
+            },
+            {
+              "label": "Write",
+              "phrase": "the new value",
+              "summary": "Database is authoritative.",
+              "note": "An older cache entry may remain."
+            },
+            {
+              "label": "Invalidate",
+              "phrase": "invalidating a cache",
+              "summary": "Remove the old cache entry.",
+              "note": "This operation can fail or arrive late."
+            },
+            {
+              "label": "Read",
+              "phrase": "A deletion needs",
+              "summary": "Validate the relevant access decision.",
+              "note": "Never use stale access state as permission."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "api",
+              "cells": [
+                {
+                  "text": "Read old",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Write new",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Invalidate",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Check access",
+                  "tone": "accent"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "v1",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "v2",
+                  "tone": "success"
+                },
+                {
+                  "text": "v2",
+                  "tone": "success"
+                },
+                {
+                  "text": "v2",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "cache",
+              "cells": [
+                {
+                  "text": "v1",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "v1 • stale",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Miss",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Refill if allowed",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-28",
+        "estimatedDurationSec": 18.6,
+        "narration": "Suppose a hugely popular feed entry expires while many requests arrive. If every request independently fetches the authoritative record, the cache miss can amplify pressure on the database. A bounded single flight approach lets one eligible request refresh a key while others wait or receive an explicitly permitted older value.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "A hot key can stampede",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "cache",
+              "kind": "server",
+              "label": "Cache"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "api",
+              "to": "cache"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "every request independently"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "one eligible request"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative refresh scheduling",
+          "phases": [
+            {
+              "phrase": "every request independently",
+              "summary": "Multiple requests start their own refresh.",
+              "note": "Relative positions, not observed timings.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Independent refreshes",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "R1",
+                      "positions": [
+                        0.1,
+                        0.72
+                      ],
+                      "tone": "failure"
+                    },
+                    {
+                      "label": "R2",
+                      "positions": [
+                        0.13,
+                        0.77
+                      ],
+                      "tone": "failure"
+                    },
+                    {
+                      "label": "R3",
+                      "positions": [
+                        0.18,
+                        0.83
+                      ],
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "one eligible request",
+              "summary": "Coordinate refresh around one key.",
+              "note": "Waiting and stale-serving policy must be bounded.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Coordinated refresh",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Refresh",
+                      "positions": [
+                        0.1,
+                        0.65
+                      ],
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Waiters",
+                      "positions": [
+                        0.2,
+                        0.65,
+                        0.76
+                      ],
+                      "tone": "pending"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-29",
+        "estimatedDurationSec": 18.9,
+        "narration": "Cache metadata when an older value for a short period is acceptable. Keep authorization checks and ownership decisions correct for the current access policy. When a system requires immediately visible changes, a casually stale cache is the wrong solution. The design is a set of promises, not a collection of nouns.",
+        "type": "whiteboard",
+        "props": {
+          "title": "Freshness decisions",
+          "steps": [
+            {
+              "label": "Identify reusable data",
+              "symbol": "observe"
+            },
+            {
+              "label": "Choose staleness tolerance",
+              "symbol": "idea"
+            },
+            {
+              "label": "Invalidate on change",
+              "symbol": "action"
+            },
+            {
+              "label": "Recheck access rules",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "sd-30",
+        "estimatedDurationSec": 16.2,
+        "narration": "Authenticate the user, assign an identifier, accept the bytes, and then produce the smaller renditions. The client should receive a truthful status. Saying that a picture has been accepted is not the same as saying that every derived image is ready to display.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Split the upload operation",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "storage"
+            },
+            {
+              "from": "br",
+              "to": "storage"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "Authenticate the user"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "accept the bytes"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "storage",
+              "phrase": "produce the smaller renditions"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "ready to display"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "An upload is a stateful operation",
+          "steps": [
+            {
+              "label": "Authorize",
+              "phrase": "Authenticate the user",
+              "summary": "Check identity and quota.",
+              "note": "Do not accept arbitrary object ownership."
+            },
+            {
+              "label": "Receive",
+              "phrase": "accept the bytes",
+              "summary": "Receive and verify the referenced object.",
+              "note": "Bytes alone are not a completed photo record."
+            },
+            {
+              "label": "Process",
+              "phrase": "produce the smaller renditions",
+              "summary": "Prepare the derived images.",
+              "note": "This may happen asynchronously."
+            },
+            {
+              "label": "Ready",
+              "phrase": "ready to display",
+              "summary": "Return a reliable readiness status.",
+              "note": "Only ready renditions are published."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "br",
+              "cells": [
+                {
+                  "text": "Request upload",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Send bytes",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Check status",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Display",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "api",
+              "cells": [
+                {
+                  "text": "Authorize",
+                  "tone": "success"
+                },
+                {
+                  "text": "Record pending",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Track result",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Publish",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "storage",
+              "cells": [
+                {
+                  "text": "Await object",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Object held",
+                  "tone": "success"
+                },
+                {
+                  "text": "Derive versions",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Renditions ready",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-31",
+        "estimatedDurationSec": 17.5,
+        "narration": "Large bytes do not need to pass through the feed application process. After authorization an application may issue a narrowly scoped, time limited upload permission. The client sends its object directly to storage. The server validates the completed upload before it marks the uploaded source as verified.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Direct upload with limited permission",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "br"
+            },
+            {
+              "from": "br",
+              "to": "storage"
+            },
+            {
+              "from": "storage",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "After authorization"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "time limited upload permission"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "storage",
+              "phrase": "sends its object directly"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "validates the completed upload"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "source as verified"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Separate control messages from bytes",
+          "actors": [
+            {
+              "nodeId": "br",
+              "role": "Browser",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "api",
+              "role": "API",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "storage",
+              "role": "Storage service",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Database",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "r",
+              "label": "AUTH",
+              "nodeId": "br"
+            },
+            {
+              "id": "o",
+              "label": "IMG",
+              "nodeId": "br"
+            },
+            {
+              "id": "v",
+              "label": "CHECK",
+              "nodeId": "storage"
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "After authorization",
+              "summary": "Ask for a scoped upload reference.",
+              "note": "User and quota are checked by application.",
+              "from": "br",
+              "to": "api",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "time limited upload permission",
+              "summary": "Return limited authorization.",
+              "note": "No general storage credentials are shared.",
+              "from": "api",
+              "to": "br",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "sends its object directly",
+              "summary": "Send large bytes to storage.",
+              "note": "Only the assigned object target is authorized.",
+              "from": "br",
+              "to": "storage",
+              "tokenIds": [
+                "o"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "validates the completed upload",
+              "summary": "Check the object via the application.",
+              "note": "Completion must be verified before readiness.",
+              "from": "storage",
+              "to": "api",
+              "tokenIds": [
+                "v"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "source as verified",
+              "summary": "Record the verified source metadata.",
+              "note": "Derived renditions may still be pending.",
+              "from": "api",
+              "to": "db",
+              "tokenIds": [
+                "v"
+              ]
+            }
+          ],
+          "groups": []
+        }
+      },
+      {
+        "id": "sd-32",
+        "estimatedDurationSec": 19.3,
+        "narration": "Thumbnail generation takes work. If the service accepts a burst of uploads, put rendition tasks in a durable queue and let bounded workers process them. The queue decouples the incoming burst from the processing rate. It does not create unlimited capacity and it does not prove that the queued work has finished.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "A queue creates a buffer",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Worker"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "storage",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "storage",
+              "phrase": "accepts a burst of uploads"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "bounded workers process them"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "processing rate"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "queued work has finished"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Illustrative task identities, not actual queue telemetry",
+          "actors": [
+            {
+              "nodeId": "storage",
+              "role": "Storage service",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "queue",
+              "role": "Message queue",
+              "tone": "pending"
+            },
+            {
+              "nodeId": "worker",
+              "role": "Worker",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Database",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "a",
+              "label": "P7",
+              "nodeId": "storage"
+            },
+            {
+              "id": "b",
+              "label": "P8",
+              "nodeId": "storage"
+            },
+            {
+              "id": "c",
+              "label": "P9",
+              "nodeId": "storage"
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "accepts a burst of uploads",
+              "summary": "Assign distinct rendition tasks.",
+              "note": "Assume tasks were durably enqueued.",
+              "from": "storage",
+              "to": "queue",
+              "tokenIds": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "bounded workers process them",
+              "summary": "Start one queued task.",
+              "note": "Two tasks remain queued.",
+              "from": "queue",
+              "to": "worker",
+              "tokenIds": [
+                "a"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "processing rate",
+              "summary": "Record completed rendition metadata.",
+              "note": "Illustrates one successful task.",
+              "from": "worker",
+              "to": "db",
+              "tokenIds": [
+                "a"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "queued work has finished",
+              "summary": "Other tasks are still pending.",
+              "note": "Submission is not completion."
+            }
+          ],
+          "groups": [
+            {
+              "id": "async",
+              "label": "Rendition pipeline",
+              "nodeIds": [
+                "queue",
+                "worker"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-33",
+        "estimatedDurationSec": 19.3,
+        "narration": "Assume a burst brings three hundred jobs per second while the workers can finish two hundred. For ten seconds the backlog grows by a hundred each second. At the end, one thousand jobs remain. If the incoming rate stays above processing capacity forever, the queue keeps growing until something imposes a limit.",
+        "type": "line-chart",
+        "props": {
+          "title": "Queue growth • illustrative",
+          "xLabel": "Elapsed time",
+          "yLabel": "Waiting jobs",
+          "labels": [
+            "0 s",
+            "2 s",
+            "4 s",
+            "6 s",
+            "8 s",
+            "10 s"
+          ],
+          "values": [
+            0,
+            200,
+            400,
+            600,
+            800,
+            1000
+          ],
+          "provenance": "illustrative",
+          "animation": "draw-line"
+        }
+      },
+      {
+        "id": "sd-34",
+        "estimatedDurationSec": 19,
+        "narration": "Now suppose the arrival rate falls to one hundred jobs per second. Workers still finish two hundred whenever work is available. The backlog drains by a hundred each second and reaches zero after ten more seconds. The useful operational signal is often how long the oldest unfinished job has been waiting.",
+        "type": "line-chart",
+        "props": {
+          "title": "Backlog recovers • illustrative",
+          "xLabel": "Elapsed after burst",
+          "yLabel": "Waiting jobs",
+          "labels": [
+            "0 s",
+            "2 s",
+            "4 s",
+            "6 s",
+            "8 s",
+            "10 s"
+          ],
+          "values": [
+            1000,
+            800,
+            600,
+            400,
+            200,
+            0
+          ],
+          "provenance": "illustrative",
+          "animation": "draw-line"
+        }
+      },
+      {
+        "id": "sd-35",
+        "estimatedDurationSec": 17.9,
+        "narration": "A worker can finish a rendition and then lose its connection before acknowledging the queue. Depending on the queue contract, the task may be delivered again. Give each logical task a stable identifier and a deterministic output key. Check existing completed state before doing another externally visible operation.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Duplicate work must be safe",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Worker"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "finish a rendition"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "before acknowledging the queue"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "delivered again"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "Check existing completed state"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Possible redelivery of the same task",
+          "steps": [
+            {
+              "label": "Delivered",
+              "phrase": "finish a rendition",
+              "summary": "Worker performs the scheduled task.",
+              "note": "Assume the database record is committed."
+            },
+            {
+              "label": "Lost ack",
+              "phrase": "before acknowledging the queue",
+              "summary": "Delivery acknowledgement is missing.",
+              "note": "Completed durable state remains."
+            },
+            {
+              "label": "Redelivered",
+              "phrase": "delivered again",
+              "summary": "Retry the same logical task.",
+              "note": "This is possible under at-least-once delivery."
+            },
+            {
+              "label": "Deduplicate",
+              "phrase": "Check existing completed state",
+              "summary": "The existing result can be recognized.",
+              "note": "Idempotency must be implemented."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "queue",
+              "cells": [
+                {
+                  "text": "P7 delivered",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Ack missing",
+                  "tone": "failure"
+                },
+                {
+                  "text": "P7 again",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Ack success",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "worker",
+              "cells": [
+                {
+                  "text": "Generate P7",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Connection lost",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Check P7",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Skip duplicate",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "P7 committed",
+                  "tone": "success"
+                },
+                {
+                  "text": "P7 retained",
+                  "tone": "success"
+                },
+                {
+                  "text": "Read P7",
+                  "tone": "accent"
+                },
+                {
+                  "text": "One logical result",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-36",
+        "estimatedDurationSec": 18.2,
+        "narration": "If storage is unavailable, retrying every failed task immediately may create another load spike. Use a bounded retry delay, a cap, and jitter when appropriate. Keep permanently failing work visible to operators and avoid retrying errors that will never succeed. These limits protect both the queue and the dependency.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Bound the retry loop",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Worker"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "storage"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "every failed task immediately"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "a cap, and jitter"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Relative retry schedule, illustrative",
+          "phases": [
+            {
+              "phrase": "every failed task immediately",
+              "summary": "Timed-out tasks may retry together.",
+              "note": "Positions are qualitative only.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Synchronized retries",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Worker A",
+                      "positions": [
+                        0.1,
+                        0.3,
+                        0.5,
+                        0.7
+                      ],
+                      "tone": "failure"
+                    },
+                    {
+                      "label": "Worker B",
+                      "positions": [
+                        0.1,
+                        0.3,
+                        0.5,
+                        0.7
+                      ],
+                      "tone": "failure"
+                    },
+                    {
+                      "label": "Worker C",
+                      "positions": [
+                        0.1,
+                        0.3,
+                        0.5,
+                        0.7
+                      ],
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "a cap, and jitter",
+              "summary": "Spread bounded retry attempts.",
+              "note": "Not a live scheduler or delivery promise.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Bounded staggered retries",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Worker A",
+                      "positions": [
+                        0.1,
+                        0.35,
+                        0.76
+                      ],
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Worker B",
+                      "positions": [
+                        0.15,
+                        0.43,
+                        0.89
+                      ],
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Worker C",
+                      "positions": [
+                        0.22,
+                        0.55,
+                        0.95
+                      ],
+                      "tone": "pending"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-37",
+        "estimatedDurationSec": 18.3,
+        "narration": "As read traffic grows, copies of the database can help with eligible read operations. Replication copies data; partitioning divides data. If the primary accepts writes and replicas apply them asynchronously, a read may not see the newest change yet. The application needs to know which reads tolerate that lag.",
+        "type": "comparison",
+        "props": {
+          "title": "Replication versus partitioning",
+          "left": {
+            "label": "Replication",
+            "detail": "Copies of the same logical data",
+            "symbol": "network"
+          },
+          "right": {
+            "label": "Partitioning",
+            "detail": "Different subsets of logical data",
+            "symbol": "hub"
+          },
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "sd-38",
+        "estimatedDurationSec": 17.5,
+        "narration": "A person changes a caption and immediately refreshes the page. A replica has not received that change yet, so the older caption could appear. For this interaction, choose an appropriate consistency strategy, such as a primary read or a supported session guarantee, since replication is not instant.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Read your own write",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "app",
+              "kind": "server",
+              "label": "Server"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "store",
+              "kind": "database",
+              "label": "Data store"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "store"
+            },
+            {
+              "from": "app",
+              "to": "store"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "changes a caption"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "older caption could appear"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "store",
+              "phrase": "a primary read"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Database = primary; data store = read replica",
+          "steps": [
+            {
+              "label": "Change",
+              "phrase": "changes a caption",
+              "summary": "Write to the authoritative primary.",
+              "note": "Example uses asynchronous replication."
+            },
+            {
+              "label": "Refresh",
+              "phrase": "older caption could appear",
+              "summary": "A lagging replica can return the prior value.",
+              "note": "The replica is not the source of a new write."
+            },
+            {
+              "label": "Route",
+              "phrase": "a primary read",
+              "summary": "Choose a read path that meets the interaction.",
+              "note": "Appropriate guarantees depend on implementation."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "app",
+              "cells": [
+                {
+                  "text": "Write v2",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Read v1",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Read primary",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "v2 committed",
+                  "tone": "success"
+                },
+                {
+                  "text": "v2",
+                  "tone": "success"
+                },
+                {
+                  "text": "v2 returned",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "store",
+              "cells": [
+                {
+                  "text": "v1",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "v1 lagging",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Catches up later",
+                  "tone": "pending"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-39",
+        "estimatedDurationSec": 18.6,
+        "narration": "If a single data store eventually cannot handle the write workload or dataset, consider partitioning records. A user identifier can be a reasonable key when most reads and writes concern one user's photos. But reading a following feed may touch multiple partitions. Choose a key with those operations in mind.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Partition by the access pattern",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "store",
+              "kind": "database",
+              "label": "Data store"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "api",
+              "to": "db"
+            },
+            {
+              "from": "api",
+              "to": "store"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "A user identifier"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "multiple partitions"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative partitions, not replicas",
+          "phases": [
+            {
+              "phrase": "A user identifier",
+              "summary": "Assign records to subsets.",
+              "note": "Example mapping is illustrative.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Partition mapping",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "User",
+                    "Partition",
+                    "Photo"
+                  ],
+                  "rows": [
+                    [
+                      "u42",
+                      "A",
+                      "p7"
+                    ],
+                    [
+                      "u81",
+                      "B",
+                      "p8"
+                    ],
+                    [
+                      "u42",
+                      "A",
+                      "p9"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    3
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "multiple partitions",
+              "summary": "A following feed may span subsets.",
+              "note": "Cross-partition reads can require aggregation.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Read plan",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Followed",
+                    "Partition",
+                    "Action"
+                  ],
+                  "rows": [
+                    [
+                      "u42",
+                      "A",
+                      "Fetch"
+                    ],
+                    [
+                      "u81",
+                      "B",
+                      "Fetch"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-40",
+        "estimatedDurationSec": 18,
+        "narration": "Even with many users, a single celebrity can receive a disproportionate share of reads or writes. A partition key that looks balanced by record count may be badly skewed by demand. Measure activity by key and partition. Splitting data alone does not guarantee that the workload is balanced.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Illustrative activity by partition",
+          "xLabel": "Partition",
+          "yLabel": "Requests per second",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "values": [
+            120,
+            140,
+            860,
+            130
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-41",
+        "estimatedDurationSec": 16.8,
+        "narration": "Database distribution creates new responsibilities: routing, moving data, recovery, and cross partition access. Begin with a design you can operate and measure. Introduce partitions when observed constraints justify them, then test how both queries and recovery procedures behave. Enough architecture is better than impressive architecture.",
+        "type": "whiteboard",
+        "props": {
+          "title": "Before partitioning",
+          "steps": [
+            {
+              "label": "Inspect queries and indexes",
+              "symbol": "observe"
+            },
+            {
+              "label": "Measure writes and skew",
+              "symbol": "idea"
+            },
+            {
+              "label": "Plan key and migration",
+              "symbol": "action"
+            },
+            {
+              "label": "Test failure and recovery",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "sd-42",
+        "estimatedDurationSec": 19,
+        "narration": "Suppose one application instance stops responding during a busy period. A health mechanism can mark it ineligible for new traffic. The load balancer sends new work only to eligible instances. Existing work may still fail, and the remaining servers need enough capacity to avoid turning one failure into a wider breakdown.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "An instance falls over",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "a",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "failed",
+              "kind": "server",
+              "label": "Failed server"
+            },
+            {
+              "id": "c",
+              "kind": "server",
+              "label": "Server 3"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "a"
+            },
+            {
+              "from": "lb",
+              "to": "failed"
+            },
+            {
+              "from": "lb",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "stops responding"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "only to eligible instances"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "failed",
+              "phrase": "the remaining servers"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Failed target remains visible; new requests avoid it",
+          "actors": [
+            {
+              "nodeId": "lb",
+              "role": "Load balancer",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "Server 1",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "failed",
+              "role": "Failed server",
+              "tone": "failure"
+            },
+            {
+              "nodeId": "c",
+              "role": "Server 3",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "x",
+              "label": "R4",
+              "nodeId": "lb"
+            },
+            {
+              "id": "y",
+              "label": "R5",
+              "nodeId": "lb"
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "stops responding",
+              "summary": "The failed target is ineligible.",
+              "note": "Existing in-flight work is not shown."
+            },
+            {
+              "type": "parallel",
+              "phrase": "only to eligible instances",
+              "summary": "Route new requests to the surviving targets.",
+              "note": "No token enters the failed target.",
+              "transfers": [
+                {
+                  "from": "lb",
+                  "to": "a",
+                  "tokenIds": [
+                    "x"
+                  ]
+                },
+                {
+                  "from": "lb",
+                  "to": "c",
+                  "tokenIds": [
+                    "y"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "the remaining servers",
+              "summary": "Evaluate capacity after removal.",
+              "note": "Two surviving targets must carry the new demand."
+            }
+          ],
+          "groups": [
+            {
+              "id": "pool",
+              "label": "Application pool",
+              "nodeIds": [
+                "a",
+                "failed",
+                "c"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-43",
+        "estimatedDurationSec": 14.7,
+        "narration": "When a remote call has taken too long, the caller needs a deadline so resources are not held indefinitely. But abandoning a request does not necessarily stop the work remotely. Treat the outcome as unknown and design recovery accordingly.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "The timeout boundary",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "external",
+              "kind": "server",
+              "label": "External service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "external"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "the caller needs a deadline"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "does not necessarily stop"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Client timeout versus backend completion",
+          "phases": [
+            {
+              "phrase": "the caller needs a deadline",
+              "summary": "The caller stops waiting at a bounded point.",
+              "note": "Relative positions are illustrative.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Wait budget",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Caller",
+                      "positions": [
+                        0,
+                        0.42
+                      ],
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Remote work",
+                      "positions": [
+                        0.12,
+                        0.8
+                      ],
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "does not necessarily stop",
+              "summary": "Remote work may continue after timeout.",
+              "note": "The example does not assume success.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Outcome unknown",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Caller timeout",
+                      "positions": [
+                        0.42
+                      ],
+                      "tone": "failure"
+                    },
+                    {
+                      "label": "Remote activity",
+                      "positions": [
+                        0.42,
+                        0.8
+                      ],
+                      "tone": "pending"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-44",
+        "estimatedDurationSec": 18.3,
+        "narration": "A repeated upload request should not create multiple posts because a response was lost. Keep a request identifier tied to a logical operation and check that repeated requests agree with the original input. The system can then return the recorded result when it has already completed the same operation.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Retry only with a contract",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "a request identifier"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "repeated requests agree"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative idempotency record",
+          "phases": [
+            {
+              "phrase": "a request identifier",
+              "summary": "Capture a stable operation identity.",
+              "note": "Illustrative record; storage must enforce uniqueness.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "First operation",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Request",
+                    "Payload",
+                    "Result"
+                  ],
+                  "rows": [
+                    [
+                      "req7",
+                      "hash-A",
+                      "photo7"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "repeated requests agree",
+              "summary": "Compare identity and original input.",
+              "note": "Do not silently treat different inputs as equivalent.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Retry decision",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Request",
+                    "Payload",
+                    "Action"
+                  ],
+                  "rows": [
+                    [
+                      "req7",
+                      "hash-A",
+                      "Return photo7"
+                    ],
+                    [
+                      "req7",
+                      "hash-B",
+                      "Reject conflict"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-45",
+        "estimatedDurationSec": 17.2,
+        "narration": "If the image processing queue grows too large, adopt an admission policy. Limit new work, reserve critical capacity, and return a clear temporary failure when needed. A system that says no early can protect the requests already accepted. A silent wait forever is not good availability.",
+        "type": "comparison",
+        "props": {
+          "title": "Overload handling",
+          "left": {
+            "label": "Unbounded waiting",
+            "detail": "Accept arrivals without a completion budget",
+            "symbol": "sequence"
+          },
+          "right": {
+            "label": "Bounded admission",
+            "detail": "Protect accepted work; reject excess explicitly",
+            "symbol": "hub"
+          },
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "sd-46",
+        "estimatedDurationSec": 16.5,
+        "narration": "Recovery means more than restarting processes. Imagine a database mistake deletes many records. A replica may faithfully copy the mistake. A tested backup and restore plan addresses a different failure mode. Set recovery time and recovery point targets, test an isolated restore against them.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "What restores data?",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "app",
+              "kind": "server",
+              "label": "Server"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "store",
+              "kind": "database",
+              "label": "Data store"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "store"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "faithfully copy the mistake"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "A tested backup and restore plan"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Replication and restoration solve different problems",
+          "phases": [
+            {
+              "phrase": "faithfully copy the mistake",
+              "summary": "A replica may apply a destructive change.",
+              "note": "Replication is not a historical backup.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Possible replicated state",
+                  "tone": "failure",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Copy",
+                    "Before",
+                    "After"
+                  ],
+                  "rows": [
+                    [
+                      "Primary",
+                      "p7 exists",
+                      "p7 absent"
+                    ],
+                    [
+                      "Replica",
+                      "p7 exists",
+                      "p7 absent"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "A tested backup and restore plan",
+              "summary": "Test recovery from a known historical point.",
+              "note": "No restore success is claimed.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Recovery objectives",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Recovery point",
+                      "meaning": "Acceptable amount of lost recent data",
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Recovery time",
+                      "meaning": "Acceptable time to restore service",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-47",
+        "estimatedDurationSec": 17.9,
+        "narration": "The infrastructure dashboards can be green while pictures fail to display. Monitor completed user tasks, not just machine health. Measure the percentage of usable feed responses, the time until a picture is visible, the age of queued jobs, and the fraction of processed uploads that truly become ready.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Measure what people experience",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "completed user tasks"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "the age of queued jobs"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Four user-facing indicators",
+          "phases": [
+            {
+              "phrase": "completed user tasks",
+              "summary": "Start at the customer boundary.",
+              "note": "No invented numeric metrics.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Feed observations",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Usable feeds",
+                      "meaning": "Successful responses with usable content",
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Picture latency",
+                      "meaning": "Time until the image is visible",
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "the age of queued jobs",
+              "summary": "Inspect the asynchronous path.",
+              "note": "Keep submission separate from completion.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Upload observations",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Queue age",
+                      "meaning": "Age of oldest unfinished task",
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Ready rate",
+                      "meaning": "Accepted uploads reaching ready state",
+                      "tone": "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-48",
+        "estimatedDurationSec": 19.3,
+        "narration": "An average hides the people who wait longest. If most feed requests complete quickly and a small set take seconds, the mean can look reasonable despite a bad experience. Track a high percentile and investigate the slow requests. Diagnose whether that time was network transfer, database execution, or waiting for a worker.",
+        "type": "bar-chart",
+        "props": {
+          "title": "Hypothetical latency distribution",
+          "xLabel": "Response duration bucket",
+          "yLabel": "Requests",
+          "labels": [
+            "0–100 ms",
+            "100–200 ms",
+            "200–500 ms",
+            "500–1000 ms",
+            "Over 1 s"
+          ],
+          "values": [
+            60,
+            22,
+            10,
+            5,
+            3
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "sd-49",
+        "estimatedDurationSec": 22.8,
+        "narration": "We can now replay the viral photograph. The browser requests the feed through the application gateway, receives authorized metadata, then requests the picture using the separate media path. A cache that has an eligible copy can serve the bytes. A missed copy goes to origin, where capacity and access controls still matter. The edge then returns the authorized picture to the browser.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Replay the read path",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "br",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "g",
+              "kind": "api",
+              "label": "Gateway"
+            },
+            {
+              "id": "cache",
+              "kind": "server",
+              "label": "Cache"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "br",
+              "to": "g"
+            },
+            {
+              "from": "g",
+              "to": "br"
+            },
+            {
+              "from": "br",
+              "to": "cache"
+            },
+            {
+              "from": "cache",
+              "to": "storage"
+            },
+            {
+              "from": "storage",
+              "to": "cache"
+            },
+            {
+              "from": "cache",
+              "to": "br"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "requests the feed"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "g",
+              "phrase": "receives authorized metadata"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "using the separate media path"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "storage",
+              "phrase": "A missed copy goes to origin"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "br",
+              "phrase": "capacity and access controls"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "g",
+              "phrase": "returns the authorized picture"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Read path replay, one cold edge",
+          "actors": [
+            {
+              "nodeId": "br",
+              "role": "Browser",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "g",
+              "role": "Gateway",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "cache",
+              "role": "Cache",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "storage",
+              "role": "Storage service",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "r",
+              "label": "META",
+              "nodeId": "br"
+            },
+            {
+              "id": "x",
+              "label": "IMG",
+              "nodeId": "br"
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "requests the feed",
+              "summary": "Send the metadata request to the gateway.",
+              "note": "The application path is summarized by this endpoint.",
+              "from": "br",
+              "to": "g",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "receives authorized metadata",
+              "summary": "Return the allowed media reference.",
+              "note": "Assume authorization has succeeded.",
+              "from": "g",
+              "to": "br",
+              "tokenIds": [
+                "r"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "using the separate media path",
+              "summary": "Request the image through the edge cache.",
+              "note": "The image is a separate operation.",
+              "from": "br",
+              "to": "cache",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "A missed copy goes to origin",
+              "summary": "Cold cache fetches the object.",
+              "note": "This branch is the miss case.",
+              "from": "cache",
+              "to": "storage",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "capacity and access controls",
+              "summary": "Origin returns object to edge.",
+              "note": "Actual delivery remains subject to access policy.",
+              "from": "storage",
+              "to": "cache",
+              "tokenIds": [
+                "x"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "returns the authorized picture",
+              "summary": "Deliver the image to the browser.",
+              "note": "Assume the authorization and transfer succeed.",
+              "from": "cache",
+              "to": "br",
+              "tokenIds": [
+                "x"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "id": "media",
+              "label": "Media delivery path",
+              "nodeIds": [
+                "cache",
+                "storage"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-50",
+        "estimatedDurationSec": 18.6,
+        "narration": "The other journey starts with an authorized upload. The original is verified, a durable task is recorded, a worker produces the smaller renditions, and the metadata eventually becomes ready. Keeping the status explicit makes failure recoverable and lets the application tell the truth about work that is still in progress.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Replay the upload path",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "api",
+              "kind": "api",
+              "label": "API"
+            },
+            {
+              "id": "storage",
+              "kind": "server",
+              "label": "Storage service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "api",
+              "to": "storage"
+            },
+            {
+              "from": "storage",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "api",
+              "phrase": "an authorized upload"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "storage",
+              "phrase": "a durable task is recorded"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "a worker produces"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "still in progress"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Source verification and asynchronous rendition path",
+          "actors": [
+            {
+              "nodeId": "api",
+              "role": "API",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "storage",
+              "role": "Storage service",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "queue",
+              "role": "Message queue",
+              "tone": "pending"
+            },
+            {
+              "nodeId": "worker",
+              "role": "Worker",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "a",
+              "label": "P7",
+              "nodeId": "api"
+            },
+            {
+              "id": "b",
+              "label": "P8",
+              "nodeId": "api"
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "an authorized upload",
+              "summary": "Associate original with the authorized record.",
+              "note": "Source transfer boundary is summarized.",
+              "from": "api",
+              "to": "storage",
+              "tokenIds": [
+                "a",
+                "b"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "a durable task is recorded",
+              "summary": "Queue the verified source for processing.",
+              "note": "Assume durable task creation succeeds.",
+              "from": "storage",
+              "to": "queue",
+              "tokenIds": [
+                "a",
+                "b"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "a worker produces",
+              "summary": "Begin work on one source.",
+              "note": "The second task is still pending.",
+              "from": "queue",
+              "to": "worker",
+              "tokenIds": [
+                "a"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "still in progress",
+              "summary": "Do not claim both images are ready.",
+              "note": "Readiness is recorded only on actual completed work."
+            }
+          ],
+          "groups": [
+            {
+              "id": "processing",
+              "label": "Asynchronous processing",
+              "nodeIds": [
+                "queue",
+                "worker"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "sd-51",
+        "estimatedDurationSec": 14.4,
+        "narration": "Test a representative mixture of feeds and uploads. Increase the load, remove an application instance, simulate a slow storage response, and then recover. Verify what users received, which jobs finished, whether duplicates appeared, and whether the system recovered.",
+        "type": "whiteboard",
+        "props": {
+          "title": "Acceptance experiment",
+          "steps": [
+            {
+              "label": "Replay realistic mixed traffic",
+              "symbol": "observe"
+            },
+            {
+              "label": "Remove one eligible instance",
+              "symbol": "idea"
+            },
+            {
+              "label": "Slow a dependency safely",
+              "symbol": "action"
+            },
+            {
+              "label": "Verify recovery and final state",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "sd-52",
+        "estimatedDurationSec": 19.1,
+        "narration": "The application did not become scalable because we drew more boxes. It became easier to reason about because we separated responsibilities, calculated demand, bounded waiting, and specified what success means at each boundary. Start with the smallest system that satisfies those promises. Let measured evidence, not fashion, determine what you add next.",
+        "type": "quote",
+        "props": {
+          "mode": "takeaway",
+          "text": "Add complexity only when the evidence demands it.",
+          "animation": "reveal"
+        }
+      }
+    ]
+  }
+}

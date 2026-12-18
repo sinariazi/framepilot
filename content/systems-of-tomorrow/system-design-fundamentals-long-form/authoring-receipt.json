@@ -1,0 +1,633 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "style": {
+    "version": 2,
+    "sha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+    "status": "approved"
+  },
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "context": {
+    "exportedAt": "2026-12-18T23:42:03.206Z",
+    "canonicalSha256": "f1defb8e3b964d07f63d5ce1607a81f840072107f65f239406d8717fea94cc99",
+    "artworkSha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+    "wireSha256": "cc7c46312035d3601bc949dae6f62092cbfa37c968de039220c7188dfc8f88b2"
+  },
+  "sourceRevision": "b2b8c1fabc0e4c90592010429db5315e1604900d",
+  "deployedRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e",
+  "exactActiveImages": {
+    "studio": "sha256:5c1d66e40309e5125303ef13d4448662cf6dad15f23d2bbdd7c05c569ecfea32",
+    "worker": "sha256:8e7d05572fa3e882bf29fddb75f42216992c38175ddf20e3ad73ba823a4d92a1"
+  },
+  "policy": "authored-native-video-v1",
+  "plannedSeconds": 900,
+  "sceneCount": 52,
+  "wordCount": 2407,
+  "wordBudget": 2399,
+  "sceneBudgets": [
+    {
+      "sceneId": "sd-01",
+      "plannedSeconds": 14.4,
+      "words": 38,
+      "target": 38,
+      "min": 35,
+      "max": 41,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-02",
+      "plannedSeconds": 12.7,
+      "words": 33,
+      "target": 34,
+      "min": 31,
+      "max": 37,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-03",
+      "plannedSeconds": 15.2,
+      "words": 40,
+      "target": 40,
+      "min": 36,
+      "max": 44,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-04",
+      "plannedSeconds": 15.4,
+      "words": 41,
+      "target": 41,
+      "min": 37,
+      "max": 45,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-05",
+      "plannedSeconds": 13.4,
+      "words": 35,
+      "target": 36,
+      "min": 33,
+      "max": 39,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-06",
+      "plannedSeconds": 13.8,
+      "words": 36,
+      "target": 37,
+      "min": 34,
+      "max": 40,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-07",
+      "plannedSeconds": 17.5,
+      "words": 47,
+      "target": 47,
+      "min": 43,
+      "max": 51,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-08",
+      "plannedSeconds": 17.2,
+      "words": 46,
+      "target": 46,
+      "min": 42,
+      "max": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-09",
+      "plannedSeconds": 13.4,
+      "words": 35,
+      "target": 36,
+      "min": 33,
+      "max": 39,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-10",
+      "plannedSeconds": 13.8,
+      "words": 36,
+      "target": 37,
+      "min": 34,
+      "max": 40,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-11",
+      "plannedSeconds": 18.2,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-12",
+      "plannedSeconds": 18.3,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-13",
+      "plannedSeconds": 17.9,
+      "words": 48,
+      "target": 48,
+      "min": 44,
+      "max": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-14",
+      "plannedSeconds": 18.6,
+      "words": 50,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-15",
+      "plannedSeconds": 18.9,
+      "words": 51,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-16",
+      "plannedSeconds": 18.3,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-17",
+      "plannedSeconds": 17.9,
+      "words": 48,
+      "target": 48,
+      "min": 44,
+      "max": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-18",
+      "plannedSeconds": 17.5,
+      "words": 47,
+      "target": 47,
+      "min": 43,
+      "max": 51,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-19",
+      "plannedSeconds": 16.9,
+      "words": 45,
+      "target": 45,
+      "min": 41,
+      "max": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-20",
+      "plannedSeconds": 14.1,
+      "words": 37,
+      "target": 37,
+      "min": 34,
+      "max": 40,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-21",
+      "plannedSeconds": 18.3,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-22",
+      "plannedSeconds": 14.7,
+      "words": 39,
+      "target": 39,
+      "min": 36,
+      "max": 42,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-23",
+      "plannedSeconds": 16.6,
+      "words": 44,
+      "target": 44,
+      "min": 40,
+      "max": 48,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-24",
+      "plannedSeconds": 18.2,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-25",
+      "plannedSeconds": 17.9,
+      "words": 48,
+      "target": 48,
+      "min": 44,
+      "max": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-26",
+      "plannedSeconds": 20.4,
+      "words": 55,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-27",
+      "plannedSeconds": 18.6,
+      "words": 50,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-28",
+      "plannedSeconds": 18.6,
+      "words": 50,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-29",
+      "plannedSeconds": 18.9,
+      "words": 51,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-30",
+      "plannedSeconds": 16.2,
+      "words": 43,
+      "target": 43,
+      "min": 39,
+      "max": 47,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-31",
+      "plannedSeconds": 17.5,
+      "words": 47,
+      "target": 47,
+      "min": 43,
+      "max": 51,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-32",
+      "plannedSeconds": 19.3,
+      "words": 52,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-33",
+      "plannedSeconds": 19.3,
+      "words": 52,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-34",
+      "plannedSeconds": 19,
+      "words": 51,
+      "target": 51,
+      "min": 46,
+      "max": 56,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-35",
+      "plannedSeconds": 17.9,
+      "words": 48,
+      "target": 48,
+      "min": 44,
+      "max": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-36",
+      "plannedSeconds": 18.2,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-37",
+      "plannedSeconds": 18.3,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-38",
+      "plannedSeconds": 17.5,
+      "words": 47,
+      "target": 47,
+      "min": 43,
+      "max": 51,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-39",
+      "plannedSeconds": 18.6,
+      "words": 50,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-40",
+      "plannedSeconds": 18,
+      "words": 48,
+      "target": 48,
+      "min": 44,
+      "max": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-41",
+      "plannedSeconds": 16.8,
+      "words": 45,
+      "target": 45,
+      "min": 41,
+      "max": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-42",
+      "plannedSeconds": 19,
+      "words": 51,
+      "target": 51,
+      "min": 46,
+      "max": 56,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-43",
+      "plannedSeconds": 14.7,
+      "words": 39,
+      "target": 39,
+      "min": 36,
+      "max": 42,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-44",
+      "plannedSeconds": 18.3,
+      "words": 49,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-45",
+      "plannedSeconds": 17.2,
+      "words": 46,
+      "target": 46,
+      "min": 42,
+      "max": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-46",
+      "plannedSeconds": 16.5,
+      "words": 44,
+      "target": 44,
+      "min": 40,
+      "max": 48,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-47",
+      "plannedSeconds": 17.9,
+      "words": 48,
+      "target": 48,
+      "min": 44,
+      "max": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-48",
+      "plannedSeconds": 19.3,
+      "words": 52,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-49",
+      "plannedSeconds": 22.8,
+      "words": 62,
+      "target": 61,
+      "min": 55,
+      "max": 67,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-50",
+      "plannedSeconds": 18.6,
+      "words": 50,
+      "target": 50,
+      "min": 45,
+      "max": 55,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-51",
+      "plannedSeconds": 14.4,
+      "words": 38,
+      "target": 38,
+      "min": 35,
+      "max": 41,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "sd-52",
+      "plannedSeconds": 19.1,
+      "words": 52,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    }
+  ],
+  "sceneTypes": {
+    "diagram": 29,
+    "whiteboard": 5,
+    "comparison": 5,
+    "bar-chart": 8,
+    "line-chart": 4,
+    "quote": 1
+  },
+  "conceptualDetails": {
+    "flow-v2": 10,
+    "comparison-v2": 13,
+    "state-sequence-v1": 6
+  },
+  "visualQualityAudit": {
+    "status": "SOURCE AUDIT; ACTUAL PLAYBACK PENDING",
+    "treatments": {
+      "flow-v2": 10,
+      "whiteboard": 5,
+      "comparison-v2": 13,
+      "comparison": 5,
+      "bar-chart": 8,
+      "line-chart": 4,
+      "state-sequence-v1": 6,
+      "quote": 1
+    },
+    "diagramActorCounts": {
+      "3": 20,
+      "4": 9
+    },
+    "layouts": {
+      "vertical": 20,
+      "horizontal": 9
+    },
+    "exactTopologyReuse": [
+      {
+        "fingerprint": {
+          "nodes": [
+            [
+              "Browser",
+              "browser"
+            ],
+            [
+              "API",
+              "api"
+            ],
+            [
+              "Database",
+              "database"
+            ]
+          ],
+          "edges": [
+            {
+              "from": "br",
+              "to": "api"
+            },
+            {
+              "from": "api",
+              "to": "db"
+            }
+          ],
+          "layout": "vertical"
+        },
+        "count": 2,
+        "sceneIds": [
+          "sd-03",
+          "sd-44"
+        ],
+        "rationale": "Nonadjacent, distinct evidence: metrics/requirements in sd-03 vs idempotency record and retry in sd-44."
+      }
+    ],
+    "phaseCounts": {
+      "2": 13,
+      "3": 5,
+      "4": 8,
+      "5": 1,
+      "6": 2
+    },
+    "durationRangeSec": [
+      12.7,
+      22.8
+    ],
+    "exceptions": "Revisit actors only for explicitly changed mechanism, distinct phases and data. Native chart/whiteboard animation remains scene-relative, not speech-anchored. Unsupported custom cinematic artwork/asset composition is not claimed or substituted. If playback is visually weak, hold publication and use a successor revision.",
+    "actualPlayback": false,
+    "sourceComponentInspection": {
+      "scenes": 52,
+      "phaseVariants": 113,
+      "method": "React source static markup; layout-only synthetic phase indices, unbound private artwork; no browser raster, measured media or actual playback"
+    }
+  },
+  "decision": "Original 15-minute episode for the existing native architecture theme. Data-only package; explicit authored visual mechanisms and factual examples. No production changes, paid inference, or existing revision mutation.",
+  "validation": {
+    "contextDigestsVerified": true,
+    "fullCanonicalSchema": "PASS: CreateNativeVideoRequestSchema.parse and productionVisualIssue (local source checkout; checked contract, importer and renderer source parity with both exported and active revisions)",
+    "wordBudgetsWithinRange": true,
+    "uniqueOrderedAnchorsChecked": true,
+    "measuredMedia": false,
+    "editorialApproval": false,
+    "rightsApproval": false,
+    "publicationAllowed": false,
+    "newPaidInference": false,
+    "sourceContractParity": {
+      "paths": 28,
+      "sourceRevision": "b2b8c1fabc0e4c90592010429db5315e1604900d",
+      "imageSourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e",
+      "matchedBoth": true
+    },
+    "focusedTests": {
+      "passed": 85,
+      "total": 85,
+      "suites": 8
+    }
+  },
+  "files": {
+    "animation-direction.json": {
+      "sha256": "3c64e654e547cc81a50c7bf9f5f62a3e1181dfc2c5c66f98d4cf213a5df4da9e"
+    },
+    "artwork-selection.json": {
+      "sha256": "9af1f1fd06bfb8275ab45da1ca708ee59efbd08d7f2a761d030b42ad642b11b6"
+    },
+    "narration.md": {
+      "sha256": "800d2efa36f1d39e04154747e41c64f1f56a564dde83c3b0b6b2a698c50a1b58"
+    },
+    "research.md": {
+      "sha256": "1c01307412db282c869ec2cf7645cb3ac710f63843a70487181d4152058e5974"
+    },
+    "scene-direction.json": {
+      "sha256": "85545d4338783819b647148713b164ea338bad105c9a03105ec5983493ed4330"
+    },
+    "storyboard.json": {
+      "sha256": "ab05b0fa1ba1c38d25527ab442f5f6f34bcb8adbe4fea0d990d36f8c82e4a129"
+    }
+  }
+}

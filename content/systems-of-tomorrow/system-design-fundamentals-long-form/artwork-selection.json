@@ -1,0 +1,920 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "inventorySha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+  "selectionStatus": "Private editorial review; publication HOLD pending rights approval",
+  "policy": "Existing native semantic standard-v2 artwork and original typed components; no third-party screenshots, implied named vendors or generated final scene artwork. No imported custom images: inventory empty and technical policy excludes illustrated composition.",
+  "sourceAssets": [
+    {
+      "concept": "generic:desktop",
+      "id": "aws:res-client-48-dark-f13bb48fe43a5d83",
+      "previewSha256": "e4666d0fdba4b26c6d2515b4178318d5b0d107c498c7e4d8309845b496dfbeb2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:application",
+      "id": "aws:res-generic-application-48-dark-b1ec5f70c630b664",
+      "previewSha256": "b55fd8fba7d4fa5780e58a37178ea90d6b9bcc5e9bcc3f19298f068d6e61bc6b",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:server",
+      "id": "aws:res-server-48-dark-953792bc1eca05a4",
+      "previewSha256": "1bacf100d800f83a8c6145729f5c066e908f514319387c3fec3e328f737ca6d0",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:database",
+      "id": "aws:res-database-48-dark-5e0f6094877bddac",
+      "previewSha256": "73b7891bd8942c8afefd221bb1effec43b57cebb50489e6698fac84fdb505ab2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    }
+  ],
+  "sceneBindings": [
+    {
+      "sceneId": "sd-01",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "g",
+          "label": "Gateway",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "app",
+          "label": "Server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "cache",
+          "label": "Cache",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-03",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-10",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "app",
+          "label": "Server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-11",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-12",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-14",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "app",
+          "label": "Server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-16",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Server 1",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "c",
+          "label": "Server 3",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-17",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Server 1",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-19",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "app",
+          "label": "Server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "cache",
+          "label": "Cache",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-21",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-22",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "cache",
+          "label": "Cache",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-25",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-26",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "cache",
+          "label": "Cache",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-27",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "cache",
+          "label": "Cache",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-28",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "cache",
+          "label": "Cache",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-30",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-31",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-32",
+      "bindings": [
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-35",
+      "bindings": [
+        {
+          "nodeId": "queue",
+          "label": "Message queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-36",
+      "bindings": [
+        {
+          "nodeId": "queue",
+          "label": "Message queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-38",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "label": "Server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "store",
+          "label": "Data store",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-39",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "store",
+          "label": "Data store",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-42",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Server 1",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "failed",
+          "label": "Failed server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "c",
+          "label": "Server 3",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-43",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "external",
+          "label": "External service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-44",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-46",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "label": "Server",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        },
+        {
+          "nodeId": "store",
+          "label": "Data store",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-47",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-49",
+      "bindings": [
+        {
+          "nodeId": "br",
+          "label": "Browser",
+          "kind": "browser",
+          "expectedConcept": "generic:desktop"
+        },
+        {
+          "nodeId": "g",
+          "label": "Gateway",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "cache",
+          "label": "Cache",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    },
+    {
+      "sceneId": "sd-50",
+      "bindings": [
+        {
+          "nodeId": "api",
+          "label": "API",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "storage",
+          "label": "Storage service",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "queue",
+          "label": "Message queue",
+          "kind": "queue",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "worker",
+          "label": "Worker",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; exact standard-v2 recorded assets, rights not approved"
+    }
+  ],
+  "nonDiagramScenes": [
+    {
+      "sceneId": "sd-02",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "sd-04",
+      "source": "Original native comparison; no external artwork"
+    },
+    {
+      "sceneId": "sd-05",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-06",
+      "source": "Original native line-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-07",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-08",
+      "source": "Original native line-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-09",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "sd-13",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-15",
+      "source": "Original native comparison; no external artwork"
+    },
+    {
+      "sceneId": "sd-18",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-20",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-23",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-24",
+      "source": "Original native comparison; no external artwork"
+    },
+    {
+      "sceneId": "sd-29",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "sd-33",
+      "source": "Original native line-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-34",
+      "source": "Original native line-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-37",
+      "source": "Original native comparison; no external artwork"
+    },
+    {
+      "sceneId": "sd-40",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-41",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "sd-45",
+      "source": "Original native comparison; no external artwork"
+    },
+    {
+      "sceneId": "sd-48",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "sd-51",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "sd-52",
+      "source": "Original native quote; no external artwork"
+    }
+  ]
+}
