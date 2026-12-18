@@ -35,6 +35,46 @@ class Gate(unittest.TestCase):
             accept, [self.high] if extra is None else extra,
             self.excluded if excluded is None else excluded)
 
+    def caption_scan(self):
+        for service, item in self.security["candidates"].items():
+            item["imageId"] = deploy.CAPTION_IMAGES[service]
+            for variant, checksum in deploy.CAPTION_REPORTS[service].items():
+                item[variant]["sha256"] = checksum
+        self.security["riskAccepted"] = False
+        return dict(deploy.CAPTION_IMAGES)
+
+    def test_caption_pair_requires_every_raw_report(self):
+        images = self.caption_scan()
+        with patch.object(deploy, "datetime", wraps=deploy.datetime) as clock:
+            clock.now.return_value = deploy.CAPTION_EXPIRY - deploy.timedelta(days=1)
+            with self.assertRaises(RuntimeError):
+                deploy.accept_caption_preparation(self.out, self.security, images)
+            with patch.object(deploy, "verified_scan_records") as verify:
+                self.assertTrue(deploy.accept_caption_preparation(self.out, self.security, images))
+                self.assertEqual(verify.call_count, 6)
+        receipt = json.loads((self.out / "security-risk-acceptance.json").read_text())
+        self.assertFalse(receipt["remediated"] or receipt["publicDeploymentAuthorized"])
+        self.assertEqual(receipt["findings"], self.security["candidates"])
+
+    def test_caption_risk_cannot_transfer(self):
+        images = self.caption_scan()
+        with patch.object(deploy, "datetime", wraps=deploy.datetime) as clock, patch.object(deploy, "verified_scan_records"):
+            clock.now.return_value = deploy.CAPTION_EXPIRY
+            with self.assertRaises(RuntimeError):
+                deploy.accept_caption_preparation(self.out, self.security, images)
+            clock.now.return_value -= deploy.timedelta(hours=1)
+            with self.assertRaises(RuntimeError):
+                deploy.accept_caption_preparation(self.out, self.security, self.images)
+            item = self.security["candidates"]["worker"]
+            item["fixable-high-critical"]["totalRecords"] = 1
+            with self.assertRaises(RuntimeError):
+                deploy.accept_caption_preparation(self.out, self.security, images)
+            item["fixable-high-critical"]["totalRecords"] = 0
+            item["critical"]["sha256"] = "changed"
+            with self.assertRaises(RuntimeError):
+                deploy.accept_caption_preparation(self.out, self.security, images)
+        self.assertFalse((self.out / "security-risk-acceptance.json").exists())
+
     def test_explicit_residual_acceptance_required(self):
         with self.assertRaises(Exception):
             self.qualify(accept=False)

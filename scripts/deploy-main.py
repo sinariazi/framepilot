@@ -224,6 +224,52 @@ def review_prepared_perl(report_dir):
     print("Evidence:", out, flush=True)
 
 
+# Owner disposition for one immutable local preparation. No findings excluded.
+CAPTION_REVISION = "783e83266d3b4fdd189bbae80034a16661d092fa"
+CAPTION_PREPARATION = "main-deployment-3ozox3yh"
+CAPTION_EXPIRY = datetime(2026, 12, 25, tzinfo=timezone.utc)
+CAPTION_IMAGES = {
+    "studio": "sha256:87076eb7f46d14d2532e5002fb2878bbab6b9a6ba97c8660d824747b36317bf3",
+    "worker": "sha256:1bfab9f9345c76d9f459598bb540286714479c4d5073b853359f88e01ea56b05"
+}
+CAPTION_REPORTS = {
+    "studio": {
+        "critical": "fa4bf37b6c74b3f3e9444cd0d2567ad0d50ca8f3a787a1703e0c345c6acd9fe0",
+        "high-critical": "427b2b0c6a4c0bc105f4542f757b2642b5b58fe282eeb3089ca2353050815399",
+        "fixable-high-critical": "44448ee6a8d53b6423d67ed2244d9b4b7719a48dca3dfed41193599fecf458ad"
+    },
+    "worker": {
+        "critical": "29ecf833020c1110e5872d11d6d6bceebe786b699fbd47902c5b0f70bb6acb75",
+        "high-critical": "3db3cca7ce4830782f2436cc8f200bf1f892b0f7861bcf4aa80075af832c0095",
+        "fixable-high-critical": "44448ee6a8d53b6423d67ed2244d9b4b7719a48dca3dfed41193599fecf458ad"
+    }
+}
+
+
+def accept_caption_preparation(out, security, images):
+    now = datetime.now(timezone.utc)
+    require(datetime(2026, 12, 18, tzinfo=timezone.utc) <= now < CAPTION_EXPIRY,
+            "Outside the local caption approval window")
+    require(images == CAPTION_IMAGES and set(security["candidates"]) == set(SERVICES)
+            and security["riskAccepted"] is False, "Unexpected caption image pair or scan")
+    for service, item in security["candidates"].items():
+        require(item["imageId"] == images[service] and
+                item["fixable-high-critical"]["totalRecords"] == 0,
+                "Image changed or security fixes available")
+        for variant, checksum in CAPTION_REPORTS[service].items():
+            require(item[variant]["sha256"] == checksum, "Scan differs from approved preparation")
+            verified_scan_records(out, service, variant, item[variant])
+    save(out / "security-risk-acceptance.json", {
+        "riskAccepted": True, "scope": "local-only; trusted media only",
+        "preparation": CAPTION_PREPARATION, "imageSource": CAPTION_REVISION,
+        "images": images, "findings": security["candidates"],
+        "acceptedAt": now.isoformat(), "reviewBy": CAPTION_EXPIRY.isoformat(),
+        "publicDeploymentAuthorized": False, "remediated": False,
+    })
+    print("Exact local caption images: HIGH and CRITICAL risks accepted, unresolved.", flush=True)
+    return True
+
+
 def qualify_security(out, security, images, accept_local, additional_cves=(), nonapplicable=None):
     candidates = security["candidates"]
     require(set(candidates) == set(SERVICES) and
@@ -444,7 +490,14 @@ def main():
                         help="Accept only the documented unfixable HIGH findings on freshly scanned exact local images")
     parser.add_argument("--accept-additional-local-cve", action="append", default=[],
                         help="Explicitly accept one additional unfixable HIGH CVE from the current exact local image scan; repeat for each new finding")
+    parser.add_argument("--accept-local-caption-risk", choices=[CAPTION_PREPARATION],
+                        help="Accept unresolved HIGH and CRITICAL risks for this exact local pair only")
     args = parser.parse_args()
+    if args.accept_local_caption_risk:
+        require(args.activate and args.reuse_image_revision == CAPTION_REVISION and
+                not (args.verify_perl_non_applicability or args.accept_local_unfixable_high or
+                     args.accept_additional_local_cve or args.retire_old_images or args.enable_host_resources),
+                "Caption acceptance requires isolated local activation of the pinned revision")
     if args.review_prepared_perl:
         require(not (args.retire_old_images or args.enable_host_resources or args.reuse_image_revision or
                      args.accept_local_unfixable_high or args.accept_additional_local_cve or
@@ -601,10 +654,13 @@ def main():
         print("Security review and explicit activation required; no images retired.", flush=True)
         print("Evidence:", out, flush=True)
         return
-    nonapplicable = (verify_perl_non_applicability(out, out, security, images)
-                     if args.verify_perl_non_applicability else None)
-    risk_accepted = qualify_security(out, security, images, args.accept_local_unfixable_high,
-                                     args.accept_additional_local_cve, nonapplicable)
+    if args.accept_local_caption_risk:
+        risk_accepted = accept_caption_preparation(out, security, images)
+    else:
+        nonapplicable = (verify_perl_non_applicability(out, out, security, images)
+                         if args.verify_perl_non_applicability else None)
+        risk_accepted = qualify_security(out, security, images, args.accept_local_unfixable_high,
+                                         args.accept_additional_local_cve, nonapplicable)
     rollback = {s: "framepilot-" + s + ":rollback-" + source[:12] for s in SERVICES}
     for service in SERVICES:
         run("docker", "image", "tag", old[service]["Image"], rollback[service])
