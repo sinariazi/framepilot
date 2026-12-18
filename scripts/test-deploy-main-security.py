@@ -55,6 +55,10 @@ class Gate(unittest.TestCase):
         receipt = json.loads((self.out / "security-risk-acceptance.json").read_text())
         self.assertFalse(receipt["remediated"] or receipt["publicDeploymentAuthorized"])
         self.assertEqual(receipt["findings"], self.security["candidates"])
+        self.assertEqual(receipt["preparation"], deploy.CAPTION_PREPARATION)
+        self.assertEqual(receipt["imageSource"], deploy.CAPTION_REVISION)
+        self.assertEqual(receipt["images"], deploy.CAPTION_IMAGES)
+        self.assertEqual(receipt["reviewBy"], deploy.CAPTION_EXPIRY.isoformat())
 
     def test_caption_risk_cannot_transfer(self):
         images = self.caption_scan()
@@ -66,8 +70,8 @@ class Gate(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 deploy.accept_caption_preparation(self.out, self.security, self.images)
             previous_pair = {
-                "studio": "sha256:87076eb7f46d14d2532e5002fb2878bbab6b9a6ba97c8660d824747b36317bf3",
-                "worker": "sha256:1bfab9f9345c76d9f459598bb540286714479c4d5073b853359f88e01ea56b05",
+                "studio": "sha256:724b2391a5c7e63c38c8847385566ed9e17191afcf47ef456b8349268657841b",
+                "worker": "sha256:55dc6fe052dd0521c330f4ccc3b84954dffe8f27acac5496fdd8a5192b88f1d1",
             }
             with self.assertRaises(RuntimeError):
                 deploy.accept_caption_preparation(self.out, self.security, previous_pair)
