@@ -84,20 +84,40 @@ describe("bounded script-grounded caption reconciliation", () => {
     expect(result.reviewRequired).toBe(true);
   });
   it.each([
-    ["The broker may redeliver the message after recovery.", "The broker may re-deliver the message after recovery."],
-    ["A database check followed by an independent write is vulnerable to races.", "A database check followed by an independent right is vulnerable to races."],
-    ["If a payment API supports idempotency, send the same operation key.", "If a payment API supports idenpotency, send the same operation key."],
-    ["The broker may offer delayed delivery.", "The broker may offer delay delivery."],
-    ["A dead letter queue is valuable only if someone monitors it.", "A dead letter Q is valuable only if someone monitors it."],
-  ])("reconciles an observed documentary recognition error: %s", (script, raw) => {
-    // Reconstructed single-cue fixtures, not actual measured cue boundaries.
-    const { source, record } = fixture(script, [raw]);
-    const before = structuredClone(record);
-    const result = reconcileCaptionRecord(record, source);
-    expect(result.corrected.cues).toEqual([{ ...before.cues[0], text: script }]);
-    expect(record).toEqual(before);
-    expect(result.timingChanged).toBe(false);
-  });
+    [
+      "The broker may redeliver the message after recovery.",
+      "The broker may re-deliver the message after recovery.",
+    ],
+    [
+      "A database check followed by an independent write is vulnerable to races.",
+      "A database check followed by an independent right is vulnerable to races.",
+    ],
+    [
+      "If a payment API supports idempotency, send the same operation key.",
+      "If a payment API supports idenpotency, send the same operation key.",
+    ],
+    [
+      "The broker may offer delayed delivery.",
+      "The broker may offer delay delivery.",
+    ],
+    [
+      "A dead letter queue is valuable only if someone monitors it.",
+      "A dead letter Q is valuable only if someone monitors it.",
+    ],
+  ])(
+    "reconciles an observed documentary recognition error: %s",
+    (script, raw) => {
+      // Reconstructed single-cue fixtures, not actual measured cue boundaries.
+      const { source, record } = fixture(script, [raw]);
+      const before = structuredClone(record);
+      const result = reconcileCaptionRecord(record, source);
+      expect(result.corrected.cues).toEqual([
+        { ...before.cues[0], text: script },
+      ]);
+      expect(record).toEqual(before);
+      expect(result.timingChanged).toBe(false);
+    },
+  );
   it("handles ordinary nontechnical transcription errors", () => {
     const { source, record } = fixture(
       "Small habits matter. Keep going today.",
@@ -213,5 +233,67 @@ describe("bounded script-grounded caption reconciliation", () => {
         asset: { ...source.asset, provenance: { source: "imported" } },
       }),
     ).toThrow(/HOLD/);
+  });
+});
+
+describe("exact English cardinal renderings", () => {
+  it("restores the observed round robin transcript with reconstructed cue boundaries", () => {
+    const script =
+      "The first request goes to server one, the second to server two, and the third to server three. Then the cycle repeats. That's round robin. With equal weights and all three servers available, thirty requests divide neatly into ten apiece. What did each request cost?";
+    const { source, record } = fixture(script, [
+      "The first request goes to Server 1,",
+      "the second to Server 2, and the third to Server 3.",
+      "Then the cycle repeats. That's Round Robin.",
+      "With equal weights and all three servers available,",
+      "30 requests divide neatly into 10 apiece.",
+      "What did each request cost?",
+    ]);
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.corrected.cues.map((c) => c.text).join(" ")).toBe(script);
+    expect(
+      result.corrected.cues.map(({ id, startMs, endMs }) => [
+        id,
+        startMs,
+        endMs,
+      ]),
+    ).toEqual(
+      before.cues.map(({ id, startMs, endMs }) => [id, startMs, endMs]),
+    );
+    expect(record).toEqual(before);
+    expect(result.raw).toEqual(before);
+    expect(result.reviewRequired).toBe(true);
+  });
+  it.each([
+    ["Wait nine hundred and ten milliseconds.", "Wait 910 milliseconds."],
+    ["Two hundred forty orders arrived.", "240 orders arrived."],
+    ["One thousand people waited.", "1,000 people waited."],
+    ["The room has ninety five seats.", "The room has 95 seats."],
+  ])("matches only the equivalent amount in %s", (script, raw) => {
+    const { source, record } = fixture(script, [raw]);
+    expect(reconcileCaptionRecord(record, source).corrected.cues[0]?.text).toBe(
+      script,
+    );
+  });
+  it.each([
+    "31",
+    "3",
+    "030",
+    "30.0",
+    "-30",
+    "+30",
+    "30%",
+    "30th",
+    "3,0",
+    "30 or 40",
+    "not 30",
+    "30 more",
+    "300",
+  ])("rejects a conflicting or unsupported expression %s", (value) => {
+    const { source, record } = fixture(
+      "The service accepted thirty requests.",
+      ["The service accepted " + value + " requests."],
+    );
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
   });
 });

@@ -48,7 +48,7 @@ flowchart TD
 | --- | --- |
 | `apps/studio`, `apps/worker`, `apps/cli` | Creator UI/API, durable jobs and CLI |
 | `packages/ai`, `packages/schemas` | Structured planning, provider policy and validation |
-| `packages/timeline`, `packages/media` | Measured timing, immutable manifests, Kokoro speech and Whisper captions |
+| `packages/timeline`, `packages/media` | Measured timing, immutable manifests, Kokoro speech and [Whisper captions with English integer reconciliation](docs/caption-alignment.md) |
 | `packages/video/src` | Shared Remotion renderer and previews |
 | `packages/storage`, `packages/runtime` | Persistence, queues, artifacts and configuration |
 | `packages/video/python/framepilot_video` | Maintained optional local technical-video tools |

@@ -34,3 +34,9 @@ Observed on Docker ARM64, 2026-11-30: a 7027 ms scene produced offsets 0–4440,
 ## Isolated Studio Small English candidate (FP-060)
 
 `FRAMEPILOT_STUDIO_WHISPER_MODEL=small.en` explicitly selects the verified `models/whisper/ggml-small.en.bin` in Studio worker media preparation and scene regeneration. The default remains `base.en`. Readiness, actual provider identity and caption-cache fingerprint follow the selection; the separate channel narration and historical CLI paths remain Base. The isolated review runner mounts the Small model read-only and performs the exact retained queue WAV preflight in the actual Linux worker before one Detailed technical Studio submission. SHA-256: `c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d`. No implicit download, fallback or production activation. Candidate runtime qualification pending.
+
+## English number formatting in measured captions
+
+For verified Kokoro English scripts written without digits, a Whisper cue containing digits must match the complete scripted wording after expansion of standalone unsigned integers from 0 through 9,999. A single thousands comma is allowed. The conjunction “and” is optional inside a hundred with a remainder. A different value, changed negation, sign, decimal, ordinal, range, percent or unrelated edit in that cue holds reconciliation. Scripts containing digits retain the existing protected-term comparison.
+
+Only derived records using this path carry `script-reconcile-v2`. Equivalent numeric formatting costs zero lexical edits. Changes remain reviewable. The raw record, cue IDs, measured boundaries, stored speech and approved script stay intact. Other cues retain the bounded alignment checks.

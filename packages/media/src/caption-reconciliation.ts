@@ -18,6 +18,65 @@ const protectedTerms = (text: string) =>
   text
     .toLowerCase()
     .match(/\b(?:not|no|never|without|cannot|\d+(?:\.\d+)?)\b/g) ?? [];
+// Only ordinary unsigned English cardinals. Never parse a numeric substring
+// out of a sign, decimal, identifier, percentage, ordinal or range.
+const small =
+  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+    " ",
+  );
+const tens = [
+  "",
+  "",
+  "twenty",
+  "thirty",
+  "forty",
+  "fifty",
+  "sixty",
+  "seventy",
+  "eighty",
+  "ninety",
+];
+function cardinal(n: number): string {
+  if (n < 20) return small[n]!;
+  const unit = n >= 1000 ? 1000 : n >= 100 ? 100 : 10;
+  const count = Math.floor(n / unit);
+  const prefix =
+    unit === 10
+      ? tens[count]!
+      : small[count] + (unit === 100 ? " hundred" : " thousand");
+  return n % unit ? prefix + " " + cardinal(n % unit) : prefix;
+}
+function spokenCue(text: string) {
+  const tokens: string[] = [];
+  // "and" can be omitted inside one cardinal, never between two values.
+  const optionalAnd = new Set<number>();
+  for (const word of words(text)) {
+    if (!/\d/.test(word)) {
+      tokens.push(...normalizedWords(word));
+      continue;
+    }
+    const match = /^(0|[1-9]\d{0,3}|[1-9],\d{3})[.,!?]?$/.exec(word);
+    if (!match) return undefined;
+    const parts = cardinal(Number(match[1]!.replace(",", ""))).split(" ");
+    const hundred = parts.indexOf("hundred");
+    if (hundred >= 0 && hundred + 1 < parts.length)
+      optionalAnd.add(tokens.length + hundred + 1);
+    tokens.push(...parts);
+  }
+  return {
+    count: tokens.length,
+    extra: optionalAnd.size,
+    matches(text: string) {
+      const actual = normalizedWords(text);
+      let i = 0;
+      for (const [j, word] of tokens.entries()) {
+        if (optionalAnd.has(j) && actual[i] === "and") i++;
+        if (actual[i++] !== word) return false;
+      }
+      return i === actual.length;
+    },
+  };
+}
 function distance(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
@@ -41,7 +100,10 @@ function reject(message: string): never {
   );
 }
 // Shared policy for production and read-only media qualification.
-export function shouldReconcileSceneCaptions(scene: Scene, authoredReview = false) {
+export function shouldReconcileSceneCaptions(
+  scene: Scene,
+  authoredReview = false,
+) {
   return (
     authoredReview ||
     (scene.type === "diagram" && !!(scene.queueExample || scene.authoredMotion))
@@ -86,11 +148,18 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
   let cells = 0,
     rawCount = 0;
   const drift = Math.min(12, Math.max(3, Math.ceil(tokens.length * 0.12)));
+  const writtenNumbers = !/\d/.test(source.transcript);
+  let expandedNumbers = false;
   for (const cue of raw.cues) {
+    const numeric = writtenNumbers && /\d/.test(cue.text);
+    const expanded = numeric ? spokenCue(cue.text) : undefined;
+    if (numeric && !expanded) reject("Unsupported numeric expression.");
+    expandedNumbers ||= numeric;
+    const count = expanded?.count ?? words(cue.text).length;
     const original = normalized(cue.text);
     const originalWords = normalizedWords(cue.text);
     if (!original) reject("Empty normalized cue.");
-    rawCount += words(cue.text).length;
+    rawCount += count;
     const window = Math.min(
       3,
       Math.max(1, Math.ceil(originalWords.length * 0.2)),
@@ -98,19 +167,25 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     const next = new Map<number, Match>();
     for (const [start, match] of states) {
       for (
-        let end = Math.max(start + 1, start + words(cue.text).length - window);
-        end <= Math.min(tokens.length, start + words(cue.text).length + window);
+        let end = Math.max(start + 1, start + count - window);
+        end <=
+        Math.min(
+          tokens.length,
+          start + count + window + (expanded?.extra ?? 0),
+        );
         end++
       ) {
         if (Math.abs(end - rawCount) > drift) continue;
         const text = tokens.slice(start, end).join(" ");
         if (
           text.length > 120 ||
-          JSON.stringify(protectedTerms(text)) !==
-            JSON.stringify(protectedTerms(cue.text))
+          (numeric
+            ? !expanded?.matches(text)
+            : JSON.stringify(protectedTerms(text)) !==
+              JSON.stringify(protectedTerms(cue.text)))
         )
           continue;
-        const candidate = normalized(text);
+        const candidate = numeric ? original : normalized(text);
         if (!candidate) continue;
         const bound = Math.floor(
           Math.max(original.length, candidate.length) * 0.25,
@@ -155,10 +230,11 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     start = end;
     return { ...cue, text };
   });
+  const version = expandedNumbers ? "script-reconcile-v2" : VERSION;
   const corrected = validateCaptionRecord(
     {
       ...raw,
-      provider: raw.provider + "+" + VERSION,
+      provider: raw.provider + "+" + version,
       cues: validateCaptions(cues, source.asset.durationMs),
     },
     source,
@@ -169,7 +245,7 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
       : [{ cueId: cue.id, before: raw.cues[i]!.text, after: cue.text }],
   );
   return {
-    version: VERSION,
+    version,
     raw,
     corrected,
     changes,
