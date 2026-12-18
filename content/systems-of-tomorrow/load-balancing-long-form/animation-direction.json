@@ -1,0 +1,1451 @@
+{
+  "schemaVersion": 1,
+  "note": "Storyboard is the executable source. Actual measured caption windows are pending; estimated durations are budgets only.",
+  "scenes": [
+    {
+      "sceneId": "lb-01",
+      "intendedPayoff": "Hold the equal count against the unanswered question. Keep the two outcomes in narration.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "fade-up"
+    },
+    {
+      "sceneId": "lb-02",
+      "intendedPayoff": "Reveal one fan out and hold the destination labels for the round robin explanation.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "A load balancer"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "a",
+            "phrase": "chooses a destination"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "first three arrivals"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Ticket sale • opening batch",
+        "actors": [
+          {
+            "nodeId": "lb",
+            "role": "Load balancer",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "a",
+            "role": "Server 1",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "b",
+            "role": "Server 2",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "c",
+            "role": "Server 3",
+            "tone": "accent"
+          }
+        ],
+        "groups": [],
+        "tokens": [
+          {
+            "id": "r0",
+            "label": "R1",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r1",
+            "label": "R2",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r2",
+            "label": "R3",
+            "nodeId": "lb"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "A load balancer",
+            "summary": "Three requests arrive.",
+            "note": "One public endpoint."
+          },
+          {
+            "type": "parallel",
+            "phrase": "chooses a destination",
+            "summary": "Each server gets one.",
+            "note": "This example routes by request.",
+            "transfers": [
+              {
+                "from": "lb",
+                "to": "a",
+                "tokenIds": ["r0"]
+              },
+              {
+                "from": "lb",
+                "to": "b",
+                "tokenIds": ["r1"]
+              },
+              {
+                "from": "lb",
+                "to": "c",
+                "tokenIds": ["r2"]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "first three arrivals",
+            "summary": "Read the request labels.",
+            "note": "Arrival order determines the first assignment."
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-03",
+      "intendedPayoff": "Show two complete rounds in a single distribution. Keep the example at six visible tokens.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "The first request"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "a",
+            "phrase": "the cycle repeats"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "thirty requests"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Two rounds • equal weights",
+        "actors": [
+          {
+            "nodeId": "lb",
+            "role": "Load balancer",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "a",
+            "role": "Server 1",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "b",
+            "role": "Server 2",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "c",
+            "role": "Server 3",
+            "tone": "accent"
+          }
+        ],
+        "groups": [],
+        "tokens": [
+          {
+            "id": "r0",
+            "label": "1",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r1",
+            "label": "2",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r2",
+            "label": "3",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r3",
+            "label": "4",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r4",
+            "label": "5",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r5",
+            "label": "6",
+            "nodeId": "lb"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "The first request",
+            "summary": "Read 1 through 6 in order.",
+            "note": "All three are eligible."
+          },
+          {
+            "type": "parallel",
+            "phrase": "the cycle repeats",
+            "summary": "1 and 4 share a destination.",
+            "note": "Two rounds shown together.",
+            "transfers": [
+              {
+                "from": "lb",
+                "to": "a",
+                "tokenIds": ["r0", "r3"]
+              },
+              {
+                "from": "lb",
+                "to": "b",
+                "tokenIds": ["r1", "r4"]
+              },
+              {
+                "from": "lb",
+                "to": "c",
+                "tokenIds": ["r2", "r5"]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "thirty requests",
+            "summary": "Ten each after ten rounds.",
+            "note": "Counts say nothing about cost."
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-04",
+      "intendedPayoff": "Contrast elapsed occupation on the same worker. Leave both units explicit.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "a seat lookup"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "A seat hold"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "One worker • illustrative durations",
+        "phases": [
+          {
+            "phrase": "a seat lookup",
+            "summary": "A worker reads availability.",
+            "note": "Assume no overlap.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Lookup",
+                "tone": "accent",
+                "body": "10 ms of worker time"
+              }
+            ]
+          },
+          {
+            "phrase": "A seat hold",
+            "summary": "A lock makes this operation longer.",
+            "note": "Include time spent waiting.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Delayed hold",
+                "tone": "pending",
+                "body": "910 ms of worker time"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-05",
+      "intendedPayoff": "Keep a common zero baseline. Compare totals for a batch, never individual response times.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "lb-06",
+      "intendedPayoff": "Advance from hold to queued lookup to actual service. Leave Maya as a spoken contrast.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "the slow hold first"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "Leo's quick lookup"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "once it starts"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Server 2 • one worker",
+        "steps": [
+          {
+            "label": "Arrival",
+            "phrase": "the slow hold first",
+            "summary": "A hold occupies the worker.",
+            "note": "Follow only this queue."
+          },
+          {
+            "label": "Waiting",
+            "phrase": "Leo's quick lookup",
+            "summary": "The lookup waits behind the hold.",
+            "note": "No spare worker on this server."
+          },
+          {
+            "label": "Service",
+            "phrase": "once it starts",
+            "summary": "The lookup itself is cheap.",
+            "note": "Queue time dominates."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "lb",
+            "cells": [
+              {
+                "text": "Route hold",
+                "tone": "accent"
+              },
+              {
+                "text": "Route lookup",
+                "tone": "accent"
+              },
+              {
+                "text": "Await result",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "b",
+            "cells": [
+              {
+                "text": "Hold running",
+                "tone": "pending"
+              },
+              {
+                "text": "Lookup queued",
+                "tone": "pending"
+              },
+              {
+                "text": "Lookup takes 10 ms",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-07",
+      "intendedPayoff": "Keep connection A on the same target across both phases.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "a new transport connection"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "later messages"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Layer 4 • connection routing",
+        "phases": [
+          {
+            "phrase": "a new transport connection",
+            "summary": "Choose a target when the connection starts.",
+            "note": "Example uses TCP.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "New connection",
+                "tone": "accent",
+                "body": "Connection A → Server 2"
+              }
+            ]
+          },
+          {
+            "phrase": "later messages",
+            "summary": "Reuse the existing path.",
+            "note": "The same connection remains open.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Same connection",
+                "tone": "pending",
+                "body": "Next message → Server 2"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-08",
+      "intendedPayoff": "Expand one transport entry into three odd numbered client streams.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "One connection"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "a seating map"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "HTTP/2 • illustrative stream snapshot",
+        "phases": [
+          {
+            "phrase": "One connection",
+            "summary": "The transport view has one entry.",
+            "note": "A connection can stay open.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Transport",
+                "tone": "accent",
+                "body": "1 TCP connection"
+              }
+            ]
+          },
+          {
+            "phrase": "a seating map",
+            "summary": "Three requests overlap.",
+            "note": "Each stream has its own identifier.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Open streams",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Stream", "Request"],
+                "rows": [
+                  ["1", "Seat map"],
+                  ["3", "Prices"],
+                  ["5", "Availability"]
+                ],
+                "highlightRows": [1, 2, 3]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-09",
+      "intendedPayoff": "Display the two path rules in reading order. Graph represents the proxy and one example target.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "the path is visible"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "a separate checkout pool"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Layer 7 • sample rules",
+        "phases": [
+          {
+            "phrase": "the path is visible",
+            "summary": "Match the request path.",
+            "note": "The proxy terminates encryption here.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Browse",
+                "tone": "accent",
+                "body": "/map → browsing pool"
+              }
+            ]
+          },
+          {
+            "phrase": "a separate checkout pool",
+            "summary": "Reserve capacity for purchases.",
+            "note": "These pools need separate resources.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Reserve",
+                "tone": "success",
+                "body": "/hold → checkout pool"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-10",
+      "intendedPayoff": "Differentiate the hypothetical capacity test from the earlier incident with a new unit and total.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "lb-11",
+      "intendedPayoff": "Give the viewer the full three bar comparison before the spoken answer.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "lb-12",
+      "intendedPayoff": "Preserve server ordering while switching from connections to unfinished requests.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "lb-13",
+      "intendedPayoff": "Reverse the highlighted row to show why the first choice can disappoint.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "one unfinished request"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "before the lock clears"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "A decision before the queue grows",
+        "phases": [
+          {
+            "phrase": "one unfinished request",
+            "summary": "The smaller count looks attractive.",
+            "note": "Remaining time is unknown to the router.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Router view",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Target", "Open"],
+                "rows": [
+                  ["Server 2", "1"],
+                  ["Server 3", "2"]
+                ],
+                "highlightRows": [1]
+              }
+            ]
+          },
+          {
+            "phrase": "before the lock clears",
+            "summary": "The larger count can finish first.",
+            "note": "Assume the hold has only just started.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Worker view",
+                "tone": "success",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Target", "Work"],
+                "rows": [
+                  ["Server 2", "Long wait"],
+                  ["Server 3", "Two lookups"]
+                ],
+                "highlightRows": [2]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-14",
+      "intendedPayoff": "Use the link as a comparison between workers. Keep the basket in place throughout.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "two tickets"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "c",
+            "phrase": "reaches server three"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Local session example",
+        "steps": [
+          {
+            "label": "Add tickets",
+            "phrase": "two tickets",
+            "summary": "Only one process stores the selection.",
+            "note": "The basket belongs to Leo."
+          },
+          {
+            "label": "Next request",
+            "phrase": "reaches server three",
+            "summary": "The lookup runs elsewhere.",
+            "note": "No shared copy exists."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "b",
+            "cells": [
+              {
+                "text": "2 tickets",
+                "tone": "accent"
+              },
+              {
+                "text": "2 tickets",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "c",
+            "cells": [
+              {
+                "text": "No basket",
+                "tone": "neutral"
+              },
+              {
+                "text": "Empty result",
+                "tone": "failure"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-15",
+      "intendedPayoff": "Hold the distinction between an address and the contents it points to.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "A cookie"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "that process disappears"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Affinity cookie example",
+        "steps": [
+          {
+            "label": "Return",
+            "phrase": "A cookie",
+            "summary": "The cookie identifies a preferred target.",
+            "note": "Assume a valid binding."
+          },
+          {
+            "label": "Loss",
+            "phrase": "that process disappears",
+            "summary": "The local state vanishes.",
+            "note": "Routing cannot recover lost data."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "lb",
+            "cells": [
+              {
+                "text": "Prefer server 2",
+                "tone": "accent"
+              },
+              {
+                "text": "Choose again",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "b",
+            "cells": [
+              {
+                "text": "Basket present",
+                "tone": "success"
+              },
+              {
+                "text": "Memory lost",
+                "tone": "failure"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-16",
+      "intendedPayoff": "Hold the same basket identifier from save to retrieval. Flag the new dependency.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "shared store"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "every checkout server"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "One basket • shared storage",
+        "phases": [
+          {
+            "phrase": "shared store",
+            "summary": "Persist the selection outside the process.",
+            "note": "The session identifies the basket.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Write",
+                "tone": "accent",
+                "body": "Basket L → two tickets"
+              }
+            ]
+          },
+          {
+            "phrase": "every checkout server",
+            "summary": "Readers depend on the same store.",
+            "note": "Shared latency can spread.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Read",
+                "tone": "pending",
+                "body": "Look up basket L by session"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-17",
+      "intendedPayoff": "Contrast probe success with the blocked business operation.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "a tiny status page"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "the locked record"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "One target • two paths",
+        "phases": [
+          {
+            "phrase": "a tiny status page",
+            "summary": "The probe avoids the locked record.",
+            "note": "This path returns quickly.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "GET /health",
+                "tone": "success",
+                "body": "Pass"
+              }
+            ]
+          },
+          {
+            "phrase": "the locked record",
+            "summary": "A checkout request still waits.",
+            "note": "Inspect the actual customer path.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "POST /hold",
+                "tone": "pending",
+                "body": "Waiting on lock"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-18",
+      "intendedPayoff": "Build a diagnostic checklist in request order. Keep the final step visible.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "lb-19",
+      "intendedPayoff": "Switch from counts to summary after the sample has been read. Use the same units.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "Ninety finish"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "The average"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "100 requests • illustrative sample",
+        "phases": [
+          {
+            "phrase": "Ninety finish",
+            "summary": "Most requests complete quickly.",
+            "note": "Each row is a group of observations.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Distribution",
+                "tone": "pending",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Count", "Duration"],
+                "rows": [
+                  ["90", "20 ms"],
+                  ["10", "1,000 ms"]
+                ],
+                "highlightRows": [2]
+              }
+            ]
+          },
+          {
+            "phrase": "The average",
+            "summary": "Mean and ranked observation differ.",
+            "note": "Rank 95 uses ascending duration.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Summary",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Statistic", "Duration"],
+                "rows": [
+                  ["Mean", "118 ms"],
+                  ["Rank 95", "1,000 ms"]
+                ],
+                "highlightRows": [2]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-20",
+      "intendedPayoff": "Leave the middle server visible but send it no new token. Hold through the grace period caveat.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "We can drain it"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "a",
+            "phrase": "One and three"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "a deadline"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Drain server 2 • new work only",
+        "actors": [
+          {
+            "nodeId": "lb",
+            "role": "Load balancer",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "a",
+            "role": "Server 1",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "b",
+            "role": "Server 2",
+            "tone": "pending"
+          },
+          {
+            "nodeId": "c",
+            "role": "Server 3",
+            "tone": "accent"
+          }
+        ],
+        "groups": [],
+        "tokens": [
+          {
+            "id": "r0",
+            "label": "New A",
+            "nodeId": "lb"
+          },
+          {
+            "id": "r1",
+            "label": "New B",
+            "nodeId": "lb"
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "We can drain it",
+            "summary": "Server 2 is draining.",
+            "note": "Old work may continue."
+          },
+          {
+            "type": "parallel",
+            "phrase": "One and three",
+            "summary": "Only 1 and 3 get new work.",
+            "note": "Assume both are eligible.",
+            "transfers": [
+              {
+                "from": "lb",
+                "to": "a",
+                "tokenIds": ["r0"]
+              },
+              {
+                "from": "lb",
+                "to": "c",
+                "tokenIds": ["r1"]
+              }
+            ]
+          },
+          {
+            "type": "hold",
+            "phrase": "a deadline",
+            "summary": "The grace period has a limit.",
+            "note": "Long requests can still be interrupted."
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-21",
+      "intendedPayoff": "Compare per server demand to the assumed sustainable limit. The last bar is offered load.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "grow-bars"
+    },
+    {
+      "sceneId": "lb-22",
+      "intendedPayoff": "Move from rates to accumulated requests. Keep time and count in separate columns.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "Together they can finish"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "four hundred waiting"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Simplified steady flow • requests per second",
+        "phases": [
+          {
+            "phrase": "Together they can finish",
+            "summary": "The surviving pair is at capacity.",
+            "note": "No retries in this calculation.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Rates",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Arrive", "Finish", "Excess"],
+                "rows": [["240", "200", "40"]],
+                "highlightRows": [1]
+              }
+            ]
+          },
+          {
+            "phrase": "four hundred waiting",
+            "summary": "Backlog grows while demand stays high.",
+            "note": "No cancellation or rejection.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Waiting requests",
+                "tone": "failure",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Elapsed", "Waiting"],
+                "rows": [
+                  ["0 s", "0"],
+                  ["5 s", "200"],
+                  ["10 s", "400"]
+                ],
+                "highlightRows": [3]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-23",
+      "intendedPayoff": "Separate shopper admission from raw request rate. Keep waiting status as the user payoff.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "lb-24",
+      "intendedPayoff": "Contrast synchronized and staggered attempts without suggesting a universal delay.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "lb",
+            "phrase": "immediately tries again"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "a little randomness"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "One timeout wave • illustrative",
+        "phases": [
+          {
+            "phrase": "immediately tries again",
+            "summary": "Synchronized attempts add pressure.",
+            "note": "Original work may still run.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Immediate retries",
+                "tone": "failure",
+                "body": "1,000 browsers retry together"
+              }
+            ]
+          },
+          {
+            "phrase": "a little randomness",
+            "summary": "Spread eligible retries over time.",
+            "note": "Bound attempts and total elapsed time.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Backoff with jitter",
+                "tone": "success",
+                "body": "Wait longer and vary the delay"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-25",
+      "intendedPayoff": "Keep order 42 unchanged across all three columns. Contrast client uncertainty with stored state.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "records his order"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "reply gets lost"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "handles the retry"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "Lost response • one order",
+        "steps": [
+          {
+            "label": "Commit",
+            "phrase": "records his order",
+            "summary": "The write succeeds.",
+            "note": "The customer needs a reply."
+          },
+          {
+            "label": "Timeout",
+            "phrase": "reply gets lost",
+            "summary": "The phone sees no confirmation.",
+            "note": "The saved order survives."
+          },
+          {
+            "label": "Retry",
+            "phrase": "handles the retry",
+            "summary": "A different process needs evidence.",
+            "note": "Check durable state."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "b",
+            "cells": [
+              {
+                "text": "Order accepted",
+                "tone": "accent"
+              },
+              {
+                "text": "Reply lost",
+                "tone": "failure"
+              },
+              {
+                "text": "Outcome unknown to Leo",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "db",
+            "cells": [
+              {
+                "text": "Order 42 saved",
+                "tone": "success"
+              },
+              {
+                "text": "Order 42 saved",
+                "tone": "success"
+              },
+              {
+                "text": "Order 42 saved",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-26",
+      "intendedPayoff": "Repeat K7 on a different worker. Preserve order 42 as evidence of deduplication.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "c",
+            "phrase": "a unique key"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "the saved result"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Keys scoped to one customer",
+        "phases": [
+          {
+            "phrase": "a unique key",
+            "summary": "Associate one key with one purchase.",
+            "note": "Store the result atomically.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "First attempt",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Key", "Order"],
+                "rows": [["K7", "42"]],
+                "highlightRows": [1]
+              }
+            ]
+          },
+          {
+            "phrase": "the saved result",
+            "summary": "A matching retry finds the original.",
+            "note": "Reject conflicting reuse of the key.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Same request",
+                "tone": "success",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Key", "Outcome"],
+                "rows": [["K7", "Return 42"]],
+                "highlightRows": [1]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-27",
+      "intendedPayoff": "Collapse two candidate rows into one confirmed row. Friday identifies one performance here.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "a",
+            "phrase": "different keys"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "cannot both commit"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Independent buyers • one show",
+        "phases": [
+          {
+            "phrase": "different keys",
+            "summary": "Both requests are distinct.",
+            "note": "The conflict concerns the seat.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Competing requests",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Buyer", "Show", "Seat"],
+                "rows": [
+                  ["Maya", "Fri", "B4"],
+                  ["Leo", "Fri", "B4"]
+                ],
+                "highlightRows": [1, 2]
+              }
+            ]
+          },
+          {
+            "phrase": "cannot both commit",
+            "summary": "Only one confirmed row can survive.",
+            "note": "Example winner depends on execution order.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Confirmed seats",
+                "tone": "success",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": ["Show", "Seat", "Buyer"],
+                "rows": [["Fri", "B4", "Maya"]],
+                "highlightRows": [1]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-28",
+      "intendedPayoff": "Keep the sequence conditional. Recovery can include a refund when confirmation fails.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "lb-29",
+      "intendedPayoff": "Reveal the changed order of commit and call. Do not imply the external call became faster.",
+      "timing": "Exact unique spoken phrases resolved against measured captions.",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "b",
+            "phrase": "keeping a database lock"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "db",
+            "phrase": "after the lock is released"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative fix • shorten the lock",
+        "phases": [
+          {
+            "phrase": "keeping a database lock",
+            "summary": "An external wait extends the transaction.",
+            "note": "Other writers may block.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Before",
+                "tone": "failure",
+                "body": "Lock → external call → commit"
+              }
+            ]
+          },
+          {
+            "phrase": "after the lock is released",
+            "summary": "Commit the hold before making the call.",
+            "note": "Keep expiry and recovery explicit.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "After",
+                "tone": "success",
+                "body": "Lock → save hold → commit → call"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "lb-30",
+      "intendedPayoff": "Use a controlled test sequence. No invented production results.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "draw"
+    },
+    {
+      "sceneId": "lb-31",
+      "intendedPayoff": "Return to the opening counts with one question. Leave room for captions and a clean finish.",
+      "timing": "Native scene-relative animation, not guessed measured speech timing.",
+      "animation": "reveal"
+    }
+  ]
+}

@@ -1,0 +1,2215 @@
+{
+  "title": "Load Balancing Explained: Why One Server Is Still Overloaded",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Load balancing a ticket sale, connection and request routing, queues, draining, overload and safe checkout",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 600,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-video-v1",
+    "instructions": "Original landscape ticket sale walkthrough. Follow Leo through server two. All times and rates are illustrative. Preserve calibrated voice, native artwork and caption clearance."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Load Balancing Explained: Why One Server Is Still Overloaded",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "lb-01",
+        "type": "typography",
+        "estimatedDurationSec": 16.9,
+        "narration": "Two fans click Buy at the same instant. Maya gets a ticket. Leo watches a spinner. On the operations screen, three servers have each received exactly ten requests. The load balancer looks like it's doing a perfect job. So why is Leo still waiting?",
+        "props": {
+          "headline": "10 requests each",
+          "subheadline": "Why is Leo still waiting?",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "lb-02",
+        "type": "diagram",
+        "estimatedDurationSec": 20.1,
+        "narration": "The ticket site has one public address in our example. Behind it sit three copies of the checkout application. A load balancer receives incoming requests and chooses a destination for each one. The browser can keep talking to the same address even when different servers handle consecutive requests. Watch these first three arrivals.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One way in",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "a",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "c",
+              "kind": "server",
+              "label": "Server 3"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "a"
+            },
+            {
+              "from": "lb",
+              "to": "b"
+            },
+            {
+              "from": "lb",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "A load balancer"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "chooses a destination"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "first three arrivals"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Ticket sale • opening batch",
+          "actors": [
+            {
+              "nodeId": "lb",
+              "role": "Load balancer",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "Server 1",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "b",
+              "role": "Server 2",
+              "tone": "pending"
+            },
+            {
+              "nodeId": "c",
+              "role": "Server 3",
+              "tone": "accent"
+            }
+          ],
+          "groups": [],
+          "tokens": [
+            {
+              "id": "r0",
+              "label": "R1",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r1",
+              "label": "R2",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r2",
+              "label": "R3",
+              "nodeId": "lb"
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "A load balancer",
+              "summary": "Three requests arrive.",
+              "note": "One public endpoint."
+            },
+            {
+              "type": "parallel",
+              "phrase": "chooses a destination",
+              "summary": "Each server gets one.",
+              "note": "This example routes by request.",
+              "transfers": [
+                {
+                  "from": "lb",
+                  "to": "a",
+                  "tokenIds": ["r0"]
+                },
+                {
+                  "from": "lb",
+                  "to": "b",
+                  "tokenIds": ["r1"]
+                },
+                {
+                  "from": "lb",
+                  "to": "c",
+                  "tokenIds": ["r2"]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "first three arrivals",
+              "summary": "Read the request labels.",
+              "note": "Arrival order determines the first assignment."
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-03",
+        "type": "diagram",
+        "estimatedDurationSec": 17.3,
+        "narration": "The first request goes to server one, the second to server two, and the third to server three. Then the cycle repeats. That's round robin. With equal weights and all three servers available, thirty requests divide neatly into ten apiece. What did each request cost?",
+        "props": {
+          "objectVersion": 1,
+          "title": "Round robin",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "a",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "c",
+              "kind": "server",
+              "label": "Server 3"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "a"
+            },
+            {
+              "from": "lb",
+              "to": "b"
+            },
+            {
+              "from": "lb",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "The first request"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "the cycle repeats"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "thirty requests"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Two rounds • equal weights",
+          "actors": [
+            {
+              "nodeId": "lb",
+              "role": "Load balancer",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "Server 1",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "b",
+              "role": "Server 2",
+              "tone": "pending"
+            },
+            {
+              "nodeId": "c",
+              "role": "Server 3",
+              "tone": "accent"
+            }
+          ],
+          "groups": [],
+          "tokens": [
+            {
+              "id": "r0",
+              "label": "1",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r1",
+              "label": "2",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r2",
+              "label": "3",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r3",
+              "label": "4",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r4",
+              "label": "5",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r5",
+              "label": "6",
+              "nodeId": "lb"
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "The first request",
+              "summary": "Read 1 through 6 in order.",
+              "note": "All three are eligible."
+            },
+            {
+              "type": "parallel",
+              "phrase": "the cycle repeats",
+              "summary": "1 and 4 share a destination.",
+              "note": "Two rounds shown together.",
+              "transfers": [
+                {
+                  "from": "lb",
+                  "to": "a",
+                  "tokenIds": ["r0", "r3"]
+                },
+                {
+                  "from": "lb",
+                  "to": "b",
+                  "tokenIds": ["r1", "r4"]
+                },
+                {
+                  "from": "lb",
+                  "to": "c",
+                  "tokenIds": ["r2", "r5"]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "thirty requests",
+              "summary": "Ten each after ten rounds.",
+              "note": "Counts say nothing about cost."
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-04",
+        "type": "diagram",
+        "estimatedDurationSec": 16.6,
+        "narration": "Imagine a seat lookup occupies a worker for ten milliseconds. A seat hold that waits on a locked record occupies that worker for nine hundred and ten milliseconds. Assume one worker per server, handling one request at a time. These are illustrative numbers.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The expensive seat hold",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "b",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "a seat lookup"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "A seat hold"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "One worker • illustrative durations",
+          "phases": [
+            {
+              "phrase": "a seat lookup",
+              "summary": "A worker reads availability.",
+              "note": "Assume no overlap.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Lookup",
+                  "tone": "accent",
+                  "body": "10 ms of worker time"
+                }
+              ]
+            },
+            {
+              "phrase": "A seat hold",
+              "summary": "A lock makes this operation longer.",
+              "note": "Include time spent waiting.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Delayed hold",
+                  "tone": "pending",
+                  "body": "910 ms of worker time"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-05",
+        "type": "bar-chart",
+        "estimatedDurationSec": 20.1,
+        "narration": "Servers one and three each get ten lookups. That's a hundred milliseconds of work per server. Server two gets nine lookups and that single slow hold. Ninety milliseconds plus nine hundred and ten makes a full second. The three request counters were identical. The middle worker was occupied for ten times as long.",
+        "props": {
+          "title": "Worker time for ten requests",
+          "xLabel": "Illustrative example",
+          "yLabel": "Milliseconds",
+          "labels": ["Server 1", "Server 2", "Server 3"],
+          "values": [100, 1000, 100],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "lb-06",
+        "type": "diagram",
+        "estimatedDurationSec": 20.1,
+        "narration": "Now put the slow hold first on server two. Leo's quick lookup lands just behind it. His request needs only ten milliseconds once it starts, but it has to wait for the worker. Maya's lookup lands on an idle server. The delay Leo experiences is mostly time his request spends doing absolutely nothing.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Leo joins the queue",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "the slow hold first"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "Leo's quick lookup"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "once it starts"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Server 2 • one worker",
+          "steps": [
+            {
+              "label": "Arrival",
+              "phrase": "the slow hold first",
+              "summary": "A hold occupies the worker.",
+              "note": "Follow only this queue."
+            },
+            {
+              "label": "Waiting",
+              "phrase": "Leo's quick lookup",
+              "summary": "The lookup waits behind the hold.",
+              "note": "No spare worker on this server."
+            },
+            {
+              "label": "Service",
+              "phrase": "once it starts",
+              "summary": "The lookup itself is cheap.",
+              "note": "Queue time dominates."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "lb",
+              "cells": [
+                {
+                  "text": "Route hold",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Route lookup",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Await result",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "b",
+              "cells": [
+                {
+                  "text": "Hold running",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Lookup queued",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Lookup takes 10 ms",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-07",
+        "type": "diagram",
+        "estimatedDurationSec": 20.1,
+        "narration": "Could the balancer have sent Leo somewhere else? That depends on what it can see. A typical layer four balancer picks a destination for a new transport connection. Once that connection reaches server two, later messages on the same connection normally follow it. There may be no new routing decision when Leo clicks.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Connections or requests?",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "a new transport connection"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "later messages"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Layer 4 • connection routing",
+          "phases": [
+            {
+              "phrase": "a new transport connection",
+              "summary": "Choose a target when the connection starts.",
+              "note": "Example uses TCP.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "New connection",
+                  "tone": "accent",
+                  "body": "Connection A → Server 2"
+                }
+              ]
+            },
+            {
+              "phrase": "later messages",
+              "summary": "Reuse the existing path.",
+              "note": "The same connection remains open.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Same connection",
+                  "tone": "pending",
+                  "body": "Next message → Server 2"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-08",
+        "type": "diagram",
+        "estimatedDurationSec": 13.7,
+        "narration": "Consider HTTP two. One connection can carry several overlapping streams. Picture a browser loading a seating map, checking prices and fetching availability together. A connection counter can show one while three requests are in progress.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One connection, many streams",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "One connection"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "a seating map"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "HTTP/2 • illustrative stream snapshot",
+          "phases": [
+            {
+              "phrase": "One connection",
+              "summary": "The transport view has one entry.",
+              "note": "A connection can stay open.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Transport",
+                  "tone": "accent",
+                  "body": "1 TCP connection"
+                }
+              ]
+            },
+            {
+              "phrase": "a seating map",
+              "summary": "Three requests overlap.",
+              "note": "Each stream has its own identifier.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Open streams",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Stream", "Request"],
+                  "rows": [
+                    ["1", "Seat map"],
+                    ["3", "Prices"],
+                    ["5", "Availability"]
+                  ],
+                  "highlightRows": [1, 2, 3]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-09",
+        "type": "diagram",
+        "estimatedDurationSec": 20.5,
+        "narration": "A layer seven proxy that terminates the encrypted connection can read the web requests inside it. Now the path is visible. The proxy could send seat maps to a pool built for browsing and reservations to a separate checkout pool. If heavy browsing caused the queue, that separation could protect people trying to pay.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Routing by path",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "the path is visible"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "a separate checkout pool"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Layer 7 • sample rules",
+          "phases": [
+            {
+              "phrase": "the path is visible",
+              "summary": "Match the request path.",
+              "note": "The proxy terminates encryption here.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Browse",
+                  "tone": "accent",
+                  "body": "/map → browsing pool"
+                }
+              ]
+            },
+            {
+              "phrase": "a separate checkout pool",
+              "summary": "Reserve capacity for purchases.",
+              "note": "These pools need separate resources.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Reserve",
+                  "tone": "success",
+                  "body": "/hold → checkout pool"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-10",
+        "type": "bar-chart",
+        "estimatedDurationSec": 20.8,
+        "narration": "Let's keep one checkout pool and change the rule instead. Suppose a load test shows server one can handle twice the traffic of either neighbor. Give it twice the weight. Across forty comparable requests, we'd aim for twenty, ten and ten. This works beautifully for a predictable difference in capacity. A sudden lock is different.",
+        "props": {
+          "title": "Weights of 2, 1 and 1",
+          "xLabel": "Illustrative example",
+          "yLabel": "Requests",
+          "labels": ["Server 1", "Server 2", "Server 3"],
+          "values": [20, 10, 10],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "lb-11",
+        "type": "bar-chart",
+        "estimatedDurationSec": 18,
+        "narration": "Try least connections. Right now, server one has four active connections, server two has one, and server three has three. With equal weights, which one wins? Server two. If its single connection carries a dozen busy streams, the smallest number could point straight at the busiest machine.",
+        "props": {
+          "title": "Which server wins?",
+          "xLabel": "Illustrative example",
+          "yLabel": "Active connections",
+          "labels": ["Server 1", "Server 2", "Server 3"],
+          "values": [4, 1, 3],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "lb-12",
+        "type": "bar-chart",
+        "estimatedDurationSec": 18.4,
+        "narration": "A request aware proxy can use another signal. Count requests sent to each target that haven't finished yet. Now the numbers might be four, twelve and three. The next request goes to server three. As a slow server accumulates unfinished work, it tends to receive fewer new assignments.",
+        "props": {
+          "title": "Same instant, different signal",
+          "xLabel": "Illustrative example",
+          "yLabel": "Unfinished requests",
+          "labels": ["Server 1", "Server 2", "Server 3"],
+          "values": [4, 12, 3],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "lb-13",
+        "type": "diagram",
+        "estimatedDurationSec": 20.8,
+        "narration": "Go back to the instant just after the lock begins. Server two has one unfinished request. Server three has two quick lookups. Least outstanding requests would favor server two, even though server three could finish both lookups before the lock clears. The balancer knows how many jobs are open. It doesn't know when they'll finish.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The invisible wait",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "one unfinished request"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "before the lock clears"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "A decision before the queue grows",
+          "phases": [
+            {
+              "phrase": "one unfinished request",
+              "summary": "The smaller count looks attractive.",
+              "note": "Remaining time is unknown to the router.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Router view",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Target", "Open"],
+                  "rows": [
+                    ["Server 2", "1"],
+                    ["Server 3", "2"]
+                  ],
+                  "highlightRows": [1]
+                }
+              ]
+            },
+            {
+              "phrase": "before the lock clears",
+              "summary": "The larger count can finish first.",
+              "note": "Assume the hold has only just started.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Worker view",
+                  "tone": "success",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Target", "Work"],
+                  "rows": [
+                    ["Server 2", "Long wait"],
+                    ["Server 3", "Two lookups"]
+                  ],
+                  "highlightRows": [2]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-14",
+        "type": "diagram",
+        "estimatedDurationSec": 16.6,
+        "narration": "There's another reason Leo might need a particular server. Suppose he puts two tickets in his basket and server two keeps the basket only in memory. His next request reaches server three. It has no record of his selection. His basket looks empty.",
+        "props": {
+          "objectVersion": 1,
+          "title": "An empty basket",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "c",
+              "kind": "server",
+              "label": "Server 3"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "b",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "two tickets"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "c",
+              "phrase": "reaches server three"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Local session example",
+          "steps": [
+            {
+              "label": "Add tickets",
+              "phrase": "two tickets",
+              "summary": "Only one process stores the selection.",
+              "note": "The basket belongs to Leo."
+            },
+            {
+              "label": "Next request",
+              "phrase": "reaches server three",
+              "summary": "The lookup runs elsewhere.",
+              "note": "No shared copy exists."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "b",
+              "cells": [
+                {
+                  "text": "2 tickets",
+                  "tone": "accent"
+                },
+                {
+                  "text": "2 tickets",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "c",
+              "cells": [
+                {
+                  "text": "No basket",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Empty result",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-15",
+        "type": "diagram",
+        "estimatedDurationSec": 20.1,
+        "narration": "One workaround is a sticky session. A cookie lets the balancer recognize Leo and favor the same target while it's eligible. His basket reappears. But a group of busy returning shoppers can keep hitting an already crowded server. And if that process disappears, the cookie can't bring back the contents of its memory.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Sticky sessions",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "A cookie"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "that process disappears"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Affinity cookie example",
+          "steps": [
+            {
+              "label": "Return",
+              "phrase": "A cookie",
+              "summary": "The cookie identifies a preferred target.",
+              "note": "Assume a valid binding."
+            },
+            {
+              "label": "Loss",
+              "phrase": "that process disappears",
+              "summary": "The local state vanishes.",
+              "note": "Routing cannot recover lost data."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "lb",
+              "cells": [
+                {
+                  "text": "Prefer server 2",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Choose again",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "b",
+              "cells": [
+                {
+                  "text": "Basket present",
+                  "tone": "success"
+                },
+                {
+                  "text": "Memory lost",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-16",
+        "type": "diagram",
+        "estimatedDurationSec": 19.8,
+        "narration": "Instead, save the basket in a shared store and give Leo a secure session identifier. Any authorized checkout server can retrieve the basket using that identifier. Routing becomes more flexible. We've also added a dependency. If the store slows down, every checkout server can end up waiting at the very same door.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Shared state",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "b",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "shared store"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "every checkout server"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "One basket • shared storage",
+          "phases": [
+            {
+              "phrase": "shared store",
+              "summary": "Persist the selection outside the process.",
+              "note": "The session identifies the basket.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Write",
+                  "tone": "accent",
+                  "body": "Basket L → two tickets"
+                }
+              ]
+            },
+            {
+              "phrase": "every checkout server",
+              "summary": "Readers depend on the same store.",
+              "note": "Shared latency can spread.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Read",
+                  "tone": "pending",
+                  "body": "Look up basket L by session"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-17",
+        "type": "diagram",
+        "estimatedDurationSec": 17.2,
+        "narration": "Back at the sale, the dashboard still shows three green checks. Every few seconds the balancer asks each server for a tiny status page. Server two answers immediately because that page never touches the locked record. A successful check tells us exactly what we tested.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Green checks, slow sales",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "b",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "a tiny status page"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "the locked record"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "One target • two paths",
+          "phases": [
+            {
+              "phrase": "a tiny status page",
+              "summary": "The probe avoids the locked record.",
+              "note": "This path returns quickly.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "GET /health",
+                  "tone": "success",
+                  "body": "Pass"
+                }
+              ]
+            },
+            {
+              "phrase": "the locked record",
+              "summary": "A checkout request still waits.",
+              "note": "Inspect the actual customer path.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "POST /hold",
+                  "tone": "pending",
+                  "body": "Waiting on lock"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-18",
+        "type": "whiteboard",
+        "estimatedDurationSec": 18.4,
+        "narration": "Split the checkout measurements by server and by operation. Look at the time before a worker starts, the time inside the handler, and the number of completed reservations. Inspect isolated queues locally. If all three slow down together, check the database before replacing a whole fleet of servers.",
+        "props": {
+          "title": "Trace one reservation",
+          "steps": [
+            {
+              "label": "Measure queue time",
+              "symbol": "observe"
+            },
+            {
+              "label": "Time the handler",
+              "symbol": "observe"
+            },
+            {
+              "label": "Compare completions",
+              "symbol": "observe"
+            },
+            {
+              "label": "Check shared dependencies",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "lb-19",
+        "type": "diagram",
+        "estimatedDurationSec": 20.4,
+        "narration": "Here's why a single average can fool you. Imagine a hundred requests. Ninety finish in twenty milliseconds each. Ten take a full second each. The average is just a hundred and eighteen milliseconds, a time nobody actually experienced. Sort those requests from fastest to slowest. The one in position ninety five took a second.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A slow tail",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "Ninety finish"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "The average"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "100 requests • illustrative sample",
+          "phases": [
+            {
+              "phrase": "Ninety finish",
+              "summary": "Most requests complete quickly.",
+              "note": "Each row is a group of observations.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Distribution",
+                  "tone": "pending",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Count", "Duration"],
+                  "rows": [
+                    ["90", "20 ms"],
+                    ["10", "1,000 ms"]
+                  ],
+                  "highlightRows": [2]
+                }
+              ]
+            },
+            {
+              "phrase": "The average",
+              "summary": "Mean and ranked observation differ.",
+              "note": "Rank 95 uses ascending duration.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Summary",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Statistic", "Duration"],
+                  "rows": [
+                    ["Mean", "118 ms"],
+                    ["Rank 95", "1,000 ms"]
+                  ],
+                  "highlightRows": [2]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-20",
+        "type": "diagram",
+        "estimatedDurationSec": 20.2,
+        "narration": "Suppose we confirm that server two has a local problem. We can drain it. Stop assigning new requests there and give existing work a bounded window to finish. Watch where the next two arrivals go. One and three take them. Draining helps during deployments too, but a deadline can still interrupt unfinished work.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Draining a target",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "a",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "c",
+              "kind": "server",
+              "label": "Server 3"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "a"
+            },
+            {
+              "from": "lb",
+              "to": "b"
+            },
+            {
+              "from": "lb",
+              "to": "c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "We can drain it"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "One and three"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "a deadline"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Drain server 2 • new work only",
+          "actors": [
+            {
+              "nodeId": "lb",
+              "role": "Load balancer",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "Server 1",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "b",
+              "role": "Server 2",
+              "tone": "pending"
+            },
+            {
+              "nodeId": "c",
+              "role": "Server 3",
+              "tone": "accent"
+            }
+          ],
+          "groups": [],
+          "tokens": [
+            {
+              "id": "r0",
+              "label": "New A",
+              "nodeId": "lb"
+            },
+            {
+              "id": "r1",
+              "label": "New B",
+              "nodeId": "lb"
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "We can drain it",
+              "summary": "Server 2 is draining.",
+              "note": "Old work may continue."
+            },
+            {
+              "type": "parallel",
+              "phrase": "One and three",
+              "summary": "Only 1 and 3 get new work.",
+              "note": "Assume both are eligible.",
+              "transfers": [
+                {
+                  "from": "lb",
+                  "to": "a",
+                  "tokenIds": ["r0"]
+                },
+                {
+                  "from": "lb",
+                  "to": "c",
+                  "tokenIds": ["r1"]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "a deadline",
+              "summary": "The grace period has a limit.",
+              "note": "Long requests can still be interrupted."
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-21",
+        "type": "bar-chart",
+        "estimatedDurationSec": 19.4,
+        "narration": "Before we do that, run the numbers. Imagine each healthy server can sustain a hundred similar requests per second. Demand is two hundred and forty per second. Split three ways, that's eighty each. Remove one server and the remaining pair would each have to handle a hundred and twenty. Can they?",
+        "props": {
+          "title": "Demand per active server",
+          "xLabel": "Illustrative example",
+          "yLabel": "Requests per second",
+          "labels": ["Three active", "Limit each", "Two active"],
+          "values": [80, 100, 120],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "lb-22",
+        "type": "diagram",
+        "estimatedDurationSec": 19.4,
+        "narration": "Together they can finish two hundred requests per second. Forty more arrive every second than they can complete. With an unlimited queue and no cancellations, that's four hundred waiting after ten seconds, starting from empty. Changing the routing algorithm can't close this gap. We need more capacity or less admitted work.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Forty more every second",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "Together they can finish"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "four hundred waiting"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Simplified steady flow • requests per second",
+          "phases": [
+            {
+              "phrase": "Together they can finish",
+              "summary": "The surviving pair is at capacity.",
+              "note": "No retries in this calculation.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Rates",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Arrive", "Finish", "Excess"],
+                  "rows": [["240", "200", "40"]],
+                  "highlightRows": [1]
+                }
+              ]
+            },
+            {
+              "phrase": "four hundred waiting",
+              "summary": "Backlog grows while demand stays high.",
+              "note": "No cancellation or rejection.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Waiting requests",
+                  "tone": "failure",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Elapsed", "Waiting"],
+                  "rows": [
+                    ["0 s", "0"],
+                    ["5 s", "200"],
+                    ["10 s", "400"]
+                  ],
+                  "highlightRows": [3]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-23",
+        "type": "whiteboard",
+        "estimatedDurationSec": 20.5,
+        "narration": "For a planned ticket release, we could warm up extra servers before opening the doors. We could also put a waiting room in front of checkout. Admit shoppers at a rate the entire purchase path can sustain. Give the rest a clear place to wait, without making every browser repeatedly start another expensive reservation.",
+        "props": {
+          "title": "Control admission",
+          "steps": [
+            {
+              "label": "Warm up capacity",
+              "symbol": "observe"
+            },
+            {
+              "label": "Limit entry to checkout",
+              "symbol": "observe"
+            },
+            {
+              "label": "Show waiting status",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "lb-24",
+        "type": "diagram",
+        "estimatedDurationSec": 20.1,
+        "narration": "Now imagine a thousand browsers time out together. Each immediately tries again. Some original requests are still running, so the extra attempts compete with the very work the customers are waiting for. Give retries a limit. Increase the delay between attempts and add a little randomness so those browsers don't all return together.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The retry wave",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "lb",
+              "kind": "api",
+              "label": "Load balancer"
+            },
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "lb",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "lb",
+              "phrase": "immediately tries again"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "a little randomness"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "One timeout wave • illustrative",
+          "phases": [
+            {
+              "phrase": "immediately tries again",
+              "summary": "Synchronized attempts add pressure.",
+              "note": "Original work may still run.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Immediate retries",
+                  "tone": "failure",
+                  "body": "1,000 browsers retry together"
+                }
+              ]
+            },
+            {
+              "phrase": "a little randomness",
+              "summary": "Spread eligible retries over time.",
+              "note": "Bound attempts and total elapsed time.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Backoff with jitter",
+                  "tone": "success",
+                  "body": "Wait longer and vary the delay"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-25",
+        "type": "diagram",
+        "estimatedDurationSec": 20.5,
+        "narration": "Leo finally gets to checkout. He presses Pay. The server records his order, but the reply gets lost. From his phone, that looks exactly like a request that never reached the site. If another server handles the retry, how can it tell whether Leo wants a second purchase or an answer about the first?",
+        "props": {
+          "objectVersion": 1,
+          "title": "Did the order go through?",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "b",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "records his order"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "reply gets lost"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "handles the retry"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Lost response • one order",
+          "steps": [
+            {
+              "label": "Commit",
+              "phrase": "records his order",
+              "summary": "The write succeeds.",
+              "note": "The customer needs a reply."
+            },
+            {
+              "label": "Timeout",
+              "phrase": "reply gets lost",
+              "summary": "The phone sees no confirmation.",
+              "note": "The saved order survives."
+            },
+            {
+              "label": "Retry",
+              "phrase": "handles the retry",
+              "summary": "A different process needs evidence.",
+              "note": "Check durable state."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "b",
+              "cells": [
+                {
+                  "text": "Order accepted",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Reply lost",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Outcome unknown to Leo",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "Order 42 saved",
+                  "tone": "success"
+                },
+                {
+                  "text": "Order 42 saved",
+                  "tone": "success"
+                },
+                {
+                  "text": "Order 42 saved",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-26",
+        "type": "diagram",
+        "estimatedDurationSec": 21.9,
+        "narration": "Give that purchase attempt a unique key before sending it. Reuse the key on a retry. The service can store the key and the order together in one transaction. When the same customer repeats the same request, another server can return the saved result. Engineers call this an idempotency key. A genuinely new purchase needs a fresh key.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One purchase identifier",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "c",
+              "kind": "server",
+              "label": "Server 3"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "c",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "c",
+              "phrase": "a unique key"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "the saved result"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Keys scoped to one customer",
+          "phases": [
+            {
+              "phrase": "a unique key",
+              "summary": "Associate one key with one purchase.",
+              "note": "Store the result atomically.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "First attempt",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Key", "Order"],
+                  "rows": [["K7", "42"]],
+                  "highlightRows": [1]
+                }
+              ]
+            },
+            {
+              "phrase": "the saved result",
+              "summary": "A matching retry finds the original.",
+              "note": "Reject conflicting reuse of the key.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Same request",
+                  "tone": "success",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Key", "Outcome"],
+                  "rows": [["K7", "Return 42"]],
+                  "highlightRows": [1]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-27",
+        "type": "diagram",
+        "estimatedDurationSec": 21.1,
+        "narration": "But Maya and Leo could both choose the same last seat. They have different keys. Now we need a separate rule. For this simple design, keep one table of confirmed seats with a unique combination of show and seat number. Two competing inserts for the same spot cannot both commit. Routing alone could never promise that.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Two different buyers",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "a",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "a",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "a",
+              "phrase": "different keys"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "cannot both commit"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Independent buyers • one show",
+          "phases": [
+            {
+              "phrase": "different keys",
+              "summary": "Both requests are distinct.",
+              "note": "The conflict concerns the seat.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Competing requests",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Buyer", "Show", "Seat"],
+                  "rows": [
+                    ["Maya", "Fri", "B4"],
+                    ["Leo", "Fri", "B4"]
+                  ],
+                  "highlightRows": [1, 2]
+                }
+              ]
+            },
+            {
+              "phrase": "cannot both commit",
+              "summary": "Only one confirmed row can survive.",
+              "note": "Example winner depends on execution order.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Confirmed seats",
+                  "tone": "success",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Show", "Seat", "Buyer"],
+                  "rows": [["Fri", "B4", "Maya"]],
+                  "highlightRows": [1]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-28",
+        "type": "whiteboard",
+        "estimatedDurationSec": 21.2,
+        "narration": "What about the charge? A database constraint can't undo a payment made somewhere else. For example, reserve the seat for a limited time, use a stable identifier with a payment provider that supports it, then confirm the booking. If the payment outcome is uncertain, reconcile it before charging again. Expired holds need a recovery plan too.",
+        "props": {
+          "title": "Across the payment boundary",
+          "steps": [
+            {
+              "label": "Reserve temporarily",
+              "symbol": "observe"
+            },
+            {
+              "label": "Identify the payment",
+              "symbol": "observe"
+            },
+            {
+              "label": "Check uncertain outcomes",
+              "symbol": "observe"
+            },
+            {
+              "label": "Confirm or recover",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "lb-29",
+        "type": "diagram",
+        "estimatedDurationSec": 19.1,
+        "narration": "Let's replay the opening with one change. We trace the slow hold and find another worker keeping a database lock while it waits for an outside call. We shorten the transaction, recording a temporary reservation first. The outside call happens after the lock is released. Leo's lookup can start sooner.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Replay the sale",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "b",
+              "kind": "server",
+              "label": "Server 2"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "b",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "b",
+              "phrase": "keeping a database lock"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "after the lock is released"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative fix • shorten the lock",
+          "phases": [
+            {
+              "phrase": "keeping a database lock",
+              "summary": "An external wait extends the transaction.",
+              "note": "Other writers may block.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Before",
+                  "tone": "failure",
+                  "body": "Lock → external call → commit"
+                }
+              ]
+            },
+            {
+              "phrase": "after the lock is released",
+              "summary": "Commit the hold before making the call.",
+              "note": "Keep expiry and recovery explicit.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "After",
+                  "tone": "success",
+                  "body": "Lock → save hold → commit → call"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "lb-30",
+        "type": "whiteboard",
+        "estimatedDurationSec": 20.1,
+        "narration": "If you're running this sale, what would convince you the fix worked? Replay the same mix of lookups and holds. Compare queue times and slow checkout requests on each server. Then take one server out under controlled conditions. Count completed bookings, check for duplicates, and see how many shoppers have to wait outside.",
+        "props": {
+          "title": "Test the design",
+          "steps": [
+            {
+              "label": "Replay the same mix",
+              "symbol": "observe"
+            },
+            {
+              "label": "Compare slow requests",
+              "symbol": "observe"
+            },
+            {
+              "label": "Remove one target safely",
+              "symbol": "observe"
+            },
+            {
+              "label": "Verify unique bookings",
+              "symbol": "check"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      {
+        "id": "lb-31",
+        "type": "quote",
+        "estimatedDurationSec": 20.6,
+        "narration": "Maya and Leo never cared whether each server got ten requests. They wanted a clear answer about their tickets. A load balancer chooses where work goes. The queue tells you whether it can start. The booking record tells you whether it finished. Next time you see three equal bars, ask what those bars are counting.",
+        "props": {
+          "mode": "takeaway",
+          "text": "What are the bars counting?",
+          "animation": "reveal"
+        }
+      }
+    ]
+  }
+}

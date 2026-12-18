@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "style": {
+    "version": 2,
+    "sha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+    "status": "approved"
+  },
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "context": {
+    "exportedAt": "2026-12-18T14:02:44.936Z",
+    "canonicalSha256": "dddc65c4a5eb8d1b9ee19940642bc78a6cae5f496a8588b91f31b4eb5a70a194",
+    "artworkSha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+    "wireSha256": "cc7c46312035d3601bc949dae6f62092cbfa37c968de039220c7188dfc8f88b2"
+  },
+  "sourceRevision": "049fb1b566678c5efb8a0fda16cd1d3b4418ea9c",
+  "deployedRevision": "1fbc09ee170d9533032d741f49c23b3369d29bd8",
+  "exactActiveImages": {
+    "studio": "sha256:16758024fffaa05cb1b006ce54fdae658f60206262cb319d0f163eba36740c12",
+    "worker": "sha256:2541213e338f2cef4831cbeaf61cc430cdf769987c2b154c59361f6aa8f1fb91"
+  },
+  "policy": "authored-native-video-v1",
+  "plannedSeconds": 600,
+  "sceneCount": 31,
+  "wordCount": 1577,
+  "wordBudget": 1602,
+  "sceneBudgets": [
+    {
+      "sceneId": "lb-01",
+      "plannedSeconds": 16.9,
+      "words": 44,
+      "target": 45,
+      "min": 41,
+      "max": 49,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-02",
+      "plannedSeconds": 20.1,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-03",
+      "plannedSeconds": 17.3,
+      "words": 45,
+      "target": 46,
+      "min": 42,
+      "max": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-04",
+      "plannedSeconds": 16.6,
+      "words": 43,
+      "target": 44,
+      "min": 40,
+      "max": 48,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-05",
+      "plannedSeconds": 20.1,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-06",
+      "plannedSeconds": 20.1,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-07",
+      "plannedSeconds": 20.1,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-08",
+      "plannedSeconds": 13.7,
+      "words": 35,
+      "target": 36,
+      "min": 33,
+      "max": 39,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-09",
+      "plannedSeconds": 20.5,
+      "words": 54,
+      "target": 55,
+      "min": 50,
+      "max": 60,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-10",
+      "plannedSeconds": 20.8,
+      "words": 55,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-11",
+      "plannedSeconds": 18,
+      "words": 47,
+      "target": 48,
+      "min": 44,
+      "max": 52,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-12",
+      "plannedSeconds": 18.4,
+      "words": 48,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-13",
+      "plannedSeconds": 20.8,
+      "words": 55,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-14",
+      "plannedSeconds": 16.6,
+      "words": 43,
+      "target": 44,
+      "min": 40,
+      "max": 48,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-15",
+      "plannedSeconds": 20.1,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-16",
+      "plannedSeconds": 19.8,
+      "words": 52,
+      "target": 53,
+      "min": 48,
+      "max": 58,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-17",
+      "plannedSeconds": 17.2,
+      "words": 45,
+      "target": 46,
+      "min": 42,
+      "max": 50,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-18",
+      "plannedSeconds": 18.4,
+      "words": 48,
+      "target": 49,
+      "min": 45,
+      "max": 53,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-19",
+      "plannedSeconds": 20.4,
+      "words": 54,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-20",
+      "plannedSeconds": 20.2,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-21",
+      "plannedSeconds": 19.4,
+      "words": 51,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-22",
+      "plannedSeconds": 19.4,
+      "words": 51,
+      "target": 52,
+      "min": 47,
+      "max": 57,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-23",
+      "plannedSeconds": 20.5,
+      "words": 54,
+      "target": 55,
+      "min": 50,
+      "max": 60,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-24",
+      "plannedSeconds": 20.1,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-25",
+      "plannedSeconds": 20.5,
+      "words": 54,
+      "target": 55,
+      "min": 50,
+      "max": 60,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-26",
+      "plannedSeconds": 21.9,
+      "words": 58,
+      "target": 59,
+      "min": 54,
+      "max": 64,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-27",
+      "plannedSeconds": 21.1,
+      "words": 56,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-28",
+      "plannedSeconds": 21.2,
+      "words": 56,
+      "target": 57,
+      "min": 52,
+      "max": 62,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-29",
+      "plannedSeconds": 19.1,
+      "words": 50,
+      "target": 51,
+      "min": 46,
+      "max": 56,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-30",
+      "plannedSeconds": 20.1,
+      "words": 53,
+      "target": 54,
+      "min": 49,
+      "max": 59,
+      "withinCalibratedRange": true
+    },
+    {
+      "sceneId": "lb-31",
+      "plannedSeconds": 20.6,
+      "words": 55,
+      "target": 56,
+      "min": 51,
+      "max": 61,
+      "withinCalibratedRange": true
+    }
+  ],
+  "sceneTypes": {
+    "typography": 1,
+    "diagram": 20,
+    "bar-chart": 5,
+    "whiteboard": 4,
+    "quote": 1
+  },
+  "conceptualDetails": {
+    "flow-v2": 3,
+    "comparison-v2": 13,
+    "state-sequence-v1": 4
+  },
+  "decision": "Original ten-minute landscape episode using the existing qualified ordinary native engine, approved style v2, voice and theme v1. Data-only package; existing projects unchanged. No production mutation.",
+  "validation": {
+    "contextDigestsVerified": true,
+    "currentSourceContract": "57 matching exact Git blob IDs for canonical schema, pacing, cache and importer files at sourceRevision",
+    "deployedContract": "12 matching exact Git blob IDs for deployed schema, pacing and measured choreography; prior actual authored Short/long-form evidence in fresh recentProjects",
+    "wordBudgetsWithinRange": true,
+    "uniqueOrderedAnchorsChecked": true,
+    "graphAndTokenChecks": true,
+    "panelBoundsChecked": true,
+    "fullCanonicalSchema": "PASS: CreateNativeVideoRequestSchema.parse and productionVisualIssue",
+    "focusedTests": "50 of 50 passed across seven suites",
+    "actualMedia": "PENDING Mac Studio",
+    "editorialApproval": false,
+    "rightsApproval": false,
+    "publicationAllowed": false,
+    "newPaidInference": false
+  },
+  "files": {
+    "animation-direction.json": {
+      "sha256": "ba341ad0852e5a14b72fa1b97878fe23a43b23234a30a1700d508125d264ec88"
+    },
+    "artwork-selection.json": {
+      "sha256": "8d8a816b91ff94e003bf2ae05f1e2f8b3ae43b13cb036b69ce42550a183e6a6c"
+    },
+    "narration.md": {
+      "sha256": "52a5254106568bf0a4c8636be6d1883ed6747d0c9cb60c05954e7dbac55efe61"
+    },
+    "research.md": {
+      "sha256": "55543bf7d3ac3e727fd195df4d5ea3e68893b55629024a544f070f338ec360d6"
+    },
+    "scene-direction.json": {
+      "sha256": "074d6824e9e1254b1def9ebddcb8c2c9bd643691b727540d57a78d2f1d540946"
+    },
+    "storyboard.json": {
+      "sha256": "e2d3fd092488559395af29bf4a2a7d617834451c98f5c94f4531bf713747aa8b"
+    }
+  }
+}

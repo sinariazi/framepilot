@@ -1,0 +1,500 @@
+{
+  "schemaVersion": 1,
+  "channelId": "systems-of-tomorrow",
+  "inventorySha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+  "selectionStatus": "Private review only; publication HOLD pending final rights review",
+  "policy": "Exact standard-v2 generic role bindings; original native panels and tokens carry the instructional content. No named vendor product or external imagery. Inventory technical availability does not establish rights approval.",
+  "sourceAssets": [
+    {
+      "concept": "generic:application",
+      "id": "aws:res-generic-application-48-dark-b1ec5f70c630b664",
+      "previewSha256": "b55fd8fba7d4fa5780e58a37178ea90d6b9bcc5e9bcc3f19298f068d6e61bc6b",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:server",
+      "id": "aws:res-server-48-dark-953792bc1eca05a4",
+      "previewSha256": "1bacf100d800f83a8c6145729f5c066e908f514319387c3fec3e328f737ca6d0",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    },
+    {
+      "concept": "generic:database",
+      "id": "aws:res-database-48-dark-5e0f6094877bddac",
+      "previewSha256": "73b7891bd8942c8afefd221bb1effec43b57cebb50489e6698fac84fdb505ab2",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "rightsApproval": false,
+      "editorialApproval": false
+    }
+  ],
+  "sceneBindings": [
+    {
+      "sceneId": "lb-02",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Server 1",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "c",
+          "label": "Server 3",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-03",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Server 1",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "c",
+          "label": "Server 3",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-04",
+      "bindings": [
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-06",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-07",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-08",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-09",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-13",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-14",
+      "bindings": [
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "c",
+          "label": "Server 3",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-15",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-16",
+      "bindings": [
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-17",
+      "bindings": [
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-19",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-20",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "a",
+          "label": "Server 1",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "c",
+          "label": "Server 3",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "flow-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-22",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-24",
+      "bindings": [
+        {
+          "nodeId": "lb",
+          "label": "Load balancer",
+          "kind": "api",
+          "expectedConcept": "generic:application"
+        },
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-25",
+      "bindings": [
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "state-sequence-v1",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-26",
+      "bindings": [
+        {
+          "nodeId": "c",
+          "label": "Server 3",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-27",
+      "bindings": [
+        {
+          "nodeId": "a",
+          "label": "Server 1",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    },
+    {
+      "sceneId": "lb-29",
+      "bindings": [
+        {
+          "nodeId": "b",
+          "label": "Server 2",
+          "kind": "server",
+          "expectedConcept": "generic:server"
+        },
+        {
+          "nodeId": "db",
+          "label": "Database",
+          "kind": "database",
+          "expectedConcept": "generic:database"
+        }
+      ],
+      "presentation": "comparison-v2",
+      "rights": "HOLD; canonical standard-v2 artwork resolver authoritative"
+    }
+  ],
+  "nonDiagramScenes": [
+    {
+      "sceneId": "lb-01",
+      "source": "Original native typography; no external artwork"
+    },
+    {
+      "sceneId": "lb-05",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "lb-10",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "lb-11",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "lb-12",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "lb-18",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "lb-21",
+      "source": "Original native bar-chart; no external artwork"
+    },
+    {
+      "sceneId": "lb-23",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "lb-28",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "lb-30",
+      "source": "Original native whiteboard; no external artwork"
+    },
+    {
+      "sceneId": "lb-31",
+      "source": "Original native quote; no external artwork"
+    }
+  ]
+}
