@@ -15,3 +15,5 @@ export {
 export * from "./channel-scene-audio.ts";
 
 export * from "./caption-reconciliation.ts";
+
+export * from "./caption-review.ts";

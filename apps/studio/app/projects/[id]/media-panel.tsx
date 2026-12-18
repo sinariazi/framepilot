@@ -614,16 +614,57 @@ export function MediaPanel({
           )}
           {job?.status === "failed" && (
             <div className="notice error" role="alert">
-              <strong>{job.errorCode ?? "Media preparation failed"}</strong>
-              <p>
-                Check the worker, Kokoro Python environment and model/voice
-                files, Whisper model and CLI, FFmpeg and local disk. Retry after
-                resolving the issue. Existing valid cached media may be reused.
-              </p>
-              <p>
-                Setup: <code>docs/local-speech.md</code> and{" "}
-                <code>docs/caption-alignment.md</code>.
-              </p>
+              {state.captionIssues?.length ? (
+                <>
+                  <strong>
+                    Caption review required ({state.captionIssues.length}{" "}
+                    scenes)
+                  </strong>
+                  <p>
+                    Raw audio and captions are saved. Review each reported
+                    difference. Animation and export remain held until alignment
+                    is verified.
+                  </p>
+                  {state.captionIssues.map((issue) => (
+                    <details key={issue.sceneId}>
+                      <summary>
+                        Scene {issue.sceneIndex} · {issue.reason}
+                      </summary>
+                      <p>
+                        <strong>Approved narration</strong> {issue.script}
+                      </p>
+                      <p>
+                        <strong>Recognized captions</strong>{" "}
+                        {issue.rawTranscript || "Unavailable"}
+                      </p>
+                      {issue.audioAssetId && (
+                        <audio
+                          controls
+                          preload="none"
+                          src={assetContentUrl(issue.audioAssetId)}
+                          aria-label={
+                            "Scene " + issue.sceneIndex + " narration"
+                          }
+                        />
+                      )}
+                    </details>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <strong>{job.errorCode ?? "Media preparation failed"}</strong>
+                  <p>
+                    Check the worker, Kokoro Python environment and model/voice
+                    files, Whisper model and CLI, FFmpeg and local disk. Retry
+                    after resolving the issue. Existing valid cached media may
+                    be reused.
+                  </p>
+                  <p>
+                    Setup: <code>docs/local-speech.md</code> and{" "}
+                    <code>docs/caption-alignment.md</code>.
+                  </p>
+                </>
+              )}
             </div>
           )}
           {error && (

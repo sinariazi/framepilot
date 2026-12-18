@@ -1,3 +1,5 @@
+import { reviewMeasuredCaptionBatch } from "./caption-review.ts";
+import type { Scene } from "@framepilot/schemas";
 import { resolveCaptionAnchors } from "@framepilot/schemas";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
@@ -363,4 +365,151 @@ describe("protocol versions in measured English cues", () => {
     const { source, record } = fixture("Use HTTP two.", ["Use " + form + "."]);
     expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
   });
+});
+
+describe("shared semantic comparison across mixed numbers and words", () => {
+  it.each([
+    ["Imagine a hundred requests.", "Imagine 100 requests."],
+    [
+      "The average is just a hundred and eighteen milliseconds, a time nobody actually experienced.",
+      "The average is just 118 milliseconds, a time nobody actually experienced.",
+    ],
+    ["The room has ninety five seats.", "The room has ninety-five seats."],
+    ["A thousand browsers retry together.", "1,000 browsers retry together."],
+    ["Requests took one point five milliseconds.", "Requests took 1.5ms."],
+    ["The threshold is thirty percent loaded.", "The threshold is 30% loaded."],
+    [
+      "The service accepts two hundred requests per second.",
+      "The service accepts 200 requests/s.",
+    ],
+    [
+      "The server returns 202 accepted after one second.",
+      "The server returns 202 Accepted after 1 second.",
+    ],
+    [
+      "The service returns 202 Accepted.",
+      "The service returns two hundred and two accepted.",
+    ],
+    [
+      "The service received 100 requests after checking the cache.",
+      "The service received one hundred requests after check the cache.",
+    ],
+    [
+      "The cluster received one million two hundred thousand requests.",
+      "The cluster received 1,200,000 requests.",
+    ],
+  ])("aligns %s", (script, raw) => {
+    const { source, record } = fixture(script, [raw]);
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.corrected.cues).toEqual([
+      { ...before.cues[0], text: script },
+    ]);
+    expect(result.raw).toEqual(before);
+    expect(record).toEqual(before);
+  });
+  it.each([
+    ["We accepted a hundred requests.", "We accepted a thousand requests."],
+    [
+      "The average is one hundred twenty milliseconds.",
+      "The average is one hundred twenty seconds.",
+    ],
+    [
+      "The threshold is thirty percent loaded.",
+      "The threshold is thirty loaded.",
+    ],
+    ["The delay is one point five seconds.", "The delay is 1.6 seconds."],
+    ["The response is 202 Accepted.", "The response is two hundred accepted."],
+    [
+      "The server receives one and three requests.",
+      "The server receives thirteen requests.",
+    ],
+    [
+      "The server receives one hundred and three requests.",
+      "The server receives 100 and 3 requests.",
+    ],
+    ["We are not losing ten requests.", "We are losing 10 requests."],
+    ["We accepted a hundred requests.", "We accepted -100 requests."],
+    [
+      "We accepted a hundred requests.",
+      "We accepted minus one hundred requests.",
+    ],
+    [
+      "The total was ninety five requests.",
+      "The total was ninety, five requests.",
+    ],
+    [
+      "The total was one hundred and three requests.",
+      "The total was one hundred, and three requests.",
+    ],
+  ])("rejects a changed protected meaning: %s", (script, raw) => {
+    const { source, record } = fixture(script, [raw]);
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+  });
+});
+
+it("reconciles a complete synthetic percentile scene with mixed numeral spellings", () => {
+  // Synthetic recognition of the actual authored scene 19, not a claim about
+  // the unavailable measured Mac transcript.
+  const script =
+    "Here’s why a single average can fool you. Imagine a hundred requests. Ninety finish in twenty milliseconds each. Ten take a full second each. The average is just a hundred and eighteen milliseconds, a time nobody actually experienced. Sort those requests from fastest to slowest. The one in position ninety five took a second.";
+  const { source, record } = fixture(script, [
+    "Here's why a single average can fool you.",
+    "Imagine 100 requests.",
+    "90 finish in 20 milliseconds each.",
+    "10 take a full second each.",
+    "The average is just 118 milliseconds,",
+    "a time nobody actually experienced.",
+    "Sort those requests from fastest to slowest.",
+    "The one in position 95 took a second.",
+  ]);
+  const result = reconcileCaptionRecord(record, source);
+  expect(result.corrected.cues.map((c) => c.text).join(" ")).toBe(script);
+  expect(
+    result.corrected.cues.map(({ id, startMs, endMs }) => ({
+      id,
+      startMs,
+      endMs,
+    })),
+  ).toEqual(
+    record.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+  );
+});
+
+it("reports every held scene across the batch and leaves later valid cues usable", () => {
+  const inputs = [
+    [
+      "The response is two hundred and two accepted.",
+      "The response is 200 accepted.",
+    ],
+    ["A hundred requests arrived.", "100 requests arrived."],
+    ["Nothing arrived without approval.", "Nothing arrived with approval."],
+    ["The server accepts five requests.", "The server accepts 5 requests."],
+  ].map(([script, raw], i) => {
+    const { source, record } = fixture(script!, [raw!]);
+    return {
+      scene: {
+        id: "scene-" + i,
+        narration: script,
+        type: "typography",
+      } as Scene,
+      sceneIndex: i + 1,
+      source,
+      record,
+    };
+  });
+  const before = structuredClone(inputs);
+  const results = reviewMeasuredCaptionBatch(inputs, true);
+  expect(results.map((x) => x.result.status)).toEqual([
+    "held",
+    "ready",
+    "held",
+    "ready",
+  ]);
+  expect(
+    results.flatMap(({ result }) =>
+      result.status === "held" ? [result.issue.sceneIndex] : [],
+    ),
+  ).toEqual([1, 3]);
+  expect(inputs).toEqual(before);
 });

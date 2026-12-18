@@ -42,3 +42,48 @@ For verified Kokoro English scripts written without digits, a Whisper cue contai
 Only derived records using this path carry `script-reconcile-v2`. Equivalent numeric formatting costs zero lexical edits. Changes remain reviewable. The raw record, cue IDs, measured boundaries, stored speech and approved script stay intact. Other cues retain the bounded alignment checks.
 
 For English scripts without digits, the same exact comparison recognizes HTTP versions 2 and 3 written with a slash, space or no separator and an optional zero minor version. For example, “HTTP/2” matches “HTTP two”. Other protocol names, nonzero minor versions and changed numbers do not qualify for this expansion. The conversion applies within a single measured cue. It does not change the raw transcript or move animation anchors.
+
+## Batch caption review and English notation (v3)
+
+The v3 candidate supersedes the earlier integer-only and HTTP-specific
+comparisons. For eligible verified Kokoro English and raw Whisper scenes,
+bounded monotonic reconciliation compares exact canonical numeric values on
+both sides. Supported representations include ordinary English cardinals
+through 999,999,999, optional conjunctions in supported spoken numbers,
+hyphenated tens, grouped digits, HTTP/2 and HTTP/3, limited exact decimals,
+percent, milliseconds and requests per second. Unsupported forms and changed
+protected values still hold; this is neither arbitrary text replacement nor
+word-level forced alignment. Corrected cues retain all original IDs and
+measured boundaries. Existing approved scripts and raw recognition evidence
+remain immutable.
+
+The normal media worker first stores every verified speech and raw caption
+checkpoint. Only then does it review the complete batch under the existing
+authored-motion/queue-example policy. Deterministic reconciliation or authored
+caption-anchor holds are collected across all eligible scenes, recorded
+together, and stop the job without repeated automatic attempts. Other
+speech, storage, validation and provider failures retain their existing
+behavior. Studio's failed media view exposes the eligible holds, scene
+numbers, reasons, approved narration, recognized transcript and stored audio.
+It does not bypass review, modify captions, or unlock the render. Previously
+completed manifests are unchanged.
+
+### Qualify an existing failed revision before building images
+
+On the local ARM Mac, with Docker Desktop running and no queued/running jobs:
+
+```bash
+caffeinate -i bash scripts/qualify-caption-batch.sh REVISION_UUID
+```
+
+This command reads the approved revision and saved checkpoint records from
+Postgres and uses the active Worker image, current candidate media source,
+read-only existing assets and base English model files in a disposable
+network-disabled container. Any missing speech and captions are measured
+using the installed local providers in temporary storage. It returns one
+report with the complete scene count, reused and newly measured records and
+all reconciliation/anchor holds. A nonzero exit means stop and investigate
+before building new application images. No database update, hosted inference,
+render, production container replacement or stored asset change is performed.
+The qualification does not replace full media/timeline/preview/render review
+and cannot guarantee that fresh inference after deployment is bit-identical.

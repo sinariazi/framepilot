@@ -51,6 +51,16 @@ describe("local asset repository", () => {
     expect((await reopened.read(asset.id)).bytes).toEqual(Buffer.from(bytes));
     expect(await readdir(store.root)).toEqual([asset.id]);
   });
+  it("opens existing assets without initializing missing storage", async () => {
+    const asset = await store.put(fixtureWav(), description);
+    const opened = await LocalAssetStore.openExisting(dir);
+    expect((await opened.read(asset.id)).asset).toEqual(asset);
+    const missing = join(dir, "missing");
+    await expect(LocalAssetStore.openExisting(missing)).rejects.toMatchObject({
+      code: "IO",
+    });
+    expect(await readdir(dir)).toEqual(["assets"]);
+  });
   it("creates immutable independent IDs for identical media", async () => {
     const first = await store.put(fixtureWav(), description);
     const second = await store.put(fixtureWav(), description);

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { LIMITS, type Scene } from "@framepilot/schemas";
 import { CaptionError, validateCaptions } from "./captions.ts";
 import { validateCaptionRecord, type CaptionSource } from "./caption-record.ts";
+import { captionEquivalence } from "./caption-equivalence.ts";
 
 // Review-only reconciliation of verified, synthesized English narration.
 // Measured cue boundaries are fixed. This is not word-level forced alignment.
@@ -14,75 +15,6 @@ const normalized = (text: string) =>
 const words = (text: string) => text.trim().split(/\s+/);
 const normalizedWords = (text: string) =>
   words(text).map(normalized).filter(Boolean);
-const protectedTerms = (text: string) =>
-  text
-    .toLowerCase()
-    .match(/\b(?:not|no|never|without|cannot|\d+(?:\.\d+)?)\b/g) ?? [];
-// Only ordinary unsigned English cardinals. Never parse a numeric substring
-// out of a sign, decimal, identifier, percentage, ordinal or range.
-const small =
-  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
-    " ",
-  );
-const tens = [
-  "",
-  "",
-  "twenty",
-  "thirty",
-  "forty",
-  "fifty",
-  "sixty",
-  "seventy",
-  "eighty",
-  "ninety",
-];
-function cardinal(n: number): string {
-  if (n < 20) return small[n]!;
-  const unit = n >= 1000 ? 1000 : n >= 100 ? 100 : 10;
-  const count = Math.floor(n / unit);
-  const prefix =
-    unit === 10
-      ? tens[count]!
-      : small[count] + (unit === 100 ? " hundred" : " thousand");
-  return n % unit ? prefix + " " + cardinal(n % unit) : prefix;
-}
-function spokenCue(text: string) {
-  const tokens: string[] = [];
-  // "and" can be omitted inside one cardinal, never between two values.
-  const optionalAnd = new Set<number>();
-  // Split only an allowlisted protocol token. Keep the version numeric so
-  // the exact cardinal and full-cue comparison below still apply.
-  const comparable = text.replace(
-    /(^|\s)http(?:\/|\s+)?([23])(?:\.0)?(?=[.,!?]?(?:\s|$))/gi,
-    "$1http $2",
-  );
-  for (const word of words(comparable)) {
-    if (!/\d/.test(word)) {
-      tokens.push(...normalizedWords(word));
-      continue;
-    }
-    const match = /^(0|[1-9]\d{0,3}|[1-9],\d{3})[.,!?]?$/.exec(word);
-    if (!match) return undefined;
-    const parts = cardinal(Number(match[1]!.replace(",", ""))).split(" ");
-    const hundred = parts.indexOf("hundred");
-    if (hundred >= 0 && hundred + 1 < parts.length)
-      optionalAnd.add(tokens.length + hundred + 1);
-    tokens.push(...parts);
-  }
-  return {
-    count: tokens.length,
-    extra: optionalAnd.size,
-    matches(text: string) {
-      const actual = normalizedWords(text);
-      let i = 0;
-      for (const [j, word] of tokens.entries()) {
-        if (optionalAnd.has(j) && actual[i] === "and") i++;
-        if (actual[i++] !== word) return false;
-      }
-      return i === actual.length;
-    },
-  };
-}
 function distance(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
@@ -116,7 +48,12 @@ export function shouldReconcileSceneCaptions(
   );
 }
 
-type Match = { cost: number; ways: number; ends: number[] };
+type Match = {
+  cost: number;
+  ways: number;
+  ends: number[];
+  usedEquivalence: boolean;
+};
 export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
   const raw = validateCaptionRecord(input, source);
   if (
@@ -150,48 +87,57 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     reject("Unsupported script word count.");
   const total = normalized(source.transcript).length;
   if (!total) reject("No spoken script words.");
-  let states = new Map<number, Match>([[0, { cost: 0, ways: 1, ends: [] }]]);
+  let states = new Map<number, Match>([
+    [0, { cost: 0, ways: 1, ends: [], usedEquivalence: false }],
+  ]);
   let cells = 0,
     rawCount = 0;
   const drift = Math.min(12, Math.max(3, Math.ceil(tokens.length * 0.12)));
-  const writtenNumbers = !/\d/.test(source.transcript);
-  let expandedNumbers = false;
+  const prefixCounts = tokens.map(
+    (_, i) =>
+      captionEquivalence(tokens.slice(0, i + 1).join(" ")).tokens.length,
+  );
   for (const cue of raw.cues) {
-    const numeric = writtenNumbers && /\d/.test(cue.text);
-    const expanded = numeric ? spokenCue(cue.text) : undefined;
-    if (numeric && !expanded) reject("Unsupported numeric expression.");
-    expandedNumbers ||= numeric;
-    const count = expanded?.count ?? words(cue.text).length;
-    const original = normalized(cue.text);
+    const rawForm = captionEquivalence(cue.text);
+    const original = rawForm.value;
     const originalWords = normalizedWords(cue.text);
     if (!original) reject("Empty normalized cue.");
-    rawCount += count;
+    rawCount += rawForm.tokens.length;
     const window = Math.min(
       3,
       Math.max(1, Math.ceil(originalWords.length * 0.2)),
     );
     const next = new Map<number, Match>();
+    const memo = new Map<string, ReturnType<typeof captionEquivalence>>();
     for (const [start, match] of states) {
       for (
-        let end = Math.max(start + 1, start + count - window);
+        let end = Math.max(start + 1, start + rawForm.tokens.length - window);
         end <=
         Math.min(
           tokens.length,
-          start + count + window + (expanded?.extra ?? 0),
+          start + words(cue.text).length + window + rawForm.numberTokens * 9,
         );
         end++
       ) {
-        if (Math.abs(end - rawCount) > drift) continue;
+        if (Math.abs(prefixCounts[end - 1]! - rawCount) > drift) continue;
         const text = tokens.slice(start, end).join(" ");
+        if (text.length > 120) continue;
+        const key = start + ":" + end;
+        let form = memo.get(key);
+        if (!form) {
+          form = captionEquivalence(text);
+          memo.set(key, form);
+        }
         if (
-          text.length > 120 ||
-          (numeric
-            ? !expanded?.matches(text)
-            : JSON.stringify(protectedTerms(text)) !==
-              JSON.stringify(protectedTerms(cue.text)))
+          Math.abs(form.tokens.length - rawForm.tokens.length) > window ||
+          JSON.stringify(form.protectedValues) !==
+            JSON.stringify(rawForm.protectedValues)
         )
           continue;
-        const candidate = numeric ? original : normalized(text);
+        const candidate = form.value;
+        const usedEquivalence =
+          normalized(text) !== normalized(cue.text) &&
+          (form.numberTokens > 0 || rawForm.numberTokens > 0);
         if (!candidate) continue;
         const bound = Math.floor(
           Math.max(original.length, candidate.length) * 0.25,
@@ -218,6 +164,7 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
             cost: combined,
             ways: match.ways,
             ends: [...match.ends, end],
+            usedEquivalence: match.usedEquivalence || usedEquivalence,
           });
         else if (combined === previous.cost)
           previous.ways = Math.min(2, previous.ways + match.ways);
@@ -236,7 +183,7 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     start = end;
     return { ...cue, text };
   });
-  const version = expandedNumbers ? "script-reconcile-v2" : VERSION;
+  const version = best.usedEquivalence ? "script-reconcile-v3" : VERSION;
   const corrected = validateCaptionRecord(
     {
       ...raw,

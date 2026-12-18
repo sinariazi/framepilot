@@ -49,8 +49,8 @@ import {
   synthesizeScene,
   generateCaptionRecord,
   validateCaptionRecord,
-  reconcileCaptionRecord,
-  shouldReconcileSceneCaptions,
+  reviewMeasuredCaptionBatch,
+  type MeasuredCaptionInput,
   SpeechError,
   CaptionError,
 } from "@framepilot/media";
@@ -822,13 +822,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           board.scenes.some((scene) => !scene.narration.trim())
         )
           throw new WorkflowError("Approved narrated storyboard required.");
-        const mixedAuthored = isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy);
+        const mixedAuthored = isMixedAuthoredVisualPolicy(
+          brief.documentaryVisualPolicy,
+        );
         const requireStandardArtwork = standardTechnicalArtworkRequired(
           brief,
           board.scenes.map((scene) => scene.narration).join(" "),
         );
         const visualIssue =
-          requireStandardArtwork || mixedAuthored ||
+          requireStandardArtwork ||
+          mixedAuthored ||
           (job.input.kind === "prepare-media" &&
             job.input.automaticPrivateExport)
             ? productionVisualIssue(
@@ -856,7 +859,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
             "Mechanism-first review requires the exact authored conceptual/execution storyboard.",
           );
         const requireExecutionExample =
-          !mixedAuthored && brief.documentaryVisualPolicy !==
+          !mixedAuthored &&
+          brief.documentaryVisualPolicy !==
             TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
           process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
           process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1" &&
@@ -922,7 +926,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           signal,
           studioWhisperModel(root).modelPath,
         );
-        const sources: VerifiedSceneAudio[] = [];
+        const inputs: MeasuredCaptionInput[] = [];
         for (const [i, scene] of board.scenes.entries()) {
           sceneIndex = i + 1;
           phase = "speech-cache";
@@ -1027,37 +1031,67 @@ export function productionHandlers(service: WorkflowService): Handlers {
               audioAssetId: source.asset.id,
             }),
           );
-          // Keep the original raw Whisper record in the existing checkpoint
-          // and cache. The verified reconciliation is a derived render source,
-          // not a replacement for raw recognition evidence.
-          let cues = validated.cues;
-          if (shouldReconcileSceneCaptions(scene, authoredReview)) {
-            phase = "caption-reconciliation";
-            const reconciled = reconcileCaptionRecord(validated, source);
-            cues = reconciled.corrected.cues;
-            console.log(
-              JSON.stringify({
-                event: "media.caption.reconciled",
-                revisionId: job.input.revisionId,
-                sceneId: scene.id,
-                rawSha256: hash(JSON.stringify(reconciled.raw)),
-                correctedSha256: hash(JSON.stringify(reconciled.corrected)),
-                changes: reconciled.changes.length,
-                timingChanged: false,
-                reviewRequired: true,
-              }),
-            );
-          }
-          sources.push({
-            sceneId: scene.id,
-            asset: source.asset,
-            captions: cues,
-            pauseAfterMs: i === board.scenes.length - 1 ? 0 : 250,
-          });
+          inputs.push({ scene, sceneIndex: i + 1, source, record: validated });
           phase = "progress";
           await progress(Math.floor(((i + 1) * 90) / board.scenes.length));
         }
+        // Every raw record is persisted before reconciliation or binding.
+        // Collect deterministic alignment holds in one pass so retries never
+        // get stuck recreating the same first failing scene.
         sceneIndex = undefined;
+        phase = "caption-review";
+        signal.throwIfAborted();
+        const reviewed = reviewMeasuredCaptionBatch(inputs, authoredReview);
+        const issues = reviewed.flatMap(({ result }) =>
+          result.status === "held" ? [result.issue] : [],
+        );
+        if (issues.length) {
+          console.error(
+            JSON.stringify({
+              event: "media.caption.review-required",
+              revisionId: job.input.revisionId,
+              jobId: job.id,
+              preparedScenes: inputs.length,
+              issues: issues.map(({ sceneId, sceneIndex, phase, reason }) => ({
+                sceneId,
+                sceneIndex,
+                phase,
+                reason,
+              })),
+            }),
+          );
+          throw new PermanentJobError(
+            "Caption review required for " + issues.length + " scene(s).",
+          );
+        }
+        const sources: VerifiedSceneAudio[] = reviewed.map(
+          ({ input, result }, i) => {
+            if (result.status === "held")
+              throw new Error("Unresolved caption review.");
+            const { reconciliation, cues } = result;
+            if (reconciliation)
+              console.log(
+                JSON.stringify({
+                  event: "media.caption.reconciled",
+                  revisionId: job.input.revisionId,
+                  sceneId: input.scene.id,
+                  rawSha256: hash(JSON.stringify(reconciliation.raw)),
+                  correctedSha256: hash(
+                    JSON.stringify(reconciliation.corrected),
+                  ),
+                  changes: reconciliation.changes.length,
+                  timingChanged: false,
+                  reviewRequired: true,
+                }),
+              );
+            return {
+              sceneId: input.scene.id,
+              asset: input.source.asset,
+              captions: cues,
+              pauseAfterMs: i === board.scenes.length - 1 ? 0 : 250,
+            };
+          },
+        );
         phase = "timeline";
         const manifest = validateUnboundNarratedTimeline(
           compileAudioTimeline(board, theme, sources, {
@@ -1086,13 +1120,23 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new PermanentJobError(
             "No measured scene is eligible for the requested execution example.",
           );
-        const authoredOnly = mixedAuthored || board.scenes.every(scene =>
-          scene.type === "diagram" && !!(scene.authoredMotion || scene.queueExample || scene.cacheExample)
-        );
+        const authoredOnly =
+          mixedAuthored ||
+          board.scenes.every(
+            (scene) =>
+              scene.type === "diagram" &&
+              !!(
+                scene.authoredMotion ||
+                scene.queueExample ||
+                scene.cacheExample
+              ),
+          );
         class MediaResourceAwareOllama extends OllamaProvider {
           override async generate<T>(request: GenerationRequest<T>) {
             if (authoredOnly)
-              throw new PermanentJobError("Fully authored motion must not request generative inference.");
+              throw new PermanentJobError(
+                "Fully authored motion must not request generative inference.",
+              );
             await beforeInference?.();
             request.signal?.throwIfAborted();
             return super.generate(request);
@@ -1118,7 +1162,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
             authoredMixedCompositions: mixedAuthored,
             onSceneCompleted: async () => {
               completedMotion++;
-              const next = 90 + Math.floor(9 * completedMotion / board.scenes.length);
+              const next =
+                90 + Math.floor((9 * completedMotion) / board.scenes.length);
               if (next > reportedMotionProgress) {
                 await progress(next);
                 reportedMotionProgress = next;

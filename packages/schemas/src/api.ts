@@ -212,6 +212,24 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   manifestId: IdSchema.nullable(),
   exportId: IdSchema.nullable(),
   preparedScenes: z.number().int().min(0).max(120),
+  captionIssues: z
+    .array(
+      z.strictObject({
+        sceneId: IdSchema,
+        sceneIndex: z.number().int().min(1).max(120),
+        phase: z.enum([
+          "caption-reconciliation",
+          "caption-anchors",
+          "caption-checkpoint",
+        ]),
+        reason: z.string().min(1).max(300),
+        script: z.string().max(2400),
+        rawTranscript: z.string().max(90300),
+        audioAssetId: IdSchema.optional(),
+      }),
+    )
+    .max(120)
+    .optional(),
 });
 export const ForkRevisionResponseSchema = z.strictObject({
   projectId: IdSchema,

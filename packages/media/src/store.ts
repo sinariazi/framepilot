@@ -212,6 +212,21 @@ export class LocalAssetStore implements AssetStore {
     }
   }
 
+  // Open verified existing storage without attempting mkdir, including
+  // read-only bind mounts used for isolated qualification.
+  static async openExisting(dataDir: string): Promise<LocalAssetStore> {
+    if (!isAbsolute(dataDir))
+      throw new AssetError("UNSAFE_PATH", "Data directory must be absolute.");
+    try {
+      const root = join(await realpath(dataDir), "assets");
+      await checkDirectory(root, "IO");
+      return new LocalAssetStore(root);
+    } catch (error) {
+      if (error instanceof AssetError) throw error;
+      throw new AssetError("IO", "Unable to open existing asset storage.");
+    }
+  }
+
   async put(bytes: Uint8Array, description: AssetDescription): Promise<Asset> {
     if (
       !(bytes instanceof Uint8Array) ||

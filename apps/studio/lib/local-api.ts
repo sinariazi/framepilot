@@ -103,6 +103,10 @@ import {
   AssetError,
   LocalAssetStore,
   verifyStoredIllustration,
+  loadCaptionSource,
+  validateCaptionRecord,
+  shouldReconcileSceneCaptions,
+  reviewMeasuredCaption,
 } from "@framepilot/media";
 import { isDeepStrictEqual } from "node:util";
 import { illustrationResponse } from "./illustration-response.ts";
@@ -1664,6 +1668,55 @@ export function createLocalApi(
             throw new Error("Frozen manifest reference inconsistent.");
           return json(FrozenManifestResponseSchema.parse(frozen));
         }
+        // A failed job's review is derived from its persisted raw records.
+        // No provider call, narration rewrite, or checkpoint mutation.
+        const captionIssues: NonNullable<
+          import("@framepilot/schemas").RevisionDetailResponse["captionIssues"]
+        > = [];
+        if (
+          state.media?.status === "failed" &&
+          !state.manifestId &&
+          state.revision.storyboard &&
+          state.preparedScenes > 0
+        ) {
+          const review = process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1";
+          const store = await LocalAssetStore.openExisting(getDataDir()).catch(
+            () => undefined,
+          );
+          for (const [i, scene] of state.revision.storyboard.scenes.entries()) {
+            if (!shouldReconcileSceneCaptions(scene, review)) continue;
+            const row = await service.mediaRecord(resourceId, scene.id);
+            if (!row?.captions) continue;
+            try {
+              if (!store) throw new Error("Stored media unavailable.");
+              const source = await loadCaptionSource(
+                scene,
+                row.speech,
+                state.revision.brief.language,
+                store,
+              );
+              const record = validateCaptionRecord(row.captions, source);
+              const result = reviewMeasuredCaption(
+                { scene, sceneIndex: i + 1, source, record },
+                review,
+              );
+              if (result.status === "held")
+                captionIssues.push({
+                  ...result.issue,
+                  audioAssetId: source.asset.id,
+                });
+            } catch {
+              captionIssues.push({
+                sceneId: scene.id,
+                sceneIndex: i + 1,
+                phase: "caption-checkpoint",
+                reason: "Stored media could not be verified.",
+                script: scene.narration,
+                rawTranscript: "",
+              });
+            }
+          }
+        }
         return json(
           RevisionDetailResponseSchema.parse({
             revision: state.revision,
@@ -1684,6 +1737,7 @@ export function createLocalApi(
             manifestId: state.manifestId,
             exportId: state.exportId,
             preparedScenes: state.preparedScenes,
+            ...(captionIssues.length ? { captionIssues } : {}),
           }),
         );
       } catch (error) {
