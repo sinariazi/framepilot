@@ -5,6 +5,10 @@ description: Author complete, channel-specific FramePilot video production packa
 
 # FramePilot video authoring
 
+## Fresh-conversation recovery
+
+Resolve the canonical repository https://github.com/sinariazi/framepilot (main; owner checkout `~/Projects/framepilot`). Use `framepilot-project-continuity` first when memory or runtime state is missing, and read the actual current AGENTS.md, todo.md, capability catalog and scoped contracts. In a cloud skill, relative repository links below may not resolve; discover the sibling skill by its exact installed name or read `.agents/skills/<name>/SKILL.md` from the repository. Do not assume the cloud checkout is the owner's Mac or that a git pull means deployment. Fresh exported context and verified receipts supersede old chat memory. For ordinary supported videos reuse the deployed engine; do not repeat unrelated qualification, make a topic-specific engine change or grant paid inference.
+
 ## Definition of done
 
 Produce the complete externally authored creative input for the canonical Studio pipeline. The owner should be able to run one local Bash block, open the new project in the intended channel, inspect its storyboard in the ordinary editor and approve it exactly as for an automatically generated draft. Do not return only a prompt, prose script, sample scenes or a test fixture. Do not claim that authoring is video rendering.
@@ -37,7 +41,7 @@ Work in `sinariazi/framepilot`, directly on `main`. Fetch current files, not sta
 
 Verify both source support and deployed runtime evidence. A successful Git commit is not a successful import. Check exact duration, orientation, language, scene family, import contract, theme, media and renderer support before authoring. Never fake an inference job, bypass approval, rewrite live SQL or resurrect a research renderer to force compatibility.
 
-Ordinary automatic initial draft creation retains 5–120 or 900–1200 seconds. The opt-in `authored-native-video-v1` source contract extends complete imported English ordinary-theme storyboards to 5–1200 seconds for channel/standalone and both orientations, with the same mixed composition rules and calibrated Kokoro af_sarah speed 1 as v2. It does not enable special cartoon/brand presentation or new scene families. Source and isolated native API qualification passed at `1ab38905`, browser passed at `ecae9ca5`, exact candidate pair activated at `c080627c` (`backups/main-deployment-o61hl21s`, temporary restricted local-only security acceptance). Actual full-film and cross-channel production remain pending. Recheck exact deployed capability before use; never change requested duration, remove policy markers or pass unsupported fields.
+Ordinary automatic initial draft creation retains 5–120 or 900–1200 seconds. The opt-in `authored-native-video-v1` source contract extends complete imported English ordinary-theme storyboards to 5–1200 seconds for channel/standalone and both orientations, with the same mixed composition rules and calibrated Kokoro af_sarah speed 1 as v2. It does not enable special cartoon/brand presentation or new scene families. Read the current capability catalog and exact activation/film acceptance receipts rather than treating historical qualification as the latest state. Recheck exact deployed capability before use; never change requested duration, remove policy markers or pass unsupported fields.
 
 ## 2. Resolve video requirements and channel identity
 

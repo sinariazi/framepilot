@@ -5,6 +5,10 @@ description: Mandatory chat-delivered YouTube upload and discovery package for e
 
 # FramePilot YouTube publishing package
 
+## Fresh-conversation recovery
+
+Resolve the canonical repository https://github.com/sinariazi/framepilot (main; owner checkout `~/Projects/framepilot`). Use `framepilot-project-continuity` first when memory or runtime state is missing, and read the actual current AGENTS.md, todo.md, capability catalog and scoped contracts. In a cloud skill, relative repository links below may not resolve; discover the sibling skill by its exact installed name or read `.agents/skills/<name>/SKILL.md` from the repository. Do not assume the cloud checkout is the owner's Mac or that a git pull means deployment. Fresh exported context and verified receipts supersede old chat memory. For ordinary supported videos reuse the deployed engine; do not repeat unrelated qualification, make a topic-specific engine change or grant paid inference.
+
 ## Production-line reuse
 
 Follow the shared FramePilot production-line contract in AGENTS.md and docs/production-line.md. This chat-only publishing handoff is a standard final stage for every actual video, regardless of channel or creative style. Adapt all metadata and thumbnail art from the approved channel identity and actual video, not by altering the production engine, creating channel-specific application code or rerunning the same foundation qualification. No publication or paid usage is authorized by the skill.
@@ -51,6 +55,10 @@ For each video return one clearly recommended upload package, with optional alte
 7. **Launch and improvement plan:** give one concise distribution/engagement plan tailored to the channel and format, with optional community/social teaser copy where useful. Recommend how to evaluate CTR, impressions, audience retention/watch time, search and recommendation traffic and meaningful engagement, using the channel's own baselines when available. Suggest distinct title/thumbnail tests only when eligible and use actual results to guide changes. No fabricated ideal posting time, automatic changes, engagement manipulation or promises of virality.
 
 If a deliverable depends on missing evidence (final timings, actual rights, account-specific settings, existing playlists or analytics), provide the rest and clearly mark only that portion as pending. Do not delay the entire package or claim upload readiness for an unapproved or rejected cut.
+
+## Playlist, scheduling and follow-up
+
+When creating a playlist for the owner's first video or a new series, give a copy-ready playlist title and description aligned to its actual repeatable editorial promise, public/private recommendation, default sort order, and language. Distinguish an existing playlist from a proposal. If asked whether to publish now or schedule, use the actual account audience analytics when available; for a new channel with no data, recommend a clearly labeled test time in the owner's confirmed timezone (Vienna/Europe/Vienna when applicable), not a claim about a universally optimal posting time. Keep date, local time, timezone and visibility explicit; adapt to target audience, consistent cadence and readiness. Do not suggest a scheduling date in the past. The owner's planned series cadence is a goal, not a requirement to publish an unreviewed video. A screenshot or a scheduled state is not proof that the video is public; confirm actual status before follow-up, and never duplicate an uploaded/scheduled video. The owner performs the Studio actions unless separate authorization is given. Maintain actual publishing history in the user's YouTube account or user-provided publication receipt, not in the production package or hard-coded skill facts.
 
 ## Handoff and completion
 

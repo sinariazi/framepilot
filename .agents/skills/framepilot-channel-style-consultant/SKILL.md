@@ -5,6 +5,10 @@ description: Create or revise a persistent, original channel style bible from sa
 
 # FramePilot channel style consultant
 
+## Fresh-conversation recovery
+
+Resolve the canonical repository https://github.com/sinariazi/framepilot (main; owner checkout `~/Projects/framepilot`). Use `framepilot-project-continuity` first when memory or runtime state is missing, and read the actual current AGENTS.md, todo.md, capability catalog and scoped contracts. In a cloud skill, relative repository links below may not resolve; discover the sibling skill by its exact installed name or read `.agents/skills/<name>/SKILL.md` from the repository. Do not assume the cloud checkout is the owner's Mac or that a git pull means deployment. Fresh exported context and verified receipts supersede old chat memory. For ordinary supported videos reuse the deployed engine; do not repeat unrelated qualification, make a topic-specific engine change or grant paid inference.
+
 ## Shared production line — mandatory reuse
 
 Read [the shared production-line contract](../../../docs/production-line.md) and AGENTS.md from the FramePilot checkout. Each new channel is a data/configuration onboarding on the same qualified engine: original style bible, existing/approved native theme, character and artwork selections, channel-specific video-package rules. Do not rebuild foundations, clone the application, add a channel-specific renderer or implement a second workflow. Use actual capabilities exposed by fresh context, including generic data-driven primitives. Identify unsupported style requirements explicitly as shared reusable capability gaps, with cross-topic qualification; do not promise unsupported visual quality. The assistant supplies all creative files for subsequent videos; ordinary production changes no engine source. Keep per-video publishing text and thumbnail in chat. Preserve the existing channel and historical styles. Final video review remains necessary.

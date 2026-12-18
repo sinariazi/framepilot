@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the three FramePilot skills for the current macOS/Linux Codex user.
+"""Install the four FramePilot skills for the current macOS/Linux Codex user.
 
 Repository files remain the single source of truth. No app, database, Docker,
 global agent settings, or other skills are changed. This does not install
@@ -9,6 +9,7 @@ import argparse
 from pathlib import Path
 
 SKILLS = (
+    "framepilot-project-continuity",
     "framepilot-channel-style-consultant",
     "framepilot-video-authoring",
     "framepilot-youtube-publishing",
@@ -47,7 +48,7 @@ def main():
         for target, origin in missing:
             target.symlink_to(origin, target_is_directory=True)
             print(f"INSTALLED {target.name}: {target} -> {origin}")
-    print("All three FramePilot user-scoped Codex skills verified.")
+    print("All four FramePilot user-scoped Codex skills verified.")
     print("Repository updates flow through these links; keep the checkout available.")
     print("Cloud ChatGPT installation is separate.")
 
