@@ -65,7 +65,7 @@ Technical explainers use the accepted standard-artwork and execution/continuity 
 
 ### Video retention (source-staged)
 
-Videos → Trash keeps the existing Restore action. Migration 028 adds explicit Delete permanently and Empty Trash for ordinary projects after a measured export-file preview, exact confirmation and idle checks. Database records and verified standard exports are removed; the shared registered media pool and backups are retained. The change is not deployed until local isolated qualification and the canonical activation gates pass. See [data lifecycle](docs/data-lifecycle.md) for scope and pending asset ownership/archive work.
+Videos → Trash keeps the existing Restore action. Migration 028 adds explicit Delete permanently and Empty Trash for ordinary projects after a measured export-file preview, exact confirmation and idle checks. Database records and verified standard exports are removed; the shared registered media pool and backups are retained. Qualified and deployed locally at 3798c89d (image source 1fbc09ee); no live project was purged during release. See [data lifecycle](docs/data-lifecycle.md) for scope and pending asset ownership/archive work.
 
 ## Local operation
 
