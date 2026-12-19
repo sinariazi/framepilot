@@ -49,7 +49,7 @@
         "animation": "reveal"
       },
       "actorArtwork": {
-        "version": 1,
+        "version": 2,
         "nodes": [
           {
             "nodeId": "browser",
@@ -123,17 +123,20 @@
           {
             "id": "query",
             "label": "SQL",
-            "nodeId": "service"
+            "nodeId": "service",
+            "introducedInPhase": 2
           },
           {
             "id": "rows",
             "label": "DATA",
-            "nodeId": "store"
+            "nodeId": "store",
+            "introducedInPhase": 3
           },
           {
             "id": "reply",
             "label": "200",
-            "nodeId": "service"
+            "nodeId": "service",
+            "introducedInPhase": 4
           }
         ],
         "phases": [
@@ -208,7 +211,7 @@
         "animation": "reveal"
       },
       "actorArtwork": {
-        "version": 1,
+        "version": 2,
         "nodes": [
           {
             "nodeId": "broker",
@@ -335,7 +338,7 @@
         "animation": "reveal"
       },
       "actorArtwork": {
-        "version": 1,
+        "version": 2,
         "nodes": [
           {
             "nodeId": "service",

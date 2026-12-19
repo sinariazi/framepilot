@@ -11,8 +11,9 @@ Source inventory: 2026-12-15, reviewed at `b6fee134a696d7fce35889cb4da81d7dcdd60
 
 The original technical direction was owner-accepted at `fp060-technical-accepted-2026-12-14` (`467cd3e1`). The creator foundation was verified and tagged at `fp060-creator-foundation-2026-12-15` (`0ee9e5b1`); the original brand short and candidate images were verified on the Mac. The actual running Studio/Worker image IDs, migration level and flags were inspected on the Mac; see the [observed runtime receipt](frozen-creator-foundation.md#observed-local-runtime--2026-12-15-1104-utc). Latest candidate activation and unmarked technical AV compatibility remain open. No source audit can certify runtime installation or publication readiness.
 
-## Shared authored artwork integration — Mac render checks passed, editorial HOLD (O)
+## Shared authored artwork integration — quick correction source staged, editorial HOLD (O)
 
+- Quick correction: new explicit actorArtwork version 2 uses separated route ports and larger actor badges; flow-v2 supports optional measured token introduction. Prior binding/version behavior retained. New authored technical videos select the corrected composed policy only after exact runtime qualification; no legacy-sketch fallback. Mac rendering pending.
 - The [visual review trace](production-line.md#visual-review-trace) links historical authoring choices, measured motion, final scaling and review gaps. The channel export and isolated qualification report share the reviewed source, clip fingerprints and prior findings. A matching rejected pair stays on hold. Changed bytes need review. The report does not inspect new pixels or enforce a Studio approval.
 
 - The previous `authored-native-artwork-v1` / `artwork-sequence` renderer passed the Mac still qualification (2026-12-19, `tmp/artwork-sequence-review-Srr4ZoRy`) but the four actual frames showed isolated icons, redundant labels and white tiles instead of an explanatory composition. **Do not use it for new videos.** Retained revisions remain compatible.
@@ -148,3 +149,8 @@ Existing source flags (not a deployment recipe): `FRAMEPILOT_ENABLE_CREATOR_WORK
 Current first-film authoring update (2026-12-15): the GPT-5 technical route's third real job completed one chapter, then failed chapter-two word-range validation. The owner directed use of existing chunking and local/hosted allocation instead of further experiments. The staged `technical-hybrid-v1` route reuses micro-scene narration allocation/editing, the technical scene-level slot planner and the existing Gateway grant/journal. Per-scene source identity and local digest are retained; existing section checkpoints/assembly and measured local media remain. No new live inference or publication; prior paid usage reconciliation and terminal-job recovery remain unresolved.
 
 Current deployment: the canonical Compose main stack enables creator workflow, calibrated pacing and technical execution direction; the explicitly selected technical GPT-5 route uses existing local/hosted authoring. Superseded detached research trees and launchers are archived in Git rather than shipped. The current local activation procedure is [main-only deployment](container-deployment.md#current-main-only-local-deployment). Qualification and editorial status above are historical unless a new receipt establishes the current runtime.
+
+
+## Approved visual baseline
+
+Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.

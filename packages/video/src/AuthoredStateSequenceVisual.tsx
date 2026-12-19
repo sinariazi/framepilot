@@ -85,7 +85,11 @@ export function AuthoredStateSequenceVisual({
         color: palette[cell.tone],
       })),
       badge: selection ? (
-        <ActorArtworkGraphic selection={selection} size={40} theme={theme} />
+        <ActorArtworkGraphic
+          selection={selection}
+          size={actorArtwork?.version === 2 ? 52 : 40}
+          theme={theme}
+        />
       ) : asset ? (
         <g data-architecture-artwork={asset.assetId}>
           <StandardArchitectureArtwork
@@ -144,6 +148,7 @@ export function AuthoredStateSequenceVisual({
           panel={background}
           fontFamily={fontFamily}
           readable
+          largeBadge={actorArtwork?.version === 2}
         />
         {step ? label(portrait ? 1020 : 746, step.note, 34) : null}
         {label(

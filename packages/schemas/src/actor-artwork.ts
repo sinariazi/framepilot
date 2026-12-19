@@ -9,7 +9,9 @@ import type {
 // Explicit presentation binding, not object identity or execution semantics.
 // Repeated asset IDs are permitted for distinct replicas of the same role.
 export const ActorArtworkSchema = z.strictObject({
-  version: z.literal(1),
+  // Version 1 preserves the original composition. Version 2 opts into the
+  // corrected actor/route layout without changing asset identities.
+  version: z.union([z.literal(1), z.literal(2)]),
   nodes: z
     .array(
       z.strictObject({

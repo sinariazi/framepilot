@@ -46,6 +46,50 @@ export function routedFlowViewBox(layout: ObjectDiagramLayout): DiagramRect {
   };
 }
 
+// New composed artwork transfers use only the already routed corridor.
+// At departure/arrival the token changes from its inventory slot to/from
+// the port; never sweep across the actor's illustration or text.
+export function composedRoutePoint(
+  points: readonly Point[],
+  progress: number,
+  tileSize: number,
+): Point {
+  const length = points
+    .slice(1)
+    .reduce(
+      (total, point, index) =>
+        total +
+        Math.hypot(point.x - points[index]!.x, point.y - points[index]!.y),
+      0,
+    );
+  if (!length) return pointAlongPolyline(points, progress);
+  // Cap the inset for unusually short routes. The graph remains unchanged.
+  const inset = Math.min((tileSize / 2 + 2) / length, 0.5);
+  return pointAlongPolyline(points, inset + progress * (1 - 2 * inset));
+}
+
+export function composedRouteTileSize(
+  layout: ObjectDiagramLayout,
+  point: Point,
+  desired: number,
+) {
+  const obstacles = [
+    ...layout.nodes.map((node) => node.rect),
+    ...layout.groups.map((group) => group.header),
+  ];
+  const clearance = Math.min(
+    ...obstacles.map((rect) =>
+      Math.max(
+        rect.x - point.x,
+        point.x - rect.x - rect.width,
+        rect.y - point.y,
+        point.y - rect.y - rect.height,
+      ),
+    ),
+  );
+  return Math.max(0, Math.min(desired, 2 * clearance - 3));
+}
+
 // Presentation of the same finite flow projection on the existing
 // obstacle-aware diagram layout. Groups are explanatory, not runtime domains.
 export function AuthoredRoutedFlowVisual({
@@ -83,6 +127,7 @@ export function AuthoredRoutedFlowVisual({
   const state = flowFrame(detail, windows, frame);
   const phase = detail.phases[state.active];
   const composed = actorArtwork !== undefined;
+  const separated = actorArtwork?.version === 2;
   const byId = new Map(layout.nodes.map((n) => [n.id, n.rect]));
   const tileSize = Math.min(
     ...layout.nodes.map((n) =>
@@ -114,8 +159,16 @@ export function AuthoredRoutedFlowVisual({
       {value}
     </text>
   );
+  // Full-size inventory, dynamically bound the moving marker by its actual
+  // clearance from every actor and group header along the routed corridor.
+  const movingTileSize = tileSize;
   const tile = (id: string, p: Point, moving = false) => {
+    const size =
+      moving && separated
+        ? composedRouteTileSize(layout, p, movingTileSize)
+        : tileSize;
     const token = detail.tokens.find((t) => t.id === id)!;
+    if (size <= 0) return null;
     return (
       <g
         key={id}
@@ -124,23 +177,18 @@ export function AuthoredRoutedFlowVisual({
         data-flow-moving={moving ? "true" : undefined}
       >
         <rect
-          x={-tileSize / 2}
-          y={-tileSize / 2}
-          width={tileSize}
-          height={tileSize}
-          rx={tileSize * 0.12}
+          x={-size / 2}
+          y={-size / 2}
+          width={size}
+          height={size}
+          rx={size * 0.12}
           fill={background}
           stroke={accent}
-          strokeWidth={moving ? 2.5 : 1.5}
+          strokeWidth={
+            moving && separated ? Math.min(2.5, size / 3) : moving ? 2.5 : 1.5
+          }
         />
-        {label(
-          0,
-          tileSize * 0.19,
-          token.label,
-          tileSize * 0.6,
-          tileSize * 0.88,
-          accent,
-        )}
+        {label(0, size * 0.19, token.label, size * 0.6, size * 0.88, accent)}
       </g>
     );
   };
@@ -235,10 +283,12 @@ export function AuthoredRoutedFlowVisual({
               if (!selection) throw Error("Missing composed actor artwork.");
               // The graph is stable between phases. Artwork conveys identity;
               // the highlighted routes and conserved labelled tokens carry motion.
-              const size = Math.min(r.height * 0.37, r.width * 0.23);
-              const iconX = r.x + r.width * 0.21,
+              const size = separated
+                ? Math.min(r.height * 0.48, r.width * 0.35)
+                : Math.min(r.height * 0.37, r.width * 0.23);
+              const iconX = r.x + r.width * (separated ? 0.23 : 0.21),
                 iconY = r.y + r.height * 0.3;
-              const tx = r.x + r.width * 0.64;
+              const tx = r.x + r.width * (separated ? 0.69 : 0.64);
               return (
                 <g
                   key={node.id}
@@ -266,14 +316,14 @@ export function AuthoredRoutedFlowVisual({
                     r.y + r.height * 0.24,
                     node.label,
                     r.height * 0.15,
-                    r.width * 0.62,
+                    r.width * (separated ? 0.55 : 0.62),
                   )}
                   {label(
                     tx,
                     r.y + r.height * 0.41,
                     actor.role,
                     r.height * 0.105,
-                    r.width * 0.62,
+                    r.width * (separated ? 0.55 : 0.62),
                     color,
                   )}
                   <line
@@ -350,14 +400,16 @@ export function AuthoredRoutedFlowVisual({
             )!;
             return tile(
               m.id,
-              pointAlongPolyline(
-                [
-                  slot(byId.get(m.from)!, i),
-                  ...edge.points,
-                  slot(byId.get(m.to)!, i),
-                ],
-                m.progress,
-              ),
+              separated
+                ? composedRoutePoint(edge.points, m.progress, movingTileSize)
+                : pointAlongPolyline(
+                    [
+                      slot(byId.get(m.from)!, i),
+                      ...edge.points,
+                      slot(byId.get(m.to)!, i),
+                    ],
+                    m.progress,
+                  ),
               true,
             );
           })}

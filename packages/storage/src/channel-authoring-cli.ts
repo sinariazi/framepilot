@@ -281,6 +281,9 @@ async function exportContext(channelId: string, bootstrap = false) {
       minimumComposedSceneFraction: 1 / 3,
       legacySketchesAllowed: false,
       oneStylePerScene: true,
+      recommendedActorArtworkVersion: 2,
+      flowTokenIntroduction:
+        "Optional introducedInPhase: one-based existing measured phase; omit for initial inventory.",
     },
     authoredArtworkV1: {
       policy: "authored-native-artwork-v1",

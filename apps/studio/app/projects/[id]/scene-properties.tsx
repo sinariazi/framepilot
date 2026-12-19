@@ -294,7 +294,7 @@ export function SceneProperties({
                           onChange({
                             ...scene,
                             actorArtwork: {
-                              version: 1,
+                              ...scene.actorArtwork!,
                               nodes: scene.actorArtwork!.nodes.map((item) =>
                                 item.nodeId === binding.nodeId
                                   ? actorArtworkSelection(item.nodeId, assetId)

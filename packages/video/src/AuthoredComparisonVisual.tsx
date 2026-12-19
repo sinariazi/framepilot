@@ -37,6 +37,7 @@ export function AuthoredComparisonVisual({
 }) {
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const portrait = format.height > format.width;
+  const largeArtwork = actorArtwork?.version === 2;
   const w = portrait ? 900 : 1600,
     h = portrait ? 1320 : 900;
   const active = stateSequenceStage(windows, frame);
@@ -127,10 +128,14 @@ export function AuthoredComparisonVisual({
                     strokeOpacity=".35"
                   />
                   {selection ? (
-                    <g transform={`translate(${x} 115)`}>
+                    <g
+                      transform={`translate(${largeArtwork ? x - actorWidth * 0.26 : x} ${largeArtwork ? 131 : 115})`}
+                    >
                       <ActorArtworkGraphic
                         selection={selection}
-                        size={36}
+                        size={
+                          largeArtwork ? Math.min(58, actorWidth * 0.34) : 36
+                        }
                         theme={theme}
                       />
                     </g>
@@ -146,7 +151,13 @@ export function AuthoredComparisonVisual({
                       />
                     </g>
                   ) : null}
-                  {label(x, 152, node.label, 27, actorWidth - 22)}
+                  {label(
+                    largeArtwork ? x + actorWidth * 0.18 : x,
+                    largeArtwork ? 140 : 152,
+                    node.label,
+                    27,
+                    largeArtwork ? actorWidth * 0.55 : actorWidth - 22,
+                  )}
                 </g>
               );
             })

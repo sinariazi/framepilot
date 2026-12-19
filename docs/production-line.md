@@ -18,6 +18,12 @@ All routine supported videos are data changes. The assistant generates the full 
 
 Native authored artwork is a semantic actor presentation, not a slideshow of individual icons. Use the existing shared flow, state and evidence compositions with the explicit `actorArtwork` binding and the `authored-native-artwork-v2` policy. A selected object must participate in the narrated relationship, movement, state or evidence. Preserve identity across phases; use meaningful changes drawn at readable scale, orientation-specific layouts and distinct scene structures. Never quietly substitute the old sketch or icon-only scene family. Use the channel authoring export as the verified roster and capability boundary. An unavailable asset or treatment requires a shared capability extension, not a per-video fork. A schema-valid source or passing still test is not editorial approval; evaluate the rendered motion and full representative narrative.
 
+### Bounded quick correction (source only)
+
+Owner selected the newer composed artwork for new authored technical videos, not the legacy sketch designs. The existing `authored-native-artwork-v2` policy retains historical version 1 bindings; new authoring selects explicit actorArtwork version 2. Flow-v2 accepts optional one-based `introducedInPhase`: omitted tokens are initial inventory; other tokens appear only at their exact measured phase. Transfers before introduction or references past the final phase are invalid. The new composed route moves between graph ports, not across the actor's text and artwork; the marker size is bounded by the current route clearance. Inventory remains in the actor card. State and evidence badges grow in their existing layouts. The Studio asset editor preserves the binding version. No new renderer family, database migration, model generation or automatic policy conversion. Older designs remain readable for existing projects; the automatic planner is not converted to the authored-only policy.
+
+This is a pragmatic source correction, not the approved art-directed benchmark, proof of readability or a guarantee of error-free production. Preserve the rejected clip hashes; Mac native rendering and actual narrated editorial review remain pending. A safe route marker may become small in a narrow corridor; overlapping simultaneous transfers and broader composition variety remain review items.
+
 ### Art-directed acceptance target (proposed; editorial HOLD)
 
 This is the next review specification, not an executable storyboard, approved artwork, or a new renderer. Use the existing retained narration and exact measured caption anchors. Do not invent timing or modify the approved source revision.
@@ -91,3 +97,8 @@ For the next implementation, use the existing shared pipeline and these acceptan
 4. Evaluate a representative sequence and the actual complete video against the approved reference. Bind the decision to source, board, measured manifest and render digest. Carry unresolved findings forward on a changed render. Separate engineering success, owner visual acceptance and publication clearance.
 
 Remaining gaps include automatic geometry checks, rendered similarity and readability analysis, an accepted benchmark and a per-revision Studio review record. The isolated fixture does not establish that the live Studio, fallback paths, automatic generation, speech or production exports have passed those checks.
+
+
+## Approved visual baseline
+
+Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.

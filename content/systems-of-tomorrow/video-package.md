@@ -20,12 +20,12 @@ No empty packages for unrequested videos. No second renderer, copied reference a
 
 ## Chat-only YouTube package
 
-Invoke [framepilot-youtube-publishing](../../.agents/skills/framepilot-youtube-publishing/SKILL.md) as a mandatory handoff: title and alternatives, description, researched keywords/tags/hashtags, first/pinned comment, actual generated thumbnail, Studio settings, launch and performance plan. The thumbnail follows the reviewed channel identity: one strong technical concept, limited text, honest promise and phone-size legibility. Finalize exact chapters and rights/disclosures against actual export. All per-video publishing content remains in chat, never an eighth file or a database/UI extension. No automatic publication.
+Invoke [framepilot-youtube-publishing](../../.agents/skills/framepilot-youtube-publishing/SKILL.md) as a mandatory handoff: title and alternatives, description, researched keywords/tags/hashtags, first/pinned comment, Studio settings, launch and performance plan. Do not generate thumbnails as part of the package. Finalize exact chapters and rights/disclosures against actual export. All per-video publishing content remains in chat, never an eighth file or a database/UI extension. No automatic publication.
 
 ## Workflow
 
 1. Retrieve fresh live context using `pnpm --filter @framepilot/storage channel:authoring export systems-of-tomorrow`.
 2. Verify approved current style and actual capabilities; resolve missing/stale records and unsupported essential requirements.
 3. Author and validate all seven files; commit to main, provide ordinary Mac import command.
-4. Deliver draft publishing package and actual thumbnail in chat.
+4. Deliver draft text publishing package in chat.
 5. Owner reviews and approves in Studio; measured media and actual preview/export; finalize packaging against final cut and explicit rights review.

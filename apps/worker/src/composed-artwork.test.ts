@@ -23,6 +23,25 @@ const diagram = (scene: Scene) => {
   return scene;
 };
 describe("composed artwork across the shared pipeline", () => {
+  it("rejects introductions after a token's first transfer and invalid phase references", () => {
+    const scene = diagram(composedFixture().scenes[0]!);
+    if (scene.conceptualDetail?.kind !== "flow-v2")
+      throw Error("Expected flow");
+    for (const introducedInPhase of [0, 5, 6, 2]) {
+      const bad = structuredClone(scene);
+      if (bad.conceptualDetail?.kind !== "flow-v2")
+        throw Error("Expected flow");
+      bad.conceptualDetail.tokens[0]!.introducedInPhase = introducedInPhase;
+      expect(SceneSchema.safeParse(bad).success).toBe(false);
+    }
+    const legacy = structuredClone(scene);
+    legacy.actorArtwork!.version = 1;
+    if (legacy.conceptualDetail?.kind !== "flow-v2")
+      throw Error("Expected flow");
+    for (const token of legacy.conceptualDetail.tokens)
+      delete token.introducedInPhase;
+    expect(SceneSchema.safeParse(legacy).success).toBe(true);
+  });
   it("binds every actor to exact role, digest and family outside the model wire", () => {
     const valid = diagram(composedFixture().scenes[0]!);
     expect(SceneWireSchema.safeParse(valid).success).toBe(false);

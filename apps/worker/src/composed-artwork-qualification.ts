@@ -11,6 +11,9 @@ import {
   productionVisualIssue,
   ThemeSchema,
   CreateNativeVideoRequestSchema,
+  flowWindows,
+  stateSequenceWindows,
+  comparisonWindows,
 } from "@framepilot/schemas";
 import { compileAudioTimeline } from "@framepilot/timeline";
 import { validateNarratedManifest } from "@framepilot/video/contracts";
@@ -172,6 +175,49 @@ async function main() {
     writeFileSync(
       resolve(directory, name + ".json"),
       JSON.stringify({ manifest, captionMode: "burned-in" }),
+    );
+    // Actual measured phase boundaries, independent of fixed sample times.
+    const reviewFrames = manifest.scenes.flatMap((entry) => {
+      const detail =
+        entry.scene.type === "diagram"
+          ? entry.scene.conceptualDetail
+          : undefined;
+      const args = [
+        entry.captions,
+        manifest.format.fps,
+        entry.durationInFrames,
+      ] as const;
+      const windows =
+        detail?.kind === "flow-v2"
+          ? flowWindows(detail, ...args)
+          : detail?.kind === "state-sequence-v1"
+            ? stateSequenceWindows(detail, ...args)
+            : detail?.kind === "comparison-v2"
+              ? comparisonWindows(detail, ...args)
+              : [];
+      const frames = new Set([0, entry.durationInFrames - 1]);
+      for (const window of windows) {
+        for (const frame of [
+          window.startFrame - 1,
+          window.startFrame,
+          Math.floor((window.startFrame + window.endFrame - 1) / 2),
+          window.endFrame - 1,
+          window.endFrame,
+        ]) {
+          if (frame >= 0 && frame < entry.durationInFrames) frames.add(frame);
+        }
+      }
+      return [...frames]
+        .sort((a, b) => a - b)
+        .map((frame) => ({
+          sceneId: entry.scene.id,
+          sceneFrame: frame,
+          frame: entry.startFrame + frame,
+        }));
+    });
+    writeFileSync(
+      resolve(directory, name + "-review-frames.json"),
+      JSON.stringify(reviewFrames, null, 2),
     );
     console.log(
       JSON.stringify({

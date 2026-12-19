@@ -32,6 +32,16 @@ for orientation in landscape portrait; do
   for seconds in 1 4 6 9 11 14 16 19 21; do
     ffmpeg -v error -ss "$seconds" -i "$out/$orientation.mp4" -frames:v 1 "$out/$orientation-$seconds.png"
   done
+  # Capture exact measured phase boundary/midpoint frames in a single decode
+  # pass, at native and phone display width. The JSON maps image order to frame.
+  frames="$(python3 -B - "$out/$orientation-review-frames.json" <<'PYFRAMES'
+import json,sys
+entries=json.load(open(sys.argv[1]))
+print("+".join("eq(n\\,%d)" % entry["frame"] for entry in entries))
+PYFRAMES
+)"
+  ffmpeg -v error -i "$out/$orientation.mp4" -vf "select=$frames" -fps_mode vfr "$out/$orientation-event-%03d.png"
+  ffmpeg -v error -i "$out/$orientation.mp4" -vf "select=$frames,scale=360:-2" -fps_mode vfr "$out/$orientation-phone-%03d.png"
 done
 python3 -B - "$out" <<'PY'
 import json,pathlib,sys

@@ -61,7 +61,7 @@ Channels group projects and reference one or more exact versioned themes. Standa
 
 A separately authored technical documentary can be supplied as an explicit native creation package (source implemented, local qualification pending). See [Systems of Tomorrow authored edition](content/systems-of-tomorrow/README.md). It starts as an ordinary review draft without a fabricated generation job or automatic approval and uses the same media/render workflow. The original automated benchmark remains unchanged.
 
-Technical explainers use the accepted standard-artwork and execution/continuity direction. Psychology uses a separate opt-in original illustrated style; current storybook output is not editorially accepted. No AI-generated final artwork or unapproved third-party assets.
+Technical explainers use the shared artwork and execution/continuity direction; new authored technical videos prefer the corrected composed artwork policy after qualification, with legacy designs retained only for existing videos. Publishing handoff is text-only; no routine thumbnail generation. Psychology uses a separate opt-in original illustrated style; current storybook output is not editorially accepted. No AI-generated final artwork or unapproved third-party assets.
 
 ### Video retention (source-staged)
 
@@ -112,3 +112,8 @@ Gemma 4 12B is the approved local generation model for the current gate. Hosted 
 - [Local technical-video core](packages/video/python/framepilot_video/README.md) · [Historical research](https://github.com/sinariazi/framepilot/tree/e6207a2d4dfea14ffb6fd925f769ce4f5ebf5e6a/experiments)
 
 Historical development logs: [pre-consolidation README](https://github.com/sinariazi/framepilot/blob/b7d367f685e64feef40efc2b722eb9d76184b634/README.md).
+
+
+## Approved visual baseline
+
+Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.
