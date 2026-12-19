@@ -1,0 +1,47 @@
+{
+  "status": "candidate; actual playback pending",
+  "scenes": [
+    {
+      "sceneId": "payment-01",
+      "composition": "Contrast timeout with uncertain outcome. Large headline only; no decorative logo.",
+      "executableBeats": "Scale-in headline",
+      "reviewCheck": "Read opening in first beat at phone size; do not imply timeout means failure.",
+      "plannedSeconds": 6
+    },
+    {
+      "sceneId": "payment-02",
+      "composition": "One already-completed payment, then a second distinct attempt moves to service and ledger. Same browser and service as following scene.",
+      "executableBeats": "Three measured phases, two transfers, later token introduced only at retry",
+      "reviewCheck": "Watch second transfer and ensure the moving token does not obscure labels.",
+      "plannedSeconds": 11
+    },
+    {
+      "sceneId": "payment-03",
+      "composition": "Two actors, same request key appears first and then again at retry; preserve visual identity.",
+      "executableBeats": "Three measured phases, two transfers, second K42 only appears on retry",
+      "reviewCheck": "Check introduction order; A and B identify distinct attempts sharing K42.",
+      "plannedSeconds": 11
+    },
+    {
+      "sceneId": "payment-04",
+      "composition": "Cut to concrete key-to-payment record; first stored result and then reuse.",
+      "executableBeats": "Two measured record states",
+      "reviewCheck": "Read all three columns at phone scale; verify one record only.",
+      "plannedSeconds": 11
+    },
+    {
+      "sceneId": "payment-05",
+      "composition": "Change treatment to two actor state rows for concurrency, mismatch and expiry.",
+      "executableBeats": "Three measured state changes",
+      "reviewCheck": "Do not depict guaranteed deduplication after expiry.",
+      "plannedSeconds": 11
+    },
+    {
+      "sceneId": "payment-06",
+      "composition": "Compare two attempt markers against one intended effect, then a compact takeaway statement.",
+      "executableBeats": "Two measured evidence phases",
+      "reviewCheck": "Check timeline is explicitly illustrative and payoff readable.",
+      "plannedSeconds": 10
+    }
+  ]
+}

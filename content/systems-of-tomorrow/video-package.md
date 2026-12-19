@@ -2,6 +2,10 @@
 
 Every new requested video uses the channel's current approved style version, theme reference and fresh read-only context. Current draft direction: [Systems in Motion](style/style-proposal.md); until explicitly approved and supported, final authoring remains held.
 
+## Required visual direction
+
+Read and apply the [reference-driven visual authoring standard](style/visual-authoring-standard.md) for every new Short and long-form video, alongside the exact current approved style. It records the owner's benchmark, the actual payment Short deficiencies and mandatory artwork/composition/motion checks. A schema-valid board is not visual acceptance.
+
 ## Seven production files per video
 
 Under `content/systems-of-tomorrow/<video-slug>/`:

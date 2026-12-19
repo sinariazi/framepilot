@@ -1,0 +1,171 @@
+{
+  "status": "Pinned role-eligible source assets; publication rights/editorial clearance pending owner review. MIT source notices retained in repository.",
+  "assets": [
+    {
+      "id": "tabler:api",
+      "category": "api",
+      "concept": "api",
+      "purpose": "architecture",
+      "style": "tabler-outline",
+      "source": "https://github.com/tabler/tabler-icons",
+      "revision": "v3.34.1",
+      "sourcePath": "icons/outline/api.svg",
+      "gitBlobSha": "5e02222fb464f2279b46a25ba04b5e84e93e7c45",
+      "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+      "license": "MIT",
+      "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "tabler:database",
+      "category": "database",
+      "concept": "database",
+      "purpose": "architecture",
+      "style": "tabler-outline",
+      "source": "https://github.com/tabler/tabler-icons",
+      "revision": "v3.34.1",
+      "sourcePath": "icons/outline/database.svg",
+      "gitBlobSha": "5d8e233adb8c54620106f72864768a5c7f57b3a5",
+      "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+      "license": "MIT",
+      "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "tabler:device-desktop",
+      "category": "client",
+      "concept": "desktop-client",
+      "purpose": "architecture",
+      "style": "tabler-outline",
+      "source": "https://github.com/tabler/tabler-icons",
+      "revision": "v3.34.1",
+      "sourcePath": "icons/outline/device-desktop.svg",
+      "gitBlobSha": "48557acfc4ba1017fcf0b1a84e4b13e46bfb4ab7",
+      "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e",
+      "license": "MIT",
+      "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "tabler:shield-lock",
+      "category": "security",
+      "concept": "security",
+      "purpose": "architecture",
+      "style": "tabler-outline",
+      "source": "https://github.com/tabler/tabler-icons",
+      "revision": "v3.34.1",
+      "sourcePath": "icons/outline/shield-lock.svg",
+      "gitBlobSha": "5fed59cf7c7a184c217e28da775d167b9cd98e44",
+      "sha256": "c9ee8faa3131f14ad87995981cbb74c1339938cb009e6ca41b3cdf4dd76e4bb2",
+      "license": "MIT",
+      "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e",
+      "mediaType": "image/svg+xml"
+    }
+  ],
+  "scenes": [
+    {
+      "sceneId": "payment-01",
+      "binding": null
+    },
+    {
+      "sceneId": "payment-02",
+      "binding": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "browser",
+            "assetId": "tabler:device-desktop",
+            "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e"
+          },
+          {
+            "nodeId": "payment-api",
+            "assetId": "tabler:api",
+            "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+          },
+          {
+            "nodeId": "ledger",
+            "assetId": "tabler:database",
+            "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-03",
+      "binding": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "browser",
+            "assetId": "tabler:device-desktop",
+            "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e"
+          },
+          {
+            "nodeId": "payment-api",
+            "assetId": "tabler:api",
+            "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-04",
+      "binding": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "payment-api",
+            "assetId": "tabler:api",
+            "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+          },
+          {
+            "nodeId": "ledger",
+            "assetId": "tabler:database",
+            "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-05",
+      "binding": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "payment-api",
+            "assetId": "tabler:api",
+            "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+          },
+          {
+            "nodeId": "guard",
+            "assetId": "tabler:shield-lock",
+            "sha256": "c9ee8faa3131f14ad87995981cbb74c1339938cb009e6ca41b3cdf4dd76e4bb2"
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-06",
+      "binding": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "browser",
+            "assetId": "tabler:device-desktop",
+            "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e"
+          },
+          {
+            "nodeId": "payment-api",
+            "assetId": "tabler:api",
+            "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+          }
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "No dedicated payment-card or monetary transaction artwork is available in the role map; use label-specific API, browser, ledger and guard roles.",
+    "Version 2 source corrected, deployed images predate it.",
+    "Actual portrait artwork and token scale must pass preview before export."
+  ]
+}

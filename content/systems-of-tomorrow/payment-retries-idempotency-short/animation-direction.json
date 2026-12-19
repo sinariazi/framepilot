@@ -1,0 +1,418 @@
+{
+  "timing": "Actual caption resolver supplies frames; no authored frame timestamps.",
+  "scenes": [
+    {
+      "sceneId": "payment-01",
+      "motion": {
+        "type": "native typography",
+        "animation": "scale-in"
+      },
+      "conceptualDetail": null
+    },
+    {
+      "sceneId": "payment-02",
+      "motion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "ledger",
+            "phrase": "The service may have already recorded a successful payment."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "browser",
+            "phrase": "If the browser sends a fresh request after the timeout,"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "ledger",
+            "phrase": "an unsafe implementation can charge the customer twice for the same order."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Illustrative unsafe retry",
+        "groups": [],
+        "actors": [
+          {
+            "nodeId": "browser",
+            "role": "Caller",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "payment-api",
+            "role": "Processor",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "ledger",
+            "role": "Recorded charges",
+            "tone": "failure"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "original",
+            "label": "PAY A",
+            "nodeId": "ledger"
+          },
+          {
+            "id": "retry",
+            "label": "PAY B",
+            "nodeId": "browser",
+            "introducedInPhase": 2
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "The service may have already recorded a successful payment.",
+            "summary": "First payment completed",
+            "note": "The response can be lost even after a charge."
+          },
+          {
+            "type": "transfer",
+            "phrase": "If the browser sends a fresh request after the timeout,",
+            "summary": "Blind retry",
+            "note": "A fresh attempt reaches the service.",
+            "from": "browser",
+            "to": "payment-api",
+            "tokenIds": [
+              "retry"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "an unsafe implementation can charge the customer twice for the same order.",
+            "summary": "Duplicate charge possible",
+            "note": "Two payment records for one intended purchase.",
+            "from": "payment-api",
+            "to": "ledger",
+            "tokenIds": [
+              "retry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-03",
+      "motion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "browser",
+            "phrase": "The browser creates a unique idempotency key before paying."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "payment-api",
+            "phrase": "It sends the key with the payment request."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "payment-api",
+            "phrase": "the browser retries with identical parameters and key."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "The key identifies one intended operation",
+        "groups": [],
+        "actors": [
+          {
+            "nodeId": "browser",
+            "role": "Caller",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "payment-api",
+            "role": "Processor",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "first",
+            "label": "K42-A",
+            "nodeId": "browser",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "retry",
+            "label": "K42-B",
+            "nodeId": "browser",
+            "introducedInPhase": 3
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "The browser creates a unique idempotency key before paying.",
+            "summary": "One operation identity",
+            "note": "K42 identifies the payment; A and B label attempts."
+          },
+          {
+            "type": "transfer",
+            "phrase": "It sends the key with the payment request.",
+            "summary": "First attempt",
+            "note": "Attempt A carries key K42.",
+            "from": "browser",
+            "to": "payment-api",
+            "tokenIds": [
+              "first"
+            ]
+          },
+          {
+            "type": "transfer",
+            "phrase": "the browser retries with identical parameters and key.",
+            "summary": "Retry the same operation",
+            "note": "Attempt B carries the same key K42.",
+            "from": "browser",
+            "to": "payment-api",
+            "tokenIds": [
+              "retry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-04",
+      "motion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "ledger",
+            "phrase": "The payment service saves the result under the key once the operation succeeds."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "payment-api",
+            "phrase": "it can return the saved outcome without creating another charge."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative key-to-result lookup",
+        "phases": [
+          {
+            "phrase": "The payment service saves the result under the key once the operation succeeds.",
+            "summary": "Store the completed outcome",
+            "note": "The operation key maps to the payment result.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Saved payment result",
+                "tone": "success",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Key",
+                  "Payment",
+                  "Result"
+                ],
+                "rows": [
+                  [
+                    "K42",
+                    "PAY A",
+                    "Completed"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "it can return the saved outcome without creating another charge.",
+            "summary": "Reuse the saved result",
+            "note": "Same key, same completed payment.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Retry result",
+                "tone": "success",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Key",
+                  "Payment",
+                  "Result"
+                ],
+                "rows": [
+                  [
+                    "K42",
+                    "PAY A",
+                    "Reused"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-05",
+      "motion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "guard",
+            "phrase": "The system still needs atomic duplicate protection when two requests arrive together."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "payment-api",
+            "phrase": "A changed payload"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "guard",
+            "phrase": "an expired key can also fall outside the service’s retry guarantees."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "A key works only within the service contract",
+        "steps": [
+          {
+            "label": "Concurrent",
+            "phrase": "The system still needs atomic duplicate protection when two requests arrive together.",
+            "summary": "Protect competing attempts",
+            "note": "Reserve or check the key safely before side effects."
+          },
+          {
+            "label": "Mismatch",
+            "phrase": "A changed payload",
+            "summary": "A different operation is not a retry",
+            "note": "A mismatched request can be rejected."
+          },
+          {
+            "label": "Expiry",
+            "phrase": "an expired key can also fall outside the service’s retry guarantees.",
+            "summary": "Retention has a limit",
+            "note": "Verify the provider’s expiry and retry rules."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "payment-api",
+            "cells": [
+              {
+                "text": "Two attempts",
+                "tone": "pending"
+              },
+              {
+                "text": "Changed payload",
+                "tone": "failure"
+              },
+              {
+                "text": "Late retry",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "guard",
+            "cells": [
+              {
+                "text": "Atomic protection",
+                "tone": "success"
+              },
+              {
+                "text": "Validate request",
+                "tone": "accent"
+              },
+              {
+                "text": "Check retention",
+                "tone": "accent"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "payment-06",
+      "motion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "browser",
+            "phrase": "Now the original payment and the retry refer to one operation."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "payment-api",
+            "phrase": "without repeating a completed payment, within the service’s documented guarantees."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative attempts versus durable effect",
+        "phases": [
+          {
+            "phrase": "Now the original payment and the retry refer to one operation.",
+            "summary": "Two delivery attempts",
+            "note": "Both carry the same operation identity.",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Illustrative attempt sequence",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Attempts",
+                    "tone": "accent",
+                    "positions": [
+                      0.2,
+                      0.75
+                    ]
+                  },
+                  {
+                    "label": "Payment effect",
+                    "tone": "success",
+                    "positions": [
+                      0.3
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "without repeating a completed payment, within the service’s documented guarantees.",
+            "summary": "One intended payment effect",
+            "note": "Retries do not need to repeat the completed operation.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "One payment, not one request",
+                "tone": "success",
+                "body": "Retry the delivery. Keep the operation identity."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

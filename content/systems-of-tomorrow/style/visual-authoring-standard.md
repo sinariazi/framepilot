@@ -1,0 +1,44 @@
+# Systems of Tomorrow — reference-driven visual authoring standard
+
+Owner direction, 2026-12-19: improve ChatGPT's artwork selection, composition and animation direction for all subsequent Systems of Tomorrow videos. Apply alongside the current approved immutable editorial style, not in place of it. This is a channel-specific authoring/review requirement, not a new theme, renderer, or approved database style version.
+
+## Evidence and diagnosis
+
+The re-supplied reference, `Screen Recording 2026-12-17 at 02.05.25(1).mov` (53.055 s, SHA-256 `812387854efd845be19d38dcbfeb823f8f90cc53c2c58392e9dd895a2ad8668a`), is byte-identical to reference A already recorded in the style bible. Its principles were already described; the gap is their execution in actual authoring and rendering.
+
+Sampled frames every three seconds, excluding browser chrome from design analysis:
+
+| Approximate recording time | Observed technique | Original adaptation |
+| --- | --- | --- |
+| 0–8 s | Color-separated unit stacks, large quantities, evidence excerpts; distinct visual groups progressively accumulate | Use meaningful countable objects and original, source-backed illustrations rather than just a headline or numerical label. |
+| 9–11 s | Brief full-canvas statement | Reserve text-only beats for a genuine turning point; do not make them the default hook. |
+| 12–23 s | Independent concepts appear, receive labels and connect into a question | Let viewers see concepts before relationships; reveal graph structure in causal order. |
+| 24–35 s | Evidence beside an increasingly populated layered system | Use stable spatial anchors, domain-specific objects and evidence where supported. |
+| 36–45 s | A persistent model gains signals, directional connections and boundaries | Build up a coherent explanation; change visible state rather than cut between unrelated template cards. |
+| 45–53 s | Quantitative comparison appears alongside the retained model | Connect consequences to the mechanism, using legitimate data or clearly illustrative examples. |
+
+No copying of the reference's exact graphics, source excerpts, text, shot sequence, voice, soundtrack, figures or branding. No verification of source claims or exact speech-to-motion timing; this is a visual sample analysis.
+
+Contrast: actual authored payment Short, `video (3).mp4` (61.3 s, 1080×1920, SHA-256 `b0d67429b12bc5718534fb5af75c60326d2e56e2a92a9a53d8e18b15e72d2d07`), sampled every four seconds. The opening is mostly text; the next beats repeatedly use sparse stacked browser/API/ledger panels with small request tokens; evidence and comparison phases have oversized containers around little data; the portrait canvas contains excessive unused space and repeated headings/notes. The ledger row and attempt-versus-effect comparison are important concepts but insufficiently prominent. This is an authoring and presentation shortfall, not an Ollama scene-selection result. The sample does not isolate renderer scaling from author choice, and no new renderer correction or editorial approval is claimed.
+
+## Required creative choices before writing an executable storyboard
+
+1. **Visual first.** For each beat, specify the question, primary visible subject, initial visible state, meaningful change and final explanatory image. Narration explains the model rather than compensating for missing imagery.
+2. **Concrete, role-distinct objects.** Use meaningful devices, request/message units, transactions, components, records, state indicators and quantities appropriate to the topic. Icons support the explanation; a generic icon plus a label inside a box is not a complete shot. Choose exact eligible, licensed assets from the fresh inventory; never fabricate asset IDs or silently substitute.
+3. **Deliberate composition.** Design a focal object and supporting relationships across the usable canvas. Use hierarchy, relative scale, grouping and whitespace intentionally. Avoid nested boxes, identical centered stacks, large empty panels, redundant titles and copy repeated in narration, caption, heading and note. Compose portrait independently for phone-scale viewing; avoid merely shrinking a landscape layout. Target legible labels at a 360-pixel-wide preview (roughly 14 px for essential labels where feasible), safe caption region and balanced useful space. Intentional simplicity or negative space is welcome when it clarifies a point.
+4. **Causal animation.** First introduce the actor/object, then show its relationship or operation, change its state at the relevant spoken phrase, and hold the legible result. Prefer progressive assembly, grouped reveal, real route movement, state/record changes, comparative quantities and meaningful focus shifts where supported. Future events must remain hidden until introduced; highlights alone and constant decorative motion do not establish an event. Preserve object identity, causal order and spatial anchors through a continuous explanation.
+5. **Variety with purpose.** Select the shot family from what must be shown: layered architecture, data flow, a close-up of records/code, time lanes, a quantitative comparison, state changes or a brief statement. Do not select multiple scene families merely to raise a variety count. For a typical 60-second explanatory Short, aim for at least three meaningfully different treatments when appropriate and supported, with semantic visual changes every few seconds of active explanation; allow legitimate reading holds. Use a short original concrete opening example and a visual payoff rather than an opening/closing text template.
+6. **Actual supported motion and visuals only.** Check every proposed beat against current eligible compositional and motion contracts. The current native composed-artwork flow-v2, state-sequence-v1 and comparison-v2 are candidates subject to fresh source/runtime and inventory verification. Comparison-v2 includes strict code, record and descriptive metric panels, not arbitrary composition, live telemetry or a freeform evidence canvas. Rich persistent multilayer scenes, independently positioned evidence and animated unit stacks must be checked for canonical support; do not claim these capabilities from the reference alone. If an essential treatment is unsupported, redesign with suitable supported alternatives or record the shared capability gap and hold that candidate. No custom per-topic rendering bypass.
+
+## Concrete redesign example (not an additional authored video)
+
+For the payment retry topic, the visual story should begin with a concrete checkout/uncertain result if an eligible product/device representation is available. Contrast one intended purchase with visibly distinct request attempts and ledger effects. Give the operation identity a prominent recurring visual token; show the same identity across attempts. Make the saved result and conditional single business effect the payoff, not another small panel with a sentence. Make concurrency, mismatch and expiry visible through appropriate separate state differences. These are editorial requirements, not claims that a checkout UI, live ledger or any desired movement is supported by the current contract.
+
+## Receipt and acceptance — use the existing seven files
+
+- In scene-direction.json, record focal subject, visual state evolution, hierarchy/portrait treatment, continuity, expected mobile-readable frame and the reason for the selected treatment.
+- In artwork-selection.json, record exact eligible asset, semantic meaning, and reason why it is better than a generic glyph. Identify missing essential objects.
+- In animation-direction.json, distinguish actual supported event/state/reveal/motion from descriptive direction; include ordered exact spoken anchors, initial visibility and final state. Do not guess measured timestamps.
+- In storyboard.json, encode the actual executable supported visual and motion data, not just explanatory text. In authoring-receipt.json, record the visual audit and unresolved limitations.
+- Before bulk media or final render, inspect representative actual Studio preview compositions when available: opening, most demanding mechanism, data/record shot, ending. Review at target aspect ratio and phone scale for portrait; check meaningful use of space, legible labels, no duplicate visual copy, visibility and protected regions. After rendering, watch actual motion and inspect action endpoints, sound and captions. Ask whether the mechanism can be followed visually even with audio muted. Static schema/test passes or advisory count zero cannot certify this.
+- Preserve the approved v2 style, existing video and project history. A new persisted style version requires fresh channel export and the existing owner-reviewed append process. No change to the shared engine, automatic workflow or deployment from this standard.

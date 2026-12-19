@@ -1,0 +1,127 @@
+{
+  "status": "source-validated draft candidate; not yet eligible for deployed import or publication",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 2,
+  "editorialStyleSha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+  "contextExportedAt": "2026-12-19T17:37:25.034Z",
+  "contextSha256": "4e87c8d7a02babe9ca6bf58e8a710fe15daca99211146a76cdc456747d9b3094",
+  "artworkInventorySha256": "e90abd8441e2559f879568561017a5ee74cdac087c73368c0c3ea6f863172679",
+  "storyboardWireSha256": "f528eae383e0342cd2e399a490f0f84e64c427b808ba0182952ad01d651efd48",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "exportedSourceRevision": "fe48c30612724532246871aa256003a9c5071dd0",
+  "validationSnapshot": "eec310ab snapshot plus exact quick-fix patch; export reports equivalent source committed as fe48c306; full Git object identity not available locally",
+  "activeImagesAtExport": {
+    "studio": {
+      "tag": "framepilot-studio:main-100bdd56a558",
+      "id": "sha256:5c1d66e40309e5125303ef13d4448662cf6dad15f23d2bbdd7c05c569ecfea32",
+      "running": true,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    },
+    "worker": {
+      "tag": "framepilot-worker:main-100bdd56a558",
+      "id": "sha256:8e7d05572fa3e882bf29fddb75f42216992c38175ddf20e3ad73ba823a4d92a1",
+      "running": true,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    }
+  },
+  "validation": {
+    "nativeRequestSchema": "PASS",
+    "exportDigests": "PASS",
+    "sceneBudgets": [
+      {
+        "sceneId": "payment-01",
+        "plannedSeconds": 6,
+        "pauseSeconds": 0.25,
+        "words": 15,
+        "target": 16,
+        "minimum": 15,
+        "maximum": 17,
+        "pass": true
+      },
+      {
+        "sceneId": "payment-02",
+        "plannedSeconds": 11,
+        "pauseSeconds": 0.25,
+        "words": 31,
+        "target": 29,
+        "minimum": 27,
+        "maximum": 31,
+        "pass": true
+      },
+      {
+        "sceneId": "payment-03",
+        "plannedSeconds": 11,
+        "pauseSeconds": 0.25,
+        "words": 29,
+        "target": 29,
+        "minimum": 27,
+        "maximum": 31,
+        "pass": true
+      },
+      {
+        "sceneId": "payment-04",
+        "plannedSeconds": 11,
+        "pauseSeconds": 0.25,
+        "words": 27,
+        "target": 29,
+        "minimum": 27,
+        "maximum": 31,
+        "pass": true
+      },
+      {
+        "sceneId": "payment-05",
+        "plannedSeconds": 11,
+        "pauseSeconds": 0.25,
+        "words": 27,
+        "target": 29,
+        "minimum": 27,
+        "maximum": 31,
+        "pass": true
+      },
+      {
+        "sceneId": "payment-06",
+        "plannedSeconds": 10,
+        "pauseSeconds": 0,
+        "words": 26,
+        "target": 27,
+        "minimum": 25,
+        "maximum": 29,
+        "pass": true
+      }
+    ],
+    "totalWords": 155,
+    "targetWords": 159,
+    "plannedSeconds": 60,
+    "compositionFamilies": [
+      "typography",
+      "flow-v2",
+      "comparison-v2",
+      "state-sequence-v1"
+    ],
+    "composedSceneCount": 5,
+    "roleAssetDigestBindings": "PASS (source schema)",
+    "actualSpeech": "not measured",
+    "editorialAcceptance": "pending",
+    "rightsApproval": "pending",
+    "deployedImport": "not attempted",
+    "sourceChecksums": {
+      "animation-direction.json": "1cad0db9e90baab1becdff966e2fa0d04acb5700aa52f03fd6f0684506f833a7",
+      "artwork-selection.json": "ddec5d5f241dc99274135ac5dd3f951a775f0175722471a51c827e885d047c3d",
+      "narration.md": "02a1f311457d7b81dfd3d1b5729d6e3fbb92bd338970c0d6f5b54a6612387548",
+      "research.md": "0f88dad8992f6cd598ce0d5b1b94c0c53f0e72a85543adc86d6489c888db682d",
+      "scene-direction.json": "51e83b13da41db238556225d472913342843b90a98a805ece444d17ff646e909",
+      "storyboard.json": "289541eade518fdbc1de2e7db4a8e38a9fba90c4071a9cce3930883c1c5ce62f"
+    }
+  },
+  "limitations": [
+    "Running Studio/Worker revision 100bdd56 predates corrected source fe48c306. Re-export context after activation and recheck exact channel/style/theme/asset eligibility before import.",
+    "Reviewed source fixture was synthetic; no production footage, paid inference, TTS, or render generated for this candidate.",
+    "Limited existing compositions; exact phone-size playback, caption phrase reconciliation and final cut remain required.",
+    "Same key K42; A/B token suffixes distinguish attempts, not keys. No real payment performed."
+  ]
+}
