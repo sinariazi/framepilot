@@ -1,6 +1,13 @@
 import { z } from "zod";
-import { ArtworkSequencePropsSchema, artworkSequenceIssue } from "./artwork-sequence.ts";
-import { AuthoredMotionSchema, authoredMotionIssue } from "./authored-motion.ts";
+import { ActorArtworkSchema, actorArtworkIssue } from "./actor-artwork.ts";
+import {
+  ArtworkSequencePropsSchema,
+  artworkSequenceIssue,
+} from "./artwork-sequence.ts";
+import {
+  AuthoredMotionSchema,
+  authoredMotionIssue,
+} from "./authored-motion.ts";
 import {
   ConceptualDetailSchema,
   conceptualDetailIssue,
@@ -265,6 +272,7 @@ export const SceneDomainWireSchema = z.discriminatedUnion("type", [
     // Explicit explanatory world: emphasis, not simulated runtime state.
     visualIntent: z.literal("conceptual-v1").optional(),
     conceptualDetail: ConceptualDetailSchema.optional(),
+    actorArtwork: ActorArtworkSchema.optional(),
   }),
   line,
   bar,
@@ -272,21 +280,52 @@ export const SceneDomainWireSchema = z.discriminatedUnion("type", [
   whiteboard,
   quote,
   illustrated,
-  z.strictObject({ ...base, type: z.literal("artwork-sequence"), props: ArtworkSequencePropsSchema }),
+  z.strictObject({
+    ...base,
+    type: z.literal("artwork-sequence"),
+    props: ArtworkSequencePropsSchema,
+  }),
 ]);
 
 export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
   if (scene.type === "artwork-sequence") {
     const issue = artworkSequenceIssue(scene.props, scene.narration);
-    if (issue) ctx.addIssue({code:"custom", path:["props"], message:issue});
+    if (issue)
+      ctx.addIssue({ code: "custom", path: ["props"], message: issue });
+  }
+  if (scene.type === "diagram" && scene.actorArtwork) {
+    const issue =
+      !("objectVersion" in scene.props) ||
+      scene.visualIntent !== "conceptual-v1"
+        ? "Pinned actor artwork requires a conceptual semantic graph."
+        : actorArtworkIssue(
+            scene.actorArtwork,
+            scene.props,
+            scene.conceptualDetail?.kind,
+          );
+    if (issue)
+      ctx.addIssue({ code: "custom", path: ["actorArtwork"], message: issue });
   }
   if (scene.type === "diagram" && scene.authoredMotion) {
-    const issue = !("objectVersion" in scene.props) ||
-      scene.objectAnimation || scene.queueExample || scene.cacheExample ||
+    const issue =
+      !("objectVersion" in scene.props) ||
+      scene.objectAnimation ||
+      scene.queueExample ||
+      scene.cacheExample ||
       scene.props.transportPresentation
-      ? "Authored phrase motion requires an unanimated semantic diagram, without another execution contract."
-      : authoredMotionIssue(scene.authoredMotion, scene.narration, scene.props, scene.visualIntent === "conceptual-v1");
-    if (issue) ctx.addIssue({code:"custom", path:["authoredMotion"], message:issue});
+        ? "Authored phrase motion requires an unanimated semantic diagram, without another execution contract."
+        : authoredMotionIssue(
+            scene.authoredMotion,
+            scene.narration,
+            scene.props,
+            scene.visualIntent === "conceptual-v1",
+          );
+    if (issue)
+      ctx.addIssue({
+        code: "custom",
+        path: ["authoredMotion"],
+        message: issue,
+      });
   }
   if (scene.type === "diagram" && scene.conceptualDetail) {
     const issue =

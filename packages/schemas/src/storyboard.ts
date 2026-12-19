@@ -10,7 +10,12 @@ import {
   VersionSchema,
   hasDuplicateIds,
 } from "./primitives.ts";
-import { SceneSchema, SceneWireSchema, SceneDomainWireSchema, type Scene } from "./scenes.ts";
+import {
+  SceneSchema,
+  SceneWireSchema,
+  SceneDomainWireSchema,
+  type Scene,
+} from "./scenes.ts";
 import {
   CacheWorkedExampleSchema,
   cacheExampleIssue,
@@ -65,16 +70,26 @@ export const VisualSourcesSchema = z
 // Explicit master-documentary policy; short child briefs use existing visual sources.
 export const TECHNICAL_DOCUMENTARY_VISUAL_POLICY = "technical-documentary-v1";
 // Opt-in external authoring only; automatic technical generation remains v1.
-export const AUTHORED_DOCUMENTARY_VISUAL_POLICY = "authored-technical-documentary-v2";
+export const AUTHORED_DOCUMENTARY_VISUAL_POLICY =
+  "authored-technical-documentary-v2";
 // Opt-in native import across the shared ordinary-theme duration range.
 export const AUTHORED_NATIVE_VISUAL_POLICY = "authored-native-video-v1";
 
 export const AUTHORED_ARTWORK_VISUAL_POLICY = "authored-native-artwork-v1";
+export const AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY =
+  "authored-native-artwork-v2";
 export function isAuthoredNativeVisualPolicy(policy: unknown): boolean {
-  return policy === AUTHORED_NATIVE_VISUAL_POLICY || policy === AUTHORED_ARTWORK_VISUAL_POLICY;
+  return (
+    policy === AUTHORED_NATIVE_VISUAL_POLICY ||
+    policy === AUTHORED_ARTWORK_VISUAL_POLICY ||
+    policy === AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY
+  );
 }
 export function isMixedAuthoredVisualPolicy(policy: unknown): boolean {
-  return policy === AUTHORED_DOCUMENTARY_VISUAL_POLICY || isAuthoredNativeVisualPolicy(policy);
+  return (
+    policy === AUTHORED_DOCUMENTARY_VISUAL_POLICY ||
+    isAuthoredNativeVisualPolicy(policy)
+  );
 }
 
 export function supportsAuthoredNativeDuration(seconds: number): boolean {
@@ -101,7 +116,13 @@ export const CreativeBriefSchema = z
     visualSources: VisualSourcesSchema.optional(),
     visualStyle: PsychologyCartoonStyleSchema.optional(),
     documentaryVisualPolicy: z
-      .enum([TECHNICAL_DOCUMENTARY_VISUAL_POLICY, AUTHORED_DOCUMENTARY_VISUAL_POLICY, AUTHORED_NATIVE_VISUAL_POLICY, AUTHORED_ARTWORK_VISUAL_POLICY])
+      .enum([
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+        AUTHORED_DOCUMENTARY_VISUAL_POLICY,
+        AUTHORED_NATIVE_VISUAL_POLICY,
+        AUTHORED_ARTWORK_VISUAL_POLICY,
+        AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY,
+      ])
       .optional(),
   })
   .superRefine((brief, ctx) => {
@@ -117,10 +138,9 @@ export const CreativeBriefSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["documentaryVisualPolicy"],
-        message:
-          isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
-            ? "Authored native video requires a 5–1200 second English ordinary-theme brief without a short visual-source allowlist."
-            : "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist.",
+        message: isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
+          ? "Authored native video requires a 5–1200 second English ordinary-theme brief without a short visual-source allowlist."
+          : "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist.",
       });
     if (
       brief.visualStyle === "psychology-cartoon-v1" &&
@@ -290,7 +310,12 @@ export const getStoryboardJsonSchema = () =>
   z.toJSONSchema(StoryboardWireSchema, { target: "draft-2020-12" });
 
 export const getAuthoredStoryboardJsonSchema = () =>
-  z.toJSONSchema(StoryboardWireSchema.extend({ scenes: z.array(SceneDomainWireSchema).min(1).max(LIMITS.maxScenes) }), { target: "draft-2020-12" });
+  z.toJSONSchema(
+    StoryboardWireSchema.extend({
+      scenes: z.array(SceneDomainWireSchema).min(1).max(LIMITS.maxScenes),
+    }),
+    { target: "draft-2020-12" },
+  );
 
 export type Theme = z.infer<typeof ThemeSchema>;
 export type CreativeBrief = z.infer<typeof CreativeBriefSchema>;
@@ -465,25 +490,97 @@ export function productionVisualIssue(
   }[],
   requireBinding = false,
 ): string | undefined {
+  if (
+    brief.documentaryVisualPolicy === AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY
+  ) {
+    const composed = entries.flatMap(({ scene }) =>
+      scene.type === "diagram" && scene.actorArtwork && scene.conceptualDetail
+        ? [scene]
+        : [],
+    );
+    if (
+      entries.some(({ scene }) =>
+        ["whiteboard", "comparison", "artwork-sequence"].includes(scene.type),
+      )
+    )
+      return "Icon-only and legacy sketch compositions are not eligible for composed artwork videos.";
+    if (
+      entries.some(
+        ({ scene }) =>
+          scene.type === "diagram" &&
+          !scene.actorArtwork &&
+          !(scene.cacheExample || scene.queueExample),
+      )
+    )
+      return "Authored explanatory diagrams need a supported actor-artwork treatment or an existing structured mechanism.";
+    if (composed.length < Math.max(1, Math.ceil(entries.length / 3)))
+      return "Use substantive actor-artwork compositions in at least one third of scenes.";
+    if (
+      entries.length >= 6 &&
+      new Set(composed.map((scene) => scene.conceptualDetail!.kind)).size < 2
+    )
+      return "Longer storyboards need distinct flow, state or evidence composition families.";
+    // Scene IDs and captions alone cannot make an otherwise identical composition new.
+    // Reusing a topology for a genuinely different state or evidence is valid.
+    const signatures = new Set<string>();
+    for (const scene of composed) {
+      const signature = JSON.stringify(
+        {
+          actors: scene.props,
+          artwork: scene.actorArtwork,
+          detail: scene.conceptualDetail,
+        },
+        (key, value) =>
+          ["phrase", "intro", "summary", "note", "title"].includes(key)
+            ? undefined
+            : value,
+      );
+      if (signatures.has(signature))
+        return "Do not repeat the same actor composition without changed visual evidence.";
+      signatures.add(signature);
+    }
+    return authoredDocumentaryVisualIssue(entries, requireBinding);
+  }
+  if (
+    entries.some(({ scene }) => scene.type === "diagram" && scene.actorArtwork)
+  )
+    return "Composed actor artwork requires the authored-native-artwork-v2 policy.";
   if (brief.documentaryVisualPolicy === AUTHORED_ARTWORK_VISUAL_POLICY) {
-    if (entries.some(({scene}) => scene.type === "whiteboard" || scene.type === "comparison"))
+    if (
+      entries.some(
+        ({ scene }) =>
+          scene.type === "whiteboard" || scene.type === "comparison",
+      )
+    )
       return "Legacy sketch compositions are not eligible for authored artwork videos.";
-    if (entries.filter(({scene}) => scene.type === "artwork-sequence").length < Math.ceil(entries.length / 3))
+    if (
+      entries.filter(({ scene }) => scene.type === "artwork-sequence").length <
+      Math.ceil(entries.length / 3)
+    )
       return "Authored artwork videos require pinned artwork sequences in at least one third of scenes.";
     const signatures = new Set<string>();
     const selectedIds = new Set<string>();
-    for (const {scene} of entries) {
+    for (const { scene } of entries) {
       if (scene.type !== "artwork-sequence") continue;
-      const signature = scene.props.phases.map(phase => phase.assets.map(asset=>asset.id).sort().join("|")).join("/");
-      if (signatures.has(signature)) return "Do not repeat the same artwork sequence across different scenes.";
+      const signature = scene.props.phases
+        .map((phase) =>
+          phase.assets
+            .map((asset) => asset.id)
+            .sort()
+            .join("|"),
+        )
+        .join("/");
+      if (signatures.has(signature))
+        return "Do not repeat the same artwork sequence across different scenes.";
       signatures.add(signature);
-      for (const phase of scene.props.phases) for (const asset of phase.assets) selectedIds.add(asset.id);
+      for (const phase of scene.props.phases)
+        for (const asset of phase.assets) selectedIds.add(asset.id);
     }
     if (entries.length >= 6 && selectedIds.size < 4)
       return "Use at least four distinct pinned artwork assets in longer authored storyboards.";
     return authoredDocumentaryVisualIssue(entries, requireBinding);
   }
-  if (entries.some(({scene}) => scene.type === "artwork-sequence"))
+  if (entries.some(({ scene }) => scene.type === "artwork-sequence"))
     return "Explicit artwork sequences require the authored-native-artwork-v1 policy.";
   if (isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy))
     return authoredDocumentaryVisualIssue(entries, requireBinding);
@@ -568,7 +665,6 @@ export function standardTechnicalArtworkIssue(
   return undefined;
 }
 
-
 // External authoring may deliberately choose existing native composition
 // families. This is not a fallback or permission for AI generation.
 export function authoredDocumentaryVisualIssue(
@@ -586,25 +682,55 @@ export function authoredDocumentaryVisualIssue(
     if (!scene.narration.trim()) return prefix + "Narration required.";
     switch (scene.type) {
       case "diagram": {
-        const artworkIssue = standardTechnicalArtworkIssue([entry], requireBinding);
+        // Source-backed actor selections are already validated in SceneSchema.
+        // Never substitute an inferred standard binding or an unrelated logo.
+        const artworkIssue = scene.actorArtwork
+          ? undefined
+          : standardTechnicalArtworkIssue([entry], requireBinding);
         if (artworkIssue) return prefix + artworkIssue;
         if (!(scene.authoredMotion || scene.queueExample || scene.cacheExample))
-          return prefix + "Explicit authored phrase motion or a structured mechanism is required.";
-        if (scene.conceptualDetail && !["state-sequence-v1", "comparison-v1",
-          "comparison-v2", "flow-v1", "flow-v2"].includes(scene.conceptualDetail.kind))
-          return prefix + "Use a generic authored visual treatment, not a legacy review adapter.";
-        if (requireBinding && (scene.authoredMotion
-          ? entry.choreography?.origin !== "creator"
-          : !entry.executionBinding))
-          return prefix + "Missing measured authored motion or structured execution.";
+          return (
+            prefix +
+            "Explicit authored phrase motion or a structured mechanism is required."
+          );
+        if (
+          scene.conceptualDetail &&
+          ![
+            "state-sequence-v1",
+            "comparison-v1",
+            "comparison-v2",
+            "flow-v1",
+            "flow-v2",
+          ].includes(scene.conceptualDetail.kind)
+        )
+          return (
+            prefix +
+            "Use a generic authored visual treatment, not a legacy review adapter."
+          );
+        if (
+          requireBinding &&
+          (scene.authoredMotion
+            ? entry.choreography?.origin !== "creator"
+            : !entry.executionBinding)
+        )
+          return (
+            prefix + "Missing measured authored motion or structured execution."
+          );
         break;
       }
       case "line-chart":
       case "bar-chart":
-        if (!scene.props.provenance || !scene.props.labels ||
-            scene.props.labels.some(label => !label.trim()) ||
-            !scene.props.xLabel.trim() || !scene.props.yLabel.trim())
-          return prefix + "Charts require explicit provenance, axes and labels for every value.";
+        if (
+          !scene.props.provenance ||
+          !scene.props.labels ||
+          scene.props.labels.some((label) => !label.trim()) ||
+          !scene.props.xLabel.trim() ||
+          !scene.props.yLabel.trim()
+        )
+          return (
+            prefix +
+            "Charts require explicit provenance, axes and labels for every value."
+          );
         break;
       case "artwork-sequence":
       case "typography":
@@ -613,7 +739,9 @@ export function authoredDocumentaryVisualIssue(
         break;
       case "quote":
         if (scene.props.mode !== "takeaway")
-          return prefix + "Only authored takeaway text is supported by this policy.";
+          return (
+            prefix + "Only authored takeaway text is supported by this policy."
+          );
         break;
       default:
         return prefix + "Unsupported authored composition family.";

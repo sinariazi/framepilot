@@ -19,6 +19,8 @@ import {
   ArchitectureArtworkBindingSchema,
   getAuthoredStoryboardJsonSchema,
   BUNDLED_ARTWORK_V1,
+  ACTOR_ARTWORK_ROLES,
+  ACTOR_ARTWORK_TREATMENTS,
   NarrationSettingsSchema,
   DEFAULT_NARRATION_SETTINGS,
   VISUAL_SOURCE_IDS,
@@ -26,20 +28,35 @@ import {
 import { createPool } from "./database.ts";
 import { artifactHash } from "./cache.ts";
 import { decodeBrandPresetRow, type PresetRow } from "./brand-presets.ts";
-import { decodeNativeThemeRow, assertNativeBrandPresentation } from "./creator-native-themes.ts";
+import {
+  decodeNativeThemeRow,
+  assertNativeBrandPresentation,
+} from "./creator-native-themes.ts";
 import { decodeChannelProfileRow } from "./channel-profiles.ts";
-import { ChannelEditorialStyleRepository, readEditorialStyle } from "./channel-editorial-styles.ts";
+import {
+  ChannelEditorialStyleRepository,
+  readEditorialStyle,
+} from "./channel-editorial-styles.ts";
 
 const root = findWorkspaceRoot();
 const run = (cmd: string, args: string[]) =>
-  execFileSync(cmd, args, { cwd: root, encoding: "utf8", timeout: 180_000, maxBuffer: 32 * 1024 * 1024 }).trim();
+  execFileSync(cmd, args, {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 180_000,
+    maxBuffer: 32 * 1024 * 1024,
+  }).trim();
 
 function localPool() {
   const value = loadRuntimeConfig().databaseUrl;
   if (!value) throw Error("DATABASE_URL missing.");
   const url = new URL(value);
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
-      url.pathname !== "/framepilot" || url.search || url.hash)
+  if (
+    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+    url.pathname !== "/framepilot" ||
+    url.search ||
+    url.hash
+  )
     throw Error("Expected local FramePilot database.");
   return createPool(value);
 }
@@ -50,78 +67,173 @@ async function exportContext(channelId: string, bootstrap = false) {
   let snapshot;
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const ledger = (await client.query<{version: number; sha256: string}>(
-      "SELECT version,sha256 FROM framepilot_migrations ORDER BY version")).rows;
-    assert.ok(ledger.some((row) => row.version === 25), "Native channel schema unavailable.");
-    const row = (await client.query<{
-      id: string; name: string; default_preset_id: string; edit_version: number;
-    }>("SELECT id,name,default_preset_id,edit_version FROM creator_channels WHERE id=$1", [channelId])).rows[0];
-    if (bootstrap && row) throw Error("Channel already exists. Use export instead.");
-    if (!bootstrap && !row) throw Error("Channel not found. Use its saved ID or bootstrap for a new channel.");
-    const rows = bootstrap ? (await client.query<PresetRow>(
-      `SELECT DISTINCT ON (preset_id) preset_id,version,preset,sha256,created_at
+    const ledger = (
+      await client.query<{ version: number; sha256: string }>(
+        "SELECT version,sha256 FROM framepilot_migrations ORDER BY version",
+      )
+    ).rows;
+    assert.ok(
+      ledger.some((row) => row.version === 25),
+      "Native channel schema unavailable.",
+    );
+    const row = (
+      await client.query<{
+        id: string;
+        name: string;
+        default_preset_id: string;
+        edit_version: number;
+      }>(
+        "SELECT id,name,default_preset_id,edit_version FROM creator_channels WHERE id=$1",
+        [channelId],
+      )
+    ).rows[0];
+    if (bootstrap && row)
+      throw Error("Channel already exists. Use export instead.");
+    if (!bootstrap && !row)
+      throw Error(
+        "Channel not found. Use its saved ID or bootstrap for a new channel.",
+      );
+    const rows = bootstrap
+      ? (
+          await client.query<PresetRow>(
+            `SELECT DISTINCT ON (preset_id) preset_id,version,preset,sha256,created_at
        FROM brand_preset_versions ORDER BY preset_id,version DESC LIMIT 1001`,
-    )).rows : (await client.query<PresetRow>(
-      `SELECT p.preset_id,p.version,p.preset,p.sha256,p.created_at
+          )
+        ).rows
+      : (
+          await client.query<PresetRow>(
+            `SELECT p.preset_id,p.version,p.preset,p.sha256,p.created_at
        FROM creator_channel_themes t JOIN brand_preset_versions p
        ON p.preset_id=t.preset_id AND p.version=t.version AND p.sha256=t.sha256
-       WHERE t.channel_id=$1 ORDER BY t.position`, [channelId])).rows;
-    const themes = rows.map((r) => ({ presetId: r.preset_id, presetVersion: r.version, sha256: r.sha256 }));
-    const count = (await client.query<{count: number}>(
-      "SELECT count(*)::int AS count FROM creator_channel_themes WHERE channel_id=$1", [channelId])).rows[0]!.count;
-    if (!bootstrap) assert.equal(themes.length, count, "Channel theme digest mismatch.");
-    assert.ok(!bootstrap || rows.length <= 1000, "Preset inventory exceeds bootstrap limit; select a bounded roster first.");
-    const channel = row ? StoredCreatorChannelV1Schema.parse({
-      channel: { schemaVersion: 1, id: row.id, name: row.name, defaultPresetId: row.default_preset_id, themes },
-      editVersion: row.edit_version,
-    }) : null;
+       WHERE t.channel_id=$1 ORDER BY t.position`,
+            [channelId],
+          )
+        ).rows;
+    const themes = rows.map((r) => ({
+      presetId: r.preset_id,
+      presetVersion: r.version,
+      sha256: r.sha256,
+    }));
+    const count = (
+      await client.query<{ count: number }>(
+        "SELECT count(*)::int AS count FROM creator_channel_themes WHERE channel_id=$1",
+        [channelId],
+      )
+    ).rows[0]!.count;
+    if (!bootstrap)
+      assert.equal(themes.length, count, "Channel theme digest mismatch.");
+    assert.ok(
+      !bootstrap || rows.length <= 1000,
+      "Preset inventory exceeds bootstrap limit; select a bounded roster first.",
+    );
+    const channel = row
+      ? StoredCreatorChannelV1Schema.parse({
+          channel: {
+            schemaVersion: 1,
+            id: row.id,
+            name: row.name,
+            defaultPresetId: row.default_preset_id,
+            themes,
+          },
+          editVersion: row.edit_version,
+        })
+      : null;
     const presets = [];
     for (const presetRow of rows) {
       const value = presetRow.preset;
-      if (typeof value !== "object" || value === null) throw Error("Invalid preset.");
+      if (typeof value !== "object" || value === null)
+        throw Error("Invalid preset.");
       if ("nativeWorkflow" in value) {
         const saved = decodeNativeThemeRow(presetRow);
         await assertNativeBrandPresentation(client, saved.preset.theme);
         const source = saved.preset.theme.brandPresentation?.source;
-        const legacy = source ? (await client.query<PresetRow>(
-          "SELECT preset_id,version,preset,sha256,created_at FROM brand_preset_versions WHERE preset_id=$1 AND version=$2",
-          [source.presetId, source.presetVersion])).rows[0] : undefined;
-        presets.push({ kind: "native", ...saved, brandSource: legacy ? decodeBrandPresetRow(legacy) : null });
+        const legacy = source
+          ? (
+              await client.query<PresetRow>(
+                "SELECT preset_id,version,preset,sha256,created_at FROM brand_preset_versions WHERE preset_id=$1 AND version=$2",
+                [source.presetId, source.presetVersion],
+              )
+            ).rows[0]
+          : undefined;
+        presets.push({
+          kind: "native",
+          ...saved,
+          brandSource: legacy ? decodeBrandPresetRow(legacy) : null,
+        });
       } else if ("channel" in value) {
-        presets.push({ kind: "channel-profile", ...decodeChannelProfileRow(presetRow) });
+        presets.push({
+          kind: "channel-profile",
+          ...decodeChannelProfileRow(presetRow),
+        });
       } else {
         presets.push({ kind: "brand", ...decodeBrandPresetRow(presetRow) });
       }
     }
     const hasStyle = ledger.some((r) => r.version === 26);
-    const editorial = hasStyle && channel ? await readEditorialStyle(client, channelId) : undefined;
-    const status = !channel ? "new-channel" : !hasStyle ? "migration-pending" : !editorial ? "missing" :
-      !editorialStyleMatchesChannel(editorial.style, channel) ? "stale" :
-      editorial.style.reviewStatus === "approved" ? "approved" : "draft";
-    const projects = (await client.query(
-      `SELECT p.id,p.title,r.id AS "latestApprovedRevisionId",r.revision_number AS "revisionNumber",
+    const editorial =
+      hasStyle && channel
+        ? await readEditorialStyle(client, channelId)
+        : undefined;
+    const status = !channel
+      ? "new-channel"
+      : !hasStyle
+        ? "migration-pending"
+        : !editorial
+          ? "missing"
+          : !editorialStyleMatchesChannel(editorial.style, channel)
+            ? "stale"
+            : editorial.style.reviewStatus === "approved"
+              ? "approved"
+              : "draft";
+    const projects = (
+      await client.query(
+        `SELECT p.id,p.title,r.id AS "latestApprovedRevisionId",r.revision_number AS "revisionNumber",
         r.brief, r.storyboard->>'title' AS "storyboardTitle",
         (SELECT coalesce(jsonb_agg(jsonb_build_object('id',s->>'id','type',s->>'type','title',s->'props'->>'title')),'[]'::jsonb)
           FROM jsonb_array_elements(coalesce(r.storyboard->'scenes','[]'::jsonb)) s) AS scenes
        FROM creator_channel_projects m JOIN projects p ON p.id=m.project_id
        LEFT JOIN LATERAL (SELECT id,revision_number,brief,storyboard FROM revisions
          WHERE project_id=p.id AND status='approved' ORDER BY revision_number DESC LIMIT 1) r ON true
-       WHERE m.channel_id=$1 ${ledger.some((r) => r.version === 27) ? "AND NOT EXISTS (SELECT 1 FROM project_trash t WHERE t.project_id=p.id)" : ""} ORDER BY p.updated_at DESC,p.id LIMIT 30`, [channelId])).rows;
+       WHERE m.channel_id=$1 ${ledger.some((r) => r.version === 27) ? "AND NOT EXISTS (SELECT 1 FROM project_trash t WHERE t.project_id=p.id)" : ""} ORDER BY p.updated_at DESC,p.id LIMIT 30`,
+        [channelId],
+      )
+    ).rows;
     // Metadata only; uploaded/generated media is not a reusable approved
     // character or artwork merely because an asset exists in storage.
-    const imageInventory = (await client.query(
-      "SELECT id,sha256,metadata->>'mimeType' AS \"mimeType\",metadata->'provenance' AS provenance FROM assets WHERE kind='image' ORDER BY id LIMIT 10001")).rows;
-    const existingChannelIds = bootstrap ? (await client.query<{id: string; name: string}>(
-      "SELECT id,name FROM creator_channels ORDER BY id LIMIT 1001",
-    )).rows : [];
-    assert.ok(existingChannelIds.length <= 1000, "Channel inventory exceeds bootstrap limit.");
-    snapshot = { channel, presets, editorialStyle: editorial ?? null, editorialStyleStatus: status,
-      contextMode: bootstrap ? "bootstrap" : "existing-channel", proposedChannelId: bootstrap ? channelId : null,
-      presetScope: bootstrap ? "latest-version-of-each-existing-preset" : "exact-channel-roster",
-      existingChannelIds, editorialStyleSchemaInstalled: hasStyle,
-      ledger, recentProjects: projects, recentProjectsLimit: 30,
+    const imageInventory = (
+      await client.query(
+        "SELECT id,sha256,metadata->>'mimeType' AS \"mimeType\",metadata->'provenance' AS provenance FROM assets WHERE kind='image' ORDER BY id LIMIT 10001",
+      )
+    ).rows;
+    const existingChannelIds = bootstrap
+      ? (
+          await client.query<{ id: string; name: string }>(
+            "SELECT id,name FROM creator_channels ORDER BY id LIMIT 1001",
+          )
+        ).rows
+      : [];
+    assert.ok(
+      existingChannelIds.length <= 1000,
+      "Channel inventory exceeds bootstrap limit.",
+    );
+    snapshot = {
+      channel,
+      presets,
+      editorialStyle: editorial ?? null,
+      editorialStyleStatus: status,
+      contextMode: bootstrap ? "bootstrap" : "existing-channel",
+      proposedChannelId: bootstrap ? channelId : null,
+      presetScope: bootstrap
+        ? "latest-version-of-each-existing-preset"
+        : "exact-channel-roster",
+      existingChannelIds,
+      editorialStyleSchemaInstalled: hasStyle,
+      ledger,
+      recentProjects: projects,
+      recentProjectsLimit: 30,
       registeredImageInventory: imageInventory.slice(0, 10000),
-      registeredImageInventoryTruncated: imageInventory.length > 10000 };
+      registeredImageInventoryTruncated: imageInventory.length > 10000,
+    };
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -131,23 +243,57 @@ async function exportContext(channelId: string, bootstrap = false) {
     await pool.end();
   }
   const gitHead = run("git", ["rev-parse", "HEAD"]);
-  assert.equal(run("git", ["status", "--porcelain"]), "", "Commit source changes before exporting context.");
+  assert.equal(
+    run("git", ["status", "--porcelain"]),
+    "",
+    "Commit source changes before exporting context.",
+  );
   const activeImages: Record<string, unknown> = {};
   for (const service of ["studio", "worker"]) {
     try {
-      const info = run("docker", ["inspect", "--format", '{{json .Config.Image}} {{json .Image}} {{json .State.Running}} {{json (index .Config.Labels "org.opencontainers.image.revision")}}', "framepilot-" + service + "-1"]);
-      const [tag, id, running, source] = info.split(" ").map((item) => JSON.parse(item));
+      const info = run("docker", [
+        "inspect",
+        "--format",
+        '{{json .Config.Image}} {{json .Image}} {{json .State.Running}} {{json (index .Config.Labels "org.opencontainers.image.revision")}}',
+        "framepilot-" + service + "-1",
+      ]);
+      const [tag, id, running, source] = info
+        .split(" ")
+        .map((item) => JSON.parse(item));
       activeImages[service] = { tag, id, running, sourceRevision: source };
-    } catch { activeImages[service] = null; }
+    } catch {
+      activeImages[service] = null;
+    }
   }
-  const artwork = JSON.parse(run("python3", ["-B", "scripts/framepilot-authoring-artwork-inventory.py"]));
+  const artwork = JSON.parse(
+    run("python3", ["-B", "scripts/framepilot-authoring-artwork-inventory.py"]),
+  );
   const schema = getAuthoredStoryboardJsonSchema();
   const capabilities = {
     note: "Source vocabulary, not a guarantee of deployed or workflow eligibility. Verify the exact selected brief, schema and runtime.",
     visualSources: VISUAL_SOURCE_IDS,
-    authoredArtworkV1: { policy: "authored-native-artwork-v1", status: "source-only; verify deployed runtime and editorial review", catalog: BUNDLED_ARTWORK_V1, minimumSceneFraction: 1/3, legacySketchesAllowed: false },
+    authoredArtworkV2: {
+      policy: "authored-native-artwork-v2",
+      status: "source-only; Mac motion and editorial review pending",
+      catalog: BUNDLED_ARTWORK_V1,
+      roles: ACTOR_ARTWORK_ROLES,
+      treatments: ACTOR_ARTWORK_TREATMENTS,
+      minimumComposedSceneFraction: 1 / 3,
+      legacySketchesAllowed: false,
+      oneStylePerScene: true,
+    },
+    authoredArtworkV1: {
+      policy: "authored-native-artwork-v1",
+      status:
+        "historical only; failed Mac editorial still review; do not author new videos",
+      catalog: BUNDLED_ARTWORK_V1,
+      minimumSceneFraction: 1 / 3,
+      legacySketchesAllowed: false,
+    },
     diagramKinds: DIAGRAM_OBJECT_KINDS,
-    architectureAssetIds: ArchitectureArtworkBindingSchema.shape.nodes.element.shape.assetId.options,
+    architectureAssetIds:
+      ArchitectureArtworkBindingSchema.shape.nodes.element.shape.assetId
+        .options,
     illustratedAssetKinds: ILLUSTRATED_ASSET_KINDS_V1,
     illustratedLayouts: ILLUSTRATED_LAYOUTS_V1,
     figureActions: FIGURE_ACTIONS,
@@ -157,76 +303,165 @@ async function exportContext(channelId: string, bootstrap = false) {
     cast: CinematicCastSchema.options,
     narrationVoices: NarrationSettingsSchema.shape.voiceId.options,
     defaultNarration: DEFAULT_NARRATION_SETTINGS,
-    currentAuthoredImport: "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, calibrated Kokoro af_sarah speed 1. Same per-scene eligibility as authored documentary v2; source and isolated native API qualified at 1ab38905; browser, deployed runtime and actual cross-channel production pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
+    currentAuthoredImport:
+      "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, calibrated Kokoro af_sarah speed 1. Same per-scene eligibility as authored documentary v2; source and isolated native API qualified at 1ab38905; browser, deployed runtime and actual cross-channel production pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
     authoredMotionV1: ["highlight", "packet"],
-    authoredMotionV2: ["highlight", "packet", "enter", "exit", "pulse", "reject", "state", "move", "draw", "probe"],
+    authoredMotionV2: [
+      "highlight",
+      "packet",
+      "enter",
+      "exit",
+      "pulse",
+      "reject",
+      "state",
+      "move",
+      "draw",
+      "probe",
+    ],
     productionLine: {
-      audioMastering: "Adapter qualified at f1ee7b3f, not deployed: narration-master-v1 for final native standard/modular worker exports: measured -16 LUFS ±1, peak ≤ -1 dBTP, 48 kHz and original channel count. No per-video mastering flags; verify actual deployment and export receipt. Actual retained clip measured -16.02 LUFS, -1.98 dBTP with unchanged picture and exact timeline. Standard native worker lifecycle qualified at c317375c on actual retained speech: -16.02 LUFS, -1.98 dBTP, atomic export and artifact rejection passed. Modular native worker qualified at af984495 on a short synthetic 64-scene/eight-episode fixture: -16.01 LUFS, exact 982 frames and tamper rejection passed. Release qualification pending; existing completed exports and brand exports unchanged.",
+      audioMastering:
+        "Adapter qualified at f1ee7b3f, not deployed: narration-master-v1 for final native standard/modular worker exports: measured -16 LUFS ±1, peak ≤ -1 dBTP, 48 kHz and original channel count. No per-video mastering flags; verify actual deployment and export receipt. Actual retained clip measured -16.02 LUFS, -1.98 dBTP with unchanged picture and exact timeline. Standard native worker lifecycle qualified at c317375c on actual retained speech: -16.02 LUFS, -1.98 dBTP, atomic export and artifact rejection passed. Modular native worker qualified at af984495 on a short synthetic 64-scene/eight-episode fixture: -16.01 LUFS, exact 982 frames and tamper rejection passed. Release qualification pending; existing completed exports and brand exports unchanged.",
       contract: "docs/production-line.md",
-      authoredDocumentaryV2: "Source-only authored-technical-documentary-v2: 900–1200s English ordinary-theme native import with complete storyboard, explicit standard-artwork diagrams and authored motion/structured mechanism, existing line/bar charts with labels and provenance, typography, comparison, whiteboard and takeaways. No generative storyboard or scene proposals. Source qualified at cb207e81; deployment pending. Do not use until deployed.",
-      routineProduction: "Data-only seven-file authored package, ordinary Studio lifecycle. No per-video renderer or build.",
+      authoredDocumentaryV2:
+        "Source-only authored-technical-documentary-v2: 900–1200s English ordinary-theme native import with complete storyboard, explicit standard-artwork diagrams and authored motion/structured mechanism, existing line/bar charts with labels and provenance, typography, comparison, whiteboard and takeaways. No generative storyboard or scene proposals. Source qualified at cb207e81; deployment pending. Do not use until deployed.",
+      routineProduction:
+        "Data-only seven-file authored package, ordinary Studio lifecycle. No per-video renderer or build.",
       portabilityGate: "bash scripts/qualify-production-line.sh",
-      comparisonV2: "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
-      flowV2: "Source-qualified at e4e26ab3, not deployed: flow-v2: same finite tokens and exact measured phases; nonadjacent declared routes, up to two disjoint presentation-only groups and two or three simultaneous transfers. Existing obstacle-aware layout; original graph and artwork preserved. No new execution semantics. Combined actual visual technical review passed; editorial and deployment approval pending.",
-      flowV1: "Source-qualified at d7029e5f, not deployed: generic flow-v1: 2–4 ordered flat graph actors, 1–6 uniquely identified illustrative tokens, 2–6 exact spoken transfer/hold phases, adjacent directed edges and measured windows. No measured workload, queue capacity or delivery semantics. Combined actual visual technical review passed; editorial and deployment approval pending.",
-      comparisonV1: "Source-qualified at 8e8a19b4, not deployed: generic comparison-v1: 2–4 measured spoken phases, 1–2 timeline or statement panels per phase, normalized illustrative event positions and semantic tones. Combined actual visual technical review passed; editorial and deployment approval pending.",
-      stateSequenceV1: "Source-qualified at c7b47132, not deployed: generic state-sequence-v1: 2–4 exact spoken steps, 2–3 graph actor rows, authored summaries/cells and semantic tones. Verify actual deployed runtime and qualification. Existing review-specific treatments are compatibility evidence, not the preferred generic vocabulary.",
+      comparisonV2:
+        "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      flowV2:
+        "Source-qualified at e4e26ab3, not deployed: flow-v2: same finite tokens and exact measured phases; nonadjacent declared routes, up to two disjoint presentation-only groups and two or three simultaneous transfers. Existing obstacle-aware layout; original graph and artwork preserved. No new execution semantics. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      flowV1:
+        "Source-qualified at d7029e5f, not deployed: generic flow-v1: 2–4 ordered flat graph actors, 1–6 uniquely identified illustrative tokens, 2–6 exact spoken transfer/hold phases, adjacent directed edges and measured windows. No measured workload, queue capacity or delivery semantics. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      comparisonV1:
+        "Source-qualified at 8e8a19b4, not deployed: generic comparison-v1: 2–4 measured spoken phases, 1–2 timeline or statement panels per phase, normalized illustrative event positions and semantic tones. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      stateSequenceV1:
+        "Source-qualified at c7b47132, not deployed: generic state-sequence-v1: 2–4 exact spoken steps, 2–3 graph actor rows, authored summaries/cells and semantic tones. Verify actual deployed runtime and qualification. Existing review-specific treatments are compatibility evidence, not the preferred generic vocabulary.",
     },
-    commitRedeliveryDetailV1: "Source-only illustrative ordered state lanes for a committed transaction, crash before acknowledgement, possible redelivery and duplicate handling. Exact graph and caption phrases required; no inferred outcomes or measured data. Qualification and deployment pending.",
-    retryTimingDetailV1: "Source-only explicit illustrative retry schedule comparisons, broker/worker/dependency routes, four exact measured narration phases. No actual delay values, retry counts or guarantees. Local qualification and deployment pending.",
-    queueBufferingDetailV1: "Source-only explicit illustrative producer/queue/consumer graph, two exact growth/catch-up anchors, canonical measured windows and original panel geometry with retained standard artwork badges. Requires local qualification and deployed runtime.",
-    authoredMotionV2Scope: "Explicit nonconceptual authored diagrams; conceptual remains highlight-only. Source vocabulary only; check deployed revision and qualification. No queue occupancy, code/data panels or cross-scene state implied.",
-    contracts: ["packages/schemas/src/scenes.ts", "packages/schemas/src/storyboard.ts",
-      "packages/schemas/src/creator-native-theme.ts", "packages/schemas/src/authored-motion.ts",
-      "packages/schemas/src/choreography.ts", "packages/schemas/src/diagram-objects.ts",
-      "packages/schemas/src/illustrated-composition.ts", "packages/schemas/src/object-animations.ts"],
+    commitRedeliveryDetailV1:
+      "Source-only illustrative ordered state lanes for a committed transaction, crash before acknowledgement, possible redelivery and duplicate handling. Exact graph and caption phrases required; no inferred outcomes or measured data. Qualification and deployment pending.",
+    retryTimingDetailV1:
+      "Source-only explicit illustrative retry schedule comparisons, broker/worker/dependency routes, four exact measured narration phases. No actual delay values, retry counts or guarantees. Local qualification and deployment pending.",
+    queueBufferingDetailV1:
+      "Source-only explicit illustrative producer/queue/consumer graph, two exact growth/catch-up anchors, canonical measured windows and original panel geometry with retained standard artwork badges. Requires local qualification and deployed runtime.",
+    authoredMotionV2Scope:
+      "Explicit nonconceptual authored diagrams; conceptual remains highlight-only. Source vocabulary only; check deployed revision and qualification. No queue occupancy, code/data panels or cross-scene state implied.",
+    contracts: [
+      "packages/schemas/src/scenes.ts",
+      "packages/schemas/src/storyboard.ts",
+      "packages/schemas/src/creator-native-theme.ts",
+      "packages/schemas/src/authored-motion.ts",
+      "packages/schemas/src/choreography.ts",
+      "packages/schemas/src/diagram-objects.ts",
+      "packages/schemas/src/illustrated-composition.ts",
+      "packages/schemas/src/object-animations.ts",
+    ],
   };
   await mkdir(resolve(root, "tmp"), { recursive: true, mode: 0o700 });
-  const dir = await mkdtemp(resolve(root, "tmp", "channel-authoring-" + channelId + "-"));
+  const dir = await mkdtemp(
+    resolve(root, "tmp", "channel-authoring-" + channelId + "-"),
+  );
   const write = async (name: string, data: unknown) =>
-    writeFile(resolve(dir, name), JSON.stringify(data, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+    writeFile(resolve(dir, name), JSON.stringify(data, null, 2) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
   await write("artwork-inventory.json", artwork);
   await write("storyboard-wire-schema.json", schema);
   await write("context.json", {
-    schemaVersion: 1, exportedAt: new Date().toISOString(), sourceRevision: gitHead,
-    activeImages, ...snapshot, capabilities,
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    sourceRevision: gitHead,
+    activeImages,
+    ...snapshot,
+    capabilities,
     artworkSummary: artwork.summary,
     hashConvention: "SHA-256 of canonical JSON for JSON file/record digests",
-    files: { artwork: { name: "artwork-inventory.json", sha256: artifactHash(artwork) },
-      storyboardWire: { name: "storyboard-wire-schema.json", sha256: artifactHash(schema) } },
-    notes: ["Approved storyboards are not proof of accepted editorial style.",
+    files: {
+      artwork: {
+        name: "artwork-inventory.json",
+        sha256: artifactHash(artwork),
+      },
+      storyboardWire: {
+        name: "storyboard-wire-schema.json",
+        sha256: artifactHash(schema),
+      },
+    },
+    notes: [
+      "Approved storyboards are not proof of accepted editorial style.",
       "Registered images are global metadata only, not a rights approval or supported renderer asset.",
-      "The wire schema is supplementary; domain validation in source is authoritative."],
+      "The wire schema is supplementary; domain validation in source is authoritative.",
+    ],
   });
-  console.log(JSON.stringify({ directory: dir, channelId, editorialStyleStatus: snapshot.editorialStyleStatus,
-    files: ["context.json", "artwork-inventory.json", "storyboard-wire-schema.json"],
-    databaseModifications: false, newInferenceRequests: 0 }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        directory: dir,
+        channelId,
+        editorialStyleStatus: snapshot.editorialStyleStatus,
+        files: [
+          "context.json",
+          "artwork-inventory.json",
+          "storyboard-wire-schema.json",
+        ],
+        databaseModifications: false,
+        newInferenceRequests: 0,
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 async function main() {
   const [command, arg, expected, approval, ...extra] = process.argv.slice(2);
-  if (extra.length || !arg) throw Error("Expected export <channel-id>, bootstrap <new-channel-id>, or save <style.json> <expected-version> --approve|--draft.");
-  if ((command === "export" || command === "bootstrap") && expected === undefined) {
+  if (extra.length || !arg)
+    throw Error(
+      "Expected export <channel-id>, bootstrap <new-channel-id>, or save <style.json> <expected-version> --approve|--draft.",
+    );
+  if (
+    (command === "export" || command === "bootstrap") &&
+    expected === undefined
+  ) {
     await exportContext(IdSchema.parse(arg), command === "bootstrap");
     return;
   }
-  if (command !== "save" || !expected || !/^(0|[1-9][0-9]{0,9})$/.test(expected) ||
-      !["--approve", "--draft"].includes(approval ?? ""))
+  if (
+    command !== "save" ||
+    !expected ||
+    !/^(0|[1-9][0-9]{0,9})$/.test(expected) ||
+    !["--approve", "--draft"].includes(approval ?? "")
+  )
     throw Error("Expected explicit style save mode and version.");
-  const style = ChannelEditorialStyleV1Schema.parse(JSON.parse(await readFile(resolve(arg), "utf8")));
+  const style = ChannelEditorialStyleV1Schema.parse(
+    JSON.parse(await readFile(resolve(arg), "utf8")),
+  );
   if ((approval === "--approve") !== (style.reviewStatus === "approved"))
     throw Error("Explicit approval must match the saved style review status.");
   const pool = localPool();
   try {
-    const ledger = await pool.query("SELECT 1 FROM framepilot_migrations WHERE version=26");
-    if (ledger.rowCount !== 1) throw Error("Migration 026 is not installed; do not bypass the migration gate.");
-    const saved = await new ChannelEditorialStyleRepository(pool).append(style, Number(expected));
+    const ledger = await pool.query(
+      "SELECT 1 FROM framepilot_migrations WHERE version=26",
+    );
+    if (ledger.rowCount !== 1)
+      throw Error(
+        "Migration 026 is not installed; do not bypass the migration gate.",
+      );
+    const saved = await new ChannelEditorialStyleRepository(pool).append(
+      style,
+      Number(expected),
+    );
     console.log(JSON.stringify(saved, null, 2));
-  } finally { await pool.end(); }
+  } finally {
+    await pool.end();
+  }
 }
 main().catch((error: unknown) => {
   // Avoid printing credentials or raw DB connection errors.
-  console.error(error instanceof assert.AssertionError ? error.message :
-    "Channel authoring command failed. Check local channel identity, schema, files and expected version.");
+  console.error(
+    error instanceof assert.AssertionError
+      ? error.message
+      : "Channel authoring command failed. Check local channel identity, schema, files and expected version.",
+  );
   process.exitCode = 1;
 });

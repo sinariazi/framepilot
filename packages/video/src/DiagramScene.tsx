@@ -1,4 +1,13 @@
-import { conceptualDetailStart, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows, flowWindows, type Scene } from "@framepilot/schemas";
+import {
+  conceptualDetailStart,
+  queueBufferingWindows,
+  retryTimingWindows,
+  commitRedeliveryWindows,
+  stateSequenceWindows,
+  comparisonWindows,
+  flowWindows,
+  type Scene,
+} from "@framepilot/schemas";
 import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { graphLayout, edgeEndpoints, stagedProgress } from "./geometry.ts";
@@ -38,11 +47,21 @@ export function DiagramVisual({
       return (
         <AuthoredRoutedFlowVisual
           diagram={scene.props}
+          actorArtwork={scene.actorArtwork}
           detail={scene.conceptualDetail}
           theme={theme}
           format={format}
           frame={frame}
-          windows={captions?.length ? flowWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+          windows={
+            captions?.length
+              ? flowWindows(
+                  scene.conceptualDetail,
+                  captions,
+                  format.fps,
+                  durationInFrames,
+                )
+              : undefined
+          }
         />
       );
     if (scene.conceptualDetail?.kind === "flow-v1")
@@ -53,29 +72,61 @@ export function DiagramVisual({
           theme={theme}
           format={format}
           frame={frame}
-          windows={captions?.length ? flowWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+          windows={
+            captions?.length
+              ? flowWindows(
+                  scene.conceptualDetail,
+                  captions,
+                  format.fps,
+                  durationInFrames,
+                )
+              : undefined
+          }
         />
       );
-    if (scene.conceptualDetail?.kind === "comparison-v1" || scene.conceptualDetail?.kind === "comparison-v2")
+    if (
+      scene.conceptualDetail?.kind === "comparison-v1" ||
+      scene.conceptualDetail?.kind === "comparison-v2"
+    )
       return (
         <AuthoredComparisonVisual
           diagram={scene.props}
+          actorArtwork={scene.actorArtwork}
           detail={scene.conceptualDetail}
           theme={theme}
           format={format}
           frame={frame}
-          windows={captions?.length ? comparisonWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+          windows={
+            captions?.length
+              ? comparisonWindows(
+                  scene.conceptualDetail,
+                  captions,
+                  format.fps,
+                  durationInFrames,
+                )
+              : undefined
+          }
         />
       );
     if (scene.conceptualDetail?.kind === "state-sequence-v1")
       return (
         <AuthoredStateSequenceVisual
           diagram={scene.props}
+          actorArtwork={scene.actorArtwork}
           detail={scene.conceptualDetail}
           theme={theme}
           format={format}
           frame={frame}
-          windows={captions?.length ? stateSequenceWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+          windows={
+            captions?.length
+              ? stateSequenceWindows(
+                  scene.conceptualDetail,
+                  captions,
+                  format.fps,
+                  durationInFrames,
+                )
+              : undefined
+          }
         />
       );
     if (scene.conceptualDetail?.kind === "commit-redelivery-v1")
@@ -86,7 +137,16 @@ export function DiagramVisual({
           theme={theme}
           format={format}
           frame={frame}
-          timing={captions?.length ? commitRedeliveryWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+          timing={
+            captions?.length
+              ? commitRedeliveryWindows(
+                  scene.conceptualDetail,
+                  captions,
+                  format.fps,
+                  durationInFrames,
+                )
+              : undefined
+          }
         />
       );
     if (scene.conceptualDetail?.kind === "retry-timing-v1")
@@ -98,7 +158,16 @@ export function DiagramVisual({
           format={format}
           frame={frame}
           plan={scene.objectAnimation?.plan}
-          timing={captions?.length ? retryTimingWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+          timing={
+            captions?.length
+              ? retryTimingWindows(
+                  scene.conceptualDetail,
+                  captions,
+                  format.fps,
+                  durationInFrames,
+                )
+              : undefined
+          }
         />
       );
     if (scene.conceptualDetail?.kind === "queue-buffering-v1")
@@ -110,7 +179,16 @@ export function DiagramVisual({
           format={format}
           frame={frame}
           plan={scene.objectAnimation?.plan}
-          timing={captions?.length ? queueBufferingWindows(scene.conceptualDetail, captions, format.fps, durationInFrames) : undefined}
+          timing={
+            captions?.length
+              ? queueBufferingWindows(
+                  scene.conceptualDetail,
+                  captions,
+                  format.fps,
+                  durationInFrames,
+                )
+              : undefined
+          }
         />
       );
     if (

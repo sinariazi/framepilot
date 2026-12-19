@@ -21,7 +21,14 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
-import { queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows, flowWindows } from "./conceptual-detail.ts";
+import {
+  queueBufferingWindows,
+  retryTimingWindows,
+  commitRedeliveryWindows,
+  stateSequenceWindows,
+  comparisonWindows,
+  flowWindows,
+} from "./conceptual-detail.ts";
 import { resolveNativeBrandTransition } from "./brand-presentation.ts";
 import {
   ExecutionBindingSchema,
@@ -205,6 +212,7 @@ export const VideoManifestSchema = z
       if (
         entry.architectureArtwork &&
         (entry.scene.type !== "diagram" ||
+          entry.scene.actorArtwork ||
           !("objectVersion" in entry.scene.props) ||
           JSON.stringify(entry.architectureArtwork) !==
             JSON.stringify(
@@ -218,62 +226,154 @@ export const VideoManifestSchema = z
           [...path, "architectureArtwork"],
           "Invalid or stale architecture artwork binding.",
         );
-      if (entry.choreography && entry.scene.type === "diagram" &&
-          entry.scene.conceptualDetail?.kind === "queue-buffering-v1") {
+      if (
+        entry.choreography &&
+        entry.scene.type === "diagram" &&
+        entry.scene.conceptualDetail?.kind === "queue-buffering-v1"
+      ) {
         try {
-          queueBufferingWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+          queueBufferingWindows(
+            entry.scene.conceptualDetail,
+            entry.captions,
+            fps,
+            entry.durationInFrames,
+          );
         } catch {
-          issue([...path, "scene", "conceptualDetail"], "Buffering phases must resolve against measured captions.");
+          issue(
+            [...path, "scene", "conceptualDetail"],
+            "Buffering phases must resolve against measured captions.",
+          );
         }
       }
-      if (entry.choreography && entry.scene.type === "diagram" &&
-          entry.scene.conceptualDetail?.kind === "retry-timing-v1") {
+      if (
+        entry.choreography &&
+        entry.scene.type === "diagram" &&
+        entry.scene.conceptualDetail?.kind === "retry-timing-v1"
+      ) {
         try {
-          retryTimingWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+          retryTimingWindows(
+            entry.scene.conceptualDetail,
+            entry.captions,
+            fps,
+            entry.durationInFrames,
+          );
         } catch {
-          issue([...path, "scene", "conceptualDetail"], "Retry phases must resolve against measured captions.");
+          issue(
+            [...path, "scene", "conceptualDetail"],
+            "Retry phases must resolve against measured captions.",
+          );
         }
       }
-      if (entry.choreography && entry.scene.type === "diagram" &&
-          entry.scene.conceptualDetail?.kind === "commit-redelivery-v1") {
+      if (
+        entry.choreography &&
+        entry.scene.type === "diagram" &&
+        entry.scene.conceptualDetail?.kind === "commit-redelivery-v1"
+      ) {
         try {
-          commitRedeliveryWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+          commitRedeliveryWindows(
+            entry.scene.conceptualDetail,
+            entry.captions,
+            fps,
+            entry.durationInFrames,
+          );
         } catch {
-          issue([...path, "scene", "conceptualDetail"], "Commit/redelivery phases must resolve against measured captions.");
+          issue(
+            [...path, "scene", "conceptualDetail"],
+            "Commit/redelivery phases must resolve against measured captions.",
+          );
         }
       }
       // Intermediate audio timelines are parsed before measured choreography.
       // Final narrated rendering independently requires the creator binding.
-      if (entry.choreography && entry.scene.type === "diagram" && entry.scene.conceptualDetail?.kind === "state-sequence-v1") {
-        if (entry.choreography.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
-          issue([...path, "scene", "conceptualDetail"], "State sequence requires measured creator motion and exact standard artwork.");
+      if (
+        entry.choreography &&
+        entry.scene.type === "diagram" &&
+        entry.scene.conceptualDetail?.kind === "state-sequence-v1"
+      ) {
+        if (
+          entry.choreography.origin !== "creator" ||
+          (!entry.scene.actorArtwork &&
+            entry.architectureArtwork?.version !== 2)
+        ) {
+          issue(
+            [...path, "scene", "conceptualDetail"],
+            "State sequence requires measured creator motion and exact standard artwork.",
+          );
         } else {
           try {
-            stateSequenceWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+            stateSequenceWindows(
+              entry.scene.conceptualDetail,
+              entry.captions,
+              fps,
+              entry.durationInFrames,
+            );
           } catch {
-            issue([...path, "scene", "conceptualDetail"], "State sequence phases must resolve against measured captions.");
+            issue(
+              [...path, "scene", "conceptualDetail"],
+              "State sequence phases must resolve against measured captions.",
+            );
           }
         }
       }
-      if (entry.choreography && entry.scene.type === "diagram" && (entry.scene.conceptualDetail?.kind === "comparison-v1" || entry.scene.conceptualDetail?.kind === "comparison-v2")) {
-        if (entry.choreography.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
-          issue([...path, "scene", "conceptualDetail"], "Comparison requires measured creator motion and exact standard artwork.");
+      if (
+        entry.choreography &&
+        entry.scene.type === "diagram" &&
+        (entry.scene.conceptualDetail?.kind === "comparison-v1" ||
+          entry.scene.conceptualDetail?.kind === "comparison-v2")
+      ) {
+        if (
+          entry.choreography.origin !== "creator" ||
+          (!entry.scene.actorArtwork &&
+            entry.architectureArtwork?.version !== 2)
+        ) {
+          issue(
+            [...path, "scene", "conceptualDetail"],
+            "Comparison requires measured creator motion and exact standard artwork.",
+          );
         } else {
           try {
-            comparisonWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+            comparisonWindows(
+              entry.scene.conceptualDetail,
+              entry.captions,
+              fps,
+              entry.durationInFrames,
+            );
           } catch {
-            issue([...path, "scene", "conceptualDetail"], "Comparison phases must resolve against measured captions.");
+            issue(
+              [...path, "scene", "conceptualDetail"],
+              "Comparison phases must resolve against measured captions.",
+            );
           }
         }
       }
-      if (entry.choreography && entry.scene.type === "diagram" && (entry.scene.conceptualDetail?.kind === "flow-v1" || entry.scene.conceptualDetail?.kind === "flow-v2")) {
-        if (entry.choreography.origin !== "creator" || entry.architectureArtwork?.version !== 2) {
-          issue([...path, "scene", "conceptualDetail"], "Illustrative flow requires measured creator motion and exact standard artwork.");
+      if (
+        entry.choreography &&
+        entry.scene.type === "diagram" &&
+        (entry.scene.conceptualDetail?.kind === "flow-v1" ||
+          entry.scene.conceptualDetail?.kind === "flow-v2")
+      ) {
+        if (
+          entry.choreography.origin !== "creator" ||
+          (!entry.scene.actorArtwork &&
+            entry.architectureArtwork?.version !== 2)
+        ) {
+          issue(
+            [...path, "scene", "conceptualDetail"],
+            "Illustrative flow requires measured creator motion and exact standard artwork.",
+          );
         } else {
           try {
-            flowWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+            flowWindows(
+              entry.scene.conceptualDetail,
+              entry.captions,
+              fps,
+              entry.durationInFrames,
+            );
           } catch {
-            issue([...path, "scene", "conceptualDetail"], "Illustrative flow phases must resolve against measured captions.");
+            issue(
+              [...path, "scene", "conceptualDetail"],
+              "Illustrative flow phases must resolve against measured captions.",
+            );
           }
         }
       }
@@ -375,7 +475,7 @@ export type VideoManifest = z.infer<typeof VideoManifestSchema>;
 
 // Render-only projection; never use this to replace an approved storyboard.
 export function effectiveScene(entry: ResolvedScene): Scene {
-  const projected = {...entry.scene};
+  const projected = { ...entry.scene };
   if (projected.type === "diagram" && entry.choreography)
     delete projected.authoredMotion;
   const scene = entry.choreography

@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import {
+  SceneSchema,
+  actorArtworkSelection,
+  SceneWireSchema,
+  productionVisualIssue,
+  effectiveScene,
+  getAuthoredStoryboardJsonSchema,
+  getStoryboardJsonSchema,
+  AUTHORED_NATIVE_VISUAL_POLICY,
+  VideoManifestSchema,
+  type Scene,
+} from "@framepilot/schemas";
+import { validateNarratedManifest } from "@framepilot/video/contracts";
+import {
+  buildComposedFixture,
+  composedBrief,
+  composedFixture,
+} from "./composed-artwork-qualification.ts";
+
+const diagram = (scene: Scene) => {
+  if (scene.type !== "diagram") throw Error("Expected diagram");
+  return scene;
+};
+describe("composed artwork across the shared pipeline", () => {
+  it("binds every actor to exact role, digest and family outside the model wire", () => {
+    const valid = diagram(composedFixture().scenes[0]!);
+    expect(SceneWireSchema.safeParse(valid).success).toBe(false);
+    expect(JSON.stringify(getStoryboardJsonSchema())).not.toContain(
+      "actorArtwork",
+    );
+    expect(JSON.stringify(getAuthoredStoryboardJsonSchema())).toContain(
+      "actorArtwork",
+    );
+    for (const mutate of [
+      (bad: typeof valid) => {
+        bad.actorArtwork!.nodes[0]!.sha256 = "0".repeat(64);
+      },
+      (bad: typeof valid) => {
+        bad.actorArtwork!.nodes.pop();
+      },
+      (bad: typeof valid) => {
+        bad.actorArtwork!.nodes[0] = {
+          ...bad.actorArtwork!.nodes[1]!,
+          nodeId: "browser",
+        };
+      },
+      (bad: typeof valid) => {
+        bad.actorArtwork!.nodes[1]!.nodeId = "browser";
+      },
+      (bad: typeof valid) => {
+        bad.actorArtwork!.nodes[0] = actorArtworkSelection(
+          "browser",
+          "fluent:laptop",
+        );
+      },
+    ]) {
+      const bad = structuredClone(valid);
+      mutate(bad);
+      expect(SceneSchema.safeParse(bad).success).toBe(false);
+    }
+    const entries = composedFixture().scenes.map((scene) => ({ scene }));
+    expect(productionVisualIssue(composedBrief, entries)).toBeUndefined();
+    expect(
+      productionVisualIssue(
+        {
+          ...composedBrief,
+          documentaryVisualPolicy: AUTHORED_NATIVE_VISUAL_POLICY,
+        },
+        entries,
+      ),
+    ).toContain("requires");
+    expect(
+      productionVisualIssue(composedBrief, [
+        entries[0]!,
+        { scene: { ...entries[0]!.scene, id: "repeat" } },
+      ]),
+    ).toContain("repeat");
+    const noArt = structuredClone(valid);
+    delete noArt.actorArtwork;
+    expect(productionVisualIssue(composedBrief, [{ scene: noArt }])).toContain(
+      "actor-artwork",
+    );
+  });
+  for (const portrait of [false, true])
+    it(
+      "qualifies measured creator motion and frozen bindings: " +
+        (portrait ? "portrait" : "landscape"),
+      async () => {
+        const manifest = await buildComposedFixture(portrait);
+        for (const entry of manifest.scenes) {
+          const scene = diagram(effectiveScene(entry));
+          expect(scene.actorArtwork).toEqual(diagram(entry.scene).actorArtwork);
+          expect(entry.choreography?.origin).toBe("creator");
+        }
+        const stale = structuredClone(manifest);
+        stale.scenes[0]!.captions[0]!.text = "Unrelated speech";
+        expect(() => validateNarratedManifest(stale, "burned-in")).toThrow();
+        const missing = structuredClone(manifest);
+        delete missing.scenes[0]!.choreography;
+        expect(() => validateNarratedManifest(missing, "burned-in")).toThrow();
+        expect(VideoManifestSchema.safeParse(manifest).success).toBe(true);
+      },
+    );
+});

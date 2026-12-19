@@ -1,104 +1,333 @@
-import type { IllustrativeComparisonDetail, ObjectDiagramProps, Theme, VideoFormat } from "@framepilot/schemas";
+import type {
+  ActorArtwork,
+  IllustrativeComparisonDetail,
+  ObjectDiagramProps,
+  Theme,
+  VideoFormat,
+} from "@framepilot/schemas";
+import { ActorArtworkGraphic } from "./ActorArtworkGraphic.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { AuthoredEvidencePanel } from "./AuthoredEvidencePanel.tsx";
 import { IllustrativeTimeline } from "./IllustrativeTimeline.tsx";
-import { semanticPalette, stateSequenceStage } from "./AuthoredStateSequenceVisual.tsx";
+import {
+  semanticPalette,
+  stateSequenceStage,
+} from "./AuthoredStateSequenceVisual.tsx";
 import { themeTokens } from "./layout.ts";
 
 type Window = { startFrame: number; endFrame: number };
 
-export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame, windows }: {
+export function AuthoredComparisonVisual({
+  diagram,
+  detail,
+  theme,
+  format,
+  frame,
+  windows,
+  actorArtwork,
+}: {
   diagram: ObjectDiagramProps;
   detail: IllustrativeComparisonDetail;
   theme: Theme;
   format: VideoFormat;
   frame: number;
   windows?: readonly Window[];
+  actorArtwork?: ActorArtwork;
 }) {
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const portrait = format.height > format.width;
-  const w = portrait ? 900 : 1600, h = portrait ? 1320 : 900;
+  const w = portrait ? 900 : 1600,
+    h = portrait ? 1320 : 900;
   const active = stateSequenceStage(windows, frame);
   const phase = detail.phases[active];
   const window = windows?.[active];
-  const reveal = window ? Math.max(0, Math.min(1,
-    (frame - window.startFrame + 1) / Math.max(1, Math.min(window.endFrame-window.startFrame, format.fps*1.2)))) : 0;
+  const reveal = window
+    ? Math.max(
+        0,
+        Math.min(
+          1,
+          (frame - window.startFrame + 1) /
+            Math.max(
+              1,
+              Math.min(window.endFrame - window.startFrame, format.fps * 1.2),
+            ),
+        ),
+      )
+    : 0;
   const palette = semanticPalette(background, foreground, accent);
-  const label = (x: number, y: number, value: string, size: number, maxWidth: number, color = foreground) =>
-    <text x={x} y={y} textAnchor="middle" fill={color} fontFamily={fontFamily} fontWeight="600"
-      fontSize={Math.min(size, maxWidth/Math.max(1,value.length)/.62)}>{value}</text>;
-  const margin=52, span=w-2*margin;
-  const actorWidth=span/diagram.nodes.length;
-  const evidenceType=phase?.panels[0]?.type;
-  const footer = !windows ? "Draft preview · measured motion pending" :
-    detail.kind === "comparison-v2" && evidenceType === "metrics" ? "Metric definitions · no live readings" :
-    detail.kind === "comparison-v2" && evidenceType === "code" ? "Code shown for explanation · not executed" :
-    detail.kind === "comparison-v2" && evidenceType === "records" ? "Authored records · provenance shown above" :
-    "Illustrative comparison · not measured data";
-  const panelCount=phase?.panels.length ?? 1;
-  const panelW=portrait?span:(span-(panelCount-1)*24)/panelCount;
-  const panelH=portrait?(panelCount===1?650:340):435;
-  return <div style={{position:"absolute",inset:0,background}}>
-    <svg viewBox={`0 0 ${w} ${h}`} style={{width:"100%",height:"100%"}} role="img"
-      aria-label={diagram.title} data-conceptual-composition={detail.kind} data-comparison-stage={active}>
-      {label(w/2,58,diagram.title,58,span)}
-      {phase?diagram.nodes.map((node,i)=>{
-        const x=margin+(i+.5)*actorWidth;
-        const asset=diagram.artworkPresentation?.nodes.find(a=>a.nodeId===node.id);
-        return <g key={node.id} data-comparison-actor={node.id}>
-          <rect x={x-actorWidth/2+6} y="93" width={actorWidth-12} height="76" rx="12"
-            fill={background} stroke={foreground} strokeOpacity=".35"/>
-          {asset?<g transform={`translate(${x} 115)`} data-architecture-artwork={asset.assetId}>
-            <StandardArchitectureArtwork assetId={asset.assetId} kind={node.kind} size={30}/>
-          </g>:null}
-          {label(x,152,node.label,27,actorWidth-22)}
-        </g>;
-      }):null}
-      {label(w/2,phase?210:145,detail.intro,35,span)}
-      {!phase?<g data-comparison-overview="true">
-        {diagram.nodes.map((node,i)=>{
-          const columns=portrait?2:diagram.nodes.length;
-          const rows=Math.ceil(diagram.nodes.length/columns);
-          const cw=(span-(columns-1)*24)/columns;
-          const ch=portrait?Math.min(290,640/rows-24):320;
-          const x=margin+(i%columns)*(cw+24),y=(portrait?260:270)+Math.floor(i/columns)*(ch+24);
-          const asset=diagram.artworkPresentation?.nodes.find(a=>a.nodeId===node.id);
-          const size=Math.min(100,cw*.35,ch*.40);
-          return <g key={node.id} data-comparison-actor={node.id}>
-            <rect x={x} y={y} width={cw} height={ch} rx="18" fill={background} stroke={foreground} strokeOpacity=".45"/>
-            {asset?<g transform={`translate(${x+28} ${y+28})`} data-architecture-artwork={asset.assetId}>
-              <StandardArchitectureArtwork assetId={asset.assetId} kind={node.kind} size={32}/>
-            </g>:null}
-            <DiagramObjectGlyph kind={node.kind} x={x+cw/2-size/2} y={y+ch*.23} size={size} color={accent}/>
-            {label(x+cw/2,y+ch*.78,node.label,36,cw-32)}
-          </g>;
+  const label = (
+    x: number,
+    y: number,
+    value: string,
+    size: number,
+    maxWidth: number,
+    color = foreground,
+  ) => (
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      fill={color}
+      fontFamily={fontFamily}
+      fontWeight="600"
+      fontSize={Math.min(size, maxWidth / Math.max(1, value.length) / 0.62)}
+    >
+      {value}
+    </text>
+  );
+  const margin = 52,
+    span = w - 2 * margin;
+  const actorWidth = span / diagram.nodes.length;
+  const evidenceType = phase?.panels[0]?.type;
+  const footer = !windows
+    ? "Draft preview · measured motion pending"
+    : detail.kind === "comparison-v2" && evidenceType === "metrics"
+      ? "Metric definitions · no live readings"
+      : detail.kind === "comparison-v2" && evidenceType === "code"
+        ? "Code shown for explanation · not executed"
+        : detail.kind === "comparison-v2" && evidenceType === "records"
+          ? "Authored records · provenance shown above"
+          : "Illustrative comparison · not measured data";
+  const panelCount = phase?.panels.length ?? 1;
+  const panelW = portrait ? span : (span - (panelCount - 1) * 24) / panelCount;
+  const panelH = portrait ? (panelCount === 1 ? 650 : 340) : 435;
+  return (
+    <div style={{ position: "absolute", inset: 0, background }}>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        style={{ width: "100%", height: "100%" }}
+        role="img"
+        aria-label={diagram.title}
+        data-conceptual-composition={detail.kind}
+        data-comparison-stage={active}
+      >
+        {label(w / 2, 58, diagram.title, 58, span)}
+        {phase
+          ? diagram.nodes.map((node, i) => {
+              const x = margin + (i + 0.5) * actorWidth;
+              const asset = diagram.artworkPresentation?.nodes.find(
+                (a) => a.nodeId === node.id,
+              );
+              const selection = actorArtwork?.nodes.find(
+                (a) => a.nodeId === node.id,
+              );
+              if (actorArtwork && !selection)
+                throw Error("Missing comparison actor artwork.");
+              return (
+                <g key={node.id} data-comparison-actor={node.id}>
+                  <rect
+                    x={x - actorWidth / 2 + 6}
+                    y="93"
+                    width={actorWidth - 12}
+                    height="76"
+                    rx="12"
+                    fill={background}
+                    stroke={foreground}
+                    strokeOpacity=".35"
+                  />
+                  {selection ? (
+                    <g transform={`translate(${x} 115)`}>
+                      <ActorArtworkGraphic
+                        selection={selection}
+                        size={36}
+                        theme={theme}
+                      />
+                    </g>
+                  ) : asset ? (
+                    <g
+                      transform={`translate(${x} 115)`}
+                      data-architecture-artwork={asset.assetId}
+                    >
+                      <StandardArchitectureArtwork
+                        assetId={asset.assetId}
+                        kind={node.kind}
+                        size={30}
+                      />
+                    </g>
+                  ) : null}
+                  {label(x, 152, node.label, 27, actorWidth - 22)}
+                </g>
+              );
+            })
+          : null}
+        {(!actorArtwork || !phase) &&
+          label(w / 2, phase ? 210 : 145, detail.intro, 35, span)}
+        {!phase ? (
+          <g data-comparison-overview="true">
+            {diagram.nodes.map((node, i) => {
+              const columns = portrait ? 2 : diagram.nodes.length;
+              const rows = Math.ceil(diagram.nodes.length / columns);
+              const cw = (span - (columns - 1) * 24) / columns;
+              const ch = portrait ? Math.min(290, 640 / rows - 24) : 320;
+              const x = margin + (i % columns) * (cw + 24),
+                y =
+                  (portrait ? 260 : 270) + Math.floor(i / columns) * (ch + 24);
+              const asset = diagram.artworkPresentation?.nodes.find(
+                (a) => a.nodeId === node.id,
+              );
+              const selection = actorArtwork?.nodes.find(
+                (a) => a.nodeId === node.id,
+              );
+              if (actorArtwork && !selection)
+                throw Error("Missing comparison actor artwork.");
+              const size = Math.min(100, cw * 0.35, ch * 0.4);
+              return (
+                <g key={node.id} data-comparison-actor={node.id}>
+                  <rect
+                    x={x}
+                    y={y}
+                    width={cw}
+                    height={ch}
+                    rx="18"
+                    fill={background}
+                    stroke={foreground}
+                    strokeOpacity=".45"
+                  />
+                  {asset ? (
+                    <g
+                      transform={`translate(${x + 28} ${y + 28})`}
+                      data-architecture-artwork={asset.assetId}
+                    >
+                      <StandardArchitectureArtwork
+                        assetId={asset.assetId}
+                        kind={node.kind}
+                        size={32}
+                      />
+                    </g>
+                  ) : null}
+                  {selection ? (
+                    <g
+                      transform={`translate(${x + cw / 2} ${y + ch * 0.23 + size / 2})`}
+                    >
+                      <ActorArtworkGraphic
+                        selection={selection}
+                        size={size}
+                        theme={theme}
+                      />
+                    </g>
+                  ) : (
+                    <DiagramObjectGlyph
+                      kind={node.kind}
+                      x={x + cw / 2 - size / 2}
+                      y={y + ch * 0.23}
+                      size={size}
+                      color={accent}
+                    />
+                  )}
+                  {label(x + cw / 2, y + ch * 0.78, node.label, 36, cw - 32)}
+                </g>
+              );
+            })}
+          </g>
+        ) : null}
+        {phase
+          ? label(
+              w / 2,
+              actorArtwork ? 240 : 270,
+              phase.summary,
+              42,
+              span,
+              accent,
+            )
+          : null}
+        {phase?.panels.map((panel, i) => {
+          const x = portrait ? margin : margin + i * (panelW + 24);
+          const y = portrait ? 305 + i * (panelH + 22) : 305;
+          const color = palette[panel.tone];
+          return (
+            <g key={panel.title} data-comparison-panel={panel.type}>
+              <rect
+                x={x}
+                y={y}
+                width={panelW}
+                height={panelH}
+                rx="18"
+                fill={background}
+                stroke={color}
+                strokeWidth="2"
+              />
+              {label(
+                x + panelW / 2,
+                y + 52,
+                panel.title,
+                37,
+                panelW - 42,
+                color,
+              )}
+              {panel.type === "timeline" ? (
+                <>
+                  <IllustrativeTimeline
+                    x={x + 26}
+                    y={y + 110}
+                    width={panelW - 52}
+                    rowHeight={Math.min(
+                      110,
+                      (panelH - 155) / panel.rows.length,
+                    )}
+                    rows={panel.rows.map((row) => ({
+                      label: row.label,
+                      positions: row.positions,
+                      color: palette[row.tone],
+                    }))}
+                    ink={foreground}
+                    muted={foreground}
+                    fontFamily={fontFamily}
+                    reveal={reveal}
+                  />
+                  {label(
+                    x + panelW / 2,
+                    y + panelH - 25,
+                    "Relative time →",
+                    24,
+                    panelW - 42,
+                  )}
+                </>
+              ) : panel.type === "statement" ? (
+                <foreignObject
+                  x={x + 32}
+                  y={y + 85}
+                  width={panelW - 64}
+                  height={panelH - 112}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      textAlign: "center",
+                      height: "100%",
+                      fontFamily,
+                      fontSize: portrait ? 36 : 39,
+                      lineHeight: 1.2,
+                      color: foreground,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {panel.body}
+                  </div>
+                </foreignObject>
+              ) : (
+                <AuthoredEvidencePanel
+                  panel={panel}
+                  x={x}
+                  y={y + 84}
+                  width={panelW}
+                  height={panelH - 104}
+                  background={background}
+                  foreground={foreground}
+                  accent={accent}
+                  fontFamily={fontFamily}
+                />
+              )}
+            </g>
+          );
         })}
-      </g>:null}
-      {phase?label(w/2,270,phase.summary,42,span,accent):null}
-      {phase?.panels.map((panel,i)=>{
-        const x=portrait?margin:margin+i*(panelW+24);
-        const y=portrait?305+i*(panelH+22):305;
-        const color=palette[panel.tone];
-        return <g key={panel.title} data-comparison-panel={panel.type}>
-          <rect x={x} y={y} width={panelW} height={panelH} rx="18" fill={background} stroke={color} strokeWidth="2"/>
-          {label(x+panelW/2,y+52,panel.title,37,panelW-42,color)}
-          {panel.type==="timeline"?<>
-            <IllustrativeTimeline x={x+26} y={y+110} width={panelW-52} rowHeight={Math.min(110,(panelH-155)/panel.rows.length)}
-              rows={panel.rows.map(row=>({label:row.label,positions:row.positions,color:palette[row.tone]}))}
-              ink={foreground} muted={foreground} fontFamily={fontFamily} reveal={reveal}/>
-            {label(x+panelW/2,y+panelH-25,"Relative time →",24,panelW-42)}
-          </>:panel.type==="statement"?<foreignObject x={x+32} y={y+85} width={panelW-64} height={panelH-112}>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",
-              height:"100%",fontFamily,fontSize:portrait?36:39,lineHeight:1.2,color:foreground,overflowWrap:"anywhere"}}>
-              {panel.body}
-            </div>
-          </foreignObject>:<AuthoredEvidencePanel panel={panel} x={x} y={y+84} width={panelW} height={panelH-104}
-            background={background} foreground={foreground} accent={accent} fontFamily={fontFamily}/>}
-        </g>;
-      })}
-      {phase?label(w/2,portrait?1110:785,phase.note,31,span):null}
-      {label(w/2,portrait?1190:850,footer,25,span)}
-    </svg>
-  </div>;
+        {phase
+          ? label(w / 2, portrait ? 1110 : 785, phase.note, 31, span)
+          : null}
+        {label(w / 2, portrait ? 1190 : 850, footer, 25, span)}
+      </svg>
+    </div>
+  );
 }

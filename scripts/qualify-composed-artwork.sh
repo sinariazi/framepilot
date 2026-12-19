@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Full isolated authored -> measured -> native preview/export qualification.
+# Synthetic silent audio and caption timestamps; no DB, models, production images, or hosted jobs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root="$PWD"
+mkdir -p tmp
+out="$(mktemp -d "$root/tmp/composed-artwork-review-XXXXXXXX")"
+echo "Review evidence: $out"
+python3 -B scripts/verify-bundled-artwork-v1.py
+node_modules/.bin/vitest run apps/worker/src/composed-artwork.test.ts packages/video/src/composed-artwork.test.ts
+(cd apps/worker; node --import tsx src/composed-artwork-qualification.ts "$out")
+if [[ "${1:-}" == "--source-only" ]]; then
+  printf 'COMPOSED ARTWORK SOURCE AND MEASURED CONTRACT QUALIFIED (NO RENDER)\nEvidence: %s\n' "$out"
+  exit 0
+fi
+if [[ $# -ne 0 ]]; then echo "Unknown argument" >&2; exit 2; fi
+browser=()
+if [[ -n "${FP_ARTWORK_BROWSER:-}" ]]; then browser=("--browser-executable=$FP_ARTWORK_BROWSER"); fi
+for orientation in landscape portrait; do
+  # The native renderer is the same composition used by preview and export.
+  (
+    cd packages/video
+    node_modules/.bin/remotion render src/entry.ts FramePilot "$out/$orientation.mp4" \
+      --props="$out/$orientation.json" --public-dir="$out/public" \
+      --codec=h264 --pixel-format=yuv420p --concurrency=1 --disallow-parallel-encoding \
+      ${browser[@]+"${browser[@]}"} --log=error
+  )
+  ffprobe -v error -show_streams -show_format -of json "$out/$orientation.mp4" > "$out/$orientation-probe.json"
+  ffmpeg -v error -i "$out/$orientation.mp4" -f null -
+  # Capture the actual video at multiple measured stages, not separate mocked layouts.
+  for seconds in 1 4 6 9 11 14 16 19 21; do
+    ffmpeg -v error -ss "$seconds" -i "$out/$orientation.mp4" -frames:v 1 "$out/$orientation-$seconds.png"
+  done
+done
+python3 -B - "$out" <<'PY'
+import json,pathlib,sys
+out=pathlib.Path(sys.argv[1])
+for name in ("landscape","portrait"):
+    manifest=json.loads((out/(name+".json")).read_text())["manifest"]
+    report=json.loads((out/(name+"-probe.json")).read_text())
+    video=next(s for s in report["streams"] if s["codec_type"]=="video")
+    audio=next(s for s in report["streams"] if s["codec_type"]=="audio")
+    assert video["codec_name"]=="h264" and audio["codec_name"]=="aac"
+    assert (video["width"],video["height"])==(manifest["format"]["width"],manifest["format"]["height"])
+    assert int(video["nb_frames"])==manifest["durationInFrames"]
+    assert abs(float(report["format"]["duration"])-manifest["durationInFrames"]/30)<0.15
+print("COMPOSED ARTWORK NATIVE MOTION QUALIFIED; EDITORIAL REVIEW REQUIRED")
+PY
+printf 'Evidence: %s\n' "$out"

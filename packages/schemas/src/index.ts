@@ -59,3 +59,5 @@ export * from "./authored-motion.ts";
 export * from "./channel-editorial-style.ts";
 
 export * from "./artwork-sequence.ts";
+
+export * from "./actor-artwork.ts";

@@ -14,6 +14,10 @@ Owner directive 2026-12-17. This is the acceptance contract for the first System
 
 All routine supported videos are data changes. The assistant generates the full existing seven-file package; the owner imports once and uses ordinary Studio. Do not require per-scene terminal review, source editing, deployment, repeated provider qualification or schema changes for each film. Neither an editorial style record nor a descriptive sidecar makes a missing runtime capability available.
 
+## Composed artwork and visual quality
+
+Native authored artwork is a semantic actor presentation, not a slideshow of individual icons. Use the existing shared flow, state and evidence compositions with the explicit `actorArtwork` binding and the `authored-native-artwork-v2` policy. A selected object must participate in the narrated relationship, movement, state or evidence. Preserve identity across phases; use meaningful changes drawn at readable scale, orientation-specific layouts and distinct scene structures. Never quietly substitute the old sketch or icon-only scene family. Use the channel authoring export as the verified roster and capability boundary. An unavailable asset or treatment requires a shared capability extension, not a per-video fork. A schema-valid source or passing still test is not editorial approval; evaluate the rendered motion and full representative narrative.
+
 ## Definition of shared capability
 
 A new visual primitive must have an explicit versioned typed data contract, a reusable component on the existing canonical composition path, exact measured phrase resolution if animated, bounded layout and deterministic state. No topic/channel/scene ID conditions in production components, no hardcoded instructional copy specific to a film, no arbitrary executable markup or inferred data. Theme and authored files drive appearance and content. For conceptual illustrations, validate structure, role identity, timing and explicit illustrative labeling; do not treat a string validator as a factual verifier. Actual execution semantics continue to use existing validated execution contracts.

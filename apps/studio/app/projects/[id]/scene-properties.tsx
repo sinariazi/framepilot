@@ -2,6 +2,9 @@
 import {
   COMPARISON_SYMBOLS,
   BUNDLED_ARTWORK_IDS,
+  BUNDLED_ARTWORK_V1,
+  ACTOR_ARTWORK_ROLES,
+  actorArtworkSelection,
   artworkSelection,
   WHITEBOARD_SYMBOLS,
   FIGURE_ACTIONS,
@@ -253,11 +256,61 @@ export function SceneProperties({
       const p = scene.props;
       if ("objectVersion" in p) {
         return (
-          <SemanticDiagramEditor
-            key={scene.id}
-            diagram={p}
-            onChange={(props) => onChange({ ...scene, props })}
-          />
+          <>
+            <SemanticDiagramEditor
+              key={scene.id}
+              diagram={p}
+              onChange={(props) => onChange({ ...scene, props })}
+            />
+            {scene.actorArtwork && (
+              <>
+                <h4>Actor artwork</h4>
+                <p className="small">
+                  Pinned artwork belongs to the graph actor. Changes must
+                  preserve its semantic role and illustration family.
+                </p>
+                {scene.actorArtwork.nodes.map((binding) => {
+                  const node = p.nodes.find((n) => n.id === binding.nodeId);
+                  const style = BUNDLED_ARTWORK_V1.assets.find(
+                    (a) => a.id === binding.assetId,
+                  )?.style;
+                  const options = BUNDLED_ARTWORK_V1.assets
+                    .filter(
+                      (a) =>
+                        a.style === style &&
+                        node &&
+                        ACTOR_ARTWORK_ROLES[a.id]?.includes(node.kind),
+                    )
+                    .map((a) => a.id);
+                  return (
+                    <div key={binding.nodeId}>
+                      <Choice
+                        label={node?.label ?? binding.nodeId}
+                        value={binding.assetId}
+                        options={Array.from(
+                          new Set([binding.assetId, ...options]),
+                        )}
+                        onChange={(assetId) =>
+                          onChange({
+                            ...scene,
+                            actorArtwork: {
+                              version: 1,
+                              nodes: scene.actorArtwork!.nodes.map((item) =>
+                                item.nodeId === binding.nodeId
+                                  ? actorArtworkSelection(item.nodeId, assetId)
+                                  : item,
+                              ),
+                            },
+                          })
+                        }
+                      />
+                      <p className="small">Source SHA-256: {binding.sha256}</p>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </>
         );
       }
       const update = (patch: Partial<typeof p>) =>

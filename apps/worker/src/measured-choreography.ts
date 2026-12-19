@@ -100,13 +100,21 @@ export async function planMeasuredChoreography(
 ): Promise<VideoManifest> {
   let next = manifest;
   if (options.authoredMixedCompositions) {
-    if (!options.authoredOnly) throw Error("Mixed authored compositions require the no-inference path.");
+    if (!options.authoredOnly)
+      throw Error("Mixed authored compositions require the no-inference path.");
     const issue = authoredDocumentaryVisualIssue(manifest.scenes);
     if (issue) throw Error(issue);
-  } else if (options.authoredOnly && manifest.scenes.some(({scene}) =>
-    scene.type !== "diagram" || !(scene.authoredMotion || scene.queueExample || scene.cacheExample)
-  ))
-    throw new Error("Complete authored motion or a structured mechanism is required for every scene.");
+  } else if (
+    options.authoredOnly &&
+    manifest.scenes.some(
+      ({ scene }) =>
+        scene.type !== "diagram" ||
+        !(scene.authoredMotion || scene.queueExample || scene.cacheExample),
+    )
+  )
+    throw new Error(
+      "Complete authored motion or a structured mechanism is required for every scene.",
+    );
   if (options.requireStandardArtwork) {
     for (const entry of manifest.scenes) {
       if (standardTechnicalArtworkIssue([entry]))
@@ -148,6 +156,7 @@ export async function planMeasuredChoreography(
     if (
       scene.type === "diagram" &&
       "objectVersion" in scene.props &&
+      !scene.actorArtwork &&
       (requiresArchitectureArtwork(scene.props) ||
         architectureArtworkForDiagram(scene.props, 2))
     ) {
@@ -157,24 +166,42 @@ export async function planMeasuredChoreography(
     }
     const candidate = next.scenes.find((item) => item.scene.id === scene.id)!;
     if (scene.type === "diagram" && scene.authoredMotion) {
-      options.onScene?.({sceneId: scene.id, status: "started"});
+      options.onScene?.({ sceneId: scene.id, status: "started" });
       const started = performance.now();
       try {
         next = bindChoreography(
           next,
           scene.id,
-          {cues: resolveCaptionAnchors(candidate.captions, scene.authoredMotion.anchors)},
-          {origin: "creator"},
+          {
+            cues: resolveCaptionAnchors(
+              candidate.captions,
+              scene.authoredMotion.anchors,
+            ),
+          },
+          { origin: "creator" },
         );
       } catch {
-        throw new AutomaticChoreographyError(scene.id, new AiError("SCHEMA_INVALID", "Authored phrase motion failed measured validation."));
+        throw new AutomaticChoreographyError(
+          scene.id,
+          new AiError(
+            "SCHEMA_INVALID",
+            "Authored phrase motion failed measured validation.",
+          ),
+        );
       }
-      options.onScene?.({sceneId: scene.id, status: "completed", elapsedMs: Math.round(performance.now()-started), attempts: 0});
+      options.onScene?.({
+        sceneId: scene.id,
+        status: "completed",
+        elapsedMs: Math.round(performance.now() - started),
+        attempts: 0,
+      });
       await options.onSceneCompleted?.();
       continue;
     }
-    if (options.authoredOnly &&
-        (scene.type !== "diagram" || !(scene.queueExample || scene.cacheExample)))
+    if (
+      options.authoredOnly &&
+      (scene.type !== "diagram" || !(scene.queueExample || scene.cacheExample))
+    )
       throw new Error("Authored motion must not invoke automatic planning.");
     const eligibilityIssue = options.executionDirector
       ? executionEligibilityIssue(next, candidate)
@@ -250,7 +277,13 @@ export async function planMeasuredChoreography(
       });
     }
     if (options.authoredOnly)
-      throw new AutomaticChoreographyError(scene.id, new AiError("SCHEMA_INVALID", "Structured authored execution did not compile."));
+      throw new AutomaticChoreographyError(
+        scene.id,
+        new AiError(
+          "SCHEMA_INVALID",
+          "Structured authored execution did not compile.",
+        ),
+      );
     const started = performance.now();
     const result = await proposeNarrationChoreography(
       provider,

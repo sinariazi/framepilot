@@ -18,7 +18,10 @@ import {
   type TechnicalNodeState,
 } from "@framepilot/schemas";
 
-import { layoutObjectDiagram, type TechnicalSpatialSlots } from "./object-diagram-layout.ts";
+import {
+  layoutObjectDiagram,
+  type TechnicalSpatialSlots,
+} from "./object-diagram-layout.ts";
 import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 
 export const COMPOSITION_ID = "FramePilot";
@@ -82,11 +85,18 @@ export function validateNarratedManifest(
 
 // Intermediate media preparation validates speech and captions before
 // canonical measured choreography binding. Render entry points remain strict.
-export function validateUnboundNarratedTimeline(value: unknown, mode: CaptionMode): VideoManifest {
+export function validateUnboundNarratedTimeline(
+  value: unknown,
+  mode: CaptionMode,
+): VideoManifest {
   return validateNarratedTimeline(value, mode, false);
 }
 
-function validateNarratedTimeline(value: unknown, mode: CaptionMode, requireMeasuredMotion: boolean): VideoManifest {
+function validateNarratedTimeline(
+  value: unknown,
+  mode: CaptionMode,
+  requireMeasuredMotion: boolean,
+): VideoManifest {
   if (mode !== "burned-in" && mode !== "sidecar")
     throw new Error("Invalid caption mode.");
   const manifest = VideoManifestSchema.parse(value);
@@ -111,44 +121,123 @@ function validateNarratedTimeline(value: unknown, mode: CaptionMode, requireMeas
       );
     used.add(id);
     if (entry.scene.type === "artwork-sequence" && requireMeasuredMotion)
-      artworkSequenceWindows(entry.scene.props, entry.captions, manifest.format.fps, entry.durationInFrames);
-    if (entry.scene.type === "diagram" && entry.scene.conceptualDetail &&
-        (requireMeasuredMotion || entry.choreography !== undefined)) {
+      artworkSequenceWindows(
+        entry.scene.props,
+        entry.captions,
+        manifest.format.fps,
+        entry.durationInFrames,
+      );
+    if (
+      entry.scene.type === "diagram" &&
+      entry.scene.conceptualDetail &&
+      (requireMeasuredMotion || entry.choreography !== undefined)
+    ) {
       if (entry.scene.conceptualDetail.kind === "queue-buffering-v1") {
         if (entry.architectureArtwork?.version !== 2 || !entry.choreography)
-          throw Error("Buffering presentation requires measured creator motion and exact standard artwork.");
-        queueBufferingWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+          throw Error(
+            "Buffering presentation requires measured creator motion and exact standard artwork.",
+          );
+        queueBufferingWindows(
+          entry.scene.conceptualDetail,
+          entry.captions,
+          manifest.format.fps,
+          entry.durationInFrames,
+        );
       }
       if (entry.scene.conceptualDetail.kind === "retry-timing-v1") {
-        if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
-          throw Error("Retry timing requires measured creator motion and exact standard artwork.");
-        retryTimingWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+        if (
+          entry.architectureArtwork?.version !== 2 ||
+          entry.choreography?.origin !== "creator"
+        )
+          throw Error(
+            "Retry timing requires measured creator motion and exact standard artwork.",
+          );
+        retryTimingWindows(
+          entry.scene.conceptualDetail,
+          entry.captions,
+          manifest.format.fps,
+          entry.durationInFrames,
+        );
       }
       if (entry.scene.conceptualDetail.kind === "commit-redelivery-v1") {
-        if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
-          throw Error("Commit/redelivery requires measured creator motion and exact standard artwork.");
-        commitRedeliveryWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+        if (
+          entry.architectureArtwork?.version !== 2 ||
+          entry.choreography?.origin !== "creator"
+        )
+          throw Error(
+            "Commit/redelivery requires measured creator motion and exact standard artwork.",
+          );
+        commitRedeliveryWindows(
+          entry.scene.conceptualDetail,
+          entry.captions,
+          manifest.format.fps,
+          entry.durationInFrames,
+        );
       }
       if (entry.scene.conceptualDetail.kind === "state-sequence-v1") {
-        if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
-          throw Error("State sequence requires measured creator motion and exact standard artwork.");
-        stateSequenceWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+        if (
+          (!entry.scene.actorArtwork &&
+            entry.architectureArtwork?.version !== 2) ||
+          entry.choreography?.origin !== "creator"
+        )
+          throw Error(
+            "State sequence requires measured creator motion and exact standard artwork.",
+          );
+        stateSequenceWindows(
+          entry.scene.conceptualDetail,
+          entry.captions,
+          manifest.format.fps,
+          entry.durationInFrames,
+        );
       }
-      if (entry.scene.conceptualDetail.kind === "comparison-v1" || entry.scene.conceptualDetail.kind === "comparison-v2") {
-        if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
-          throw Error("Comparison requires measured creator motion and exact standard artwork.");
-        comparisonWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+      if (
+        entry.scene.conceptualDetail.kind === "comparison-v1" ||
+        entry.scene.conceptualDetail.kind === "comparison-v2"
+      ) {
+        if (
+          (!entry.scene.actorArtwork &&
+            entry.architectureArtwork?.version !== 2) ||
+          entry.choreography?.origin !== "creator"
+        )
+          throw Error(
+            "Comparison requires measured creator motion and exact standard artwork.",
+          );
+        comparisonWindows(
+          entry.scene.conceptualDetail,
+          entry.captions,
+          manifest.format.fps,
+          entry.durationInFrames,
+        );
       }
-      if (entry.scene.conceptualDetail.kind === "flow-v1" || entry.scene.conceptualDetail.kind === "flow-v2") {
-        if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
-          throw Error("Illustrative flow requires measured creator motion and exact standard artwork.");
-        flowWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+      if (
+        entry.scene.conceptualDetail.kind === "flow-v1" ||
+        entry.scene.conceptualDetail.kind === "flow-v2"
+      ) {
+        if (
+          (!entry.scene.actorArtwork &&
+            entry.architectureArtwork?.version !== 2) ||
+          entry.choreography?.origin !== "creator"
+        )
+          throw Error(
+            "Illustrative flow requires measured creator motion and exact standard artwork.",
+          );
+        flowWindows(
+          entry.scene.conceptualDetail,
+          entry.captions,
+          manifest.format.fps,
+          entry.durationInFrames,
+        );
         if (entry.scene.conceptualDetail.kind === "flow-v2") {
           if (!("objectVersion" in entry.scene.props))
             throw Error("Routed flow requires an object diagram.");
-          layoutObjectDiagram(routedFlowLayoutInput(entry.scene.conceptualDetail, {
-            ...entry.scene.props, artworkPresentation: entry.architectureArtwork,
-          }), manifest.format, "animated");
+          layoutObjectDiagram(
+            routedFlowLayoutInput(entry.scene.conceptualDetail, {
+              ...entry.scene.props,
+              artworkPresentation: entry.architectureArtwork,
+            }),
+            manifest.format,
+            "animated",
+          );
         }
       }
       const start = conceptualDetailStart(
