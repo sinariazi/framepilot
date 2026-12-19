@@ -37,7 +37,7 @@ import {
   supportsCalibratedPacing,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   isMixedAuthoredVisualPolicy,
-  AUTHORED_NATIVE_VISUAL_POLICY,
+  isAuthoredNativeVisualPolicy,
   GPT5_DIRECTOR_MODEL,
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
@@ -549,7 +549,7 @@ export class WorkflowService {
           request.channelId,
           request.reference,
         );
-      if (request.brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY &&
+      if (isAuthoredNativeVisualPolicy(request.brief.documentaryVisualPolicy) &&
           (stored.preset.theme.brandPresentation || stored.preset.theme.visualStyle))
         throw new WorkflowError("Authored native video requires an ordinary native theme.");
       const validated = CreateProjectRequestSchema.parse({

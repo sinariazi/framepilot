@@ -17,7 +17,8 @@ import {
   cinematicBackdrops,
   CinematicCastSchema,
   ArchitectureArtworkBindingSchema,
-  getStoryboardJsonSchema,
+  getAuthoredStoryboardJsonSchema,
+  BUNDLED_ARTWORK_V1,
   NarrationSettingsSchema,
   DEFAULT_NARRATION_SETTINGS,
   VISUAL_SOURCE_IDS,
@@ -140,10 +141,11 @@ async function exportContext(channelId: string, bootstrap = false) {
     } catch { activeImages[service] = null; }
   }
   const artwork = JSON.parse(run("python3", ["-B", "scripts/framepilot-authoring-artwork-inventory.py"]));
-  const schema = getStoryboardJsonSchema();
+  const schema = getAuthoredStoryboardJsonSchema();
   const capabilities = {
     note: "Source vocabulary, not a guarantee of deployed or workflow eligibility. Verify the exact selected brief, schema and runtime.",
     visualSources: VISUAL_SOURCE_IDS,
+    authoredArtworkV1: { policy: "authored-native-artwork-v1", status: "source-only; verify deployed runtime and editorial review", catalog: BUNDLED_ARTWORK_V1, minimumSceneFraction: 1/3, legacySketchesAllowed: false },
     diagramKinds: DIAGRAM_OBJECT_KINDS,
     architectureAssetIds: ArchitectureArtworkBindingSchema.shape.nodes.element.shape.assetId.options,
     illustratedAssetKinds: ILLUSTRATED_ASSET_KINDS_V1,

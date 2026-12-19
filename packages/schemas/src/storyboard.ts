@@ -10,7 +10,7 @@ import {
   VersionSchema,
   hasDuplicateIds,
 } from "./primitives.ts";
-import { SceneSchema, SceneWireSchema, type Scene } from "./scenes.ts";
+import { SceneSchema, SceneWireSchema, SceneDomainWireSchema, type Scene } from "./scenes.ts";
 import {
   CacheWorkedExampleSchema,
   cacheExampleIssue,
@@ -69,8 +69,12 @@ export const AUTHORED_DOCUMENTARY_VISUAL_POLICY = "authored-technical-documentar
 // Opt-in native import across the shared ordinary-theme duration range.
 export const AUTHORED_NATIVE_VISUAL_POLICY = "authored-native-video-v1";
 
+export const AUTHORED_ARTWORK_VISUAL_POLICY = "authored-native-artwork-v1";
+export function isAuthoredNativeVisualPolicy(policy: unknown): boolean {
+  return policy === AUTHORED_NATIVE_VISUAL_POLICY || policy === AUTHORED_ARTWORK_VISUAL_POLICY;
+}
 export function isMixedAuthoredVisualPolicy(policy: unknown): boolean {
-  return policy === AUTHORED_DOCUMENTARY_VISUAL_POLICY || policy === AUTHORED_NATIVE_VISUAL_POLICY;
+  return policy === AUTHORED_DOCUMENTARY_VISUAL_POLICY || isAuthoredNativeVisualPolicy(policy);
 }
 
 export function supportsAuthoredNativeDuration(seconds: number): boolean {
@@ -97,13 +101,13 @@ export const CreativeBriefSchema = z
     visualSources: VisualSourcesSchema.optional(),
     visualStyle: PsychologyCartoonStyleSchema.optional(),
     documentaryVisualPolicy: z
-      .enum([TECHNICAL_DOCUMENTARY_VISUAL_POLICY, AUTHORED_DOCUMENTARY_VISUAL_POLICY, AUTHORED_NATIVE_VISUAL_POLICY])
+      .enum([TECHNICAL_DOCUMENTARY_VISUAL_POLICY, AUTHORED_DOCUMENTARY_VISUAL_POLICY, AUTHORED_NATIVE_VISUAL_POLICY, AUTHORED_ARTWORK_VISUAL_POLICY])
       .optional(),
   })
   .superRefine((brief, ctx) => {
     if (
       brief.documentaryVisualPolicy &&
-      (!(brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+      (!(isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
         ? supportsAuthoredNativeDuration(brief.targetDurationSec)
         : isDocumentaryDuration(brief.targetDurationSec)) ||
         brief.visualStyle ||
@@ -114,7 +118,7 @@ export const CreativeBriefSchema = z
         code: "custom",
         path: ["documentaryVisualPolicy"],
         message:
-          brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+          isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
             ? "Authored native video requires a 5–1200 second English ordinary-theme brief without a short visual-source allowlist."
             : "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist.",
       });
@@ -285,6 +289,9 @@ export const getScriptJsonSchema = () =>
 export const getStoryboardJsonSchema = () =>
   z.toJSONSchema(StoryboardWireSchema, { target: "draft-2020-12" });
 
+export const getAuthoredStoryboardJsonSchema = () =>
+  z.toJSONSchema(StoryboardWireSchema.extend({ scenes: z.array(SceneDomainWireSchema).min(1).max(LIMITS.maxScenes) }), { target: "draft-2020-12" });
+
 export type Theme = z.infer<typeof ThemeSchema>;
 export type CreativeBrief = z.infer<typeof CreativeBriefSchema>;
 export type Script = z.infer<typeof ScriptSchema>;
@@ -432,6 +439,8 @@ export function visualSourceForScene(scene: Scene): VisualSource | undefined {
       return "diagrams";
     case "stick-figure":
       return "characters";
+    case "artwork-sequence":
+      return undefined;
     case "illustrated-composition":
       return "illustrated-storytelling";
     case "line-chart":
@@ -456,6 +465,26 @@ export function productionVisualIssue(
   }[],
   requireBinding = false,
 ): string | undefined {
+  if (brief.documentaryVisualPolicy === AUTHORED_ARTWORK_VISUAL_POLICY) {
+    if (entries.some(({scene}) => scene.type === "whiteboard" || scene.type === "comparison"))
+      return "Legacy sketch compositions are not eligible for authored artwork videos.";
+    if (entries.filter(({scene}) => scene.type === "artwork-sequence").length < Math.ceil(entries.length / 3))
+      return "Authored artwork videos require pinned artwork sequences in at least one third of scenes.";
+    const signatures = new Set<string>();
+    const selectedIds = new Set<string>();
+    for (const {scene} of entries) {
+      if (scene.type !== "artwork-sequence") continue;
+      const signature = scene.props.phases.map(phase => phase.assets.map(asset=>asset.id).sort().join("|")).join("/");
+      if (signatures.has(signature)) return "Do not repeat the same artwork sequence across different scenes.";
+      signatures.add(signature);
+      for (const phase of scene.props.phases) for (const asset of phase.assets) selectedIds.add(asset.id);
+    }
+    if (entries.length >= 6 && selectedIds.size < 4)
+      return "Use at least four distinct pinned artwork assets in longer authored storyboards.";
+    return authoredDocumentaryVisualIssue(entries, requireBinding);
+  }
+  if (entries.some(({scene}) => scene.type === "artwork-sequence"))
+    return "Explicit artwork sequences require the authored-native-artwork-v1 policy.";
   if (isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy))
     return authoredDocumentaryVisualIssue(entries, requireBinding);
   // Style validation is independent of the topic classifier and is also
@@ -577,6 +606,7 @@ export function authoredDocumentaryVisualIssue(
             !scene.props.xLabel.trim() || !scene.props.yLabel.trim())
           return prefix + "Charts require explicit provenance, axes and labels for every value.";
         break;
+      case "artwork-sequence":
       case "typography":
       case "comparison":
       case "whiteboard":

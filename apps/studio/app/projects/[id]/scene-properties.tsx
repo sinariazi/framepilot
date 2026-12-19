@@ -1,6 +1,8 @@
 "use client";
 import {
   COMPARISON_SYMBOLS,
+  BUNDLED_ARTWORK_IDS,
+  artworkSelection,
   WHITEBOARD_SYMBOLS,
   FIGURE_ACTIONS,
   FIGURE_ACTION_POSES,
@@ -426,6 +428,95 @@ export function SceneProperties({
           >
             Add connection
           </button>
+        </>
+      );
+    }
+    case "artwork-sequence": {
+      const p = scene.props;
+      const update = (patch: Partial<typeof p>) =>
+        onChange({ ...scene, props: { ...p, ...patch } });
+      const updatePhase = (
+        i: number,
+        patch: Partial<(typeof p.phases)[number]>,
+      ) =>
+        update({
+          phases: p.phases.map((phase, j) =>
+            i === j ? { ...phase, ...patch } : phase,
+          ),
+        });
+      return (
+        <>
+          <TextField
+            label="Title"
+            value={p.title}
+            max={80}
+            onChange={(title) => update({ title })}
+          />
+          <TextField
+            label="Introduction"
+            value={p.introduction}
+            max={100}
+            onChange={(introduction) => update({ introduction })}
+          />
+          {p.phases.map((phase, i) => (
+            <fieldset key={i}>
+              <legend>Artwork phase {i + 1}</legend>
+              <TextField
+                label="Exact spoken phrase"
+                value={phase.phrase}
+                max={160}
+                onChange={(phrase) => updatePhase(i, { phrase })}
+              />
+              <TextField
+                label="Summary"
+                value={phase.summary}
+                max={80}
+                onChange={(summary) => updatePhase(i, { summary })}
+              />
+              <TextField
+                label="Detail"
+                value={phase.detail}
+                max={120}
+                onChange={(detail) => updatePhase(i, { detail })}
+              />
+              {phase.assets.length > 1 && (
+                <TextField
+                  label="Relationship"
+                  value={phase.relationship ?? ""}
+                  max={60}
+                  onChange={(relationship) => updatePhase(i, { relationship })}
+                />
+              )}
+              {phase.assets.map((asset, j) => (
+                <div key={j}>
+                  <Choice
+                    label="Pinned artwork"
+                    value={asset.id}
+                    options={BUNDLED_ARTWORK_IDS}
+                    onChange={(id) =>
+                      updatePhase(i, {
+                        assets: phase.assets.map((a, k) =>
+                          k === j ? artworkSelection(id, a.label) : a,
+                        ),
+                      })
+                    }
+                  />
+                  <TextField
+                    label="Subject label"
+                    value={asset.label}
+                    max={40}
+                    onChange={(label) =>
+                      updatePhase(i, {
+                        assets: phase.assets.map((a, k) =>
+                          k === j ? { ...a, label } : a,
+                        ),
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </fieldset>
+          ))}
         </>
       );
     }

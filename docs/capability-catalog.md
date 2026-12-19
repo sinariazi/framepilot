@@ -11,6 +11,13 @@ Source inventory: 2026-12-15, reviewed at `b6fee134a696d7fce35889cb4da81d7dcdd60
 
 The original technical direction was owner-accepted at `fp060-technical-accepted-2026-12-14` (`467cd3e1`). The creator foundation was verified and tagged at `fp060-creator-foundation-2026-12-15` (`0ee9e5b1`); the original brand short and candidate images were verified on the Mac. The actual running Studio/Worker image IDs, migration level and flags were inspected on the Mac; see the [observed runtime receipt](frozen-creator-foundation.md#observed-local-runtime--2026-12-15-1104-utc). Latest candidate activation and unmarked technical AV compatibility remain open. No source audit can certify runtime installation or publication readiness.
 
+## Shared authored artwork integration — source-only (O)
+
+- `authored-native-artwork-v1` is an explicit ordinary-theme English 5–1200 second native import policy, channel or standalone. New `artwork-sequence` scenes bind exact bundled artwork IDs and SHA-256 from the existing 30-item MIT registry (28 eligible; magnifying glass and light bulb excluded). Non-artwork scenes may use eligible authored technical mechanisms, labelled charts, typography or takeaways; legacy whiteboard and comparison sketch compositions are rejected. At least one third of scenes must be artwork sequences; repeated exact artwork sequences are rejected and boards of six or more scenes must use at least four distinct eligible assets. This is a minimum objective floor, not a quality guarantee.
+- Rendered via the existing `SceneView` / `MasterComposition` path in portrait and landscape, using original pinned SVG bytes, a shared composition, and exact ordered measured caption-window anchors. No new URLs, paid requests, renderer, schema migration or automatic provider capability. The original source/license metadata remains pinned; staged vendor candidates remain on HOLD and are not an approved publication roster.
+- Channel authoring export carries a distinct domain schema (existing filename for compatibility), exact artwork catalog and policy status. Provider-facing wire JSON is unchanged. Historical authored policies/manifests retain their original rendering.
+- Run `python3 -B scripts/verify-bundled-artwork-v1.py` and `bash scripts/qualify-artwork-sequence.sh` for source and isolated real frame checks. This workspace has no working Chromium binary; actual Mac stills, deployed images, end-to-end video review and editorial sign-off are pending. Do not treat source support as deployment or release approval.
+
 ## 1. Canonical architecture and entry points
 
 | Workspace | Responsibility | Main source / entry |

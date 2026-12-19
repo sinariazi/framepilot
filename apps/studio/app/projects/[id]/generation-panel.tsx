@@ -63,6 +63,19 @@ function SceneDescription({ scene }: { scene: Scene }) {
           <p>{scene.props.nodes.map((node) => node.label).join(" · ")}</p>
         </>
       );
+    case "artwork-sequence":
+      return (
+        <>
+          <strong>{scene.props.title}</strong>
+          <p>
+            {scene.props.phases
+              .map((phase) =>
+                phase.assets.map((asset) => asset.label).join(" · "),
+              )
+              .join(" → ")}
+          </p>
+        </>
+      );
     case "illustrated-composition":
       return (
         <>

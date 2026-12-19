@@ -4,7 +4,7 @@ import {
   CreativeBriefSchema,
   supportsInitialDraftDuration,
   supportsAuthoredNativeDuration,
-  AUTHORED_NATIVE_VISUAL_POLICY,
+  isAuthoredNativeVisualPolicy,
   isMixedAuthoredVisualPolicy,
   ThemeSchema,
   StoryboardSchema,
@@ -264,7 +264,7 @@ export const CreateProjectRequestSchema = z
       brief.themeId !== theme.id ||
       brief.visualStyle !== theme.visualStyle ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
-      !(brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+      !(isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
         ? supportsAuthoredNativeDuration(brief.targetDurationSec) && !theme.brandPresentation
         : supportsInitialDraftDuration(brief.targetDurationSec)) ||
       !brief.topic.trim() ||
@@ -274,7 +274,7 @@ export const CreateProjectRequestSchema = z
         code: "custom",
         path: ["brief"],
         message:
-          brief.documentaryVisualPolicy === AUTHORED_NATIVE_VISUAL_POLICY
+          isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
             ? "Authored native video requires matching ordinary theme, English and 5–1200 seconds."
             : "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       });

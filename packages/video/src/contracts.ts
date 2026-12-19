@@ -1,5 +1,6 @@
 import {
   VideoManifestSchema,
+  artworkSequenceWindows,
   conceptualDetailStart,
   queueBufferingWindows,
   retryTimingWindows,
@@ -109,6 +110,8 @@ function validateNarratedTimeline(value: unknown, mode: CaptionMode, requireMeas
         "Narrated rendering requires WAV narration and captions for every scene, without other assets.",
       );
     used.add(id);
+    if (entry.scene.type === "artwork-sequence" && requireMeasuredMotion)
+      artworkSequenceWindows(entry.scene.props, entry.captions, manifest.format.fps, entry.durationInFrames);
     if (entry.scene.type === "diagram" && entry.scene.conceptualDetail &&
         (requireMeasuredMotion || entry.choreography !== undefined)) {
       if (entry.scene.conceptualDetail.kind === "queue-buffering-v1") {

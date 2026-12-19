@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ArtworkSequencePropsSchema, artworkSequenceIssue } from "./artwork-sequence.ts";
 import { AuthoredMotionSchema, authoredMotionIssue } from "./authored-motion.ts";
 import {
   ConceptualDetailSchema,
@@ -253,7 +254,7 @@ const [
   quote,
   illustrated,
 ] = SceneWireSchema.options;
-const SceneDomainWireSchema = z.discriminatedUnion("type", [
+export const SceneDomainWireSchema = z.discriminatedUnion("type", [
   typography,
   figure,
   diagram.extend({
@@ -271,9 +272,14 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
   whiteboard,
   quote,
   illustrated,
+  z.strictObject({ ...base, type: z.literal("artwork-sequence"), props: ArtworkSequencePropsSchema }),
 ]);
 
 export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
+  if (scene.type === "artwork-sequence") {
+    const issue = artworkSequenceIssue(scene.props, scene.narration);
+    if (issue) ctx.addIssue({code:"custom", path:["props"], message:issue});
+  }
   if (scene.type === "diagram" && scene.authoredMotion) {
     const issue = !("objectVersion" in scene.props) ||
       scene.objectAnimation || scene.queueExample || scene.cacheExample ||

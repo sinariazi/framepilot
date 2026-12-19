@@ -1,5 +1,6 @@
 import {
   LIMITS,
+  artworkSelection,
   SceneSchema,
   StoryboardSchema,
   type Scene,
@@ -18,6 +19,7 @@ export const sceneTypes: readonly SceneType[] = [
   "whiteboard",
   "quote",
   "illustrated-composition",
+  "artwork-sequence",
 ];
 export function newScene(
   id: string,
@@ -42,6 +44,30 @@ export function newScene(
           pose: "standing",
           emotion: "neutral",
           animation: "idle",
+        },
+      };
+    case "artwork-sequence":
+      return {
+        ...base,
+        type,
+        props: {
+          version: 1,
+          title: "Artwork sequence",
+          introduction: "Introduce the subject",
+          phases: [
+            {
+              phrase: "First spoken phrase",
+              summary: "First subject",
+              detail: "Explain the first subject",
+              assets: [artworkSelection("fluent:desktop-computer", "Client")],
+            },
+            {
+              phrase: "Second spoken phrase",
+              summary: "Second subject",
+              detail: "Explain the second subject",
+              assets: [artworkSelection("tabler:server", "Server")],
+            },
+          ],
         },
       };
     case "illustrated-composition":

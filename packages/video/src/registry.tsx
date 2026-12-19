@@ -1,3 +1,4 @@
+import { ArtworkSequenceScene } from "./ArtworkSequenceVisual.tsx";
 import { useCurrentFrame } from "remotion";
 import type { Scene, SceneType } from "@framepilot/schemas";
 import type { SceneViewProps } from "./contracts.ts";
@@ -77,6 +78,7 @@ export const animationRegistry = {
   whiteboard: WhiteboardScene,
   quote: QuoteScene,
   "illustrated-composition": IllustratedScene,
+  "artwork-sequence": ArtworkSequenceScene,
 } satisfies Registry;
 
 // Explicit narrowing preserves the scene/props correlation without unsafe casts.
@@ -111,6 +113,8 @@ export function SceneView({ scene, ...props }: SceneViewProps) {
       return <animationRegistry.whiteboard {...props} scene={scene} />;
     case "quote":
       return <animationRegistry.quote {...props} scene={scene} />;
+    case "artwork-sequence":
+      return <ArtworkSequenceScene {...props} scene={scene} />;
     case "illustrated-composition":
       return <IllustratedScene {...props} scene={scene} />;
     default: {

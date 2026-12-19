@@ -38,6 +38,7 @@ const fixtures = [
 describe("animation registry", () => {
   it("registers every supported scene type", () => {
     expect(Object.keys(animationRegistry).sort()).toEqual([
+      "artwork-sequence",
       "bar-chart",
       "comparison",
       "diagram",
