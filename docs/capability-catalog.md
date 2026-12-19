@@ -11,7 +11,9 @@ Source inventory: 2026-12-15, reviewed at `b6fee134a696d7fce35889cb4da81d7dcdd60
 
 The original technical direction was owner-accepted at `fp060-technical-accepted-2026-12-14` (`467cd3e1`). The creator foundation was verified and tagged at `fp060-creator-foundation-2026-12-15` (`0ee9e5b1`); the original brand short and candidate images were verified on the Mac. The actual running Studio/Worker image IDs, migration level and flags were inspected on the Mac; see the [observed runtime receipt](frozen-creator-foundation.md#observed-local-runtime--2026-12-15-1104-utc). Latest candidate activation and unmarked technical AV compatibility remain open. No source audit can certify runtime installation or publication readiness.
 
-## Shared authored artwork integration — source-qualified, editorial HOLD (O)
+## Shared authored artwork integration — Mac render checks passed, editorial HOLD (O)
+
+- The [visual review trace](production-line.md#visual-review-trace) links historical authoring choices, measured motion, final scaling and review gaps. The channel export and isolated qualification report share the reviewed source, clip fingerprints and prior findings. A matching rejected pair stays on hold. Changed bytes need review. The report does not inspect new pixels or enforce a Studio approval.
 
 - The previous `authored-native-artwork-v1` / `artwork-sequence` renderer passed the Mac still qualification (2026-12-19, `tmp/artwork-sequence-review-Srr4ZoRy`) but the four actual frames showed isolated icons, redundant labels and white tiles instead of an explanatory composition. **Do not use it for new videos.** Retained revisions remain compatible.
 - The replacement `authored-native-artwork-v2` uses existing shared `flow-v2`, `state-sequence-v1` and `comparison-v2` compositions with `scene.actorArtwork` (version 1, exact node ID, asset ID and source SHA-256). Select one role-eligible artwork per actor and one illustration family per scene. Source registry: 28 exact eligible Fluent/Tabler objects; magnifying glass and light bulb excluded. Staged third-party inventory is not automatically rights/editorial approved.

@@ -45,6 +45,7 @@ for name in ("landscape","portrait"):
     assert (video["width"],video["height"])==(manifest["format"]["width"],manifest["format"]["height"])
     assert int(video["nb_frames"])==manifest["durationInFrames"]
     assert abs(float(report["format"]["duration"])-manifest["durationInFrames"]/30)<0.15
-print("COMPOSED ARTWORK NATIVE MOTION QUALIFIED; EDITORIAL REVIEW REQUIRED")
+print("MP4 STREAM, DECODE AND FRAME CHECKS PASSED. NO EDITORIAL APPROVAL.")
 PY
+python3 -B scripts/report-composed-review.py "$out" | tee "$out/visual-review.json"
 printf 'Evidence: %s\n' "$out"

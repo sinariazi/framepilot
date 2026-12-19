@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import composedReview from "./composed-artwork-review.json" with { type: "json" };
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -273,8 +274,7 @@ async function exportContext(channelId: string, bootstrap = false) {
     note: "Source vocabulary, not a guarantee of deployed or workflow eligibility. Verify the exact selected brief, schema and runtime.",
     visualSources: VISUAL_SOURCE_IDS,
     authoredArtworkV2: {
-      policy: "authored-native-artwork-v2",
-      status: "source-only; Mac motion and editorial review pending",
+      ...composedReview,
       catalog: BUNDLED_ARTWORK_V1,
       roles: ACTOR_ARTWORK_ROLES,
       treatments: ACTOR_ARTWORK_TREATMENTS,

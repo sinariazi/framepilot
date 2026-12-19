@@ -1,0 +1,16 @@
+{
+  "policy": "authored-native-artwork-v2",
+  "status": "HOLD for routine authoring. Mac render checks passed. Visual review found unresolved defects.",
+  "reviewedSource": "d83862da61a78499068fa9736244554b8fcdf9e2",
+  "scope": "Isolated synthetic three-scene fixture, 675 frames per orientation. No live Studio, speech or production approval.",
+  "evidence": {
+    "landscape": "3f774c457d864c9a498a05f05eabbbaabbb6014eb2ddea8862ddef697c85aa8c",
+    "portrait": "93c74cedbbc1793c8679b3adef0790bd83e5406f5df5c42d9f27cad1a105c836"
+  },
+  "findings": [
+    "Portrait response crosses Application near 8.6 seconds.",
+    "Future responses are visible before the request completes.",
+    "Graph and illustration scale, panel density and repeated copy need review in both orientations."
+  ],
+  "audit": "docs/production-line.md#visual-review-trace"
+}
