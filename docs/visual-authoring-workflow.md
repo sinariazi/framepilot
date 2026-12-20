@@ -14,6 +14,8 @@ This is the durable selection and acceptance map for new authored videos, not a 
 
 ## Cumulative shared capabilities
 
+Connected mechanism v1 adds measured gated links, sequential attempts, bounded illustrative occupancy and stable actor slots. [Contract](connected-mechanism.md). Demonstrate the narrated action, not merely its resulting status.
+
 | Capability                                            | Purpose                                                                                                               |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Authored artwork v2, viewport and caption corrections | Exact role-eligible artwork bindings; responsive framing and caption protection; measured semantic cue reconciliation |

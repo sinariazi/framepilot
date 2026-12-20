@@ -19,6 +19,8 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 
 ## P0 — Artwork utilization and editorial regression (2026-12-19)
 
+- [ ] Connected mechanism v1: cloud cumulative source gate 182/182, 10 scenes and 2250 frames per orientation; actual Mac rendered event frames and real narrated successor review pending. Preserve editorial HOLD. See [connected mechanism](docs/connected-mechanism.md). Next improve authored threshold/closing composition and verify the full real export; no per-video engine fork.
+
 - [x] Instructional presentation Mac qualification (2026-12-20).
 - [ ] Qualify integrated actor, code and evidence composition.
 - [ ] Qualify an actual narrated production export.

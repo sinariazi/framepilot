@@ -59,6 +59,39 @@ export function stateContinuityIssue(scene: Scene, previous?: Scene) {
     )
       return "Continuation opening must match the preceding board's final authored state.";
   }
+  const aMechanism = prior.mechanism;
+  const bMechanism = detail.mechanism;
+  if (!!aMechanism !== !!bMechanism)
+    return "Continued boards must preserve connected mechanism geometry.";
+  if (aMechanism && bMechanism) {
+    if (
+      aMechanism.links.length !== bMechanism.links.length ||
+      aMechanism.links.some((link, i) => {
+        const next = bMechanism.links[i];
+        return (
+          !next ||
+          link.from !== next.from ||
+          link.to !== next.to ||
+          link.phases.at(-1)?.mode !== next.openingMode
+        );
+      })
+    )
+      return "Continued mechanisms must preserve the prior link modes.";
+    if (
+      aMechanism.occupancy.length !== bMechanism.occupancy.length ||
+      aMechanism.occupancy.some((o, i) => {
+        const next = bMechanism.occupancy[i];
+        return (
+          !next ||
+          o.nodeId !== next.nodeId ||
+          o.label !== next.label ||
+          o.capacity !== next.capacity ||
+          o.used.at(-1) !== next.openingUsed
+        );
+      })
+    )
+      return "Continued mechanisms must preserve prior occupancy and capacity.";
+  }
   const edgeKey = (edge: object) =>
     JSON.stringify(edge, Object.keys(edge).sort());
   if (

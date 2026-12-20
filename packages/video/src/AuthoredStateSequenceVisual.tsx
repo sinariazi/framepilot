@@ -15,6 +15,7 @@ import {
   MechanismBoardVisual,
   mechanismBadgeSize,
 } from "./MechanismBoardVisual.tsx";
+import { ConnectedMechanismVisual } from "./ConnectedMechanismVisual.tsx";
 import { LayeredStateVisual } from "./LayeredStateVisual.tsx";
 import { themeTokens } from "./layout.ts";
 
@@ -99,6 +100,18 @@ export function AuthoredStateSequenceVisual({
         ),
       )
     : 0;
+  const moving =
+    !!window && frame >= window.startFrame && frame < window.endFrame;
+  const travelProgress = window
+    ? Math.max(
+        0,
+        Math.min(
+          1,
+          (frame - window.startFrame) /
+            Math.max(1, window.endFrame - window.startFrame - 1),
+        ),
+      )
+    : 0;
   const rows: SequenceRow[] = detail.rows.map((row) => {
     const node = diagram.nodes.find((n) => n.id === row.nodeId)!;
     const asset = diagram.artworkPresentation?.nodes.find(
@@ -117,13 +130,15 @@ export function AuthoredStateSequenceVisual({
         <ActorArtworkGraphic
           selection={selection}
           size={
-            board
-              ? mechanismBadgeSize(w, h, detail.rows.length, guided)
-              : layered
-                ? 90
-                : actorArtwork?.version === 2
-                  ? 52
-                  : 40
+            detail.mechanism
+              ? 110
+              : board
+                ? mechanismBadgeSize(w, h, detail.rows.length, guided)
+                : layered
+                  ? 90
+                  : actorArtwork?.version === 2
+                    ? 52
+                    : 40
           }
           theme={theme}
         />
@@ -175,7 +190,25 @@ export function AuthoredStateSequenceVisual({
         )}
         {!actorArtwork &&
           label(212, step?.summary ?? "Before the first step", 40, accent)}
-        {board ? (
+        {detail.mechanism ? (
+          <ConnectedMechanismVisual
+            rows={rows}
+            opening={detail.continuity?.opening.map(({ cell }) => ({
+              text: cell.text,
+              color: palette[cell.tone],
+            }))}
+            mechanism={detail.mechanism}
+            active={active}
+            progress={travelProgress}
+            moving={moving}
+            w={w}
+            h={h}
+            ink={foreground}
+            accent={accent}
+            fontFamily={fontFamily}
+            palette={palette}
+          />
+        ) : board ? (
           <MechanismBoardVisual
             rows={rows}
             opening={detail.continuity?.opening.map(({ cell }) => ({
@@ -237,7 +270,9 @@ export function AuthoredStateSequenceVisual({
         {label(
           contentViewport || layered || board ? h - 25 : portrait ? 1120 : 815,
           windows
-            ? "Illustrative states · not measured system activity"
+            ? detail.mechanism
+              ? "Illustrative mechanism · not live activity"
+              : "Illustrative states · not measured system activity"
             : "Draft preview · measured motion pending",
           25,
         )}

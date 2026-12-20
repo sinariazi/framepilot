@@ -24,10 +24,48 @@ const tone = z.enum([
   "failure",
   "group",
 ]);
+// Editorial transport and occupancy, not a simulator or live telemetry.
+const linkMode = z.enum(["idle", "pass", "blocked", "trial"]);
+export const MechanismDetailSchema = z.strictObject({
+  version: z.literal(1),
+  links: z
+    .array(
+      z.strictObject({
+        from: IdSchema,
+        to: IdSchema,
+        openingMode: linkMode.optional(),
+        phases: z
+          .array(
+            z.strictObject({
+              mode: linkMode,
+              packets: z.number().int().min(0).max(3),
+            }),
+          )
+          .min(2)
+          .max(4),
+      }),
+    )
+    .min(1)
+    .max(2),
+  occupancy: z
+    .array(
+      z.strictObject({
+        nodeId: IdSchema,
+        label: text(22),
+        capacity: z.number().int().min(1).max(6),
+        openingUsed: z.number().int().min(0).max(6).optional(),
+        used: z.array(z.number().int().min(0).max(6)).min(2).max(4),
+      }),
+    )
+    .max(3),
+});
+export type MechanismDetail = z.infer<typeof MechanismDetailSchema>;
+
 export const StateSequenceDetailSchema = z.strictObject({
   kind: z.literal("state-sequence-v1"),
   presentation: z.enum(["layered-actors-v1", "mechanism-board-v1"]).optional(),
   direction: z.literal("guided-v1").optional(),
+  mechanism: MechanismDetailSchema.optional(),
   continuity: z
     .strictObject({
       previousSceneId: IdSchema,
@@ -102,6 +140,57 @@ export function stateSequenceIssue(
       ))
   )
     return "Mechanism board continuity requires one ordered opening cell per actor.";
+  const mechanism = detail.mechanism;
+  if (mechanism) {
+    if (detail.presentation !== "mechanism-board-v1")
+      return "Connected mechanisms require the mechanism board presentation.";
+    const order = detail.rows.map((row) => row.nodeId);
+    if (
+      mechanism.links.length !== order.length - 1 ||
+      diagram.edges.length !== mechanism.links.length ||
+      mechanism.links.some(
+        (link, i) =>
+          link.from !== order[i] ||
+          link.to !== order[i + 1] ||
+          !diagram.edges.some((e) => e.from === link.from && e.to === link.to),
+      )
+    )
+      return "Connected mechanisms require exactly the ordered adjacent directed graph edges.";
+    if (
+      mechanism.links.some(
+        (link) =>
+          link.phases.length !== detail.steps.length ||
+          (link.openingMode !== undefined) !== !!detail.continuity ||
+          link.phases.some(
+            (p) =>
+              (p.mode === "idle" && p.packets !== 0) ||
+              (p.mode === "trial" && p.packets > 1),
+          ),
+      )
+    )
+      return "Each link needs explicit phase modes and bounded packets; idle cannot send and a trial is limited to one.";
+    if (
+      detail.steps.some(
+        (_, i) =>
+          mechanism.links.filter((link) => (link.phases[i]?.packets ?? 0) > 0)
+            .length > 1,
+      )
+    )
+      return "Connected mechanisms illustrate one moving link per spoken phase; use routed flow for concurrent traffic.";
+    if (
+      new Set(mechanism.occupancy.map((o) => o.nodeId)).size !==
+        mechanism.occupancy.length ||
+      mechanism.occupancy.some(
+        (o) =>
+          !ids.has(o.nodeId) ||
+          o.used.length !== detail.steps.length ||
+          (o.openingUsed !== undefined) !== !!detail.continuity ||
+          o.used.some((n) => n > o.capacity) ||
+          (o.openingUsed ?? 0) > o.capacity,
+      )
+    )
+      return "Illustrative occupancy requires unique actors, explicit bounded counts and matching opening data.";
+  }
   if (detail.rows.some((row) => row.cells.length !== detail.steps.length))
     return "Each actor needs one explicit cell per step.";
   if (

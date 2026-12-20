@@ -50,6 +50,8 @@ Existing queue-buffering, retry-timing and commit-redelivery v1 review treatment
 
 ## Release gate
 
+Connected mechanism v1 extends the canonical measured state board with explicit link modes, bounded attempts and illustrative occupancy. Reuse narration/caption windows, pinned artwork, frozen continuity and standard/modular renderer. The actual circuit-breaker export exposed the state-only gap. See [contract, evidence and Mac qualification](connected-mechanism.md). Source-qualified, no inference, deployment or publication; editorial HOLD.
+
 1. **Portability:** each new shared primitive is tested on two distinct narratives with different actor IDs/labels and theme; landscape and portrait where supported, negative schema/timing cases, and the canonical rendering path. Synthetic fixtures prove portability of the contract, not production output or new genre support. Test unchanged existing storyboards/manifests and existing automatic/manual paths.
 2. **Completeness:** use the first channel's actual required treatments as acceptance examples; generalize timeline, occupancy, routing, partition/grouping, code, data/evidence and metric panels. Audit existing typography/charts/comparison/illustrated assets first; extend only missing shared primitives and typed authored policy. Verify short/long, nontechnical and portrait import paths as distinct supported contracts; never claim all formats are supported based on a single landscape technical sample.
 3. **Consolidation:** one normal candidate release, exact security/resource/rollback checks, no per-video deployment. Retain proven evidence; no repeated identical gates. Source-only features must be marked pending in context.

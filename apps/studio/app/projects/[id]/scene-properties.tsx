@@ -280,11 +280,20 @@ export function SceneProperties({
                     else delete detail.presentation;
                     if (value !== "mechanism-board-v1") {
                       delete detail.continuity;
+                      delete detail.mechanism;
                       delete detail.direction;
                     }
                     onChange({ ...scene, conceptualDetail: detail });
                   }}
                 />
+              )}
+            {scene.conceptualDetail?.kind === "state-sequence-v1" &&
+              scene.conceptualDetail.mechanism && (
+                <p className="small">
+                  Connected mechanism · authored link modes, packets and
+                  illustrative occupancy are preserved. Edit the authored
+                  storyboard to change phase bindings.
+                </p>
               )}
             {scene.actorArtwork?.version === 2 &&
               (scene.conceptualDetail?.kind === "flow-v2" ||

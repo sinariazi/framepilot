@@ -24,6 +24,7 @@ import layeredSource from "../../../examples/layered-artwork-qualification.json"
 import persistentSource from "../../../examples/persistent-artwork-qualification.json" with { type: "json" };
 import instructionalSource from "../../../examples/instructional-artwork-qualification.json" with { type: "json" };
 import integratedSource from "../../../examples/integrated-artwork-qualification.json" with { type: "json" };
+import connectedSource from "../../../examples/connected-mechanism-qualification.json" with { type: "json" };
 import baseTheme from "../../../examples/theme.json" with { type: "json" };
 
 export const composedFixture = (
@@ -33,6 +34,7 @@ export const composedFixture = (
   guided = false,
   instructional = false,
   integrated = false,
+  connected = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -44,27 +46,38 @@ export const composedFixture = (
       fps: 30,
     },
     scenes: [
-      ...(persistent || guided || instructional || integrated
+      ...(persistent || guided || instructional || integrated || connected
         ? persistentSource
         : layered
           ? layeredSource
           : source
       ).scenes,
-      ...(instructional || integrated ? instructionalSource.scenes : []),
-      ...(integrated ? integratedSource.scenes : []),
-    ].map((scene) =>
-      (guided || instructional || integrated) &&
-      (scene.conceptualDetail.kind === "flow-v2" ||
-        scene.conceptualDetail.kind === "state-sequence-v1")
-        ? {
-            ...scene,
-            conceptualDetail: {
-              ...scene.conceptualDetail,
-              direction: "guided-v1",
-            },
-          }
-        : scene,
-    ),
+      ...(instructional || integrated || connected
+        ? instructionalSource.scenes
+        : []),
+      ...(integrated || connected ? integratedSource.scenes : []),
+      ...(connected ? connectedSource.scenes.slice(2) : []),
+    ]
+      .map((scene) =>
+        connected
+          ? (connectedSource.scenes
+              .slice(0, 2)
+              .find((s) => s.id === scene.id) ?? scene)
+          : scene,
+      )
+      .map((scene) =>
+        (guided || instructional || integrated || connected) &&
+        (scene.conceptualDetail.kind === "flow-v2" ||
+          scene.conceptualDetail.kind === "state-sequence-v1")
+          ? {
+              ...scene,
+              conceptualDetail: {
+                ...scene.conceptualDetail,
+                direction: "guided-v1",
+              },
+            }
+          : scene,
+      ),
   });
 export const composedBrief = {
   topic: "Illustrative request, queue and result",
@@ -80,6 +93,7 @@ export async function buildComposedFixture(
   guided = false,
   instructional = false,
   integrated = false,
+  connected = false,
 ) {
   const board = composedFixture(
     portrait,
@@ -88,16 +102,19 @@ export async function buildComposedFixture(
     guided,
     instructional,
     integrated,
+    connected,
   );
   const brief = {
     ...composedBrief,
-    targetDurationSec: integrated
-      ? 61
-      : instructional
-        ? 46
-        : persistent || guided
-          ? 31
-          : 23,
+    targetDurationSec: connected
+      ? 81
+      : integrated
+        ? 61
+        : instructional
+          ? 46
+          : persistent || guided
+            ? 31
+            : 23,
   };
   const theme = ThemeSchema.parse(
     portrait
@@ -229,6 +246,7 @@ async function main() {
       process.argv.includes("--guided"),
       process.argv.includes("--instructional"),
       process.argv.includes("--integrated"),
+      process.argv.includes("--connected"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

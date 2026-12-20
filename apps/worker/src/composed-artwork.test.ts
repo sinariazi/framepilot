@@ -252,3 +252,45 @@ describe("composed artwork across the shared pipeline", () => {
       },
     );
 });
+
+describe("connected board measured production", () => {
+  for (const portrait of [false, true]) {
+    it(
+      "preserves connected mechanism through the canonical manifest " +
+        portrait,
+      async () => {
+        const manifest = await buildComposedFixture(
+          portrait,
+          undefined,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+        );
+        const connected = manifest.scenes.filter((entry) => {
+          const s = diagram(entry.scene);
+          return (
+            s.conceptualDetail?.kind === "state-sequence-v1" &&
+            !!s.conceptualDetail.mechanism
+          );
+        });
+        expect(connected).toHaveLength(4);
+        for (const entry of connected) {
+          expect(diagram(effectiveScene(entry)).conceptualDetail).toEqual(
+            diagram(entry.scene).conceptualDetail,
+          );
+          expect(entry.choreography?.origin).toBe("creator");
+        }
+        const invalid = structuredClone(manifest);
+        const s = diagram(
+          invalid.scenes.find((e) => e.scene.id === "breaker-04")!.scene,
+        );
+        if (s.conceptualDetail?.kind !== "state-sequence-v1") throw Error();
+        s.conceptualDetail.mechanism!.links[1]!.openingMode = "pass";
+        expect(VideoManifestSchema.safeParse(invalid).success).toBe(false);
+      },
+    );
+  }
+});

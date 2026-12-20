@@ -8,6 +8,8 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 
 ## Start here
 
+**Connected semantic mechanisms:** additive shared state-board presentation with visible gated links, measured illustrative packets and explicit occupancy. [Contract and qualification](docs/connected-mechanism.md); source-qualified, Mac render and editorial review pending.
+
 **Instructional presentation Mac qualification (2026-12-20):** See [qualification record](docs/instructional-presentation.md).
 
 Guided visual direction and persistent actor compositions are engineering-qualified. See the [qualification record](docs/persistent-mechanism-board.md). Editorial HOLD remains.
