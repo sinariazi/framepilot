@@ -1,0 +1,147 @@
+{
+  "status": "source-validated draft candidate; final content and rendered acceptance pending",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 2,
+  "editorialStyleSha256": "6164f79f451bce24558054581ac87bd3006fae797770d81ebae97e7d4e9cdb54",
+  "contextExportedAt": "2026-12-19T19:00:06.400Z",
+  "contextSha256": "c1d823ab65181b6bed5b62b13a5c26b64188ae13177b523552e5d6c1937fa887",
+  "artworkInventorySha256": "c5636174f319c7bbae1470e1408a1562c911cbd6ee3d243be169fc489ac3864c",
+  "storyboardWireSha256": "f528eae383e0342cd2e399a490f0f84e64c427b808ba0182952ad01d651efd48",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "exportedSourceRevision": "2eb42a0bdeb9f6347f9190cc06949326043aab70",
+  "validationSnapshot": "eec310ab source snapshot plus exact owner-installed composed artwork correction; 2eb42a0b adds authoring documentation/content; not a checkout with the owner commit object identity",
+  "activeImagesAtExport": {
+    "studio": {
+      "tag": "framepilot-studio:main-100bdd56a558",
+      "id": "sha256:5c1d66e40309e5125303ef13d4448662cf6dad15f23d2bbdd7c05c569ecfea32",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    },
+    "worker": {
+      "tag": "framepilot-worker:main-100bdd56a558",
+      "id": "sha256:8e7d05572fa3e882bf29fddb75f42216992c38175ddf20e3ad73ba823a4d92a1",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    }
+  },
+  "runtimeEvidence": "Previous actual native portrait production of payment Short with composed-artwork-v2 was supplied; export reports old studio/worker images stopped. Exact current Studio import remains to be verified on owner Mac.",
+  "validation": {
+    "nativeRequestSchema": "PASS",
+    "productionVisualPolicy": "PASS",
+    "exportDigests": "PASS",
+    "sceneBudgets": [
+      {
+        "sceneId": "cache-01",
+        "plannedSeconds": 8,
+        "pauseSeconds": 0.25,
+        "words": 22,
+        "target": 21,
+        "minimum": 19,
+        "maximum": 23,
+        "pass": true
+      },
+      {
+        "sceneId": "cache-02",
+        "plannedSeconds": 12,
+        "pauseSeconds": 0.25,
+        "words": 32,
+        "target": 32,
+        "minimum": 29,
+        "maximum": 35,
+        "pass": true
+      },
+      {
+        "sceneId": "cache-03",
+        "plannedSeconds": 9,
+        "pauseSeconds": 0.25,
+        "words": 23,
+        "target": 24,
+        "minimum": 22,
+        "maximum": 26,
+        "pass": true
+      },
+      {
+        "sceneId": "cache-04",
+        "plannedSeconds": 11,
+        "pauseSeconds": 0.25,
+        "words": 28,
+        "target": 29,
+        "minimum": 27,
+        "maximum": 31,
+        "pass": true
+      },
+      {
+        "sceneId": "cache-05",
+        "plannedSeconds": 12,
+        "pauseSeconds": 0.25,
+        "words": 31,
+        "target": 32,
+        "minimum": 29,
+        "maximum": 35,
+        "pass": true
+      },
+      {
+        "sceneId": "cache-06",
+        "plannedSeconds": 8,
+        "pauseSeconds": 0,
+        "words": 23,
+        "target": 22,
+        "minimum": 20,
+        "maximum": 24,
+        "pass": true
+      }
+    ],
+    "totalWords": 159,
+    "targetWords": 159,
+    "plannedSeconds": 60,
+    "compositionFamilies": [
+      "state-sequence-v1",
+      "flow-v2",
+      "bar-chart",
+      "comparison-v2",
+      "quote"
+    ],
+    "composedSceneCount": 4,
+    "roleAssetDigestBindings": "PASS (source schema)",
+    "syntheticTimelineCompiler": "PASS; 1800 frames; no Ollama or hosted inference; synthetic silence/caption segments only, not TTS/alignment",
+    "renderedStillAttempt": "BLOCKED \u2014 local Chromium launcher present but browser binary missing; zero stills produced",
+    "actualSpeech": "not measured",
+    "editorialAcceptance": "pending",
+    "rightsApproval": "pending",
+    "actualImport": "not attempted",
+    "sourceChecksums": {
+      "animation-direction.json": "fd03c9d7f142c0077add66a3e25d736f5fb68972d08cee2c8efd4171ab23bf69",
+      "artwork-selection.json": "d047618224b11d85fae3f1cf6516e4b5fd4c40bfd3013d619b24ffb8911a263e",
+      "narration.md": "54e5252fb52273a7c145c2253f2c7f712266b00bab129903c1b1e7baef366a5c",
+      "research.md": "6ca410b7b7460a485b0f1103be41a2ab789f34e4541e48520f37b8be29581c44",
+      "scene-direction.json": "c0a67f455fe2522b587c068c0196ba057713382c1f9a36f83936444c0db3dac1",
+      "storyboard.json": "534e35acacedc40a113f5cdfcb707adb724368f1a980ad3ab3ef598a5b772ab4"
+    },
+    "preFormattingSourceChecksums": {
+      "animation-direction.json": "e4d4d7c44b0d6252dd95d775818e886b51432e00d5973c48d8a5b9c163e150ee",
+      "artwork-selection.json": "d047618224b11d85fae3f1cf6516e4b5fd4c40bfd3013d619b24ffb8911a263e",
+      "narration.md": "54e5252fb52273a7c145c2253f2c7f712266b00bab129903c1b1e7baef366a5c",
+      "research.md": "98c930f0b834c100fd5d1f29c24ed12c751e9c28b04f8e4c327e164342aea07e",
+      "scene-direction.json": "c0a67f455fe2522b587c068c0196ba057713382c1f9a36f83936444c0db3dac1",
+      "storyboard.json": "5445df61a4f6088ab86e7ff36a26b7880d7723ef737ca9569a5120f07feb2c72"
+    }
+  },
+  "visualAudit": {
+    "reference": "Systems of Tomorrow visual-authoring-standard.md",
+    "opening": "Concrete stock-state conflict; avoids previous typography-only opening",
+    "variety": "state sequence, directed copy transfer, quantitative bar chart, focused record evidence, state change, one brief takeaway; five distinct families including state twice with different visual purpose",
+    "repetition": "Stable same product and correct record/copy identities; repeat state composition only to show distinct conflict and resolution; no repeated diagram layout as default",
+    "limitations": [
+      "Current v2 state/record layouts and icon scaling remain renderer-owned. No rich independent product UI, freeform evidence layout or animated data-unit stacks available here.",
+      "Chart growth and quote are scene-entrance animation, not narration anchors.",
+      "Cloud still render failed; owner must inspect native actual preview at phone size and motion endpoints.",
+      "Existing context synthetic visual HOLD remains; owner-directed real authored trial does not qualify routine publication."
+    ]
+  },
+  "assumptions": "Four serialized reads, initially cold cache, successful fill, no eviction, TTL expiry, concurrent writes or external mutations during the count comparison. Later separately illustrates stale write and invalidation. Stock statuses and data are fictional."
+}

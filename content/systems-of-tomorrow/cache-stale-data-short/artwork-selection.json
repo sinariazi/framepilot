@@ -1,0 +1,130 @@
+{
+  "status": "exact source eligibility; publication approval pending",
+  "scenes": [
+    {
+      "sceneId": "cache-01",
+      "assets": [
+        {
+          "nodeId": "cache-copy",
+          "assetId": "tabler:list",
+          "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658",
+          "semanticReason": "List/record icon depicts the cached entry, not a cache server. State text conveys actual stock.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/list.svg"
+        },
+        {
+          "nodeId": "database",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "semanticReason": "Cylinder denotes authoritative database record.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg"
+        }
+      ],
+      "otherVisual": "Native typed state, flow or record geometry"
+    },
+    {
+      "sceneId": "cache-02",
+      "assets": [
+        {
+          "nodeId": "database",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "semanticReason": "Cylinder denotes authoritative database record.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "tabler:server",
+          "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4",
+          "semanticReason": "Server denotes application service; no unrelated vendor logo.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/server.svg"
+        },
+        {
+          "nodeId": "cache-copy",
+          "assetId": "tabler:list",
+          "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658",
+          "semanticReason": "List/record icon depicts the cached entry, not a cache server. State text conveys actual stock.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/list.svg"
+        }
+      ],
+      "otherVisual": "Native typed state, flow or record geometry"
+    },
+    {
+      "sceneId": "cache-03",
+      "assets": [],
+      "otherVisual": "bar-chart"
+    },
+    {
+      "sceneId": "cache-04",
+      "assets": [
+        {
+          "nodeId": "cache-copy",
+          "assetId": "tabler:list",
+          "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658",
+          "semanticReason": "List/record icon depicts the cached entry, not a cache server. State text conveys actual stock.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/list.svg"
+        },
+        {
+          "nodeId": "database",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "semanticReason": "Cylinder denotes authoritative database record.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg"
+        }
+      ],
+      "otherVisual": "Native typed state, flow or record geometry"
+    },
+    {
+      "sceneId": "cache-05",
+      "assets": [
+        {
+          "nodeId": "cache-copy",
+          "assetId": "tabler:list",
+          "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658",
+          "semanticReason": "List/record icon depicts the cached entry, not a cache server. State text conveys actual stock.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/list.svg"
+        },
+        {
+          "nodeId": "database",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "semanticReason": "Cylinder denotes authoritative database record.",
+          "license": "MIT",
+          "source": "https://github.com/tabler/tabler-icons",
+          "revision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg"
+        }
+      ],
+      "otherVisual": "Native typed state, flow or record geometry"
+    },
+    {
+      "sceneId": "cache-06",
+      "assets": [],
+      "otherVisual": "quote"
+    }
+  ],
+  "gap": "No verified rich product UI or freeform layered evidence canvas. Existing record and chart primitives carry the meaning instead; do not claim independent checkout animation."
+}

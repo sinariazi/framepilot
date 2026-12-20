@@ -1,0 +1,148 @@
+{
+  "scenes": [
+    {
+      "sceneId": "cache-01",
+      "contract": "state-sequence-v1",
+      "phraseActions": [
+        {
+          "label": "Shop view",
+          "phrase": "Your shop says available.",
+          "summary": "Cached answer",
+          "note": "Product: headphones"
+        },
+        {
+          "label": "Source view",
+          "phrase": "The database says sold out.",
+          "summary": "Conflicting answers",
+          "note": "One stock item, two copies"
+        }
+      ],
+      "initialVisibility": "No future phase; flow response tokens introduced only at declared phase.",
+      "timing": "Measured caption compiler owns frames; no authored timestamps."
+    },
+    {
+      "sceneId": "cache-02",
+      "contract": "flow-v2",
+      "phraseActions": [
+        {
+          "type": "transfer",
+          "phrase": "On a cache miss, the application fetches the product record from the database.",
+          "summary": "Miss: fetch the record",
+          "note": "Database read",
+          "from": "database",
+          "to": "app",
+          "tokenIds": ["db-response"]
+        },
+        {
+          "type": "transfer",
+          "phrase": "It saves a copy in the cache.",
+          "summary": "Populate cache",
+          "note": "Original record stays in database",
+          "from": "app",
+          "to": "cache-copy",
+          "tokenIds": ["fill-copy"]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The next request can read that copy without visiting the database again.",
+          "summary": "Hit: read the copy",
+          "note": "No database read on this hit",
+          "from": "cache-copy",
+          "to": "app",
+          "tokenIds": ["hit-response"]
+        }
+      ],
+      "initialVisibility": "No future phase; flow response tokens introduced only at declared phase.",
+      "timing": "Measured caption compiler owns frames; no authored timestamps."
+    },
+    {
+      "sceneId": "cache-03",
+      "contract": "bar-chart",
+      "action": "grow-bars",
+      "timing": "Renderer-defined scene entrance; not caption-anchored."
+    },
+    {
+      "sceneId": "cache-04",
+      "contract": "comparison-v2",
+      "phraseActions": [
+        {
+          "phrase": "The database changes its stock status to sold out,",
+          "summary": "Source was updated",
+          "note": "Sale recorded",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Headphones",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": ["Copy", "Stock"],
+              "rows": [
+                ["Database", "Sold out"],
+                ["Cache entry", "Available"]
+              ],
+              "highlightRows": [1]
+            }
+          ]
+        },
+        {
+          "phrase": "the cached copy still says available.",
+          "summary": "Copy has not changed",
+          "note": "A hit can still serve the old value",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Headphones",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": ["Copy", "Stock"],
+              "rows": [
+                ["Database", "Sold out"],
+                ["Cache entry", "Available"]
+              ],
+              "highlightRows": [2]
+            }
+          ]
+        }
+      ],
+      "initialVisibility": "No future phase; flow response tokens introduced only at declared phase.",
+      "timing": "Measured caption compiler owns frames; no authored timestamps."
+    },
+    {
+      "sceneId": "cache-05",
+      "contract": "state-sequence-v1",
+      "phraseActions": [
+        {
+          "label": "Invalidate",
+          "phrase": "the application can remove the cached copy.",
+          "summary": "Remove the old entry",
+          "note": "Database write happened first"
+        },
+        {
+          "label": "Cache miss",
+          "phrase": "On the next cache miss, it fetches the updated record.",
+          "summary": "Read the source",
+          "note": "No cached answer"
+        },
+        {
+          "label": "Refresh",
+          "phrase": "It then caches the new value and returns it.",
+          "summary": "Store fresh copy",
+          "note": "This example has no concurrent writes"
+        }
+      ],
+      "initialVisibility": "No future phase; flow response tokens introduced only at declared phase.",
+      "timing": "Measured caption compiler owns frames; no authored timestamps."
+    },
+    {
+      "sceneId": "cache-06",
+      "contract": "quote",
+      "action": "reveal",
+      "timing": "Renderer-defined scene entrance; not caption-anchored."
+    }
+  ],
+  "restriction": "Timed events in storyboard are illustrative; no live cache operations, synthetic measured caption or visual guarantee."
+}

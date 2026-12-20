@@ -1,0 +1,564 @@
+{
+  "title": "Why Your Cache Can Lie to You",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Cache-aside, cache hits, stale reads and invalidation using one illustrative product record",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original portrait Mechanism Lab Short. Reference-driven varied compositions. Use exact channel theme and calibrated voice. All stock and read counts are illustrative, not benchmarks. Measured phrase-bound composed artwork version 2. Show independent cache copy and database state; do not imply strict consistency or copy third-party art."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Why Your Cache Can Lie to You",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "cache-01",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 8,
+        "narration": "Your shop says available. The database says sold out. Both systems can be working normally. The difference is an outdated cache entry.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One product. Two answers.",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "cache-copy",
+              "label": "Cache entry",
+              "kind": "document"
+            },
+            {
+              "id": "database",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "database",
+              "to": "cache-copy"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "cache-copy",
+              "assetId": "tabler:list",
+              "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658"
+            },
+            {
+              "nodeId": "database",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache-copy",
+              "phrase": "Your shop says available."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache-copy",
+              "phrase": "The database says sold out."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Product stock",
+          "steps": [
+            {
+              "label": "Shop view",
+              "phrase": "Your shop says available.",
+              "summary": "Cached answer",
+              "note": "Product: headphones"
+            },
+            {
+              "label": "Source view",
+              "phrase": "The database says sold out.",
+              "summary": "Conflicting answers",
+              "note": "One stock item, two copies"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "cache-copy",
+              "cells": [
+                {
+                  "text": "Available",
+                  "tone": "success"
+                },
+                {
+                  "text": "Available",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "database",
+              "cells": [
+                {
+                  "text": "Not checked",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Sold out",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cache-02",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 12,
+        "narration": "On a cache miss, the application fetches the product record from the database. It saves a copy in the cache. The next request can read that copy without visiting the database again.",
+        "props": {
+          "objectVersion": 1,
+          "title": "How cache-aside works",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "database",
+              "label": "Database",
+              "kind": "database"
+            },
+            {
+              "id": "app",
+              "label": "Shop service",
+              "kind": "server"
+            },
+            {
+              "id": "cache-copy",
+              "label": "Cache entry",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "database",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "cache-copy"
+            },
+            {
+              "from": "cache-copy",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "database",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            },
+            {
+              "nodeId": "cache-copy",
+              "assetId": "tabler:list",
+              "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "database",
+              "phrase": "On a cache miss, the application fetches the product record from the database."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "database",
+              "phrase": "It saves a copy in the cache."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "database",
+              "phrase": "The next request can read that copy without visiting the database again."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "intro": "Cache entry starts empty",
+          "groups": [],
+          "actors": [
+            {
+              "nodeId": "database",
+              "role": "Source of truth",
+              "tone": "group"
+            },
+            {
+              "nodeId": "app",
+              "role": "Read path",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "cache-copy",
+              "role": "Stored copy",
+              "tone": "success"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "db-response",
+              "label": "READ",
+              "nodeId": "database",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "fill-copy",
+              "label": "COPY",
+              "nodeId": "app",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "hit-response",
+              "label": "HIT",
+              "nodeId": "cache-copy",
+              "introducedInPhase": 3
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "On a cache miss, the application fetches the product record from the database.",
+              "summary": "Miss: fetch the record",
+              "note": "Database read",
+              "from": "database",
+              "to": "app",
+              "tokenIds": ["db-response"]
+            },
+            {
+              "type": "transfer",
+              "phrase": "It saves a copy in the cache.",
+              "summary": "Populate cache",
+              "note": "Original record stays in database",
+              "from": "app",
+              "to": "cache-copy",
+              "tokenIds": ["fill-copy"]
+            },
+            {
+              "type": "transfer",
+              "phrase": "The next request can read that copy without visiting the database again.",
+              "summary": "Hit: read the copy",
+              "note": "No database read on this hit",
+              "from": "cache-copy",
+              "to": "app",
+              "tokenIds": ["hit-response"]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cache-03",
+        "type": "bar-chart",
+        "estimatedDurationSec": 9,
+        "narration": "Imagine four identical reads with no changes or expiry. Without caching, four database reads. With a cold cache that stays populated, just one.",
+        "props": {
+          "provenance": "illustrative",
+          "title": "Four requests, fewer reads",
+          "xLabel": "Read strategy",
+          "yLabel": "Database reads",
+          "values": [4, 1],
+          "labels": ["No cache", "Cache"],
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "cache-04",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 11,
+        "narration": "Now the last item sells. The database changes its stock status to sold out, but the cached copy still says available. A cache hit returns the old answer.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The stale record",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "cache-copy",
+              "label": "Cache entry",
+              "kind": "document"
+            },
+            {
+              "id": "database",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "database",
+              "to": "cache-copy"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "cache-copy",
+              "assetId": "tabler:list",
+              "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658"
+            },
+            {
+              "nodeId": "database",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache-copy",
+              "phrase": "The database changes its stock status to sold out,"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache-copy",
+              "phrase": "the cached copy still says available."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "One product record",
+          "phases": [
+            {
+              "phrase": "The database changes its stock status to sold out,",
+              "summary": "Source was updated",
+              "note": "Sale recorded",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Headphones",
+                  "tone": "failure",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Copy", "Stock"],
+                  "rows": [
+                    ["Database", "Sold out"],
+                    ["Cache entry", "Available"]
+                  ],
+                  "highlightRows": [1]
+                }
+              ]
+            },
+            {
+              "phrase": "the cached copy still says available.",
+              "summary": "Copy has not changed",
+              "note": "A hit can still serve the old value",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Headphones",
+                  "tone": "pending",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": ["Copy", "Stock"],
+                  "rows": [
+                    ["Database", "Sold out"],
+                    ["Cache entry", "Available"]
+                  ],
+                  "highlightRows": [2]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cache-05",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 12,
+        "narration": "After writing the database change, the application can remove the cached copy. On the next cache miss, it fetches the updated record. It then caches the new value and returns it.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Invalidate, then reload",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "cache-copy",
+              "label": "Cache entry",
+              "kind": "document"
+            },
+            {
+              "id": "database",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "database",
+              "to": "cache-copy"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "cache-copy",
+              "assetId": "tabler:list",
+              "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658"
+            },
+            {
+              "nodeId": "database",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache-copy",
+              "phrase": "the application can remove the cached copy."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache-copy",
+              "phrase": "On the next cache miss, it fetches the updated record."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache-copy",
+              "phrase": "It then caches the new value and returns it."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "intro": "Product stock",
+          "steps": [
+            {
+              "label": "Invalidate",
+              "phrase": "the application can remove the cached copy.",
+              "summary": "Remove the old entry",
+              "note": "Database write happened first"
+            },
+            {
+              "label": "Cache miss",
+              "phrase": "On the next cache miss, it fetches the updated record.",
+              "summary": "Read the source",
+              "note": "No cached answer"
+            },
+            {
+              "label": "Refresh",
+              "phrase": "It then caches the new value and returns it.",
+              "summary": "Store fresh copy",
+              "note": "This example has no concurrent writes"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "cache-copy",
+              "cells": [
+                {
+                  "text": "Empty",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Miss",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Sold out",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "database",
+              "cells": [
+                {
+                  "text": "Sold out",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Sold out",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Sold out",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cache-06",
+        "type": "quote",
+        "estimatedDurationSec": 8,
+        "narration": "Expiration helps limit stale entries, but races can still happen. Decide how much staleness your application can tolerate before choosing a cache policy.",
+        "props": {
+          "mode": "takeaway",
+          "text": "Speed is not freshness.",
+          "animation": "reveal"
+        }
+      }
+    ]
+  }
+}

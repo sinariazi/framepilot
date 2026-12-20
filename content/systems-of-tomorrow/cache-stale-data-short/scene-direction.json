@@ -1,0 +1,48 @@
+{
+  "status": "candidate: actual rendered acceptance pending",
+  "referenceStandard": "content/systems-of-tomorrow/style/visual-authoring-standard.md",
+  "scenes": [
+    {
+      "sceneId": "cache-01",
+      "plannedSeconds": 8,
+      "focalSubject": "Immediate concrete conflict, not a title card",
+      "composition": "Two distinct data objects: cache entry and database. Show shop answer first; only then reveal source status.",
+      "reviewCheck": "Contrast status colors and compare labels at 360px. No fabricated shop screenshot."
+    },
+    {
+      "sceneId": "cache-02",
+      "plannedSeconds": 12,
+      "focalSubject": "Three-part architecture, retain product identity",
+      "composition": "Source → service → cached entry. Three narration-bound transfers; cache remains populated after the hit by retaining COPY and using separate HIT response token.",
+      "reviewCheck": "Make movement legible and avoid label crossing; keep data record identities clear. Native linear route geometry is a limitation."
+    },
+    {
+      "sceneId": "cache-03",
+      "plannedSeconds": 9,
+      "focalSubject": "Full-canvas quantitative chart; no actor cards",
+      "composition": "Two growing bars encode four database reads vs one under stated assumptions; no invented milliseconds.",
+      "reviewCheck": "Check chart labels and provenance at mobile size. Bars grow at scene entrance, not phrase-bound."
+    },
+    {
+      "sceneId": "cache-04",
+      "plannedSeconds": 11,
+      "focalSubject": "Close-up record evidence, two rows only",
+      "composition": "Same product compared by source and cached answer. Emphasis shifts from changed database row to stale cache row.",
+      "reviewCheck": "Record values must be large/readable; never imply two different products. Renderer panel padding may remain excessive."
+    },
+    {
+      "sceneId": "cache-05",
+      "plannedSeconds": 12,
+      "focalSubject": "State changes, not more network arrows",
+      "composition": "Start after database write; remove cache entry, show miss, then reload sold-out status.",
+      "reviewCheck": "Check no future result visible, preserve source as sold out. One uncomplicated example only."
+    },
+    {
+      "sceneId": "cache-06",
+      "plannedSeconds": 8,
+      "focalSubject": "One short full-canvas conclusion",
+      "composition": "Readable takeaway rather than title/CTA stack.",
+      "reviewCheck": "Typography hold is deliberate; no caption collision."
+    }
+  ]
+}
