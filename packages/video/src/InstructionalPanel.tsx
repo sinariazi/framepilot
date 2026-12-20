@@ -49,6 +49,29 @@ export function instructionalGeometry(
   };
 }
 
+// Scene-wide slot and character maxima preserve alignment and avoid shrinking
+// later phases. The code box is sized to the reserved rows, not the viewport.
+export function compactInstructionalGeometry(
+  width: number,
+  height: number,
+  lineSlots: number,
+  chars: number,
+) {
+  const inset = 10;
+  const rowH = Math.min(93, (height - 64) / Math.max(1, lineSlots));
+  const fontSize = Math.min(
+    61,
+    rowH * 0.72,
+    (width - 2 * inset - 80) / (Math.max(1, chars) * 0.68),
+  );
+  return {
+    inset,
+    rowH,
+    fontSize,
+    boxHeight: Math.min(height, lineSlots * rowH + 64),
+  };
+}
+
 export function InstructionalPanel({
   panel,
   x,
@@ -60,6 +83,7 @@ export function InstructionalPanel({
   accent,
   fontFamily,
   lineSlots = 1,
+  compactChars,
 }: {
   panel: Panel;
   x: number;
@@ -71,6 +95,7 @@ export function InstructionalPanel({
   accent: string;
   fontFamily: string;
   lineSlots?: number;
+  compactChars?: number;
 }) {
   if (panel.type === "statement") {
     const size = fitText(
@@ -115,11 +140,15 @@ export function InstructionalPanel({
       </g>
     );
   }
-  const { inset, rowH, fontSize } = instructionalGeometry(
-    width,
-    height,
-    lineSlots,
-  );
+  const geometry =
+    compactChars === undefined
+      ? {
+          ...instructionalGeometry(width, height, lineSlots),
+          boxHeight: height,
+        }
+      : compactInstructionalGeometry(width, height, lineSlots, compactChars);
+  const { inset, rowH, fontSize, boxHeight } = geometry;
+  const boxY = compactChars === undefined ? y : y + (height - boxHeight) / 2;
   const dark = "#111827",
     ink = "#f1f5f9";
   const colors = {
@@ -129,14 +158,17 @@ export function InstructionalPanel({
     number: "#fcd34d",
     comment: "#bac8d8",
   };
-  const top = y + Math.max(54, (height - lineSlots * rowH) / 2);
+  const top =
+    compactChars === undefined
+      ? y + Math.max(54, (height - lineSlots * rowH) / 2)
+      : boxY + 46;
   return (
     <g data-instructional-panel="code" data-code-language={panel.language}>
       <rect
         x={x + inset}
-        y={y + 4}
+        y={boxY + 4}
         width={width - 2 * inset}
-        height={height - 8}
+        height={boxHeight - 8}
         rx={16}
         fill={dark}
         stroke={background === dark ? foreground : accent}
@@ -144,7 +176,7 @@ export function InstructionalPanel({
       />
       <text
         x={x + inset + 24}
-        y={y + 34}
+        y={boxY + 34}
         fontFamily={fontFamily}
         fontSize={23}
         fill={ink}

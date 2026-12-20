@@ -17,11 +17,12 @@ This workflow supersedes repeated automated creative generation for owner-reques
 
 ## Permanent production-line rule
 
-Once qualified and deployed, use the explicit `authored-technical-documentary-v2` import policy for mixed technical long-form videos instead of forcing every scene into an architecture diagram. Retain the 900–1200 second English ordinary-theme contract and exact duration budget. Use existing supported labeled charts with explicit illustrative or creator-provided provenance, typography, comparison, whiteboard, takeaway text, and exact standard-artwork diagrams with complete authored motion or structured execution. Prefer the generic conceptual visual contracts for diagrams. Never invent evidence, replace actual unsupported artwork with a generic glyph, or request an automatic storyboard or AI scene proposal under v2. Edit the existing authored data instead. Do not assume v2 is deployed merely because it exists in source.
+Once qualified and deployed, use the explicit `authored-technical-documentary-v2` import policy for mixed technical long-form videos instead of forcing every scene into an architecture diagram. Retain the 900–1200 second English ordinary-theme contract and exact duration budget. Use existing supported labeled charts with explicit illustrative or creator-provided provenance, typography, comparison, takeaway text, and exact standard-artwork diagrams with complete authored motion or structured execution. Prefer the generic conceptual visual contracts for diagrams. Never invent evidence, replace actual unsupported artwork with a generic glyph, or request an automatic storyboard or AI scene proposal under v2. Edit the existing authored data instead. Do not assume v2 is deployed merely because it exists in source.
 
 Audio mastering is engine-owned, not a per-video authoring step. Once qualified and deployed, native standard/modular exports use narration-master-v1 on the final timeline only, preserving exact picture and narration timing. Do not manually amplify or alter source narration, invent mastering receipts or introduce per-video flags. Require actual measured output and final listening review; verify deployment rather than assuming source availability.
 
-Read [the shared production-line contract](../../../docs/production-line.md) and AGENTS.md from the FramePilot checkout before each actual video. Systems of Tomorrow qualifies the engine for subsequent channels; it is not a template to copy wholesale. For every supported video, generate all creative variation in the seven authoring files and existing saved style/theme/asset data. The assistant owns narration, visual composition, all visible instructional text, semantic actors, timeline/chart/table/code data, exact caption phrase actions and their schema-valid executable representation. Use generic deployed primitives first. Prefer state-sequence-v1 for authored actor states and comparison-v1 for authored relative-time lanes and statement panels once their deployment is verified. Supply all instructional copy, example positions and tones in scene data. Relative positions are illustrative, never measured delays or frame timestamps; exact caption phrases determine actual reveal windows. Prefer comparison-v2 once qualified and deployed for full-width inert code examples (up to six lines, explicit highlighted line indices), record tables (2–3 columns, up to four rows, explicit highlighted row indices and illustrative or actual creator-provided source label), and descriptive metric cards (up to three per phase). Code is text only, not executed; supplied records are not independently verified. Do not invent evidence, live telemetry, measured values or source labels. Use existing chart scenes for supported numerical series only when the actual authored policy and deployed capabilities permit them. Numeric dashboard panels remain a separate capability gap. Prefer flow-v1 once deployed for bounded illustrative occupancy and directed token transfer between 2–4 ordered flat actors. Supply unique token identities and initial actor locations, exact spoken transfer/hold phases, explicit source/target routes and all visible instructional copy; do not infer actual delivery, queue capacity, throughput or execution state. For branching, nonadjacent routes, optional disjoint presentation groups and simultaneous illustrative transfers, prefer flow-v2 once qualified and deployed. Supply only existing actor IDs and declared directed edges; parallel transfers must use distinct tokens and routes. Grouping is visual only, not a new execution or membership contract. Stay within four actors, six tokens and six spoken phases. Arbitrary nested groups and larger topology remain explicit gaps. Reuse qualified components and tests; do not add a per-video/scene/channel renderer, hardcoded script, special workflow, migration or Docker rebuild to produce routine content. Do not make the owner implement or manually repair scenes. An unsupported essential primitive is an explicit shared capability gap, not an excuse for a topic-specific adapter or silent fallback. Check source, runtime and actual qualification; source-only support is not ready. Validate the package and give one ordinary import command; Studio handles existing measured media, preview and export. Use bounded review scripts only for engine qualification, never as the standard authoring workflow. Retain final per-video audiovisual, factual and rights review; no claim of guaranteed perfection.
+Read [the shared production-line contract](../../../docs/production-line.md), [the visual authoring workflow](../../../docs/visual-authoring-workflow.md) and AGENTS.md before each actual video. Systems of Tomorrow is the initial technical acceptance channel, not a template for other channels. For supported videos the assistant owns every creative decision, including narration, artwork, layout, labels, code, diagrams, continuity, exact spoken anchors and executable semantic data. Use the selection guide in section 5, fresh deployed context and existing shared primitives. Creative variation belongs in the seven authoring files and saved channel/theme settings, never per-video source code, special renderers, migrations or Docker rebuilds. Do not make the owner implement or manually repair scenes. An essential unsupported treatment is a reusable capability gap, not permission for silent fallback. The canonical Studio handles measured media, preview and export; qualification scripts are engineering tools, not routine authoring. Retain per-film audiovisual, factual and rights review.
+
 
 ## 0. Mandatory channel context and style gate
 
@@ -111,10 +112,24 @@ Never deliver a basic, repetitive, text-panel slideshow merely because it satisf
 - For each scene, record the executable visual evidence and planned review check in scene-direction.json; record composition/duplicate/beat audit, exceptions and unsupported essentials in the existing authoring-receipt.json. Treat a failed visual gate or unavailable essential primitive as a HOLD: redesign with supported alternatives, or identify and qualify a reusable production capability before final authoring. Never silently substitute a basic design or add a per-video renderer.
 - Before bulk media preparation, show representative high-value compositions from the actual supported storyboard/preview path where feasible. When live preview is required, label package quality provisional and review opening, difficult mechanism, numerical example, transitions and ending in real Studio playback. Check legibility, motion, hierarchy, continuity and actual narration synchronization across the whole film. Do not declare a video high-quality, finished or publishable from schema/tests alone. If playback fails editorial review, use an ordinary successor draft and preserve eligible narration/media; reconfirm approval and render only after revision. Owner approval is required for public release.
 
-### Technical visual rules
+### Technical visual treatment selection (shared across channels and standalone videos)
 
-- **Instructional text and code (all technical videos):** Use concise, meaningful text boxes for definitions, constraints, consequences and key takeaways, and readable code snippets for implementation-level concepts whenever they improve understanding. Use the existing caption-bound statement panels, comparison-v2 full-width inert code panels and typography/takeaways according to the deployed contract. Author the actual example, language, relevant line highlights and spoken anchors in the storyboard; distinguish illustrative pseudocode from executable examples. Prefer short examples, preserve indentation, allow reading time and check phone-size readability in the measured export. Do not copy narration into decorative boxes, force code into conceptual scenes or execute displayed code. Combine diagrams with text/code where supported; simultaneous free placement, advanced syntax highlighting or per-line animation beyond existing bindings require reusable qualification, never a topic-specific renderer. Apply this across channels, standalone videos, Shorts and long-form. Record essential unsupported treatments as a shared capability gap.
-- The opt-in `comparison-v2.presentation: "instructional-v1"` is a shared candidate for focused statement and code shots. Require pinned artwork v2, one statement or code panel per phase, at most six printable ASCII code lines of up to 34 characters; use short examples, exact phase phrases, explicit line highlights and staged code snapshots. The same renderer handles both orientations; code is inert, lexical highlighting is approximate, and unsupported languages remain plain. Verify deployed context and real narrated export before routine use. Never invent line-level timestamp actions or independently positioned overlays.
+Select by what the audience must understand, not by a rigid scene template. Confirm each exact opt-in in the fresh deployed context/wire schema; the table is a capability selection guide, not a deployment claim.
+
+| Teaching purpose | Shared contract and authoring constraints |
+| --- | --- |
+| Directed movement/occupancy | `flow-v1` for adjacent routes, `flow-v2` for nonadjacent routes, optional disjoint visual groups and parallel transfers. 2–4 ordered flat actors, up to 6 unique tokens and 6 spoken phases. Declare initial locations or one-based `introducedInPhase` (flow-v2), existing directed edges, exact transfer/hold phrases; parallel transfers use distinct tokens/routes. No inferred delivery, queue capacity, timing, arbitrary nested groups or larger topology. |
+| Progressive mechanism | flow-v2 `direction: "guided-v1"` with pinned artwork v2. Each actor participates in actual inventory or a measured transfer; introduce actors only as needed. Provide an early real spoken event; use standard flow for a static overview. Never invent movement. |
+| State evolution | `state-sequence-v1`, opt-in `layered-actors-v1` for actor states or `mechanism-board-v1` for larger persistent actors (optional guided-v1). Show reached state and changed prior state, not future cells. For adjacent true continuations preserve actor order, IDs, labels, roles, graph, exact artwork and direction; set continuity.previousSceneId to the immediately preceding scene and continuity.opening to its exact final [{nodeId,cell:{text,tone}}]. Allow spoken lead-in. No carryover across unrelated scenes. |
+| Relative timing / concepts | `comparison-v1` relative lanes or concise statement panels; positions are illustrative, not measured delays/frame timestamps. |
+| Discrete count comparison | comparison-v2 `presentation: "unit-stack-v1"`: exact stable row IDs, labels, unit, counts, provenance; one tile per authored unit, reveal only reached rows. Not for continuous data or invented measurements. |
+| Code, records, metrics | comparison-v2 full-width inert code (up to 6 lines, explicit highlighted line indices); record tables (2–3 columns, up to 4 rows, explicit highlighted rows and illustrative/creator-provided source); descriptive metrics (up to 3 per phase). No invented telemetry; numerical charts only under supported policy with explicit provenance. Numeric dashboard panels are a separate gap. |
+| Focused teaching shot | comparison-v2 `presentation: "instructional-v1"`: pinned artwork v2, one code or statement panel per phase; staged snapshots, exact spoken phrases, explicit line highlights; max 6 printable ASCII lines of 34 characters. |
+| Diagram plus code or takeaway | comparison-v2 `presentation: "integrated-v1"`: exactly 2 pinned artwork v2 actors, one directed edge, one code or statement panel per phase, explicit focus.actorId; optional focus.transfer {from,to} must match the declared edge and reach the focused actor. Keep graph identity across phases; declare transfer only when it represents the narrated illustration. For more complex graphs use guided flow. |
+
+Prefer meaningful text boxes for definitions, constraints, consequences and takeaways, and short readable snippets for implementation-level concepts. Keep indentation, relevant highlights, enough reading time and distinct summaries/notes. Code is display-only, not executed; lexical coloring is approximate and unsupported languages remain plain. Never claim an illustrative code sample executes a real mechanism. Do not copy captions into boxes, force code into conceptual scenes or invent measurements. Use the integrated composition when a compact diagram and evidence reinforce each other; standalone instructional shots are useful for code-first reading, but avoid oversized empty panels and repeated takeaway copy. Meaningful scope, narration and audience determine the choice. Use original artwork and actual pinned role-eligible IDs from the fresh inventory.
+
+The measured caption compiler owns timing; renderer owns clipping-safe viewports, movement corridors, arrival holds and bounded camera. No author-defined coordinates, zoom amounts, arbitrary timestamps, independently positioned overlays or line-level timing. Free placement, advanced syntax highlighting or unsupported animation need a shared qualification if essential, not a per-video renderer.
 
 - Every scene must demonstrate the narrated mechanism, tradeoff or state. Include actual producer/consumer, database, external dependency, retry and dead-letter actors when the scene discusses them. Split a complex mechanism into connected steps when the current standard-artwork contract limits the node count. Use exact supported role labels/kinds and catalog version; primary and dead-letter queues must be distinguishable. Use vendor art only for that vendor's actual product. No generic fallback or fabricated assets.
 - Each diagram must connect all functional nodes (unless a deliberate disconnected state is explicitly supported and narrated). Declare direction for every edge, including reverse responses. Do not depict a successful packet through a blocked route or make acknowledgement stand for a business commit. Distinguish timeout from cancellation, acceptance from durability, retry from visibility timeout, and transport-level from business-level exactly once. Keep actor identities, order, layout and inherited state stable across continuous scenes; do not reorder the same roster for decorative variety.
@@ -180,79 +195,6 @@ For every actual new video, invoke [framepilot-youtube-publishing](../framepilot
 
 Return title, channel/theme, requested/planned length, chapter and scene counts, total words vs target, per-scene budget audit result, supported visual/animation strategy, files and verified main commit, one local import block, and exact blockers/unexecuted checks. Distinguish source-validated, deployed, imported, editorially approved, measured, rendered and publishable. Do not claim perfect timing or quality before actual audiovisual review. If the user requests only the skill or its update, save the workflow and do not invent a new video.
 
-### Real authored export regression gate
+### Real authored export acceptance
 
-Use the current shared presentation and caption pipeline described in
-`docs/production-line.md#authored-production-presentation-and-caption-correction-2026-12-20`.
-Inspect the actual rendered export at phone width, not just authoring sidecars
-or a passing fixture. Require readable chart axes and records, correctly
-introduced/transferred tokens outside protected labels, useful content area,
-visible narration-bound progression, and exact spoken/script meaning in
-captions. Use `scripts/review-authored-export.py` to retain the exported MP4's
-hash, decode result and review frames; this never grants editorial approval.
-For a failed video, preserve its original revision and export, fix shared
-runtime defects in the canonical pipeline, and qualify a normal successor
-revision. No per-video hacks or silent loss of prior capability. The original
-reference-based visual style is still the target, not a guarantee of
-current renderer support.
-
-### Reference-directed layered and quantity treatments
-
-See `docs/reference-directed-visual-presentation.md`. When the actual
-deployed authoring context and wire schema expose these opt-ins, choose
-`state-sequence-v1.presentation = "layered-actors-v1"` for evolving actor
-states instead of another table. Choose `comparison-v2` with
-`unit-stack-v1` for explicitly sourced or clearly illustrative discrete
-counts; author the unit, labels, counts and exact narration phrases.
-Keep actors stable, show only reached row identities, and use one colored
-tile per authored unit. Avoid redundant titles, repeated panels and
-decorative charts. Preserve the existing semantic contracts, original
-artwork identities, timing and provenance. Do not select these treatments
-for continuous measurements or unsupported quantitative claims.
-Source tests are not editorial qualification: run the existing
-`scripts/qualify-composed-artwork.sh --layered` gate in both orientations,
-check event frames at phone width, and then inspect a real authored export.
-Do not declare the reference style achieved until those reviews pass.
-
-### Persistent mechanism boards (next visual treatment)
-
-When the exported authoring schema exposes `state-sequence-v1.presentation =
-"mechanism-board-v1"`, use this optional larger-actor layout for mechanisms
-where changing states, rather than a table or traffic, tell the story.
-For a true continuation, keep actor order, IDs, labels, roles, exact pinned
-artwork and graph relationships stable. Author continuity.previousSceneId
-with the immediately preceding scene ID and continuity.opening as a list of
-{nodeId, cell:{text,tone}} copied exactly from that board's final cells.
-Allow spoken lead-in before the first new state when visual carryover matters.
-Never carry a state across an unrelated scene or invent a new state before
-its measured spoken anchor. Validate the package and run
-`scripts/qualify-composed-artwork.sh --persistent` in both orientations.
-This is source capability until event frames and a normal authored export
-receive actual editorial review. Preserve other supported treatments.
-
-### Guided visual direction and continuity
-
-When the fresh deployed context and wire schema expose `direction: "guided-v1"`,
-use it on `flow-v2` scenes for progressive mechanism explanation and on
-`state-sequence-v1` with `presentation: "mechanism-board-v1"` for persistent
-state changes. Both require pinned actor artwork v2. For guided flows, make
-every actor participate in actual authored inventory or a measured transfer.
-Do not invent a transfer to reveal an actor; use the standard presentation for
-an overview. Provide a narrated first event promptly rather than a long blank
-opening. Author a real source, destination, token and exact quoted phrase.
-The engine owns movement corridors, arrival holds and bounded camera framing;
-never supply coordinates, zoom amounts or timestamps. For a continuation,
-keep the same direction as the preceding board and retain exact actor IDs,
-artwork and final-state opening cells. Do not select direction for unrelated
-scene families. Source-only features must not be used in a deployed authoring
-package until supported by the actual context.
-
-Review rendered motion, not only still frames or successful tests:
-check short routes for visible travel and arrival, future actors/tokens for
-event-appropriate introduction, actor and label clearance, stable opening
-states across scene cuts, stage usage and caption-safe framing in the intended
-orientation. Avoid repeated subtitles/notes that say the same thing. Use
-meaningfully different supported visual treatments across the film. The
-qualification command for this capability is
-`scripts/qualify-composed-artwork.sh --guided`; real authored audiovisual
-review and owner approval remain separate.
+Review actual narrated Studio preview and export at native and phone width, not just authoring sidecars or a passing fixture. Require readable labels, charts, records, text and code; useful stage area, no harmful repetition, visible measured progression, caption-safe framing and accurate spoken/script meaning. Check motion start, midpoint and arrival, future actor/token/code reveal, route/label clearance, stable opening state across cuts and ending payoff. Inspect the entire real film and listen to mastered audio. Use `scripts/review-authored-export.py` to retain exact export hash, decode and review frames; this never grants editorial approval. Preserve failed revisions and exports; fix shared runtime defects in the canonical pipeline or revise creative data through an ordinary successor draft. Never remove historical treatments or silently switch layouts. Engineering qualification flags and evidence belong to the continuity skill and repository documentation. The original reference is a quality target, not a guarantee of implementation. Owner approval is still required.

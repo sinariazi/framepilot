@@ -50,19 +50,10 @@ Keep the four repository manifests in `.agents/skills/` and their global persona
 
 When the owner begins a new conversation with “continue FramePilot,” read the repo and current active queue, identify the latest verified gate and the next pending action, and request only missing live evidence. Provide precise local commands, do not restart completed milestones. On any handoff, state what is complete, what remains, where evidence lives, actual cost/inference/production mutations, and next verification. For a pure skill update, do not create a new channel/video, change the app, deploy, infer, or publish.
 
-For shared guided-motion changes, retain the current authored composed policy
-and exact historical manifest compatibility. Check movement-distance and
-arrival regressions as well as collision clearance (a stationary marker is
-not an acceptable collision fix), progressive reveal, bounded camera protection,
-continuity at scene boundaries, both orientations and the existing standard
-and modular export gates. Use the existing composed qualification script
-and current documented fixture flag; do not build a parallel production path.
-Keep supported new authoring rules in the repo skill and verified global
-counterpart; defer use to actual deployed schema/context. Do not lift
-editorial HOLD based on test counts or synthetic silent footage.
+## 7. Shared visual production acceptance and reuse
 
-For instructional evidence changes, preserve existing comparison contracts and
-caption-anchored phases. Qualify two unrelated examples with text and inert
-code, exact highlight/reveal boundaries, both orientations and contrasting
-themes through the existing composed qualification script. Verify old
-manifests and the measured preview/master export before declaring availability.
+Read `docs/visual-authoring-workflow.md` and the current capability catalog before advancing the active milestone. Treat the shared presentation delivery as one pipeline: approved channel context → authored semantic storyboard → strict schema → measured media/caption choreography → canonical layout/render → preview/export/mastering → actual editorial review. Preserve all prior modes and historical manifests. For routine supported content, stop changing engine code and author data; a genuine reusable gap or reproduced regression is the reason to extend the engine.
+
+When changing presentation code, use the existing `scripts/qualify-composed-artwork.sh` (read flags in source): cumulative fixture flags `--layered`, `--persistent`, `--guided`, `--instructional`, `--integrated`; use the smallest applicable cumulative gate plus other affected regressions. Use `--source-only` for contract checks only. Retain earlier tests, exact artwork identities, measured anchors, historical manifests and standard/modular export gates. Verify at least two unrelated examples where appropriate, both orientations and contrasting themes. Movement must visibly travel and arrive, not merely avoid collisions; future actor/token/code/record reveal must follow measured phases; continuity must preserve prior final state, readable layout, protected corridors and captions. Compare actual rendered event frames, not solely test counts. New instructional or integrated bindings are inert evidence, not execution; integrated focus/transfer must be explicit and use the declared edge. Check code readability and compact geometry. Never infer deployment from source tests, synthetic render, a commit or skill-link verification.
+
+Separate four decisions in every handoff: source/engineering qualification, active runtime support, actual authored audiovisual/editorial acceptance, and publication approval. Preserve prior reviewed hashes and HOLD history; changed clips require review. Record exact current artifacts, test results, sample scope and limitations in the relevant docs, catalog and active queue. Synthetic fixture media cannot remove a real-film editorial HOLD; use the existing ordinary Studio authored path and actual narrated export for that. Do not require fresh engine qualification for every supported content-only video. No automatic push/deployment contrary to the owner's current instructions.

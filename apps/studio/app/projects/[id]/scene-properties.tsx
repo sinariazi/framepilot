@@ -309,8 +309,17 @@ export function SceneProperties({
                   }}
                 />
               )}
+            {scene.conceptualDetail?.kind === "comparison-v2" &&
+              scene.conceptualDetail.presentation === "integrated-v1" && (
+                <p className="small">
+                  Integrated evidence presentation · authored actor focus and
+                  directed transfers are preserved. Edit the authored storyboard
+                  to change phase bindings.
+                </p>
+              )}
             {scene.actorArtwork?.version === 2 &&
               scene.conceptualDetail?.kind === "comparison-v2" &&
+              scene.conceptualDetail.presentation !== "integrated-v1" &&
               scene.conceptualDetail.phases.every(
                 (phase) =>
                   phase.panels.length === 1 &&

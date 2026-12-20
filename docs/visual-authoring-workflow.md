@@ -1,0 +1,32 @@
+# Shared visual authoring workflow
+
+This is the durable selection and acceptance map for new authored videos, not a new engine or a replacement for the channel style. The two FramePilot skills (video authoring and project continuity) are the operational instructions. Always check actual deployed context and the capability catalog.
+
+## Workflow
+
+1. Resolve actual channel or explicit standalone, topic, target duration, orientation, audience, language, voice and theme. Export a fresh channel context with `pnpm --filter @framepilot/storage channel:authoring export <channel-id>`; inspect context, artwork inventory and storyboard wire schema. Require approved current style and exact theme/artwork identities.
+2. Research claims and plan a causal story: hook, mechanism, worked example, tradeoff, payoff. Budget narration with the actual calibrated profile, including inter-scene pauses. No visual filler or fabricated evidence.
+3. Design the visual explanation before finalizing the storyboard. Select an appropriate shared treatment: directed flow for transport, guided flow for progressive mechanisms, layered actors or persistent mechanism board for state, unit stack for discrete count, comparison/chart/table for evidence, instructional text/code for a focused concept, integrated diagram plus text/code for implementation logic. Use distinct but coherent compositions, stable semantic actor IDs, exact pinned artwork, and measured spoken anchors. See the scoped presentation docs and current authoring skill for exact schema limits. Do not copy a reference video.
+4. Produce the seven files under `content/<channel-id>/<slug>/`: research.md, narration.md, scene-direction.json, artwork-selection.json, animation-direction.json, storyboard.json, authoring-receipt.json. Storyboard is the executable truth; other files document the editorial intent and evidence. Validate against the actual strict request schema, duration/word budgets, references, semantic continuity, and visual audit.
+5. Import through `scripts/import-authored-storyboard.py <storyboard> --create` into the normal editable Studio draft. Do not repair ordinary videos with renderer changes or direct SQL. Owner reviews and approves the saved version, then uses Media → Preview → Export.
+6. Canonical worker prepares Kokoro speech, Whisper cues/reconciliation, measured choreography, actual duration, frozen manifest, shared renderer and applicable standard/modular final mastering. No invented measured times, inference grants or approvals; no automatic publishing.
+7. Inspect real narrated preview/export at native and phone size, including all event boundaries, caption legibility and meaning, artwork scale, composition, continuity, motion, and reading time. Listen to the final audio. Fix authored creative defects in a successor draft; only reproduced shared runtime defects or essential missing primitives justify engine work. Keep factual, rights and publication review separate, and complete the chat-only YouTube package.
+
+## Cumulative shared capabilities
+
+| Capability | Purpose |
+| --- | --- |
+| Authored artwork v2, viewport and caption corrections | Exact role-eligible artwork bindings; responsive framing and caption protection; measured semantic cue reconciliation |
+| Layered actor states and unit stack | Visible state differences and discrete illustrative or sourced quantities |
+| Persistent mechanism board | Stable actor slots and validated adjacent-scene opening states |
+| Guided direction | Progressive actor/token reveal, protected route corridors, visible travel and bounded camera |
+| Instructional presentation | Phase-bound statements and inert readable code with explicit highlights |
+| Integrated presentation | Two pinned actors, one directed edge, explicit focus/optional transfer with a compact code or statement panel |
+
+All treatments are shared schema/Studio/worker/renderer contracts, not hardcoded video recipes. Existing modes, historical exports, automatic workflow and modular mastering remain protected. Each opt-in requires actual runtime support; a new fixture does not establish production delivery.
+
+## Acceptance and evidence
+
+Use the current cumulative composed-artwork qualification flag for engineering changes, not for each new routine video. Source checks, decoded fixture clips, real narrated production qualification and owner editorial/publication approval are distinct gates.
+
+See [integrated presentation](integrated-presentation.md) for the latest integrated qualification and observed remaining visual limitations. Do not replace historical review records or remove HOLD on the basis of engineering evidence alone.

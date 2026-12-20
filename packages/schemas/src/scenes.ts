@@ -336,6 +336,7 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
             detail.presentation === "mechanism-board-v1")) ||
         (detail.kind === "comparison-v2" &&
           (detail.presentation === "instructional-v1" ||
+            detail.presentation === "integrated-v1" ||
             detail.phases.some((phase) =>
               phase.panels.some((p) => p.type === "unit-stack-v1"),
             )))) &&

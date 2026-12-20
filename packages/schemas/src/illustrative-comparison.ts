@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IdSchema } from "./primitives.ts";
 import type { Caption } from "./media.ts";
 import type { ObjectDiagramProps } from "./diagram-objects.ts";
 import {
@@ -132,7 +133,7 @@ export type EvidencePanel =
   | UnitStackPanel;
 export const ExtendedComparisonDetailSchema = z.strictObject({
   kind: z.literal("comparison-v2"),
-  presentation: z.literal("instructional-v1").optional(),
+  presentation: z.enum(["instructional-v1", "integrated-v1"]).optional(),
   intro: text(100),
   phases: z
     .array(
@@ -141,6 +142,14 @@ export const ExtendedComparisonDetailSchema = z.strictObject({
         summary: text(100),
         note: text(100),
         panels: z.array(extendedPanel).min(1).max(2),
+        focus: z
+          .strictObject({
+            actorId: IdSchema,
+            transfer: z
+              .strictObject({ from: IdSchema, to: IdSchema })
+              .optional(),
+          })
+          .optional(),
       }),
     )
     .min(2)
@@ -204,7 +213,8 @@ export function comparisonIssue(
   }
   if (
     detail.kind === "comparison-v2" &&
-    detail.presentation === "instructional-v1"
+    (detail.presentation === "instructional-v1" ||
+      detail.presentation === "integrated-v1")
   ) {
     for (const phase of detail.phases) {
       const current = phase.panels[0];
@@ -218,6 +228,33 @@ export function comparisonIssue(
         current.lines.some((line) => !/^[ -~]{0,34}$/.test(line))
       )
         return "Instructional code requires printable ASCII lines of at most 34 characters.";
+    }
+  }
+  if (detail.kind === "comparison-v2") {
+    const integrated = detail.presentation === "integrated-v1";
+    if (
+      integrated &&
+      (diagram.nodes.length !== 2 || diagram.edges.length !== 1)
+    )
+      return "Integrated presentation requires exactly two actors and one directed edge.";
+    for (const phase of detail.phases) {
+      if (!integrated && phase.focus)
+        return "Focus requires integrated presentation.";
+      if (integrated) {
+        const focus = phase.focus;
+        if (!focus || !diagram.nodes.some((n) => n.id === focus.actorId))
+          return "Each integrated phase requires an existing focused actor.";
+        const transfer = focus.transfer;
+        if (
+          transfer &&
+          (transfer.to !== focus.actorId ||
+            transfer.from === transfer.to ||
+            !diagram.edges.some(
+              (e) => e.from === transfer.from && e.to === transfer.to,
+            ))
+        )
+          return "Integrated transfer must follow the declared directed edge and reach the focused actor.";
+      }
     }
   }
   for (const phase of detail.phases) {

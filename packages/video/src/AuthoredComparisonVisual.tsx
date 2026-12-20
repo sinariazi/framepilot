@@ -9,6 +9,7 @@ import { ActorArtworkGraphic } from "./ActorArtworkGraphic.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { UnitStackVisual } from "./UnitStackVisual.tsx";
+import { IntegratedInstructionalVisual } from "./IntegratedInstructionalVisual.tsx";
 import { InstructionalPanel } from "./InstructionalPanel.tsx";
 import { AuthoredEvidencePanel } from "./AuthoredEvidencePanel.tsx";
 import { IllustrativeTimeline } from "./IllustrativeTimeline.tsx";
@@ -65,6 +66,35 @@ export function AuthoredComparisonVisual({
         ),
       )
     : 0;
+  if (
+    detail.kind === "comparison-v2" &&
+    detail.presentation === "integrated-v1"
+  ) {
+    if (!actorArtwork)
+      throw Error("Integrated presentation requires pinned actor artwork");
+    const progress = window
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            (frame - window.startFrame) /
+              Math.max(1, window.endFrame - window.startFrame - 1),
+          ),
+        )
+      : 0;
+    return (
+      <IntegratedInstructionalVisual
+        diagram={diagram}
+        detail={detail}
+        actorArtwork={actorArtwork}
+        theme={theme}
+        format={format}
+        contentViewport={contentViewport}
+        active={active}
+        progress={progress}
+      />
+    );
+  }
   const palette = semanticPalette(background, foreground, accent);
   const label = (
     x: number,

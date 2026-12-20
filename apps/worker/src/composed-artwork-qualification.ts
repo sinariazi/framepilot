@@ -23,6 +23,7 @@ import source from "../../../examples/composed-artwork-qualification.json" with 
 import layeredSource from "../../../examples/layered-artwork-qualification.json" with { type: "json" };
 import persistentSource from "../../../examples/persistent-artwork-qualification.json" with { type: "json" };
 import instructionalSource from "../../../examples/instructional-artwork-qualification.json" with { type: "json" };
+import integratedSource from "../../../examples/integrated-artwork-qualification.json" with { type: "json" };
 import baseTheme from "../../../examples/theme.json" with { type: "json" };
 
 export const composedFixture = (
@@ -31,6 +32,7 @@ export const composedFixture = (
   persistent = false,
   guided = false,
   instructional = false,
+  integrated = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -42,15 +44,16 @@ export const composedFixture = (
       fps: 30,
     },
     scenes: [
-      ...(persistent || guided || instructional
+      ...(persistent || guided || instructional || integrated
         ? persistentSource
         : layered
           ? layeredSource
           : source
       ).scenes,
-      ...(instructional ? instructionalSource.scenes : []),
+      ...(instructional || integrated ? instructionalSource.scenes : []),
+      ...(integrated ? integratedSource.scenes : []),
     ].map((scene) =>
-      (guided || instructional) &&
+      (guided || instructional || integrated) &&
       (scene.conceptualDetail.kind === "flow-v2" ||
         scene.conceptualDetail.kind === "state-sequence-v1")
         ? {
@@ -76,6 +79,7 @@ export async function buildComposedFixture(
   persistent = false,
   guided = false,
   instructional = false,
+  integrated = false,
 ) {
   const board = composedFixture(
     portrait,
@@ -83,10 +87,17 @@ export async function buildComposedFixture(
     persistent,
     guided,
     instructional,
+    integrated,
   );
   const brief = {
     ...composedBrief,
-    targetDurationSec: instructional ? 46 : persistent || guided ? 31 : 23,
+    targetDurationSec: integrated
+      ? 61
+      : instructional
+        ? 46
+        : persistent || guided
+          ? 31
+          : 23,
   };
   const theme = ThemeSchema.parse(
     portrait
@@ -217,6 +228,7 @@ async function main() {
       process.argv.includes("--persistent"),
       process.argv.includes("--guided"),
       process.argv.includes("--instructional"),
+      process.argv.includes("--integrated"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

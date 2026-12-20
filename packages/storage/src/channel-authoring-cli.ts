@@ -332,6 +332,8 @@ async function exportContext(channelId: string, bootstrap = false) {
       portabilityGate: "bash scripts/qualify-production-line.sh",
       comparisonV2:
         "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      integratedV1:
+        "Opt-in comparison-v2 presentation integrated-v1: exactly two pinned artwork v2 actors and one directed edge, one code or statement panel per phase, focus.actorId explicitly identifies an actor and optional focus.transfer {from,to} must match the declared edge and reach that actor. Current measured phase controls focus, code highlights and illustrative transfer; no invented execution, arbitrary placement or timestamps. Source capability until rendered and actual authored export reviewed.",
       instructionalV1:
         "Opt-in comparison-v2 presentation instructional-v1: one caption-bound statement or code panel per phase, pinned artwork v2, short printable ASCII code lines (34 chars, up to 6), basic SQL/Python/JS/TS/pseudocode lexical styling, authored line highlights and progressive phase content. Display only. Source capability until rendered and actual authored export reviewed.",
       layeredActorStatesV1:

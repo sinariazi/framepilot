@@ -221,4 +221,34 @@ describe("composed artwork across the shared pipeline", () => {
         expect(() => validateNarratedManifest(broken, "burned-in")).toThrow();
       },
     );
+  for (const portrait of [false, true])
+    it(
+      "preserves integrated phase focus and transfer in canonical measured export: " +
+        portrait,
+      async () => {
+        const manifest = await buildComposedFixture(
+          portrait,
+          undefined,
+          false,
+          false,
+          false,
+          false,
+          true,
+        );
+        expect(manifest.scenes).toHaveLength(8);
+        for (const entry of manifest.scenes.slice(-2)) {
+          const detail = diagram(effectiveScene(entry)).conceptualDetail;
+          if (detail?.kind !== "comparison-v2") throw Error();
+          expect(detail.presentation).toBe("integrated-v1");
+          expect(detail.phases.some((p) => p.focus?.transfer)).toBe(true);
+          expect(entry.choreography?.origin).toBe("creator");
+        }
+        expect(VideoManifestSchema.safeParse(manifest).success).toBe(true);
+        const broken = structuredClone(manifest);
+        const detail = diagram(broken.scenes[6]!.scene).conceptualDetail;
+        if (detail?.kind !== "comparison-v2") throw Error();
+        detail.phases[0]!.focus!.actorId = "stale";
+        expect(VideoManifestSchema.safeParse(broken).success).toBe(false);
+      },
+    );
 });
