@@ -154,3 +154,5 @@ Current deployment: the canonical Compose main stack enables creator workflow, c
 ## Approved visual baseline
 
 Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.
+
+- **Authored presentation correction (source gate):** shared caption-safe viewport for narrated v2 actor-bound flow/comparison/state visuals and provenance-marked charts; adaptive evidence rows and readable active transfer labels; existing route and measured timing contracts preserved. All mixed-authored scenes use bounded caption reconciliation. Real export evidence via `scripts/review-authored-export.py`; native rendered and editorial acceptance remain pending, not implied by source qualification.

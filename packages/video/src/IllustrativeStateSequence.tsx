@@ -21,6 +21,7 @@ export function IllustrativeStateSequence({
   fontFamily,
   readable = false,
   largeBadge = false,
+  geometry,
 }: {
   rows: readonly SequenceRow[];
   steps: readonly string[];
@@ -32,12 +33,16 @@ export function IllustrativeStateSequence({
   fontFamily: string;
   readable?: boolean;
   largeBadge?: boolean;
+  geometry?: { x: number; y: number; w: number; rowH: number; labelW: number };
 }) {
-  const x = 56,
-    y = 266;
-  const w = portrait ? 788 : 1488;
-  const labelW = portrait ? 245 : 230;
-  const rowH = portrait ? 175 : 116;
+  const { x, y, w, labelW, rowH } = geometry ?? {
+    x: 56,
+    y: 266,
+    w: portrait ? 788 : 1488,
+    labelW: portrait ? 245 : 230,
+    rowH: portrait ? 175 : 116,
+  };
+  const sideBadge = !!geometry && !portrait;
   const cw = portrait ? w - labelW - 14 : (w - labelW - 14) / steps.length;
   const label = (
     cx: number,
@@ -98,17 +103,19 @@ export function IllustrativeStateSequence({
             />
             {row.badge ? (
               <g
-                transform={`translate(${x + labelW / 2} ${cy + (largeBadge ? 32 : 24)})`}
+                transform={`translate(${sideBadge ? x + 36 : x + labelW / 2} ${sideBadge ? cy + (rowH - 10) / 2 : geometry ? cy + (rowH - 10) / 2 - 42 : cy + (largeBadge ? 32 : 24)})`}
               >
                 {row.badge}
               </g>
             ) : null}
             {label(
-              x + labelW / 2,
-              cy + (rowH - 10) / 2 + (row.badge ? (largeBadge ? 35 : 24) : 9),
+              x + labelW / 2 + (sideBadge && row.badge ? 32 : 0),
+              cy +
+                (rowH - 10) / 2 +
+                (row.badge && !sideBadge ? (largeBadge ? 35 : 24) : 9),
               row.label,
-              30,
-              labelW - 24,
+              geometry ? 36 : 30,
+              labelW - (sideBadge && row.badge ? 90 : 24),
               ink,
             )}
             {(portrait ? [active] : steps.map((_, j) => j)).map((j) => {
@@ -152,7 +159,7 @@ export function IllustrativeStateSequence({
                                 cell.text,
                                 cw - 40,
                                 rowH - 50,
-                                36,
+                                geometry ? 44 : 36,
                                 1.15,
                               ),
                               overflowWrap: "anywhere",

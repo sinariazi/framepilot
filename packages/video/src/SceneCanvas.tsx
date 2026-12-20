@@ -1,3 +1,4 @@
+import type { ContentViewport } from "./authored-presentation.ts";
 import type { ReactNode } from "react";
 import { AbsoluteFill } from "remotion";
 import type { Theme, VideoFormat } from "@framepilot/schemas";
@@ -8,15 +9,17 @@ export function SceneCanvas({
   format,
   title,
   fixedTitle = false,
+  contentViewport,
   children,
 }: {
   theme: Theme;
   format: VideoFormat;
   title?: string;
   fixedTitle?: boolean;
+  contentViewport?: ContentViewport;
   children: ReactNode;
 }) {
-  const bounds = safeBounds(format);
+  const bounds = safeBounds(contentViewport ?? format);
   const tokens = themeTokens(theme);
   return (
     <AbsoluteFill

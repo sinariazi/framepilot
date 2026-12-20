@@ -8,6 +8,7 @@ import type {
 import { ActorArtworkGraphic } from "./ActorArtworkGraphic.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
+import { UnitStackVisual } from "./UnitStackVisual.tsx";
 import { AuthoredEvidencePanel } from "./AuthoredEvidencePanel.tsx";
 import { IllustrativeTimeline } from "./IllustrativeTimeline.tsx";
 import {
@@ -15,6 +16,12 @@ import {
   stateSequenceStage,
 } from "./AuthoredStateSequenceVisual.tsx";
 import { themeTokens } from "./layout.ts";
+
+import {
+  authoredViewBox,
+  evidencePanelGeometry,
+  type ContentViewport,
+} from "./authored-presentation.ts";
 
 type Window = { startFrame: number; endFrame: number };
 
@@ -26,6 +33,7 @@ export function AuthoredComparisonVisual({
   frame,
   windows,
   actorArtwork,
+  contentViewport,
 }: {
   diagram: ObjectDiagramProps;
   detail: IllustrativeComparisonDetail;
@@ -34,12 +42,12 @@ export function AuthoredComparisonVisual({
   frame: number;
   windows?: readonly Window[];
   actorArtwork?: ActorArtwork;
+  contentViewport?: ContentViewport;
 }) {
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const portrait = format.height > format.width;
   const largeArtwork = actorArtwork?.version === 2;
-  const w = portrait ? 900 : 1600,
-    h = portrait ? 1320 : 900;
+  const { w, h } = authoredViewBox(format, contentViewport);
   const active = stateSequenceStage(windows, frame);
   const phase = detail.phases[active];
   const window = windows?.[active];
@@ -81,6 +89,7 @@ export function AuthoredComparisonVisual({
     span = w - 2 * margin;
   const actorWidth = span / diagram.nodes.length;
   const evidenceType = phase?.panels[0]?.type;
+  const unitStack = evidenceType === "unit-stack-v1";
   const footer = !windows
     ? "Draft preview · measured motion pending"
     : detail.kind === "comparison-v2" && evidenceType === "metrics"
@@ -89,10 +98,37 @@ export function AuthoredComparisonVisual({
         ? "Code shown for explanation · not executed"
         : detail.kind === "comparison-v2" && evidenceType === "records"
           ? "Authored records · provenance shown above"
-          : "Illustrative comparison · not measured data";
+          : evidenceType === "unit-stack-v1"
+            ? "Authored quantities · provenance shown above"
+            : "Illustrative comparison · not measured data";
+  const stackRows = Math.max(
+    1,
+    ...detail.phases.flatMap((p) =>
+      p.panels.map((panel) =>
+        panel.type === "unit-stack-v1" ? panel.rows.length : 0,
+      ),
+    ),
+  );
+  const stackMaxUnits = Math.max(
+    1,
+    ...detail.phases.flatMap((p) =>
+      p.panels.flatMap((panel) =>
+        panel.type === "unit-stack-v1"
+          ? panel.rows.map((row) => row.count)
+          : [],
+      ),
+    ),
+  );
   const panelCount = phase?.panels.length ?? 1;
-  const panelW = portrait ? span : (span - (panelCount - 1) * 24) / panelCount;
-  const panelH = portrait ? (panelCount === 1 ? 650 : 340) : 435;
+  const responsive = contentViewport
+    ? evidencePanelGeometry(w, h, panelCount)
+    : undefined;
+  const panelW =
+    responsive?.width ??
+    (portrait ? span : (span - (panelCount - 1) * 24) / panelCount);
+  const panelH = unitStack
+    ? h - 100 - 230
+    : (responsive?.height ?? (portrait ? (panelCount === 1 ? 650 : 340) : 435));
   return (
     <div style={{ position: "absolute", inset: 0, background }}>
       <svg
@@ -117,16 +153,18 @@ export function AuthoredComparisonVisual({
                 throw Error("Missing comparison actor artwork.");
               return (
                 <g key={node.id} data-comparison-actor={node.id}>
-                  <rect
-                    x={x - actorWidth / 2 + 6}
-                    y="93"
-                    width={actorWidth - 12}
-                    height="76"
-                    rx="12"
-                    fill={background}
-                    stroke={foreground}
-                    strokeOpacity=".35"
-                  />
+                  {!unitStack && (
+                    <rect
+                      x={x - actorWidth / 2 + 6}
+                      y="93"
+                      width={actorWidth - 12}
+                      height="76"
+                      rx="12"
+                      fill={background}
+                      stroke={foreground}
+                      strokeOpacity=".35"
+                    />
+                  )}
                   {selection ? (
                     <g
                       transform={`translate(${largeArtwork ? x - actorWidth * 0.26 : x} ${largeArtwork ? 131 : 115})`}
@@ -170,7 +208,11 @@ export function AuthoredComparisonVisual({
               const columns = portrait ? 2 : diagram.nodes.length;
               const rows = Math.ceil(diagram.nodes.length / columns);
               const cw = (span - (columns - 1) * 24) / columns;
-              const ch = portrait ? Math.min(290, 640 / rows - 24) : 320;
+              const ch = responsive
+                ? Math.min(380, (h - 340) / rows - 24)
+                : portrait
+                  ? Math.min(290, 640 / rows - 24)
+                  : 320;
               const x = margin + (i % columns) * (cw + 24),
                 y =
                   (portrait ? 260 : 270) + Math.floor(i / columns) * (ch + 24);
@@ -235,7 +277,7 @@ export function AuthoredComparisonVisual({
         {phase
           ? label(
               w / 2,
-              actorArtwork ? 240 : 270,
+              unitStack ? 210 : actorArtwork ? 240 : 270,
               phase.summary,
               42,
               span,
@@ -244,20 +286,24 @@ export function AuthoredComparisonVisual({
           : null}
         {phase?.panels.map((panel, i) => {
           const x = portrait ? margin : margin + i * (panelW + 24);
-          const y = portrait ? 305 + i * (panelH + 22) : 305;
+          const y = unitStack
+            ? 230
+            : (responsive?.y ?? 305) + (portrait ? i * (panelH + 22) : 0);
           const color = palette[panel.tone];
           return (
             <g key={panel.title} data-comparison-panel={panel.type}>
-              <rect
-                x={x}
-                y={y}
-                width={panelW}
-                height={panelH}
-                rx="18"
-                fill={background}
-                stroke={color}
-                strokeWidth="2"
-              />
+              {panel.type !== "unit-stack-v1" && (
+                <rect
+                  x={x}
+                  y={y}
+                  width={panelW}
+                  height={panelH}
+                  rx="18"
+                  fill={background}
+                  stroke={color}
+                  strokeWidth="2"
+                />
+              )}
               {label(
                 x + panelW / 2,
                 y + 52,
@@ -318,8 +364,27 @@ export function AuthoredComparisonVisual({
                     {panel.body}
                   </div>
                 </foreignObject>
+              ) : panel.type === "unit-stack-v1" ? (
+                <UnitStackVisual
+                  panel={panel}
+                  previous={(() => {
+                    const prior = detail.phases[active - 1]?.panels[0];
+                    return prior?.type === "unit-stack-v1" ? prior : undefined;
+                  })()}
+                  rowCount={stackRows}
+                  maxUnits={stackMaxUnits}
+                  reveal={reveal}
+                  x={x}
+                  y={y + 84}
+                  width={panelW}
+                  height={panelH - 104}
+                  foreground={foreground}
+                  palette={palette}
+                  fontFamily={fontFamily}
+                />
               ) : (
                 <AuthoredEvidencePanel
+                  responsive={!!responsive}
                   panel={panel}
                   x={x}
                   y={y + 84}
@@ -335,9 +400,21 @@ export function AuthoredComparisonVisual({
           );
         })}
         {phase
-          ? label(w / 2, portrait ? 1110 : 785, phase.note, 31, span)
+          ? label(
+              w / 2,
+              responsive ? h - 60 : portrait ? 1110 : 785,
+              phase.note,
+              31,
+              span,
+            )
           : null}
-        {label(w / 2, portrait ? 1190 : 850, footer, 25, span)}
+        {label(
+          w / 2,
+          responsive ? h - 24 : portrait ? 1190 : 850,
+          footer,
+          25,
+          span,
+        )}
       </svg>
     </div>
   );

@@ -20,9 +20,10 @@ import { validateNarratedManifest } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { planMeasuredChoreography } from "./measured-choreography.ts";
 import source from "../../../examples/composed-artwork-qualification.json" with { type: "json" };
+import layeredSource from "../../../examples/layered-artwork-qualification.json" with { type: "json" };
 import baseTheme from "../../../examples/theme.json" with { type: "json" };
 
-export const composedFixture = (portrait = false) =>
+export const composedFixture = (portrait = false, layered = false) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
     title: "Composed artwork qualification",
@@ -32,7 +33,7 @@ export const composedFixture = (portrait = false) =>
       height: portrait ? 1920 : 1080,
       fps: 30,
     },
-    scenes: source.scenes,
+    scenes: (layered ? layeredSource : source).scenes,
   });
 export const composedBrief = {
   topic: "Illustrative request, queue and result",
@@ -43,8 +44,9 @@ export const composedBrief = {
 export async function buildComposedFixture(
   portrait: boolean,
   directory?: string,
+  layered = false,
 ) {
-  const board = composedFixture(portrait);
+  const board = composedFixture(portrait, layered);
   const theme = ThemeSchema.parse(
     portrait
       ? baseTheme
@@ -171,7 +173,11 @@ async function main() {
     ["landscape", false],
     ["portrait", true],
   ] as const) {
-    const manifest = await buildComposedFixture(portrait, directory);
+    const manifest = await buildComposedFixture(
+      portrait,
+      directory,
+      process.argv.includes("--layered"),
+    );
     writeFileSync(
       resolve(directory, name + ".json"),
       JSON.stringify({ manifest, captionMode: "burned-in" }),

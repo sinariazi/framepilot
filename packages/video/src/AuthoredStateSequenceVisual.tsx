@@ -11,7 +11,14 @@ import {
   IllustrativeStateSequence,
   type SequenceRow,
 } from "./IllustrativeStateSequence.tsx";
+import { LayeredStateVisual } from "./LayeredStateVisual.tsx";
 import { themeTokens } from "./layout.ts";
+
+import {
+  authoredViewBox,
+  stateTableGeometry,
+  type ContentViewport,
+} from "./authored-presentation.ts";
 
 type Window = { startFrame: number; endFrame: number };
 
@@ -54,6 +61,7 @@ export function AuthoredStateSequenceVisual({
   frame,
   windows,
   actorArtwork,
+  contentViewport,
 }: {
   diagram: ObjectDiagramProps;
   detail: StateSequenceDetail;
@@ -62,14 +70,29 @@ export function AuthoredStateSequenceVisual({
   frame: number;
   windows?: readonly Window[];
   actorArtwork?: ActorArtwork;
+  contentViewport?: ContentViewport;
 }) {
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const portrait = format.height > format.width;
-  const w = portrait ? 900 : 1600,
-    h = portrait ? 1320 : 900;
+  const { w, h } = authoredViewBox(format, contentViewport);
   const active = stateSequenceStage(windows, frame);
   const palette = semanticPalette(background, foreground, accent);
   const step = detail.steps[active];
+  const layered = detail.presentation === "layered-actors-v1";
+  const window = windows?.[active];
+  const progress = window
+    ? Math.min(
+        1,
+        Math.max(
+          0,
+          (frame - window.startFrame + 1) /
+            Math.max(
+              1,
+              Math.min(window.endFrame - window.startFrame, format.fps * 0.6),
+            ),
+        ),
+      )
+    : 0;
   const rows: SequenceRow[] = detail.rows.map((row) => {
     const node = diagram.nodes.find((n) => n.id === row.nodeId)!;
     const asset = diagram.artworkPresentation?.nodes.find(
@@ -87,7 +110,7 @@ export function AuthoredStateSequenceVisual({
       badge: selection ? (
         <ActorArtworkGraphic
           selection={selection}
-          size={actorArtwork?.version === 2 ? 52 : 40}
+          size={layered ? 90 : actorArtwork?.version === 2 ? 52 : 40}
           theme={theme}
         />
       ) : asset ? (
@@ -138,21 +161,46 @@ export function AuthoredStateSequenceVisual({
         )}
         {!actorArtwork &&
           label(212, step?.summary ?? "Before the first step", 40, accent)}
-        <IllustrativeStateSequence
-          rows={rows}
-          steps={detail.steps.map((s) => s.label)}
-          active={active}
-          portrait={portrait}
-          ink={foreground}
-          muted={foreground}
-          panel={background}
-          fontFamily={fontFamily}
-          readable
-          largeBadge={actorArtwork?.version === 2}
-        />
-        {step ? label(portrait ? 1020 : 746, step.note, 34) : null}
+        {layered ? (
+          <LayeredStateVisual
+            rows={rows}
+            steps={detail.steps.map((s) => s.label)}
+            active={active}
+            progress={progress}
+            w={w}
+            h={h}
+            ink={foreground}
+            accent={accent}
+            fontFamily={fontFamily}
+          />
+        ) : (
+          <IllustrativeStateSequence
+            rows={rows}
+            steps={detail.steps.map((s) => s.label)}
+            active={active}
+            portrait={portrait}
+            ink={foreground}
+            muted={foreground}
+            panel={background}
+            fontFamily={fontFamily}
+            readable
+            largeBadge={actorArtwork?.version === 2}
+            geometry={
+              contentViewport
+                ? stateTableGeometry(w, h, rows.length)
+                : undefined
+            }
+          />
+        )}
+        {step
+          ? label(
+              contentViewport || layered ? h - 65 : portrait ? 1020 : 746,
+              step.note,
+              34,
+            )
+          : null}
         {label(
-          portrait ? 1120 : 815,
+          contentViewport || layered ? h - 25 : portrait ? 1120 : 815,
           windows
             ? "Illustrative states · not measured system activity"
             : "Draft preview · measured motion pending",

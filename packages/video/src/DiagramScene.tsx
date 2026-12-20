@@ -34,6 +34,7 @@ export function DiagramVisual({
   scene,
   theme,
   format,
+  contentViewport,
   durationInFrames,
   technicalState,
   technicalSpatial,
@@ -48,6 +49,7 @@ export function DiagramVisual({
         <AuthoredRoutedFlowVisual
           diagram={scene.props}
           actorArtwork={scene.actorArtwork}
+          contentViewport={contentViewport}
           detail={scene.conceptualDetail}
           theme={theme}
           format={format}
@@ -92,6 +94,7 @@ export function DiagramVisual({
         <AuthoredComparisonVisual
           diagram={scene.props}
           actorArtwork={scene.actorArtwork}
+          contentViewport={contentViewport}
           detail={scene.conceptualDetail}
           theme={theme}
           format={format}
@@ -113,6 +116,7 @@ export function DiagramVisual({
         <AuthoredStateSequenceVisual
           diagram={scene.props}
           actorArtwork={scene.actorArtwork}
+          contentViewport={contentViewport}
           detail={scene.conceptualDetail}
           theme={theme}
           format={format}

@@ -24,6 +24,8 @@ import {
 } from "./object-diagram-layout.ts";
 import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 
+import type { ContentViewport } from "./authored-presentation.ts";
+
 export const COMPOSITION_ID = "FramePilot";
 export const COMPONENT_VERSION = "0.1.0";
 export type CaptionMode = "burned-in" | "sidecar";
@@ -36,6 +38,7 @@ export type SceneViewProps<T extends Scene = Scene> = {
   scene: T;
   theme: Theme;
   format: VideoFormat;
+  contentViewport?: ContentViewport;
   durationInFrames: number;
   seed: number;
   captions?: readonly Caption[];

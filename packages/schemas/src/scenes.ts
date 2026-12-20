@@ -328,6 +328,22 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
       });
   }
   if (scene.type === "diagram" && scene.conceptualDetail) {
+    const detail = scene.conceptualDetail;
+    if (
+      ((detail.kind === "state-sequence-v1" &&
+        detail.presentation === "layered-actors-v1") ||
+        (detail.kind === "comparison-v2" &&
+          detail.phases.some((phase) =>
+            phase.panels.some((p) => p.type === "unit-stack-v1"),
+          ))) &&
+      scene.actorArtwork?.version !== 2
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["actorArtwork"],
+        message:
+          "Layered states and unit stacks require version 2 pinned actor artwork.",
+      });
     const issue =
       scene.visualIntent !== "conceptual-v1" ||
       !("objectVersion" in scene.props)

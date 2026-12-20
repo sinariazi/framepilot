@@ -637,3 +637,40 @@ it("reports every held scene across the batch and leaves later valid cues usable
   ).toEqual([1, 3]);
   expect(inputs).toEqual(before);
 });
+
+it("reconciles an authored takeaway without changing raw cache-short cue timings", () => {
+  const script =
+    "Expiration helps limit stale entries, but races can still happen. Decide how much staleness your application can tolerate before choosing a cache policy.";
+  // Observed recognition errors, reconstructed cue boundaries.
+  const { source, record } = fixture(
+    script,
+    [
+      "Exploration helps limit stale entries, but races can still",
+      "happen.",
+      "Decide how much staleness your application can tolerate before",
+      "choosing a cash policy.",
+    ],
+    [0, 3800, 4400, 8300, 9800],
+  );
+  const input = {
+    scene: { type: "quote", id: "example", narration: script } as Scene,
+    sceneIndex: 6,
+    source,
+    record,
+  };
+  const before = structuredClone(record);
+  const ordinary = reviewMeasuredCaptionBatch([input], false)[0]!.result;
+  expect(ordinary.status).toBe("ready");
+  if (ordinary.status !== "ready") throw Error("Unexpected hold");
+  expect(ordinary.cues).toEqual(record.cues);
+  const authored = reviewMeasuredCaptionBatch([input], true)[0]!.result;
+  expect(authored.status).toBe("ready");
+  if (authored.status !== "ready") throw Error(authored.issue.reason);
+  expect(authored.cues.map((c) => c.text).join(" ")).toBe(script);
+  expect(
+    authored.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+  ).toEqual(
+    record.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+  );
+  expect(record).toEqual(before);
+});

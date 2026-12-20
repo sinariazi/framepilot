@@ -1679,7 +1679,7 @@ export function createLocalApi(
           state.revision.storyboard &&
           state.preparedScenes > 0
         ) {
-          const review = process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1";
+          const review = process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1" || isMixedAuthoredVisualPolicy(state.revision.brief.documentaryVisualPolicy);
           const store = await LocalAssetStore.openExisting(getDataDir()).catch(
             () => undefined,
           );

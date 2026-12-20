@@ -102,3 +102,56 @@ Remaining gaps include automatic geometry checks, rendered similarity and readab
 ## Approved visual baseline
 
 Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.
+
+### Authored production presentation and caption correction (2026-12-20)
+
+Actual cache Short (62.133s, portrait; SHA-256
+`559e97740f0e4b7b95722891d4ce737f02c151b46ee88e0fd58b3c9b4ef72ff9`)
+showed small graphs, dense chart labels, oversized empty records panels and
+Whisper recognition errors ("Exploration" for "Expiration", "cash" for
+"cache"). The earlier payment Short showed the same scale problem. The
+root cause crosses the canonical renderer and media gate, not the artwork
+inventory: `MasterComposition.SceneLayer` scaled the entire canvas into the
+caption band, after individual visuals had already fitted fixed viewboxes.
+`AuthoredEvidencePanel` capped record row height independently of its panel.
+`production.ts` only enabled full script reconciliation for special review
+runs, so ordinary mixed-authored charts and takeaways could bypass it.
+
+The shared `authored-presentation.ts` now establishes a full-width
+caption-safe viewport for narrated v2 actor-bound routed flows, comparisons
+and state sequences, plus provenance-marked charts. Preview and both export
+caption modes use the same presentation area; format, measured windows,
+route clearance and semantic input are unchanged. State rows allocate
+available space, evidence panels scale rows within their actual bounds,
+and active flow token labels can be read outside protected graph routes.
+Charts allocate horizontal label space and larger axis/tick typography.
+Unmarked legacy scenes retain their previous rendering; this is a renderer
+correction, so rerendering affected historical manifests can look different.
+Already published MP4s and frozen records are not modified.
+
+Every mixed-authored production scene now receives the existing bounded
+script-grounded caption review before timeline compilation (including chart
+and takeaway scenes). Existing fingerprints, raw captions, timings, evidence
+and fail-closed review rules remain intact. Studio failed-media diagnostics
+uses the same policy. English verified Kokoro/Whisper only; unrelated or
+ambiguous speech must still be held, not guessed.
+
+Source qualification: run `bash scripts/qualify-composed-artwork.sh --source-only`.
+Rendered qualification: run the same script without the flag on the native
+render host, then inspect both orientations at phone width and exact event
+frames. On a real successor revision through Studio, prepare media, review
+the measured preview and export; run
+`python3 -B scripts/review-authored-export.py /path/to/actual.mp4`.
+This retains decode proof, hash and phone-width frames, not editorial
+approval. Review every caption against the approved script and full playback
+against the channel visual standard. Do not replace historical evidence or
+claim publication readiness from tests. The visual HOLD remains; richer
+layered compositions and scene-specific direction are still editorial work.
+
+Correction verification (source workspace, not owner runtime): 28 bundled
+asset identities verified; 118 focused tests and 899 broader renderer/media/
+modular-route/Studio API tests passed; video, worker and Studio TypeScript
+checks passed. The review script decoded the retained 62.133s cache export
+and captured 62 phone-width frames; it did not approve that clip. A fresh
+native render was unavailable in the source workspace because the Chromium
+executable was absent. Owner Mac visual qualification remains required.

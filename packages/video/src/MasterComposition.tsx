@@ -15,6 +15,7 @@ import {
   type VideoManifest,
 } from "@framepilot/schemas";
 import { fadeOpacity } from "./animation.ts";
+import { authoredContentViewport } from "./authored-presentation.ts";
 import { sceneScale } from "./layout.ts";
 import {
   validateRenderManifest,
@@ -53,6 +54,11 @@ function SceneLayer({
       ? fadeOpacity(frame, entry.transition.durationFrames)
       : 1;
   const burn = captionMode === "burned-in";
+  const scene = effectiveScene(entry);
+  const contentViewport =
+    captionMode !== undefined && !entry.executionBinding
+      ? authoredContentViewport(scene, manifest.format)
+      : undefined;
   const cue = burn
     ? activeCaption(entry.captions, frame, manifest.format.fps)
     : undefined;
@@ -64,9 +70,11 @@ function SceneLayer({
         style={{
           opacity,
           overflow: "hidden",
-          transform: burn
-            ? `scale(${sceneScale(manifest.format, true)})`
-            : undefined,
+          height: contentViewport?.height,
+          transform:
+            burn && !contentViewport
+              ? `scale(${sceneScale(manifest.format, true)})`
+              : undefined,
           transformOrigin: "top center",
         }}
       >
@@ -78,7 +86,8 @@ function SceneLayer({
           />
         ) : (
           <SceneView
-            scene={effectiveScene(entry)}
+            scene={scene}
+            contentViewport={contentViewport}
             theme={manifest.theme}
             format={manifest.format}
             durationInFrames={entry.durationInFrames}

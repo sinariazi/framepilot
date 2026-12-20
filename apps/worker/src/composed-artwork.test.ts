@@ -121,4 +121,22 @@ describe("composed artwork across the shared pipeline", () => {
         expect(VideoManifestSchema.safeParse(manifest).success).toBe(true);
       },
     );
+  for (const portrait of [false, true])
+    it(
+      "preserves layered treatments in canonical measured manifest: " +
+        portrait,
+      async () => {
+        const manifest = await buildComposedFixture(portrait, undefined, true);
+        for (const entry of manifest.scenes) {
+          expect(diagram(effectiveScene(entry)).conceptualDetail).toEqual(
+            diagram(entry.scene).conceptualDetail,
+          );
+          expect(entry.choreography?.origin).toBe("creator");
+        }
+        const stale = structuredClone(manifest);
+        stale.scenes[2]!.captions[1]!.text = "Unrelated speech";
+        expect(() => validateNarratedManifest(stale, "burned-in")).toThrow();
+        expect(VideoManifestSchema.safeParse(manifest).success).toBe(true);
+      },
+    );
 });

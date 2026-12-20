@@ -3,13 +3,7 @@ import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { chartDomain, chartY, visibleLine } from "./geometry.ts";
 import { easeOutCubic, frameProgress } from "./animation.ts";
-import {
-  chartViewport,
-  chartAxisLines,
-  CHART_AXIS_FONT_SIZE,
-  CHART_AXIS_LINE_HEIGHT,
-  themeTokens,
-} from "./layout.ts";
+import { chartViewport, chartAxisLines, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 
 type Chart = Extract<Scene, { type: "line-chart" | "bar-chart" }>;
@@ -26,6 +20,7 @@ export function ChartVisual({
   scene,
   theme,
   format,
+  contentViewport,
   durationInFrames,
   frame,
 }: SceneViewProps<Chart> & { frame: number }) {
@@ -41,7 +36,10 @@ export function ChartVisual({
     width: w,
     height: h,
     plot,
-  } = chartViewport(format, xLabel, yLabel, !!provenanceLabel);
+    axisFont,
+    lineHeight,
+    tickFont,
+  } = chartViewport(format, xLabel, yLabel, !!provenanceLabel, contentViewport);
   const domain = chartDomain(values);
   const baseline = chartY(0, domain, plot.y, plot.height);
   const progress = easeOutCubic(
@@ -59,10 +57,21 @@ export function ChartVisual({
   }));
   const line = visibleLine(points, progress);
   const labelEvery = Math.ceil(values.length / (w < 700 ? 4 : 7));
-  const labelWidth = Math.min(120, step * labelEvery * 0.85);
-  const labelCharacters = Math.max(1, Math.floor(labelWidth / 9));
+  const labelWidth = Math.min(
+    contentViewport ? 300 : 120,
+    step * labelEvery * 0.85,
+  );
+  const labelCharacters = Math.max(
+    1,
+    Math.floor(labelWidth / (tickFont * 0.6)),
+  );
   return (
-    <SceneCanvas theme={theme} format={format} title={title}>
+    <SceneCanvas
+      theme={theme}
+      format={format}
+      contentViewport={contentViewport}
+      title={title}
+    >
       <svg
         viewBox={`0 0 ${w} ${h}`}
         style={{ width: "100%", height: "100%", fontFamily: tokens.fontFamily }}
@@ -85,7 +94,7 @@ export function ChartVisual({
               <text
                 x={plot.x - 10}
                 y={y + 5}
-                fontSize={15}
+                fontSize={tickFont}
                 textAnchor="end"
                 fill={tokens.foreground}
               >
@@ -152,9 +161,9 @@ export function ChartVisual({
             <text
               key={i}
               x={point.x}
-              y={plot.y + plot.height + 27}
+              y={plot.y + plot.height + (contentViewport ? 36 : 27)}
               textAnchor="middle"
-              fontSize={15}
+              fontSize={tickFont}
               fill={tokens.foreground}
             >
               {short(labels?.[i] ?? String(i + 1), labelCharacters)}
@@ -164,28 +173,28 @@ export function ChartVisual({
         {/* Both axis descriptions stay horizontal and retain a fixed font size. */}
         <text
           x={w / 2}
-          y={20}
+          y={axisFont}
           textAnchor="middle"
-          fontSize={CHART_AXIS_FONT_SIZE}
+          fontSize={axisFont}
           fontWeight={600}
           fill={tokens.foreground}
         >
-          {chartAxisLines(yLabel, w - 40).map((line, i) => (
-            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>
+          {chartAxisLines(yLabel, w - 40, axisFont).map((line, i) => (
+            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : lineHeight}>
               {line}
             </tspan>
           ))}
         </text>
         <text
           x={w / 2}
-          y={plot.y + plot.height + 58}
+          y={plot.y + plot.height + (contentViewport ? 76 : 58)}
           textAnchor="middle"
-          fontSize={CHART_AXIS_FONT_SIZE}
+          fontSize={axisFont}
           fontWeight={600}
           fill={tokens.foreground}
         >
-          {chartAxisLines(xLabel, w - 40).map((line, i) => (
-            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>
+          {chartAxisLines(xLabel, w - 40, axisFont).map((line, i) => (
+            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : lineHeight}>
               {line}
             </tspan>
           ))}
@@ -195,7 +204,7 @@ export function ChartVisual({
             x={w / 2}
             y={h - 9}
             textAnchor="middle"
-            fontSize={20}
+            fontSize={contentViewport ? 26 : 20}
             fontWeight={600}
             fill={tokens.foreground}
           >

@@ -15,7 +15,7 @@ export function themeTokens(theme: Theme) {
   };
 }
 
-export function safeBounds(format: VideoFormat) {
+export function safeBounds(format: { width: number; height: number }) {
   const padding = Math.round(Math.min(format.width, format.height) * 0.08);
   return {
     padding,
@@ -103,10 +103,42 @@ export function chartViewport(
   xLabel = "",
   yLabel = "",
   provenance = false,
+  viewport?: { width: number; height: number },
 ) {
   const portrait = format.height > format.width;
-  const width = portrait ? 620 : 1000;
-  const height = portrait ? 850 : 510;
+  const bounds = viewport ? safeBounds(viewport) : undefined;
+  const width = bounds?.width ?? (portrait ? 620 : 1000);
+  const height = bounds
+    ? Math.floor(bounds.height * 0.78 - 18)
+    : portrait
+      ? 850
+      : 510;
+  const axisFont = viewport ? (portrait ? 36 : 32) : CHART_AXIS_FONT_SIZE;
+  const lineHeight = viewport
+    ? Math.ceil(axisFont * 1.2)
+    : CHART_AXIS_LINE_HEIGHT;
+  const tickFont = viewport ? 34 : 15;
+  if (viewport) {
+    const top =
+      40 + chartAxisLines(yLabel, width - 40, axisFont).length * lineHeight;
+    const bottom =
+      82 +
+      chartAxisLines(xLabel, width - 40, axisFont).length * lineHeight +
+      (provenance ? 38 : 0);
+    return {
+      width,
+      height,
+      plot: {
+        x: 140,
+        y: top,
+        width: width - 200,
+        height: height - top - bottom,
+      },
+      axisFont,
+      lineHeight,
+      tickFont,
+    };
+  }
   const top = Math.max(
     52,
     32 + chartAxisLines(yLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT,
@@ -119,6 +151,9 @@ export function chartViewport(
   return {
     width,
     height,
+    axisFont,
+    lineHeight,
+    tickFont,
     plot: { x: 100, y: top, width: width - 150, height: height - top - bottom },
   };
 }
@@ -127,11 +162,12 @@ export const CHART_AXIS_FONT_SIZE = 20;
 export const CHART_AXIS_LINE_HEIGHT = 24;
 
 // Preserve full label text (including unbroken words) at a fixed readable size.
-export function chartAxisLines(text: string, width: number): string[] {
-  const capacity = Math.max(
-    1,
-    Math.floor(width / (CHART_AXIS_FONT_SIZE * 1.05)),
-  );
+export function chartAxisLines(
+  text: string,
+  width: number,
+  fontSize = CHART_AXIS_FONT_SIZE,
+): string[] {
+  const capacity = Math.max(1, Math.floor(width / (fontSize * 1.05)));
   const rows: string[] = [];
   for (const paragraph of text.trim().split(/\s+/)) {
     let chars = Array.from(paragraph);

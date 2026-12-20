@@ -1041,7 +1041,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         sceneIndex = undefined;
         phase = "caption-review";
         signal.throwIfAborted();
-        const reviewed = reviewMeasuredCaptionBatch(inputs, authoredReview);
+        const reviewed = reviewMeasuredCaptionBatch(inputs, authoredReview || mixedAuthored);
         const issues = reviewed.flatMap(({ result }) =>
           result.status === "held" ? [result.issue] : [],
         );

@@ -126,3 +126,8 @@ Observed local consolidation: 48 GiB available, Studio and PostgreSQL healthy, W
 ## Approved visual baseline
 
 Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.
+
+### Permanent authored visual correction — active acceptance gate
+- [x] Correct nested scaling, adaptive state/evidence geometry, chart legibility and mixed-authored caption review in the shared path; source regression coverage added.
+- [ ] Qualify both native orientations and a real cache-short successor through Studio with approved narration, real measured audio/captions and normal export. Use `scripts/review-authored-export.py` and inspect full playback; retain prior output and HOLD until explicit editorial acceptance.
+- [ ] Expand meaningful layered visual compositions beyond current bounded scene contracts where justified by the reference; do not treat geometry or caption tests as proof of art direction.

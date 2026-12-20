@@ -262,6 +262,32 @@ export function SceneProperties({
               diagram={p}
               onChange={(props) => onChange({ ...scene, props })}
             />
+            {scene.actorArtwork?.version === 2 &&
+              scene.conceptualDetail?.kind === "state-sequence-v1" && (
+                <Choice
+                  label="State presentation"
+                  value={scene.conceptualDetail.presentation ?? "table"}
+                  options={["table", "layered-actors-v1"]}
+                  onChange={(value) => {
+                    if (scene.conceptualDetail?.kind !== "state-sequence-v1")
+                      return;
+                    const detail = { ...scene.conceptualDetail };
+                    if (value === "layered-actors-v1")
+                      detail.presentation = value;
+                    else delete detail.presentation;
+                    onChange({ ...scene, conceptualDetail: detail });
+                  }}
+                />
+              )}
+            {scene.conceptualDetail?.kind === "comparison-v2" &&
+              scene.conceptualDetail.phases.some((phase) =>
+                phase.panels.some((panel) => panel.type === "unit-stack-v1"),
+              ) && (
+                <p className="small">
+                  Progressive unit comparison · authored quantities and
+                  provenance are retained with the storyboard.
+                </p>
+              )}
             {scene.actorArtwork && (
               <>
                 <h4>Actor artwork</h4>

@@ -175,3 +175,37 @@ For every actual new video, invoke [framepilot-youtube-publishing](../framepilot
 
 Return title, channel/theme, requested/planned length, chapter and scene counts, total words vs target, per-scene budget audit result, supported visual/animation strategy, files and verified main commit, one local import block, and exact blockers/unexecuted checks. Distinguish source-validated, deployed, imported, editorially approved, measured, rendered and publishable. Do not claim perfect timing or quality before actual audiovisual review. If the user requests only the skill or its update, save the workflow and do not invent a new video.
 
+
+### Real authored export regression gate
+
+Use the current shared presentation and caption pipeline described in
+`docs/production-line.md#authored-production-presentation-and-caption-correction-2026-12-20`.
+Inspect the actual rendered export at phone width, not just authoring sidecars
+or a passing fixture. Require readable chart axes and records, correctly
+introduced/transferred tokens outside protected labels, useful content area,
+visible narration-bound progression, and exact spoken/script meaning in
+captions. Use `scripts/review-authored-export.py` to retain the exported MP4's
+hash, decode result and review frames; this never grants editorial approval.
+For a failed video, preserve its original revision and export, fix shared
+runtime defects in the canonical pipeline, and qualify a normal successor
+revision. No per-video hacks or silent loss of prior capability. The original
+reference-based visual style is still the target, not a guarantee of
+current renderer support.
+
+### Reference-directed layered and quantity treatments
+
+See `docs/reference-directed-visual-presentation.md`. When the actual
+deployed authoring context and wire schema expose these opt-ins, choose
+`state-sequence-v1.presentation = "layered-actors-v1"` for evolving actor
+states instead of another table. Choose `comparison-v2` with
+`unit-stack-v1` for explicitly sourced or clearly illustrative discrete
+counts; author the unit, labels, counts and exact narration phrases.
+Keep actors stable, show only reached row identities, and use one colored
+tile per authored unit. Avoid redundant titles, repeated panels and
+decorative charts. Preserve the existing semantic contracts, original
+artwork identities, timing and provenance. Do not select these treatments
+for continuous measurements or unsupported quantitative claims.
+Source tests are not editorial qualification: run the existing
+`scripts/qualify-composed-artwork.sh --layered` gate in both orientations,
+check event frames at phone width, and then inspect a real authored export.
+Do not declare the reference style achieved until those reviews pass.

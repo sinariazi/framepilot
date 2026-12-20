@@ -21,6 +21,11 @@ import {
 import { objectRouteArrow } from "./ObjectDiagramVisual.tsx";
 import { themeTokens } from "./layout.ts";
 
+import {
+  authoredViewBox,
+  type ContentViewport,
+} from "./authored-presentation.ts";
+
 type Window = { startFrame: number; endFrame: number };
 
 // Remove the layout engine's unused outer viewport, not any graph geometry.
@@ -100,6 +105,7 @@ export function AuthoredRoutedFlowVisual({
   frame,
   windows,
   actorArtwork,
+  contentViewport,
 }: {
   diagram: ObjectDiagramProps;
   detail: RoutedFlowDetail;
@@ -108,12 +114,12 @@ export function AuthoredRoutedFlowVisual({
   frame: number;
   windows?: readonly Window[];
   actorArtwork?: ActorArtwork;
+  contentViewport?: ContentViewport;
 }) {
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const palette = semanticPalette(background, foreground, accent);
   const portrait = format.height > format.width;
-  const w = portrait ? 900 : 1600,
-    h = portrait ? 1320 : 900;
+  const { w, h } = authoredViewBox(format, contentViewport);
   const layout = useMemo(
     () =>
       layoutObjectDiagram(
@@ -124,6 +130,7 @@ export function AuthoredRoutedFlowVisual({
     [detail, diagram, format],
   );
   const bounds = routedFlowViewBox(layout);
+  const compact = !!contentViewport && !portrait;
   const state = flowFrame(detail, windows, frame);
   const phase = detail.phases[state.active];
   const composed = actorArtwork !== undefined;
@@ -202,10 +209,16 @@ export function AuthoredRoutedFlowVisual({
         data-conceptual-composition="flow-v2"
         data-flow-stage={state.active}
       >
-        {label(w / 2, composed ? 68 : 58, diagram.title, 58, w - 100)}
         {label(
           w / 2,
-          132,
+          compact ? 52 : composed ? 68 : 58,
+          diagram.title,
+          58,
+          w - 100,
+        )}
+        {label(
+          w / 2,
+          compact ? 98 : 132,
           composed ? (phase?.summary ?? detail.intro) : detail.intro,
           composed ? 34 : 38,
           w - 100,
@@ -213,9 +226,19 @@ export function AuthoredRoutedFlowVisual({
         )}
         <svg
           x="40"
-          y={composed ? 150 : 165}
+          y={compact ? 120 : composed ? 150 : 165}
           width={w - 80}
-          height={composed ? (portrait ? 1010 : 620) : portrait ? 905 : 480}
+          height={
+            contentViewport
+              ? h - (compact ? 225 : 290)
+              : composed
+                ? portrait
+                  ? 1010
+                  : 620
+                : portrait
+                  ? 905
+                  : 480
+          }
           viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`}
           data-flow-viewport="fitted"
         >
@@ -414,6 +437,20 @@ export function AuthoredRoutedFlowVisual({
             );
           })}
         </svg>
+        {contentViewport && state.movements.length > 0 ? (
+          <g data-flow-active-transfer="true">
+            {label(
+              w / 2,
+              h - (compact ? 75 : 105),
+              state.movements
+                .map((m) => detail.tokens.find((t) => t.id === m.id)!.label)
+                .join(" · "),
+              42,
+              w - 100,
+              accent,
+            )}
+          </g>
+        ) : null}
         {!composed && phase
           ? label(
               w / 2,
@@ -427,7 +464,15 @@ export function AuthoredRoutedFlowVisual({
         {phase
           ? label(
               w / 2,
-              composed ? (portrait ? 1200 : 805) : portrait ? 1190 : 760,
+              contentViewport
+                ? h - (compact ? 40 : 65)
+                : composed
+                  ? portrait
+                    ? 1200
+                    : 805
+                  : portrait
+                    ? 1190
+                    : 760,
               phase.note,
               composed ? 28 : 31,
               w - 100,
@@ -435,7 +480,7 @@ export function AuthoredRoutedFlowVisual({
           : null}
         {label(
           w / 2,
-          portrait ? 1260 : 835,
+          contentViewport ? h - (compact ? 12 : 24) : portrait ? 1260 : 835,
           windows
             ? composed
               ? "Illustrative flow"

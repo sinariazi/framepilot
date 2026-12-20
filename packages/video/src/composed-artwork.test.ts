@@ -16,6 +16,7 @@ import {
   composedRouteTileSize,
 } from "./AuthoredRoutedFlowVisual.tsx";
 import { layoutObjectDiagram } from "./object-diagram-layout.ts";
+import { authoredContentViewport } from "./authored-presentation.ts";
 import { DiagramVisual } from "./DiagramScene.tsx";
 import fixture from "../../../examples/composed-artwork-qualification.json";
 import baseTheme from "../../../examples/theme.json";
@@ -63,10 +64,13 @@ describe("composed artwork rendering", () => {
               }));
             const entry = { durationInFrames: captions.length * 75, captions };
             const manifest = { theme, format };
-            const render = (frame: number) =>
+            const render = (frame: number, responsive = false) =>
               renderToStaticMarkup(
                 createElement(DiagramVisual, {
                   scene,
+                  contentViewport: responsive
+                    ? authoredContentViewport(scene, format)
+                    : undefined,
                   theme: manifest.theme,
                   format: manifest.format,
                   frame,
@@ -86,6 +90,13 @@ describe("composed artwork rendering", () => {
               );
             }
             expect(start).not.toEqual(later);
+            const responsiveStart = render(20, true);
+            const responsiveEnd = render(entry.durationInFrames - 5, true);
+            expect(responsiveStart).not.toEqual(responsiveEnd);
+            for (const binding of scene.actorArtwork!.nodes)
+              expect(responsiveEnd).toContain(
+                'data-actor-node="' + binding.nodeId + '"',
+              );
             expect(start).not.toContain("data-architecture-artwork");
             if (scene.conceptualDetail?.kind === "flow-v2") {
               const detail = scene.conceptualDetail;
@@ -169,6 +180,20 @@ describe("composed artwork rendering", () => {
                   }
                 }
               }
+              expect(render(-1, true)).not.toContain(
+                'data-flow-active-transfer="true"',
+              );
+              const movingFrame = Array.from(
+                { length: entry.durationInFrames },
+                (_, frame) => frame,
+              ).find(
+                (frame) =>
+                  flowFrame(detail, windows, frame).movements.length > 0,
+              );
+              expect(movingFrame).toBeDefined();
+              expect(render(movingFrame!, true)).toContain(
+                'data-flow-active-transfer="true"',
+              );
               expect(start).toContain('data-flow-route-active="true"');
             }
           }
