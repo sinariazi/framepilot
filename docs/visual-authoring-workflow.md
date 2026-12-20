@@ -14,14 +14,14 @@ This is the durable selection and acceptance map for new authored videos, not a 
 
 ## Cumulative shared capabilities
 
-| Capability | Purpose |
-| --- | --- |
+| Capability                                            | Purpose                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Authored artwork v2, viewport and caption corrections | Exact role-eligible artwork bindings; responsive framing and caption protection; measured semantic cue reconciliation |
-| Layered actor states and unit stack | Visible state differences and discrete illustrative or sourced quantities |
-| Persistent mechanism board | Stable actor slots and validated adjacent-scene opening states |
-| Guided direction | Progressive actor/token reveal, protected route corridors, visible travel and bounded camera |
-| Instructional presentation | Phase-bound statements and inert readable code with explicit highlights |
-| Integrated presentation | Two pinned actors, one directed edge, explicit focus/optional transfer with a compact code or statement panel |
+| Layered actor states and unit stack                   | Visible state differences and discrete illustrative or sourced quantities                                             |
+| Persistent mechanism board                            | Stable actor slots and validated adjacent-scene opening states                                                        |
+| Guided direction                                      | Progressive actor/token reveal, protected route corridors, visible travel and bounded camera                          |
+| Instructional presentation                            | Phase-bound statements and inert readable code with explicit highlights                                               |
+| Integrated presentation                               | Two pinned actors, one directed edge, explicit focus/optional transfer with a compact code or statement panel         |
 
 All treatments are shared schema/Studio/worker/renderer contracts, not hardcoded video recipes. Existing modes, historical exports, automatic workflow and modular mastering remain protected. Each opt-in requires actual runtime support; a new fixture does not establish production delivery.
 
@@ -30,3 +30,5 @@ All treatments are shared schema/Studio/worker/renderer contracts, not hardcoded
 Use the current cumulative composed-artwork qualification flag for engineering changes, not for each new routine video. Source checks, decoded fixture clips, real narrated production qualification and owner editorial/publication approval are distinct gates.
 
 See [integrated presentation](integrated-presentation.md) for the latest integrated qualification and observed remaining visual limitations. Do not replace historical review records or remove HOLD on the basis of engineering evidence alone.
+
+See [authoring context correction](channel-authoring-metadata.md) for the role-eligible shortlist, source evidence vs runtime distinction, and immutable style update procedure.

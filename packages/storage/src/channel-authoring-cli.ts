@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import composedReview from "./composed-artwork-review.json" with { type: "json" };
+import {
+  buildAuthoringSelection,
+  retainedPresentationQualification,
+} from "./channel-authoring-metadata.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -190,8 +194,13 @@ async function exportContext(channelId: string, bootstrap = false) {
       await client.query(
         `SELECT p.id,p.title,r.id AS "latestApprovedRevisionId",r.revision_number AS "revisionNumber",
         r.brief, r.storyboard->>'title' AS "storyboardTitle",
-        (SELECT coalesce(jsonb_agg(jsonb_build_object('id',s->>'id','type',s->>'type','title',s->'props'->>'title')),'[]'::jsonb)
-          FROM jsonb_array_elements(coalesce(r.storyboard->'scenes','[]'::jsonb)) s) AS scenes
+        (SELECT coalesce(jsonb_agg(jsonb_build_object('id',s->>'id','type',s->>'type','title',s->'props'->>'title',
+          'treatment',s->'conceptualDetail'->>'kind',
+          'presentation',s->'conceptualDetail'->>'presentation',
+          'direction',s->'conceptualDetail'->>'direction',
+          'actorArtwork',s->'actorArtwork',
+          'plannedDurationSec',s->'estimatedDurationSec') ORDER BY ord),'[]'::jsonb)
+          FROM jsonb_array_elements(coalesce(r.storyboard->'scenes','[]'::jsonb)) WITH ORDINALITY AS scene(s,ord)) AS scenes
        FROM creator_channel_projects m JOIN projects p ON p.id=m.project_id
        LEFT JOIN LATERAL (SELECT id,revision_number,brief,storyboard FROM revisions
          WHERE project_id=p.id AND status='approved' ORDER BY revision_number DESC LIMIT 1) r ON true
@@ -269,12 +278,56 @@ async function exportContext(channelId: string, bootstrap = false) {
   const artwork = JSON.parse(
     run("python3", ["-B", "scripts/framepilot-authoring-artwork-inventory.py"]),
   );
+  const selection = buildAuthoringSelection(artwork);
+  // Keep the full source inventory for provenance, but put the executable
+  // role/family shortlist up front. It is not artwork rights approval.
+  artwork.authoredSelection = selection;
   const schema = getAuthoredStoryboardJsonSchema();
+  let qualifiedAncestor = false;
+  try {
+    run("git", [
+      "merge-base",
+      "--is-ancestor",
+      retainedPresentationQualification.sourceRevision,
+      gitHead,
+    ]);
+    qualifiedAncestor = true;
+  } catch {
+    // A disconnected or older checkout cannot inherit this receipt.
+  }
+  const authoringGuidance = [];
+  if (!bootstrap) {
+    for (const name of [
+      "video-package.md",
+      "style/visual-authoring-standard.md",
+    ]) {
+      const path = "content/" + channelId + "/" + name;
+      try {
+        const content = run("git", ["show", gitHead + ":" + path]);
+        authoringGuidance.push({
+          path,
+          content,
+          sha256: artifactHash(content),
+        });
+      } catch {
+        // Other channels may not yet have a committed supplemental guide.
+      }
+    }
+  }
   const capabilities = {
     note: "Source vocabulary, not a guarantee of deployed or workflow eligibility. Verify the exact selected brief, schema and runtime.",
     visualSources: VISUAL_SOURCE_IDS,
     authoredArtworkV2: {
       ...composedReview,
+      historicalEditorialReview: composedReview,
+      retainedEngineeringQualification: {
+        ...retainedPresentationQualification,
+        sourceIsAncestorOfExport: qualifiedAncestor,
+        note: "Retained engineering evidence only; descendants require scoped regression verification. Does not remove editorial HOLD or establish native process identity.",
+      },
+      selectionSummary: selection.summary,
+      guidance:
+        "Use the wire schema and source contracts, not historical style capability descriptions, for executable options. Retain the approved channel creative identity. Use current authoring guidance and the role/family shortlist.",
       catalog: BUNDLED_ARTWORK_V1,
       roles: ACTOR_ARTWORK_ROLES,
       treatments: ACTOR_ARTWORK_TREATMENTS,
@@ -333,17 +386,17 @@ async function exportContext(channelId: string, bootstrap = false) {
       comparisonV2:
         "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
       integratedV1:
-        "Opt-in comparison-v2 presentation integrated-v1: exactly two pinned artwork v2 actors and one directed edge, one code or statement panel per phase, focus.actorId explicitly identifies an actor and optional focus.transfer {from,to} must match the declared edge and reach that actor. Current measured phase controls focus, code highlights and illustrative transfer; no invented execution, arbitrary placement or timestamps. Source capability until rendered and actual authored export reviewed.",
+        "Opt-in comparison-v2 presentation integrated-v1: exactly two pinned artwork v2 actors and one directed edge, one code or statement panel per phase, focus.actorId explicitly identifies an actor and optional focus.transfer {from,to} must match the declared edge and reach that actor. Current measured phase controls focus, code highlights and illustrative transfer; no invented execution, arbitrary placement or timestamps. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       instructionalV1:
-        "Opt-in comparison-v2 presentation instructional-v1: one caption-bound statement or code panel per phase, pinned artwork v2, short printable ASCII code lines (34 chars, up to 6), basic SQL/Python/JS/TS/pseudocode lexical styling, authored line highlights and progressive phase content. Display only. Source capability until rendered and actual authored export reviewed.",
+        "Opt-in comparison-v2 presentation instructional-v1: one caption-bound statement or code panel per phase, pinned artwork v2, short printable ASCII code lines (34 chars, up to 6), basic SQL/Python/JS/TS/pseudocode lexical styling, authored line highlights and progressive phase content. Display only. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       layeredActorStatesV1:
-        "Opt-in state-sequence-v1 presentation layered-actors-v1; pinned actor artwork v2, stable illustrated actors, only current and actually changed prior states, reached step labels. Source capability only until both orientations and actual authored export reviewed.",
+        "Opt-in state-sequence-v1 presentation layered-actors-v1; pinned actor artwork v2, stable illustrated actors, only current and actually changed prior states, reached step labels. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       guidedDirectionV1:
-        "Opt-in direction guided-v1 on flow-v2 or mechanism-board-v1 with pinned artwork v2. Flow reveals actors on authored participation (all actors must participate), widens routing corridors and safely reframes the entire stage; boards pulse changed actors in persistent slots. Continued boards must use identical direction. No arbitrary camera coordinates or unspoken events. Source capability until rendered and real export reviewed.",
+        "Opt-in direction guided-v1 on flow-v2 or mechanism-board-v1 with pinned artwork v2. Flow reveals actors on authored participation (all actors must participate), widens routing corridors and safely reframes the entire stage; boards pulse changed actors in persistent slots. Continued boards must use identical direction. No arbitrary camera coordinates or unspoken events. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       mechanismBoardV1:
-        "Opt-in state-sequence-v1 presentation mechanism-board-v1: pinned artwork v2, large actors in stable slots, reached state only, change emphasis. Optional continuity: previousSceneId and ordered opening [{nodeId,cell:{text,tone}}] exactly match the immediately preceding mechanism board final cells, identity, artwork and relationships. Source capability until rendered and real authored export reviewed.",
+        "Opt-in state-sequence-v1 presentation mechanism-board-v1: pinned artwork v2, large actors in stable slots, reached state only, change emphasis. Optional continuity: previousSceneId and ordered opening [{nodeId,cell:{text,tone}}] exactly match the immediately preceding mechanism board final cells, identity, artwork and relationships. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       unitStackV1:
-        "Opt-in comparison-v2 full-width unit-stack-v1 in every phase. One to three stable ordered rows, integer counts 0–16, invariant authored unit/title/provenance; exact spoken phrases introduce counts. Illustrative examples or explicit creator-provided source; no inferred metrics. Source capability only until visual qualification.",
+        "Opt-in comparison-v2 full-width unit-stack-v1 in every phase. One to three stable ordered rows, integer counts 0–16, invariant authored unit/title/provenance; exact spoken phrases introduce counts. Illustrative examples or explicit creator-provided source; no inferred metrics. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       flowV2:
         "Source-qualified at e4e26ab3, not deployed: flow-v2: same finite tokens and exact measured phases; nonadjacent declared routes, up to two disjoint presentation-only groups and two or three simultaneous transfers. Existing obstacle-aware layout; original graph and artwork preserved. No new execution semantics. Combined actual visual technical review passed; editorial and deployment approval pending.",
       flowV1:
@@ -388,9 +441,17 @@ async function exportContext(channelId: string, bootstrap = false) {
     exportedAt: new Date().toISOString(),
     sourceRevision: gitHead,
     activeImages,
+    runtimeVerification: {
+      nativeStudioAndWorker: "not verified by this CLI",
+      dockerImages:
+        "Inspect running and sourceRevision; stopped containers are not the active runtime.",
+      note: "A source revision, health check, or Docker image tag alone does not establish native worker/Studio revision. Verify idle processes and restart from the exact clean checkout before real production.",
+    },
+    authoringGuidance,
     ...snapshot,
     capabilities,
     artworkSummary: artwork.summary,
+    authoredArtworkSelectionSummary: selection.summary,
     hashConvention: "SHA-256 of canonical JSON for JSON file/record digests",
     files: {
       artwork: {
