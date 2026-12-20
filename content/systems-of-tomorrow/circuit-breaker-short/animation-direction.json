@@ -1,0 +1,395 @@
+{
+  "scenes": [
+    {
+      "sceneId": "breaker-01",
+      "contract": "flow-v2",
+      "presentation": null,
+      "direction": "guided-v1",
+      "continuity": null,
+      "measuredPhraseActions": [
+        {
+          "phrase": "Checkout requests a shipping quote.",
+          "summary": "Request the delivery estimate",
+          "note": "One outbound call",
+          "type": "transfer",
+          "from": "checkout",
+          "to": "quotes",
+          "tokenIds": ["quote-call"]
+        },
+        {
+          "phrase": "The quote service stalls.",
+          "summary": "No timely response",
+          "note": "No successful response yet",
+          "type": "hold"
+        },
+        {
+          "phrase": "While checkout waits on that call, other customers can get stuck behind the same failing dependency.",
+          "summary": "Waiting consumes capacity",
+          "note": "Possible impact on other requests",
+          "type": "hold"
+        }
+      ],
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "checkout",
+            "phrase": "Checkout requests a shipping quote."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "quotes",
+            "phrase": "The quote service stalls."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "checkout",
+            "phrase": "While checkout waits on that call, other customers can get stuck behind the same failing dependency."
+          }
+        ]
+      },
+      "note": "Exact phrase-bound executable semantic data in storyboard; no guessed frame times. State/evidence phase is not live execution."
+    },
+    {
+      "sceneId": "breaker-02",
+      "contract": "comparison-v2",
+      "presentation": null,
+      "direction": null,
+      "continuity": null,
+      "measuredPhraseActions": [
+        {
+          "phrase": "In this simplified example, one quote call fails.",
+          "summary": "Record a failure",
+          "note": "Illustrative count, not live metrics",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Recent failed calls",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "failed call",
+              "rows": [
+                {
+                  "label": "Failures",
+                  "count": 1,
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Two more calls fail before it recovers.",
+          "summary": "Failures accumulate",
+          "note": "Two more failed calls",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Recent failed calls",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "failed call",
+              "rows": [
+                {
+                  "label": "Failures",
+                  "count": 3,
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Three failures meet our example threshold inside the observation window.",
+          "summary": "Threshold reached",
+          "note": "Within configured observation window",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Recent failed calls",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "failed call",
+              "rows": [
+                {
+                  "label": "Failures",
+                  "count": 3,
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "In this simplified example, one quote call fails."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "quotes",
+            "phrase": "Two more calls fail before it recovers."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "Three failures meet our example threshold inside the observation window."
+          }
+        ]
+      },
+      "note": "Exact phrase-bound executable semantic data in storyboard; no guessed frame times. State/evidence phase is not live execution."
+    },
+    {
+      "sceneId": "breaker-03",
+      "contract": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "continuity": null,
+      "measuredPhraseActions": [
+        {
+          "label": "Trip",
+          "phrase": "The breaker opens after the threshold is reached.",
+          "summary": "Open the circuit",
+          "note": "Outbound calls are now blocked"
+        },
+        {
+          "label": "Fast rejection",
+          "phrase": "New quote calls fail fast.",
+          "summary": "No new dependency call",
+          "note": "Reject before networking"
+        },
+        {
+          "label": "Fallback",
+          "phrase": "Checkout can show an unavailable delivery estimate instead of waiting for another timeout.",
+          "summary": "Keep the caller responsive",
+          "note": "Delivery estimate unavailable"
+        }
+      ],
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "The breaker opens after the threshold is reached."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "New quote calls fail fast."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "checkout",
+            "phrase": "Checkout can show an unavailable delivery estimate instead of waiting for another timeout."
+          }
+        ]
+      },
+      "note": "Exact phrase-bound executable semantic data in storyboard; no guessed frame times. State/evidence phase is not live execution."
+    },
+    {
+      "sceneId": "breaker-04",
+      "contract": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "continuity": {
+        "previousSceneId": "breaker-03",
+        "opening": [
+          {
+            "nodeId": "checkout",
+            "cell": {
+              "text": "Estimate unavailable",
+              "tone": "pending"
+            }
+          },
+          {
+            "nodeId": "breaker",
+            "cell": {
+              "text": "Open",
+              "tone": "failure"
+            }
+          },
+          {
+            "nodeId": "quotes",
+            "cell": {
+              "text": "No new call",
+              "tone": "neutral"
+            }
+          }
+        ]
+      },
+      "measuredPhraseActions": [
+        {
+          "label": "Cooldown ends",
+          "phrase": "After a cooldown, the breaker becomes half open.",
+          "summary": "Enter half open",
+          "note": "Recovery is not confirmed"
+        },
+        {
+          "label": "Limited trials",
+          "phrase": "It permits limited trial calls.",
+          "summary": "Try a bounded sample",
+          "note": "Normal traffic remains restricted"
+        },
+        {
+          "label": "Recovery criteria met",
+          "phrase": "Enough successful trials close the circuit and let quote requests through again.",
+          "summary": "Close the circuit",
+          "note": "Conditional successful recovery"
+        }
+      ],
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "After a cooldown, the breaker becomes half open."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "quotes",
+            "phrase": "It permits limited trial calls."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "Enough successful trials close the circuit and let quote requests through again."
+          }
+        ]
+      },
+      "note": "Exact phrase-bound executable semantic data in storyboard; no guessed frame times. State/evidence phase is not live execution."
+    },
+    {
+      "sceneId": "breaker-05",
+      "contract": "comparison-v2",
+      "presentation": "integrated-v1",
+      "direction": null,
+      "continuity": null,
+      "measuredPhraseActions": [
+        {
+          "phrase": "The guard checks the circuit before calling shipping.",
+          "summary": "Check the circuit",
+          "note": "Simplified guard, not library API",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Conceptual pseudocode",
+              "tone": "accent",
+              "language": "Pseudocode",
+              "lines": ["if breaker.rejects():"],
+              "highlightLines": [1]
+            }
+          ],
+          "focus": {
+            "actorId": "breaker"
+          }
+        },
+        {
+          "phrase": "If it is open, reject the request.",
+          "summary": "Return before networking",
+          "note": "Open means no outbound call",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Conceptual pseudocode",
+              "tone": "accent",
+              "language": "Pseudocode",
+              "lines": ["if breaker.rejects():", "    return unavailable"],
+              "highlightLines": [2]
+            }
+          ],
+          "focus": {
+            "actorId": "breaker"
+          }
+        },
+        {
+          "phrase": "Otherwise, make the call and record its outcome.",
+          "summary": "Record the result",
+          "note": "Only a permitted call travels",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Conceptual pseudocode",
+              "tone": "accent",
+              "language": "Pseudocode",
+              "lines": [
+                "if breaker.rejects():",
+                "    return unavailable",
+                "result = call_shipping()",
+                "breaker.record(result)"
+              ],
+              "highlightLines": [3, 4]
+            }
+          ],
+          "focus": {
+            "actorId": "quotes",
+            "transfer": {
+              "from": "breaker",
+              "to": "quotes"
+            }
+          }
+        },
+        {
+          "phrase": "Failed recovery trials can reopen the circuit.",
+          "summary": "Failure can reopen",
+          "note": "Thresholds and trial rules vary",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Recovery is conditional",
+              "tone": "failure",
+              "body": "A failed trial can reopen the breaker."
+            }
+          ],
+          "focus": {
+            "actorId": "breaker"
+          }
+        }
+      ],
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "The guard checks the circuit before calling shipping."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "If it is open, reject the request."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "quotes",
+            "phrase": "Otherwise, make the call and record its outcome."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "breaker",
+            "phrase": "Failed recovery trials can reopen the circuit."
+          }
+        ]
+      },
+      "note": "Exact phrase-bound executable semantic data in storyboard; no guessed frame times. State/evidence phase is not live execution."
+    },
+    {
+      "sceneId": "breaker-06",
+      "contract": "quote",
+      "action": "native reveal",
+      "note": "Native quote animation; no independent caption timing claimed."
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "status": "source-validated authored candidate; exact current native startup, import and audiovisual editorial acceptance pending",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 3,
+  "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "contextExportedAt": "2026-12-20T16:14:12.162Z",
+  "contextSha256": "90c774d2288cedfab55c952f09952ae760ce29aef1c13d151cb2fbc82be217c1",
+  "artworkInventorySha256": "5352b4750c5266647bb8d5b4d650a374a8b1fcfc565ef8bbfa52028d8bd01140",
+  "storyboardWireSha256": "2f211f791f3db978fc724e349d7de0db04e90a24ac491ac28c984f28f4e350e2",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "exportedSourceRevision": "984169e906adb402ca1b27623c2ec93fb216b97c",
+  "validationSnapshot": "Cloud source snapshot with integrated and authoring metadata changes applied; source wire schema canonical digest exactly matches owner export, not actual Mac commit object checkout.",
+  "activeImagesAtExport": {
+    "studio": {
+      "tag": "framepilot-studio:main-100bdd56a558",
+      "id": "sha256:5c1d66e40309e5125303ef13d4448662cf6dad15f23d2bbdd7c05c569ecfea32",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    },
+    "worker": {
+      "tag": "framepilot-worker:main-100bdd56a558",
+      "id": "sha256:8e7d05572fa3e882bf29fddb75f42216992c38175ddf20e3ad73ba823a4d92a1",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    }
+  },
+  "runtimeEvidence": "Owner verified metadata tests/typecheck/lint and approved style v3; both historical Docker app images stopped. Native startup evidence not supplied, restart from exact clean source before import. Real speech and render not executed.",
+  "validation": {
+    "strictCreateNativeVideoRequestSchema": "PASS",
+    "sourceWireSchemaMatchesExport": true,
+    "bothExportDigests": "PASS",
+    "wordCountMethod": "Intl.Segmenter en word; exact source validation",
+    "sceneBudgets": [
+      {
+        "sceneId": "breaker-01",
+        "plannedSeconds": 9,
+        "pauseSeconds": 0.25,
+        "words": 25,
+        "target": 24,
+        "minimum": 22,
+        "maximum": 26,
+        "pass": true
+      },
+      {
+        "sceneId": "breaker-02",
+        "plannedSeconds": 10,
+        "pauseSeconds": 0.25,
+        "words": 25,
+        "target": 26,
+        "minimum": 24,
+        "maximum": 28,
+        "pass": true
+      },
+      {
+        "sceneId": "breaker-03",
+        "plannedSeconds": 10,
+        "pauseSeconds": 0.25,
+        "words": 26,
+        "target": 26,
+        "minimum": 24,
+        "maximum": 28,
+        "pass": true
+      },
+      {
+        "sceneId": "breaker-04",
+        "plannedSeconds": 10,
+        "pauseSeconds": 0.25,
+        "words": 25,
+        "target": 26,
+        "minimum": 24,
+        "maximum": 28,
+        "pass": true
+      },
+      {
+        "sceneId": "breaker-05",
+        "plannedSeconds": 12,
+        "pauseSeconds": 0.25,
+        "words": 30,
+        "target": 32,
+        "minimum": 29,
+        "maximum": 35,
+        "pass": true
+      },
+      {
+        "sceneId": "breaker-06",
+        "plannedSeconds": 9,
+        "pauseSeconds": 0,
+        "words": 25,
+        "target": 24,
+        "minimum": 22,
+        "maximum": 26,
+        "pass": true
+      }
+    ],
+    "plannedSeconds": 60,
+    "words": 156,
+    "sumOfSceneTargets": 158,
+    "composedSceneCount": 5,
+    "composedSceneFraction": 0.8333333333333334,
+    "distinctComposedFamilies": [
+      "flow-v2",
+      "comparison-v2",
+      "state-sequence-v1"
+    ],
+    "visualAudit": "Guided flow, unit stack, two adjacent persistent boards with exact opening-state continuity, integrated compact code and brief takeaway. No duplicate semantic composition, fictional telemetry, legacy sketches or unsupported execution. Sample fixture evidence only; real visual and audio review pending."
+  },
+  "noNewInference": true,
+  "databaseMutations": false,
+  "publicationApproval": false,
+  "files": {
+    "animation-direction.json": {
+      "sha256": "825461924d348f3f7c6c14e160900a173bccc604515dfa9666d74093d27d8097",
+      "hashConvention": "raw file bytes"
+    },
+    "artwork-selection.json": {
+      "sha256": "8da1587b7524306910d7fdf6389f1f713fb6d5edf20c13c654a87d4f82391eba",
+      "hashConvention": "raw file bytes"
+    },
+    "narration.md": {
+      "sha256": "892524285ce704f9bb1e093c73dab7798d4c30234b212c083632172988e95a6c",
+      "hashConvention": "raw file bytes"
+    },
+    "research.md": {
+      "sha256": "144c01af9ab29c2ed2e87c1cb12a7afc7bc2d32cd6571ff8a469767a10465d96",
+      "hashConvention": "raw file bytes"
+    },
+    "scene-direction.json": {
+      "sha256": "c70e7228e6d1fc10b35f671db02c1729e502ed0718d53797102c72f001ce4f20",
+      "hashConvention": "raw file bytes"
+    },
+    "storyboard.json": {
+      "sha256": "c33eb04264a3ddd65f475bf7a06baf2f1ec9b647666dfb57565bd29f7cdf279f",
+      "hashConvention": "raw file bytes"
+    }
+  }
+}

@@ -1,0 +1,809 @@
+{
+  "title": "How a Circuit Breaker Prevents Cascading Failures",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "A checkout calling a failing shipping quote service; circuit breaker failure threshold, open fail-fast behavior, half-open trials and conditional recovery.",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original portrait Mechanism Lab Short, approved channel style v3. Exact pinned eligible artwork and measured phrase anchors. Three failed calls is an illustrative threshold only; code is conceptual and display-only. Do not depict normal traffic crossing an open breaker. No legacy sketch or vendor marks. Inspect mobile playback and real narration before editorial approval."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "How a Circuit Breaker Prevents Cascading Failures",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "breaker-01",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 9,
+        "narration": "Checkout requests a shipping quote. The quote service stalls. While checkout waits on that call, other customers can get stuck behind the same failing dependency.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One slow dependency",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "checkout",
+              "label": "Checkout API",
+              "kind": "api"
+            },
+            {
+              "id": "quotes",
+              "label": "Shipping quotes",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "checkout",
+              "to": "quotes"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "checkout",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "quotes",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "checkout",
+              "phrase": "Checkout requests a shipping quote."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "quotes",
+              "phrase": "The quote service stalls."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "checkout",
+              "phrase": "While checkout waits on that call, other customers can get stuck behind the same failing dependency."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "intro": "A slow call can tie up resources",
+          "groups": [],
+          "actors": [
+            {
+              "nodeId": "checkout",
+              "role": "Caller",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "quotes",
+              "role": "Dependency",
+              "tone": "pending"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "quote-call",
+              "label": "QUOTE",
+              "nodeId": "checkout"
+            }
+          ],
+          "phases": [
+            {
+              "phrase": "Checkout requests a shipping quote.",
+              "summary": "Request the delivery estimate",
+              "note": "One outbound call",
+              "type": "transfer",
+              "from": "checkout",
+              "to": "quotes",
+              "tokenIds": ["quote-call"]
+            },
+            {
+              "phrase": "The quote service stalls.",
+              "summary": "No timely response",
+              "note": "No successful response yet",
+              "type": "hold"
+            },
+            {
+              "phrase": "While checkout waits on that call, other customers can get stuck behind the same failing dependency.",
+              "summary": "Waiting consumes capacity",
+              "note": "Possible impact on other requests",
+              "type": "hold"
+            }
+          ]
+        }
+      },
+      {
+        "id": "breaker-02",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 10,
+        "narration": "In this simplified example, one quote call fails. Two more calls fail before it recovers. Three failures meet our example threshold inside the observation window.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A failure threshold",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "breaker",
+              "label": "Circuit breaker",
+              "kind": "api"
+            },
+            {
+              "id": "quotes",
+              "label": "Shipping quotes",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "breaker",
+              "to": "quotes"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "breaker",
+              "assetId": "tabler:router",
+              "sha256": "f90bc483bc6cdd85f9bfab29b05632a32d8bf1b7ad599869444526e540a07cf8"
+            },
+            {
+              "nodeId": "quotes",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "In this simplified example, one quote call fails."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "quotes",
+              "phrase": "Two more calls fail before it recovers."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "Three failures meet our example threshold inside the observation window."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustration: threshold of three failures",
+          "phases": [
+            {
+              "phrase": "In this simplified example, one quote call fails.",
+              "summary": "Record a failure",
+              "note": "Illustrative count, not live metrics",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Recent failed calls",
+                  "tone": "failure",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "failed call",
+                  "rows": [
+                    {
+                      "label": "Failures",
+                      "count": 1,
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Two more calls fail before it recovers.",
+              "summary": "Failures accumulate",
+              "note": "Two more failed calls",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Recent failed calls",
+                  "tone": "failure",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "failed call",
+                  "rows": [
+                    {
+                      "label": "Failures",
+                      "count": 3,
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Three failures meet our example threshold inside the observation window.",
+              "summary": "Threshold reached",
+              "note": "Within configured observation window",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Recent failed calls",
+                  "tone": "failure",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "failed call",
+                  "rows": [
+                    {
+                      "label": "Failures",
+                      "count": 3,
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "breaker-03",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 10,
+        "narration": "The breaker opens after the threshold is reached. New quote calls fail fast. Checkout can show an unavailable delivery estimate instead of waiting for another timeout.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Open: fail fast",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "checkout",
+              "label": "Checkout API",
+              "kind": "api"
+            },
+            {
+              "id": "breaker",
+              "label": "Circuit breaker",
+              "kind": "api"
+            },
+            {
+              "id": "quotes",
+              "label": "Shipping quotes",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "checkout",
+              "to": "breaker"
+            },
+            {
+              "from": "breaker",
+              "to": "quotes"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "checkout",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "breaker",
+              "assetId": "tabler:router",
+              "sha256": "f90bc483bc6cdd85f9bfab29b05632a32d8bf1b7ad599869444526e540a07cf8"
+            },
+            {
+              "nodeId": "quotes",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "The breaker opens after the threshold is reached."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "New quote calls fail fast."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "checkout",
+              "phrase": "Checkout can show an unavailable delivery estimate instead of waiting for another timeout."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "intro": "Stop calling a failing dependency",
+          "steps": [
+            {
+              "label": "Trip",
+              "phrase": "The breaker opens after the threshold is reached.",
+              "summary": "Open the circuit",
+              "note": "Outbound calls are now blocked"
+            },
+            {
+              "label": "Fast rejection",
+              "phrase": "New quote calls fail fast.",
+              "summary": "No new dependency call",
+              "note": "Reject before networking"
+            },
+            {
+              "label": "Fallback",
+              "phrase": "Checkout can show an unavailable delivery estimate instead of waiting for another timeout.",
+              "summary": "Keep the caller responsive",
+              "note": "Delivery estimate unavailable"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "checkout",
+              "cells": [
+                {
+                  "text": "Quote requested",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Rejected quickly",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Estimate unavailable",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "breaker",
+              "cells": [
+                {
+                  "text": "Open",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Open",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Open",
+                  "tone": "failure"
+                }
+              ]
+            },
+            {
+              "nodeId": "quotes",
+              "cells": [
+                {
+                  "text": "Still failing",
+                  "tone": "failure"
+                },
+                {
+                  "text": "No new call",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "No new call",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "breaker-04",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 10,
+        "narration": "After a cooldown, the breaker becomes half open. It permits limited trial calls. Enough successful trials close the circuit and let quote requests through again.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Half open: test recovery",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "checkout",
+              "label": "Checkout API",
+              "kind": "api"
+            },
+            {
+              "id": "breaker",
+              "label": "Circuit breaker",
+              "kind": "api"
+            },
+            {
+              "id": "quotes",
+              "label": "Shipping quotes",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "checkout",
+              "to": "breaker"
+            },
+            {
+              "from": "breaker",
+              "to": "quotes"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "checkout",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "breaker",
+              "assetId": "tabler:router",
+              "sha256": "f90bc483bc6cdd85f9bfab29b05632a32d8bf1b7ad599869444526e540a07cf8"
+            },
+            {
+              "nodeId": "quotes",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "After a cooldown, the breaker becomes half open."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "quotes",
+              "phrase": "It permits limited trial calls."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "Enough successful trials close the circuit and let quote requests through again."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "continuity": {
+            "previousSceneId": "breaker-03",
+            "opening": [
+              {
+                "nodeId": "checkout",
+                "cell": {
+                  "text": "Estimate unavailable",
+                  "tone": "pending"
+                }
+              },
+              {
+                "nodeId": "breaker",
+                "cell": {
+                  "text": "Open",
+                  "tone": "failure"
+                }
+              },
+              {
+                "nodeId": "quotes",
+                "cell": {
+                  "text": "No new call",
+                  "tone": "neutral"
+                }
+              }
+            ]
+          },
+          "intro": "Controlled recovery, not an instant reset",
+          "steps": [
+            {
+              "label": "Cooldown ends",
+              "phrase": "After a cooldown, the breaker becomes half open.",
+              "summary": "Enter half open",
+              "note": "Recovery is not confirmed"
+            },
+            {
+              "label": "Limited trials",
+              "phrase": "It permits limited trial calls.",
+              "summary": "Try a bounded sample",
+              "note": "Normal traffic remains restricted"
+            },
+            {
+              "label": "Recovery criteria met",
+              "phrase": "Enough successful trials close the circuit and let quote requests through again.",
+              "summary": "Close the circuit",
+              "note": "Conditional successful recovery"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "checkout",
+              "cells": [
+                {
+                  "text": "Waiting for recovery",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Limited trial calls",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Normal requests",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "breaker",
+              "cells": [
+                {
+                  "text": "Half open",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Half open",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Closed",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "quotes",
+              "cells": [
+                {
+                  "text": "Health unconfirmed",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Trial in progress",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Responding",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "breaker-05",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 12,
+        "narration": "The guard checks the circuit before calling shipping. If it is open, reject the request. Otherwise, make the call and record its outcome. Failed recovery trials can reopen the circuit.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The guard comes first",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "breaker",
+              "label": "Circuit breaker",
+              "kind": "api"
+            },
+            {
+              "id": "quotes",
+              "label": "Shipping quotes",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "breaker",
+              "to": "quotes"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "breaker",
+              "assetId": "tabler:router",
+              "sha256": "f90bc483bc6cdd85f9bfab29b05632a32d8bf1b7ad599869444526e540a07cf8"
+            },
+            {
+              "nodeId": "quotes",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "The guard checks the circuit before calling shipping."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "If it is open, reject the request."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "quotes",
+              "phrase": "Otherwise, make the call and record its outcome."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "breaker",
+              "phrase": "Failed recovery trials can reopen the circuit."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "presentation": "integrated-v1",
+          "intro": "Guard the remote call",
+          "phases": [
+            {
+              "phrase": "The guard checks the circuit before calling shipping.",
+              "summary": "Check the circuit",
+              "note": "Simplified guard, not library API",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Conceptual pseudocode",
+                  "tone": "accent",
+                  "language": "Pseudocode",
+                  "lines": ["if breaker.rejects():"],
+                  "highlightLines": [1]
+                }
+              ],
+              "focus": {
+                "actorId": "breaker"
+              }
+            },
+            {
+              "phrase": "If it is open, reject the request.",
+              "summary": "Return before networking",
+              "note": "Open means no outbound call",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Conceptual pseudocode",
+                  "tone": "accent",
+                  "language": "Pseudocode",
+                  "lines": ["if breaker.rejects():", "    return unavailable"],
+                  "highlightLines": [2]
+                }
+              ],
+              "focus": {
+                "actorId": "breaker"
+              }
+            },
+            {
+              "phrase": "Otherwise, make the call and record its outcome.",
+              "summary": "Record the result",
+              "note": "Only a permitted call travels",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Conceptual pseudocode",
+                  "tone": "accent",
+                  "language": "Pseudocode",
+                  "lines": [
+                    "if breaker.rejects():",
+                    "    return unavailable",
+                    "result = call_shipping()",
+                    "breaker.record(result)"
+                  ],
+                  "highlightLines": [3, 4]
+                }
+              ],
+              "focus": {
+                "actorId": "quotes",
+                "transfer": {
+                  "from": "breaker",
+                  "to": "quotes"
+                }
+              }
+            },
+            {
+              "phrase": "Failed recovery trials can reopen the circuit.",
+              "summary": "Failure can reopen",
+              "note": "Thresholds and trial rules vary",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Recovery is conditional",
+                  "tone": "failure",
+                  "body": "A failed trial can reopen the breaker."
+                }
+              ],
+              "focus": {
+                "actorId": "breaker"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "breaker-06",
+        "type": "quote",
+        "estimatedDurationSec": 9,
+        "narration": "A circuit breaker does not repair shipping. It limits repeated calls to a failing dependency, so one bad connection is less likely to stall checkout.",
+        "props": {
+          "mode": "takeaway",
+          "text": "Contain the failure. Preserve the caller.",
+          "animation": "reveal"
+        }
+      }
+    ]
+  }
+}

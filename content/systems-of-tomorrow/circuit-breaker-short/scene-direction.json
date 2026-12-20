@@ -1,0 +1,61 @@
+{
+  "channelId": "systems-of-tomorrow",
+  "styleVersion": 3,
+  "orientation": "portrait",
+  "scenes": [
+    {
+      "sceneId": "breaker-01",
+      "treatment": "Guided two-actor route",
+      "initialVisualState": "Checkout caller and shipping dependency; reveal on actual participation",
+      "progression": "Move one quote request along the declared corridor, then hold the unanswered request. No successful response appears.",
+      "composition": "Portrait graph uses native responsive layout; labels above caption safe region. Opening is an active mechanism, not a title-only shot.",
+      "reviewCheck": "Check request travel and terminal hold; no actor/label overlap; no response invented.",
+      "plannedDurationSec": 9
+    },
+    {
+      "sceneId": "breaker-02",
+      "treatment": "Discrete unit stack",
+      "initialVisualState": "Breaker and shipping dependency remain semantic actors; failure tiles are dominant",
+      "progression": "Reveal one red tile, then three; retain count at threshold. One tile represents one failed illustrative call, not concurrent live requests.",
+      "composition": "Full-width unit stack; short rows and provenance. Avoid graph-only repetition.",
+      "reviewCheck": "Check count matches spoken one and three; no future count; mobile-size tiles legible.",
+      "plannedDurationSec": 10
+    },
+    {
+      "sceneId": "breaker-03",
+      "treatment": "Guided mechanism board",
+      "initialVisualState": "Checkout, breaker gate, shipping dependency; state changes pulse in stable slots",
+      "progression": "Trip open, reject without remote traffic, show caller fallback while shipping remains uncontacted.",
+      "composition": "Three persistent actors with state emphasis, no transfer through blocked route.",
+      "reviewCheck": "Check open state, no outbound motion, fallback distinct from a successful estimate.",
+      "plannedDurationSec": 10
+    },
+    {
+      "sceneId": "breaker-04",
+      "treatment": "Continued mechanism board",
+      "initialVisualState": "Same exact actors, artwork, direction and graph as preceding scene; opening matches final cells",
+      "progression": "Half-open after cooldown. Limited trial state, then conditional closed state only after enough successes.",
+      "composition": "Preserve actor positions where shared board supports; no decorative reset.",
+      "reviewCheck": "Inspect cut, inherited opening cells, no premature closed state, no visual claim of a fixed service beyond example.",
+      "plannedDurationSec": 10
+    },
+    {
+      "sceneId": "breaker-05",
+      "treatment": "Integrated diagram and compact code",
+      "initialVisualState": "Breaker and shipping quote actor with one declared edge; code sits in shared evidence area",
+      "progression": "Progressively reveal guard check, early rejection, permitted call plus recording, then conditional reopen takeaway. No transfer in rejected phase.",
+      "composition": "Compact portrait graph above code. Four short pseudocode lines maximum; code is inert.",
+      "reviewCheck": "Check line reveal/highlighting, protected corridor, no outbound token during rejection; verify legibility.",
+      "plannedDurationSec": 12
+    },
+    {
+      "sceneId": "breaker-06",
+      "treatment": "Takeaway statement",
+      "initialVisualState": "Typography only after demonstrated mechanism",
+      "progression": "Reveal concise payoff; narration states protection is conditional and does not repair shipping.",
+      "composition": "One brief ending, no redundant card or logo.",
+      "reviewCheck": "Review actual read time and caption region; no guarantee of availability.",
+      "plannedDurationSec": 9
+    }
+  ]
+}
