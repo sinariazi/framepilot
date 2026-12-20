@@ -125,3 +125,5 @@ Historical development logs: [pre-consolidation README](https://github.com/sinar
 Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.
 
 Open semantic composition v1 extends the connected mechanism with borderless actors, actor-attached routes and explicit measured phase focus. See [contract and qualification](docs/connected-mechanism.md#open-composition-v1). Older presentations remain available; the new treatment is engineering-qualified on Mac; editorial HOLD remains.
+
+Adaptive composition v1 and integrated open focus framing add centered actor layouts, fitted measured camera groups, and compact code/diagram focus to the existing shared presentation contracts. [Contract and qualification](docs/connected-mechanism.md#adaptive-composition-v1). Source and Mac render qualified; sampled visual review completed. Real-film editorial acceptance pending.

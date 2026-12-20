@@ -105,13 +105,27 @@ export function IntegratedInstructionalVisual({
   const { w, h } = authoredViewBox(format, contentViewport);
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const layout = integratedLayout(w, h);
+  const open = detail.framing === "open-focus-v1";
+  const artworkSize = (r: Rect) =>
+    Math.min(r.height * 0.58, r.width * 0.52, layout.portrait ? 126 : 96);
+  const artY = (r: Rect) => r.y + r.height * (open ? 0.32 : 0.38);
+  const [a, b] = layout.actors;
+  // The graph uses the identical phase/edge binding; only the presentation changes.
+  const source =
+    open && layout.portrait
+      ? { x: a.x + a.width / 2 + artworkSize(a) * 0.56 + 10, y: artY(a) }
+      : layout.start;
+  const destination =
+    open && layout.portrait
+      ? { x: b.x + b.width / 2 - artworkSize(b) * 0.56 - 10, y: artY(b) }
+      : layout.end;
   const phase = detail.phases[active],
     focus = phase?.focus,
     panel = phase?.panels[0];
   const edge = diagram.edges[0]!;
   const forward = diagram.nodes[0]!.id === edge.from;
-  const start = forward ? layout.start : layout.end,
-    end = forward ? layout.end : layout.start;
+  const start = forward ? source : destination,
+    end = forward ? destination : source;
   const routeActive = !!focus?.transfer;
   const point = integratedTransferPoint(start, end, progress);
   const dx = end.x - start.x,
@@ -129,6 +143,14 @@ export function IntegratedInstructionalVisual({
     1,
     ...allCode.flatMap((p) => p.lines.map((l) => l.length)),
   );
+  const evidenceH = open
+    ? Math.min(layout.evidence.height, Math.max(280, 80 + slots * 76))
+    : layout.evidence.height;
+  const evidence = {
+    ...layout.evidence,
+    height: evidenceH,
+    y: layout.evidence.y + (layout.evidence.height - evidenceH) / 2,
+  };
   const block = (
     rect: Rect,
     text: string,
@@ -184,7 +206,10 @@ export function IntegratedInstructionalVisual({
           40,
           accent,
         )}
-        <g data-integrated-graph="true">
+        <g
+          data-integrated-graph="true"
+          data-integrated-framing={detail.framing}
+        >
           <line
             x1={start.x}
             y1={start.y}
@@ -204,27 +229,32 @@ export function IntegratedInstructionalVisual({
               selected = focus?.actorId === node.id;
             const art = actorArtwork.nodes.find((n) => n.nodeId === node.id);
             if (!art) throw Error("Missing integrated actor artwork");
-            const size = Math.min(
-              r.height * 0.58,
-              r.width * 0.52,
-              layout.portrait ? 126 : 96,
-            );
+            const size = artworkSize(r);
+            const scale =
+              open && selected
+                ? 1 + 0.1 * Math.sin(Math.PI * progress) ** 2
+                : 1;
             return (
               <g
                 key={node.id}
                 data-integrated-actor={node.id}
                 data-focused={selected ? "true" : undefined}
               >
-                <rect
-                  {...r}
-                  rx={18}
-                  fill={background}
-                  stroke={selected ? accent : foreground}
-                  strokeOpacity={selected ? 1 : 0.34}
-                  strokeWidth={selected ? 4 : 2}
-                />
+                {!open && (
+                  <rect
+                    {...r}
+                    rx={18}
+                    fill={background}
+                    stroke={selected ? accent : foreground}
+                    strokeOpacity={selected ? 1 : 0.34}
+                    strokeWidth={selected ? 4 : 2}
+                  />
+                )}
                 <g
-                  transform={`translate(${r.x + r.width / 2} ${r.y + r.height * 0.38})`}
+                  data-integrated-art-scale={
+                    open ? scale.toFixed(5) : undefined
+                  }
+                  transform={`translate(${r.x + r.width / 2} ${artY(r)})${open ? ` scale(${scale})` : ""}`}
                 >
                   <ActorArtworkGraphic
                     selection={art}
@@ -274,7 +304,7 @@ export function IntegratedInstructionalVisual({
         {panel && (panel.type === "code" || panel.type === "statement") ? (
           <InstructionalPanel
             panel={panel}
-            {...layout.evidence}
+            {...evidence}
             foreground={foreground}
             background={background}
             accent={accent}

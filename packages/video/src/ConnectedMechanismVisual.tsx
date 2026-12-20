@@ -26,6 +26,93 @@ export function connectedGeometry(w: number, h: number, count: number) {
   return { portrait, cards, gap };
 }
 
+type Bounds = { left: number; top: number; right: number; bottom: number };
+type Point = { x: number; y: number };
+
+// Geometry is owned by the renderer. The same stable stage is used by preview,
+// standard export and independent scene renders. Titles, notes and captions
+// are outside the transformed group.
+export function adaptiveMechanismGeometry(w: number, h: number, count: number) {
+  const portrait = w < 1000;
+  const safe = { left: 40, top: 180, right: w - 40, bottom: h - 126 };
+  const middleY = (safe.top + safe.bottom) / 2;
+  const middleX = w / 2;
+  const spacing = portrait
+    ? Math.min(
+        count === 2 ? 420 : 305,
+        (safe.bottom - safe.top - 220) / (count - 1),
+      )
+    : Math.min(count === 2 ? 660 : 480, (w - 440) / (count - 1));
+  const span = portrait ? w * 0.49 : Math.min(390, spacing - 62);
+  const iconX = w * 0.245;
+  const textX = w * 0.38;
+  const slots = Array.from({ length: count }, (_, i) => {
+    const offset = (i - (count - 1) / 2) * spacing;
+    const x = portrait ? iconX : middleX + offset;
+    const y = portrait ? middleY + offset : middleY - 103;
+    return { x, y, textX: portrait ? textX : x, span };
+  });
+  const first = slots[0]!,
+    last = slots[count - 1]!;
+  // Conservative envelope includes peak artwork scale, full label width,
+  // occupancy cells and the intervening gate labels.
+  const bounds = portrait
+    ? {
+        left: iconX - 100,
+        right: textX + span,
+        top: first.y - 100,
+        bottom: last.y + 100,
+      }
+    : {
+        left: first.x - Math.max(100, span / 2),
+        right: last.x + Math.max(100, span / 2),
+        top: first.y - 100,
+        bottom: first.y + 232,
+      };
+  return { portrait, safe, bounds, slots };
+}
+
+export function fittedMechanismCamera(
+  bounds: Bounds,
+  safe: Bounds,
+  target: Point | undefined,
+  progress: number,
+) {
+  if (!target || progress <= 0 || progress >= 1)
+    return { scale: 1, x: 0, y: 0 };
+  const pulse = Math.sin(Math.PI * progress) ** 2;
+  const fit = Math.max(
+    1,
+    Math.min(
+      1.16,
+      (safe.right - safe.left) / (bounds.right - bounds.left),
+      (safe.bottom - safe.top) / (bounds.bottom - bounds.top),
+    ),
+  );
+  const scale = 1 + (fit - 1) * pulse;
+  const clamp = (v: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, v));
+  const desiredX =
+    (1 - scale) * target.x +
+    pulse * 0.12 * ((safe.left + safe.right) / 2 - target.x);
+  const desiredY =
+    (1 - scale) * target.y +
+    pulse * 0.12 * ((safe.top + safe.bottom) / 2 - target.y);
+  return {
+    scale,
+    x: clamp(
+      desiredX,
+      safe.left - scale * bounds.left,
+      safe.right - scale * bounds.right,
+    ),
+    y: clamp(
+      desiredY,
+      safe.top - scale * bounds.top,
+      safe.bottom - scale * bounds.bottom,
+    ),
+  };
+}
+
 export function ConnectedMechanismVisual({
   rows,
   opening,
@@ -75,7 +162,33 @@ export function ConnectedMechanismVisual({
       {value}
     </text>
   );
-  const open = mechanism.composition?.layout === "open";
+  const adaptive =
+    mechanism.composition?.layout === "adaptive-open"
+      ? adaptiveMechanismGeometry(w, h, rows.length)
+      : undefined;
+  const open = !!mechanism.composition;
+  const cameraIds =
+    moving && mechanism.composition?.layout === "adaptive-open"
+      ? mechanism.composition.camera[active]
+      : null;
+  const targets =
+    adaptive && cameraIds
+      ? adaptive.slots.filter((_, i) => cameraIds.includes(rows[i]!.id))
+      : [];
+  const target = targets.length
+    ? {
+        x:
+          targets.reduce(
+            (sum, slot) =>
+              sum + (portrait ? (slot.x + slot.textX) / 2 : slot.x),
+            0,
+          ) / targets.length,
+        y: targets.reduce((sum, slot) => sum + slot.y, 0) / targets.length,
+      }
+    : undefined;
+  const camera = adaptive
+    ? fittedMechanismCamera(adaptive.bounds, adaptive.safe, target, progress)
+    : undefined;
   // A transient, bounded focus gesture preserves actor and route geometry.
   // It starts and ends at the resting scale and never predicts a future phase.
   const focus = moving ? mechanism.composition?.focus[active] : undefined;
@@ -83,7 +196,14 @@ export function ConnectedMechanismVisual({
   return (
     <g
       data-connected-mechanism="v1"
-      data-mechanism-composition={open ? "open" : undefined}
+      data-mechanism-composition={mechanism.composition?.layout}
+      data-camera-scale={camera?.scale.toFixed(5)}
+      data-camera-target={cameraIds?.join(":")}
+      transform={
+        camera
+          ? `translate(${camera.x} ${camera.y}) scale(${camera.scale})`
+          : undefined
+      }
     >
       {mechanism.links.map((link, i) => {
         const phase = link.phases[active];
@@ -100,27 +220,37 @@ export function ConnectedMechanismVisual({
           b = cards[i + 1]!;
         // Borderless layouts attach the corridor to the visible actor artwork,
         // not to the invisible edge of the former card.
-        const x = open
+        const slotA = adaptive?.slots[i],
+          slotB = adaptive?.slots[i + 1];
+        const x = slotA
+          ? slotA.x + (portrait ? 0 : 100)
+          : open
+            ? portrait
+              ? a.x + 98
+              : a.x + a.w / 2 + 78
+            : portrait
+              ? a.x + a.w / 2
+              : a.x + a.w;
+        const y = slotA
+          ? slotA.y + (portrait ? 100 : 0)
+          : open
+            ? portrait
+              ? a.y + a.h / 2 + 88
+              : a.y + 64
+            : portrait
+              ? a.y + a.h
+              : a.y + a.h / 2;
+        const length = slotB
           ? portrait
-            ? a.x + 98
-            : a.x + a.w / 2 + 78
-          : portrait
-            ? a.x + a.w / 2
-            : a.x + a.w;
-        const y = open
-          ? portrait
-            ? a.y + a.h / 2 + 88
-            : a.y + 64
-          : portrait
-            ? a.y + a.h
-            : a.y + a.h / 2;
-        const length = open
-          ? portrait
-            ? b.y + b.h / 2 - 88 - y
-            : b.x + b.w / 2 - 78 - x
-          : portrait
-            ? b.y - y
-            : b.x - x;
+            ? slotB.y - 100 - y
+            : slotB.x - 100 - x
+          : open
+            ? portrait
+              ? b.y + b.h / 2 - 88 - y
+              : b.x + b.w / 2 - 78 - x
+            : portrait
+              ? b.y - y
+              : b.x - x;
         const gate = length / 2;
         const transform = `translate(${x} ${y}) rotate(${portrait ? 90 : 0})`;
         const count = moving ? (phase?.packets ?? 0) : 0;
@@ -209,7 +339,7 @@ export function ConnectedMechanismVisual({
                     : "Idle",
               portrait ? x + 37 : x + length / 2,
               portrait ? y + length / 2 + 8 : y - 34,
-              25,
+              adaptive ? 29 : 25,
               portrait ? 220 : length - 6,
               color,
               !portrait,
@@ -223,17 +353,22 @@ export function ConnectedMechanismVisual({
         const color = now?.color ?? ink;
         const occ = mechanism.occupancy.find((o) => o.nodeId === row.id);
         const used = active < 0 ? occ?.openingUsed : occ?.used[active];
-        const iconX = portrait ? r.x + 98 : r.x + r.w / 2;
-        const iconY = portrait ? r.y + r.h / 2 : r.y + 64;
-        const tx = portrait ? r.x + 195 : iconX;
-        const ty = portrait
-          ? r.y + (occ ? 45 : r.h / 2 - 20)
-          : r.y + (open ? 164 : 140);
+        const slot = adaptive?.slots[i];
+        const iconX = slot?.x ?? (portrait ? r.x + 98 : r.x + r.w / 2);
+        const iconY = slot?.y ?? (portrait ? r.y + r.h / 2 : r.y + 64);
+        const tx = slot?.textX ?? (portrait ? r.x + 195 : iconX);
+        const ty = slot
+          ? slot.y + (portrait ? (occ ? -48 : -18) : 124)
+          : portrait
+            ? r.y + (occ ? 45 : r.h / 2 - 20)
+            : r.y + (open ? 164 : 140);
         const focused = open && focus === row.id;
-        const scale = open
-          ? (portrait ? 1.3 : 1.1) + (focused ? 0.13 * pulse : 0)
-          : 1;
-        const span = portrait ? r.w - 220 : r.w - 32;
+        const scale = slot
+          ? 1.5 + (focused ? 0.1 * pulse : 0)
+          : open
+            ? (portrait ? 1.3 : 1.1) + (focused ? 0.13 * pulse : 0)
+            : 1;
+        const span = slot?.span ?? (portrait ? r.w - 220 : r.w - 32);
         const unitsW = Math.min(span, 264);
         const ux = portrait ? tx : tx - unitsW / 2;
         const unit = occ ? unitsW / occ.capacity : 0;
@@ -241,8 +376,8 @@ export function ConnectedMechanismVisual({
           <g
             key={row.id}
             data-board-actor={row.id}
-            data-board-x={r.x}
-            data-board-y={r.y}
+            data-board-x={slot?.x ?? r.x}
+            data-board-y={slot?.y ?? r.y}
             data-composition-focus={focused ? "true" : undefined}
           >
             {!open && (

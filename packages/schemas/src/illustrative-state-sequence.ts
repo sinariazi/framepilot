@@ -29,11 +29,22 @@ const linkMode = z.enum(["idle", "pass", "blocked", "trial"]);
 export const MechanismDetailSchema = z.strictObject({
   version: z.literal(1),
   composition: z
-    .strictObject({
-      version: z.literal(1),
-      layout: z.literal("open"),
-      focus: z.array(IdSchema.nullable()).min(2).max(4),
-    })
+    .discriminatedUnion("layout", [
+      z.strictObject({
+        version: z.literal(1),
+        layout: z.literal("open"),
+        focus: z.array(IdSchema.nullable()).min(2).max(4),
+      }),
+      z.strictObject({
+        version: z.literal(1),
+        layout: z.literal("adaptive-open"),
+        focus: z.array(IdSchema.nullable()).min(2).max(4),
+        camera: z
+          .array(z.array(IdSchema).min(1).max(2).nullable())
+          .min(2)
+          .max(4),
+      }),
+    ])
     .optional(),
   links: z
     .array(
@@ -157,6 +168,17 @@ export function stateSequenceIssue(
         mechanism.composition.focus.some((id) => id !== null && !ids.has(id)))
     )
       return "Open composition requires one explicit focus actor or null per spoken phase.";
+    if (
+      mechanism.composition?.layout === "adaptive-open" &&
+      (mechanism.composition.camera.length !== detail.steps.length ||
+        mechanism.composition.camera.some(
+          (group) =>
+            group !== null &&
+            (new Set(group).size !== group.length ||
+              group.some((id) => !ids.has(id))),
+        ))
+    )
+      return "Adaptive composition requires one explicit camera actor group or null per spoken phase.";
     const order = detail.rows.map((row) => row.nodeId);
     if (
       mechanism.links.length !== order.length - 1 ||

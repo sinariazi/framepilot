@@ -293,7 +293,10 @@ export function SceneProperties({
                   Connected mechanism · authored link modes, packets and
                   illustrative occupancy are preserved.
                   {scene.conceptualDetail.mechanism.composition &&
-                    " Open composition and explicit phase focus are preserved."}{" "}
+                    " Open composition and explicit phase focus are preserved."}
+                  {scene.conceptualDetail.mechanism.composition?.layout ===
+                    "adaptive-open" &&
+                    " Adaptive layout and measured camera groups are preserved."}{" "}
                   Edit the authored storyboard to change phase bindings.
                 </p>
               )}
@@ -324,8 +327,10 @@ export function SceneProperties({
               scene.conceptualDetail.presentation === "integrated-v1" && (
                 <p className="small">
                   Integrated evidence presentation · authored actor focus and
-                  directed transfers are preserved. Edit the authored storyboard
-                  to change phase bindings.
+                  directed transfers are preserved.
+                  {scene.conceptualDetail.framing === "open-focus-v1" &&
+                    " Open focus framing is preserved."}{" "}
+                  Edit the authored storyboard to change phase bindings.
                 </p>
               )}
             {scene.actorArtwork?.version === 2 &&

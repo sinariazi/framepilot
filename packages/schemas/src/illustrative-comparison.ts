@@ -134,6 +134,7 @@ export type EvidencePanel =
 export const ExtendedComparisonDetailSchema = z.strictObject({
   kind: z.literal("comparison-v2"),
   presentation: z.enum(["instructional-v1", "integrated-v1"]).optional(),
+  framing: z.literal("open-focus-v1").optional(),
   intro: text(100),
   phases: z
     .array(
@@ -232,6 +233,8 @@ export function comparisonIssue(
   }
   if (detail.kind === "comparison-v2") {
     const integrated = detail.presentation === "integrated-v1";
+    if (detail.framing && !integrated)
+      return "Open focus framing requires integrated presentation.";
     if (
       integrated &&
       (diagram.nodes.length !== 2 || diagram.edges.length !== 1)

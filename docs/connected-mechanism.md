@@ -58,3 +58,36 @@ The cumulative `--open-composition` fixture uses explicit focus in queue and cir
 - Remaining gaps: adaptive spatial utilization, visual hierarchy, artwork richness and stronger choreography.
 - Silent fixture; actual narrated editorial acceptance pending.
 - Zero inference requests or production mutations.
+
+## Adaptive composition v1
+
+The reviewed open fixture still left the portrait actors on the left and the landscape objects relatively small. The additive `mechanism.composition: {version:1,layout:"adaptive-open",focus:[actorId or null per spoken phase],camera:[array of one or two distinct actor IDs or null per spoken phase]}` uses centered orientation-aware stable actor slots, larger pinned art, aligned label/occupancy groups and corridors attached to the artwork. Both arrays must exactly match the number of phases. Unknown or repeated camera actors, unsupported group length, missing phases, and layout switches across continuations are rejected. Historical card and open presentations remain unchanged.
+
+The renderer fits a conservative full-mechanism envelope into the protected content region. During the measured phase a specified camera group gives a smooth bounded zoom (at most 1.16) and pan, clamped to keep every actor, label, occupancy unit, link and gate inside that region. The transform is identity before and at the end of each measured window; null means no camera movement. Focus and camera are separate explicit semantic choices. Only the mechanism group transforms, so scene title, notes and subtitles remain fixed. This is intentionally a bounded camera gesture, not a crop, unrestricted camera path or a general multi-scene camera system. Every continued scene uses the same layout and returns to the resting transform; no inferred activity.
+
+For code and explanation, `comparison-v2` with `presentation:"integrated-v1",framing:"open-focus-v1"` is an optional presentation of the existing exactly-two-actors contract. Borderless graph actors, measured artwork pulse of the explicit current focus, actor-attached horizontal routes, compact stable code/statement bounds based on scene-wide line maxima. The existing per-phase code highlight and directed transfer remain the source of truth; code remains inert. The evidence region does not camera-zoom. Old integrated scenes without framing are unchanged.
+
+Run `bash scripts/qualify-composed-artwork.sh --adaptive-composition` for the cumulative qualification. Queue/circuit breaker and cache/acknowledgement examples cover two themes, both orientations, old layouts, invalid group targets, bounds and continuity, and manifest/effective-scene preservation. Cloud source gate: 206/206 tests, 11 files, both 2250-frame manifests compiled, 28 exact artwork identities, zero inference and production mutation. Affected five workspace typechecks and lints plus authoring metadata regression 3/3 passed. Cloud Node 24, Mac supported Node 22 remains required. Browser executable unavailable in cloud; Mac render and real-film editorial review remain pending. A real narrated successor is the next editorial target; do not extend every family or build unbounded camera paths without a demonstrated reusable need.
+
+## Adaptive composition Mac qualification
+
+- Cumulative regression tests: 206/206 across 11 test files.
+- Workspace and E2E typecheck passed.
+- Verified 28 bundled artwork identities and MIT notices.
+- All four repository-linked global skills verified.
+- Evidence: tmp/composed-artwork-review-RST9LjXJ.
+- Portrait: 1080 x 1920, 2250 frames.
+- Landscape: 1920 x 1080, 2250 frames.
+- Both clips: 75 seconds at 30 fps.
+- MP4 stream verification and full decoding passed.
+- Uploaded clip fingerprints independently matched.
+- Landscape SHA256: 85bca0df8faac5c23c63b056204a81a23bbd213732ed2a60aab95f9fdaa32e6b
+- Portrait SHA256: 91e6237b87d8da6c5d3f597abe21babee5e0ed9faf4277d119973146b16eaca0
+- Sampled visual review confirmed improved actor placement,
+  artwork scale, compact code framing, and semantic states.
+- Remaining gaps: richer artwork, spatial utilization,
+  visual variety and more expressive choreography.
+- Silent fixture; actual narration and audiovisual
+  synchronization remain unqualified.
+- Editorial HOLD retained pending real authored production.
+- Zero inference requests or production mutations.

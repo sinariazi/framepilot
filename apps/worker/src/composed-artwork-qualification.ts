@@ -36,6 +36,7 @@ export const composedFixture = (
   integrated = false,
   connected = false,
   openComposition = false,
+  adaptiveComposition = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -81,6 +82,20 @@ export const composedFixture = (
       )
       .map((scene) => {
         if (
+          adaptiveComposition &&
+          scene.conceptualDetail.kind === "comparison-v2" &&
+          "presentation" in scene.conceptualDetail &&
+          scene.conceptualDetail.presentation === "integrated-v1"
+        ) {
+          return {
+            ...scene,
+            conceptualDetail: {
+              ...scene.conceptualDetail,
+              framing: "open-focus-v1",
+            },
+          };
+        }
+        if (
           !openComposition ||
           scene.conceptualDetail.kind !== "state-sequence-v1" ||
           !("mechanism" in scene.conceptualDetail) ||
@@ -93,17 +108,34 @@ export const composedFixture = (
           "breaker-03": ["breaker", "breaker", "checkout"],
           "breaker-04": ["breaker", "quotes", "breaker"],
         };
+        const camera: Record<string, (string[] | null)[]> = {
+          "queue-lifecycle": [["broker"], ["broker", "consumer"], ["consumer"]],
+          "queue-next-message": [["broker"], ["consumer"]],
+          "breaker-03": [
+            ["breaker", "quotes"],
+            ["checkout", "breaker"],
+            ["checkout"],
+          ],
+          "breaker-04": [
+            ["breaker"],
+            ["breaker", "quotes"],
+            ["checkout", "breaker"],
+          ],
+        };
         return {
           ...scene,
           conceptualDetail: {
             ...scene.conceptualDetail,
             mechanism: {
               ...scene.conceptualDetail.mechanism,
-              composition: {
-                version: 1,
-                layout: "open",
-                focus: focus[scene.id],
-              },
+              composition: adaptiveComposition
+                ? {
+                    version: 1,
+                    layout: "adaptive-open",
+                    focus: focus[scene.id],
+                    camera: camera[scene.id],
+                  }
+                : { version: 1, layout: "open", focus: focus[scene.id] },
             },
           },
         };
@@ -125,6 +157,7 @@ export async function buildComposedFixture(
   integrated = false,
   connected = false,
   openComposition = false,
+  adaptiveComposition = false,
 ) {
   const board = composedFixture(
     portrait,
@@ -135,6 +168,7 @@ export async function buildComposedFixture(
     integrated,
     connected,
     openComposition,
+    adaptiveComposition,
   );
   const brief = {
     ...composedBrief,
@@ -279,8 +313,11 @@ async function main() {
       process.argv.includes("--instructional"),
       process.argv.includes("--integrated"),
       process.argv.includes("--connected") ||
-        process.argv.includes("--open-composition"),
-      process.argv.includes("--open-composition"),
+        process.argv.includes("--open-composition") ||
+        process.argv.includes("--adaptive-composition"),
+      process.argv.includes("--open-composition") ||
+        process.argv.includes("--adaptive-composition"),
+      process.argv.includes("--adaptive-composition"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

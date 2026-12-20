@@ -335,3 +335,57 @@ describe("open composition measured production", () => {
     );
   }
 });
+
+describe("adaptive composition measured production", () => {
+  for (const portrait of [false, true])
+    it(
+      "preserves camera actor groups and rejects unknown targets " + portrait,
+      async () => {
+        const manifest = await buildComposedFixture(
+          portrait,
+          undefined,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+        );
+        const entries = manifest.scenes.filter((e) => {
+          const d = diagram(e.scene).conceptualDetail;
+          return (
+            d?.kind === "state-sequence-v1" &&
+            d.mechanism?.composition?.layout === "adaptive-open"
+          );
+        });
+        expect(entries).toHaveLength(4);
+        for (const entry of entries)
+          expect(diagram(effectiveScene(entry)).conceptualDetail).toEqual(
+            diagram(entry.scene).conceptualDetail,
+          );
+        const integrated = manifest.scenes.filter((e) => {
+          const d = diagram(e.scene).conceptualDetail;
+          return d?.kind === "comparison-v2" && d.framing === "open-focus-v1";
+        });
+        expect(integrated).toHaveLength(2);
+        for (const entry of integrated)
+          expect(diagram(effectiveScene(entry)).conceptualDetail).toEqual(
+            diagram(entry.scene).conceptualDetail,
+          );
+
+        const invalid = structuredClone(manifest);
+        const d = diagram(
+          invalid.scenes.find((e) => e.scene.id === "breaker-04")!.scene,
+        ).conceptualDetail;
+        if (
+          d?.kind !== "state-sequence-v1" ||
+          d.mechanism?.composition?.layout !== "adaptive-open"
+        )
+          throw Error();
+        d.mechanism.composition.camera[1] = ["unknown"];
+        expect(VideoManifestSchema.safeParse(invalid).success).toBe(false);
+      },
+    );
+});

@@ -68,120 +68,148 @@ describe("integrated instructional presentation", () => {
       }).success,
     ).toBe(false);
   });
-  for (const raw of fixture.scenes)
-    for (const portrait of [false, true])
-      for (const dark of [false, true])
-        it(`renders connected actor/code phases without reaching future evidence: ${raw.id}/${portrait}/${dark}`, () => {
-          const scene = SceneSchema.parse(raw);
-          if (
-            scene.type !== "diagram" ||
-            scene.conceptualDetail?.kind !== "comparison-v2" ||
-            !("objectVersion" in scene.props)
-          )
-            throw Error();
-          const diagram = scene.props,
-            detail = scene.conceptualDetail;
-          const format = FormatSchema.parse({
-            width: portrait ? 1080 : 1920,
-            height: portrait ? 1920 : 1080,
-            fps: 30,
-          });
-          const theme = ThemeSchema.parse(
-            dark
-              ? {
-                  ...themeInput,
-                  background: "#111e2c",
-                  foreground: "#e9f4f8",
-                  accent: "#73c9d2",
-                }
-              : themeInput,
-          );
-          const viewport = authoredContentViewport(scene, format)!;
-          const { w, h } = authoredViewBox(format, viewport);
-          const layout = integratedLayout(w, h);
-          expect(layout.evidence.x + layout.evidence.width).toBeLessThanOrEqual(
-            w,
-          );
-          expect(layout.evidence.y + layout.evidence.height).toBeLessThan(h);
-          expect(
-            portrait
-              ? layout.graph.y + layout.graph.height <= layout.evidence.y
-              : layout.graph.x + layout.graph.width <= layout.evidence.x,
-          ).toBe(true);
-          const p = integratedTransferPoint(layout.start, layout.end, 0),
-            q = integratedTransferPoint(layout.start, layout.end, 1);
-          expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(30);
-          for (let i = 0; i <= 100; i++) {
-            const n = integratedTransferPoint(
-              layout.start,
-              layout.end,
-              i / 100,
+  it("rejects open focus framing on other comparison presentations", () => {
+    const raw = structuredClone(fixture.scenes[0]!);
+    Object.assign(raw.conceptualDetail, { framing: "open-focus-v1" });
+    expect(SceneSchema.safeParse(raw).success).toBe(true);
+    Object.assign(raw.conceptualDetail, { presentation: "instructional-v1" });
+    expect(SceneSchema.safeParse(raw).success).toBe(false);
+  });
+  for (const compact of [false, true])
+    for (const raw of fixture.scenes)
+      for (const portrait of [false, true])
+        for (const dark of [false, true])
+          it(`renders connected actor/code phases without reaching future evidence: ${raw.id}/${portrait}/${dark}/${compact}`, () => {
+            const scene = SceneSchema.parse(raw);
+            if (
+              scene.type !== "diagram" ||
+              scene.conceptualDetail?.kind !== "comparison-v2" ||
+              !("objectVersion" in scene.props)
+            )
+              throw Error();
+            const diagram = scene.props,
+              detail = scene.conceptualDetail;
+            if (compact) detail.framing = "open-focus-v1";
+            const format = FormatSchema.parse({
+              width: portrait ? 1080 : 1920,
+              height: portrait ? 1920 : 1080,
+              fps: 30,
+            });
+            const theme = ThemeSchema.parse(
+              dark
+                ? {
+                    ...themeInput,
+                    background: "#111e2c",
+                    foreground: "#e9f4f8",
+                    accent: "#73c9d2",
+                  }
+                : themeInput,
             );
-            for (const r of layout.actors)
-              expect(
-                n.x + 13 <= r.x ||
-                  n.x - 13 >= r.x + r.width ||
-                  n.y + 13 <= r.y ||
-                  n.y - 13 >= r.y + r.height,
-              ).toBe(true);
-          }
-          const captions = scene.narration
-            .split(/(?<=[.!?])\s+/)
-            .map((text, i) => ({
-              id: "cue-" + i,
-              text,
-              startMs: i * 2500,
-              endMs: (i + 1) * 2500,
-            }));
-          const windows = comparisonWindows(detail, captions, 30, 225);
-          const render = (frame: number) =>
-            renderToStaticMarkup(
+            const viewport = authoredContentViewport(scene, format)!;
+            const { w, h } = authoredViewBox(format, viewport);
+            const layout = integratedLayout(w, h);
+            expect(
+              layout.evidence.x + layout.evidence.width,
+            ).toBeLessThanOrEqual(w);
+            expect(layout.evidence.y + layout.evidence.height).toBeLessThan(h);
+            expect(
+              portrait
+                ? layout.graph.y + layout.graph.height <= layout.evidence.y
+                : layout.graph.x + layout.graph.width <= layout.evidence.x,
+            ).toBe(true);
+            const p = integratedTransferPoint(layout.start, layout.end, 0),
+              q = integratedTransferPoint(layout.start, layout.end, 1);
+            expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(30);
+            for (let i = 0; i <= 100; i++) {
+              const n = integratedTransferPoint(
+                layout.start,
+                layout.end,
+                i / 100,
+              );
+              for (const r of layout.actors)
+                expect(
+                  n.x + 13 <= r.x ||
+                    n.x - 13 >= r.x + r.width ||
+                    n.y + 13 <= r.y ||
+                    n.y - 13 >= r.y + r.height,
+                ).toBe(true);
+            }
+            const captions = scene.narration
+              .split(/(?<=[.!?])\s+/)
+              .map((text, i) => ({
+                id: "cue-" + i,
+                text,
+                startMs: i * 2500,
+                endMs: (i + 1) * 2500,
+              }));
+            const windows = comparisonWindows(detail, captions, 30, 225);
+            const render = (frame: number) =>
+              renderToStaticMarkup(
+                createElement(AuthoredComparisonVisual, {
+                  diagram,
+                  detail,
+                  actorArtwork: scene.actorArtwork,
+                  theme,
+                  format,
+                  frame,
+                  windows,
+                  contentViewport: viewport,
+                }),
+              );
+            const draft = renderToStaticMarkup(
               createElement(AuthoredComparisonVisual, {
                 diagram,
                 detail,
                 actorArtwork: scene.actorArtwork,
                 theme,
                 format,
-                frame,
-                windows,
+                frame: 0,
                 contentViewport: viewport,
               }),
             );
-          const draft = renderToStaticMarkup(
-            createElement(AuthoredComparisonVisual, {
-              diagram,
-              detail,
-              actorArtwork: scene.actorArtwork,
-              theme,
-              format,
-              frame: 0,
-              contentViewport: viewport,
-            }),
-          );
-          expect(draft).not.toContain("data-code-line");
-          const first = render(windows[0]!.startFrame),
-            second = render(windows[1]!.startFrame),
-            third = render(windows[2]!.startFrame);
-          expect(first).toContain('data-code-line="1"');
-          expect(first).not.toContain('data-code-line="2"');
-          expect(second).toContain('data-code-line="3"');
-          expect(second).toContain('data-evidence-highlight="true"');
-          expect(third).toContain('data-instructional-panel="statement"');
-          expect(third).not.toContain("data-code-line");
-          const idx = detail.phases.findIndex((p) => p.focus?.transfer);
-          const active = windows[idx]!;
-          const start = render(active.startFrame),
-            end = render(active.endFrame - 1);
-          const token = (s: string) =>
-            s
-              .match(
-                /<circle data-integrated-transfer="[^"]+" cx="([^"]+)" cy="([^"]+)"/,
-              )
-              ?.slice(1);
-          expect(token(start)).toBeDefined();
-          expect(token(start)).not.toEqual(token(end));
-          expect(render(windows[2]!.startFrame)).not.toContain(
-            "data-integrated-transfer",
-          );
-        });
+            expect(draft).not.toContain("data-code-line");
+            if (compact) {
+              expect(draft).toContain(
+                'data-integrated-framing="open-focus-v1"',
+              );
+              const mid = render(
+                windows[1]!.startFrame +
+                  Math.floor(
+                    (windows[1]!.endFrame - windows[1]!.startFrame) / 2,
+                  ),
+              );
+              const scales = [
+                ...mid.matchAll(/data-integrated-art-scale="([^"]+)"/g),
+              ].map((m) => Number(m[1]));
+              expect(scales).toHaveLength(2);
+              expect(Math.max(...scales)).toBeGreaterThan(1.05);
+              expect(Math.min(...scales)).toBe(1);
+              expect(mid).toContain('data-evidence-highlight="true"');
+            } else expect(draft).not.toContain("data-integrated-art-scale");
+
+            const first = render(windows[0]!.startFrame),
+              second = render(windows[1]!.startFrame),
+              third = render(windows[2]!.startFrame);
+            expect(first).toContain('data-code-line="1"');
+            expect(first).not.toContain('data-code-line="2"');
+            expect(second).toContain('data-code-line="3"');
+            expect(second).toContain('data-evidence-highlight="true"');
+            expect(third).toContain('data-instructional-panel="statement"');
+            expect(third).not.toContain("data-code-line");
+            const idx = detail.phases.findIndex((p) => p.focus?.transfer);
+            const active = windows[idx]!;
+            const start = render(active.startFrame),
+              end = render(active.endFrame - 1);
+            const token = (s: string) =>
+              s
+                .match(
+                  /<circle data-integrated-transfer="[^"]+" cx="([^"]+)" cy="([^"]+)"/,
+                )
+                ?.slice(1);
+            expect(token(start)).toBeDefined();
+            expect(token(start)).not.toEqual(token(end));
+            expect(render(windows[2]!.startFrame)).not.toContain(
+              "data-integrated-transfer",
+            );
+          });
 });

@@ -29,6 +29,7 @@ The original technical direction was owner-accepted at `fp060-technical-accepted
 
 - Connected mechanism v1: additive opt-in on the shared persistent state board, with exact adjacent directed links, per-phase gate modes and packets, explicitly authored occupancy and continuity. Cloud source gate 182/182 and both 75-second native Mac clips decoded and sampled; engineering baseline d56b3ff1. Editorial HOLD remains. [Contract and evidence](connected-mechanism.md).
 - Open mechanism composition v1: optional borderless treatment of the same connected mechanism, explicit per-phase actor focus or null, bounded artwork emphasis, and routes attached to actual visible actor slots. 189/189 source gate and both measured manifests compiled; Mac renders passed and sampled frames reviewed; actual narrated film review pending. [Contract](connected-mechanism.md#open-composition-v1).
+- Adaptive mechanism composition v1 and integrated open focus framing: new optional layout and framing on existing connected and instructional presentations. Centered orientation-aware actor slots, bounded fitted per-phase camera groups with protected headers/footers, compact code/statement region and measured actor emphasis. 206/206 cumulative tests, measured manifests, Mac renders and sampled visual review passed. Actual narrated film acceptance pending. [Contract](connected-mechanism.md#adaptive-composition-v1).
 
 ## 1. Canonical architecture and entry points
 

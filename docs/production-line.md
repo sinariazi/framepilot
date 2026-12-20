@@ -163,3 +163,5 @@ native render was unavailable in the source workspace because the Chromium
 executable was absent. Owner Mac visual qualification remains required.
 
 Open mechanism composition v1 is an additive art-direction treatment of the existing connected mechanism, not a new production path. Direct per-phase actor focus through the same measured windows, keep layout stable on continuations, preserve full preview/export and modular manifest integrity. See [open composition](connected-mechanism.md#open-composition-v1); source and Mac render qualified; real-film editorial review pending.
+
+Adaptive semantic composition v1 and integrated open focus framing extend the same canonical measured renderer: explicit phase camera groups, fitted whole-mechanism transform; compact integrated code region with preserved phrase/actor/line binding. Existing legacy, open and integrated forms unchanged. See [contract](connected-mechanism.md#adaptive-composition-v1); source gate 206/206, native renders and sampled visual review completed; actual narrated film acceptance pending.

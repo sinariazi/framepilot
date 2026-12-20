@@ -13,7 +13,11 @@ import {
   authoredContentViewport,
   authoredViewBox,
 } from "./authored-presentation.ts";
-import { connectedGeometry } from "./ConnectedMechanismVisual.tsx";
+import {
+  connectedGeometry,
+  adaptiveMechanismGeometry,
+  fittedMechanismCamera,
+} from "./ConnectedMechanismVisual.tsx";
 import fixture from "../../../examples/connected-mechanism-qualification.json";
 import baseTheme from "../../../examples/theme.json";
 vi.mock("remotion", async (importOriginal) => {
@@ -106,7 +110,96 @@ describe("connected illustrative mechanisms", () => {
     });
     expect(StoryboardSchema.safeParse(b).success).toBe(true);
   });
-  for (const openComposition of [false, true])
+  it("fits adaptive framing across both orientations, actor counts and phase progress", () => {
+    for (const [w, h] of [
+      [900, 1200],
+      [1600, 733],
+      [900, 1320],
+      [1600, 900],
+    ] as const) {
+      for (const n of [2, 3]) {
+        const g = adaptiveMechanismGeometry(w, h, n);
+        for (let i = 1; i < g.slots.length; i++) {
+          const a = g.slots[i - 1]!,
+            b = g.slots[i]!;
+          const distance = g.portrait ? b.y - a.y : b.x - a.x;
+          expect(distance - 200).toBeGreaterThanOrEqual(100);
+        }
+        for (const target of [
+          ...g.slots,
+          {
+            x: (g.slots[0]!.x + g.slots[1]!.x) / 2,
+            y: (g.slots[0]!.y + g.slots[1]!.y) / 2,
+          },
+        ]) {
+          for (const p of [0, 0.01, 0.25, 0.5, 0.75, 0.99, 1]) {
+            const c = fittedMechanismCamera(g.bounds, g.safe, target, p);
+            expect(c.scale).toBeGreaterThanOrEqual(1);
+            expect(c.scale).toBeLessThanOrEqual(1.16);
+            expect(c.x + c.scale * g.bounds.left).toBeGreaterThanOrEqual(
+              g.safe.left - 1e-8,
+            );
+            expect(c.x + c.scale * g.bounds.right).toBeLessThanOrEqual(
+              g.safe.right + 1e-8,
+            );
+            expect(c.y + c.scale * g.bounds.top).toBeGreaterThanOrEqual(
+              g.safe.top - 1e-8,
+            );
+            expect(c.y + c.scale * g.bounds.bottom).toBeLessThanOrEqual(
+              g.safe.bottom + 1e-8,
+            );
+            if (p === 0 || p === 1) expect(c).toEqual({ scale: 1, x: 0, y: 0 });
+            if (p === 0.5) expect(c.scale).toBeGreaterThan(1);
+          }
+        }
+        expect(fittedMechanismCamera(g.bounds, g.safe, undefined, 0.5)).toEqual(
+          { scale: 1, x: 0, y: 0 },
+        );
+      }
+    }
+  });
+  it("rejects invalid camera groups and continuation layout mismatches", () => {
+    for (const camera of [
+      [["ghost"], null, null],
+      [["broker", "broker"], null, null],
+      [null, null],
+      [["broker", "consumer", "ghost"], null, null],
+    ]) {
+      const b = board();
+      Object.assign(b.scenes[0]!.conceptualDetail.mechanism, {
+        composition: {
+          version: 1,
+          layout: "adaptive-open",
+          focus: [null, null, null],
+          camera,
+        },
+      });
+      expect(StoryboardSchema.safeParse(b).success).toBe(false);
+    }
+    const b = board();
+    Object.assign(b.scenes[0]!.conceptualDetail.mechanism, {
+      composition: {
+        version: 1,
+        layout: "adaptive-open",
+        focus: [null, null, null],
+        camera: [["broker"], ["broker", "consumer"], null],
+      },
+    });
+    Object.assign(b.scenes[1]!.conceptualDetail.mechanism, {
+      composition: { version: 1, layout: "open", focus: [null, null] },
+    });
+    expect(StoryboardSchema.safeParse(b).success).toBe(false);
+    Object.assign(b.scenes[1]!.conceptualDetail.mechanism, {
+      composition: {
+        version: 1,
+        layout: "adaptive-open",
+        focus: [null, null],
+        camera: [null, ["consumer"]],
+      },
+    });
+    expect(StoryboardSchema.safeParse(b).success).toBe(true);
+  });
+  for (const layout of [undefined, "open", "adaptive-open"] as const)
     for (const portrait of [false, true])
       for (const dark of [false, true]) {
         it(
@@ -115,7 +208,7 @@ describe("connected illustrative mechanisms", () => {
             "/" +
             dark +
             "/" +
-            openComposition,
+            layout,
           () => {
             const format = FormatSchema.parse({
               width: portrait ? 1080 : 1920,
@@ -140,14 +233,23 @@ describe("connected illustrative mechanisms", () => {
               const scene = valid(i);
               const detail = scene.conceptualDetail!;
               if (detail.kind !== "state-sequence-v1") throw Error();
-              if (openComposition) {
-                detail.mechanism!.composition = {
-                  version: 1,
-                  layout: "open",
-                  focus: detail.steps.map((_, phase) =>
-                    phase === 1 ? detail.rows[1]!.nodeId : null,
-                  ),
-                };
+              if (layout) {
+                const focus = detail.steps.map((_, phase) =>
+                  phase === 1 ? detail.rows[1]!.nodeId : null,
+                );
+                detail.mechanism!.composition =
+                  layout === "adaptive-open"
+                    ? {
+                        version: 1,
+                        layout,
+                        focus,
+                        camera: detail.steps.map((_, phase) =>
+                          phase === 1
+                            ? detail.rows.slice(0, 2).map((row) => row.nodeId)
+                            : null,
+                        ),
+                      }
+                    : { version: 1, layout, focus };
               }
               if (blockedPacket) {
                 detail.mechanism!.links[0]!.phases[1]!.packets = 0;
@@ -194,8 +296,10 @@ describe("connected illustrative mechanisms", () => {
             ).html;
             expect(middle).toContain("data-mechanism-packet=");
             expect(middle).toContain('data-used="0"');
-            if (openComposition) {
-              expect(queue.html).toContain('data-mechanism-composition="open"');
+            if (layout) {
+              expect(queue.html).toContain(
+                `data-mechanism-composition="${layout}"`,
+              );
               expect(queue.html).not.toContain('data-composition-focus="true"');
               expect(middle).toContain('data-composition-focus="true"');
               const sizes = [
@@ -203,10 +307,22 @@ describe("connected illustrative mechanisms", () => {
               ].map((m) => Number(m[1]));
               expect(sizes).toHaveLength(2);
               expect(sizes[1]).toBeGreaterThan(sizes[0]!);
-              expect(sizes[1]).toBeLessThan(1.45);
+              expect(sizes[1]).toBeLessThan(
+                layout === "adaptive-open" ? 1.61 : 1.45,
+              );
               expect(middle).not.toContain('stroke-opacity="0.65"');
             } else {
               expect(middle).not.toContain("data-artwork-scale=");
+            }
+            if (layout === "adaptive-open") {
+              expect(queue.html).toContain('data-camera-scale="1.00000"');
+              expect(middle).toContain('data-camera-target="broker:consumer"');
+              expect(
+                Number(middle.match(/data-camera-scale="([^"]+)"/)?.[1]),
+              ).toBeGreaterThan(1);
+              expect(render(0, q.endFrame - 1).html).toContain(
+                'data-camera-scale="1.00000"',
+              );
             }
             const open = render(2, 0);
             const gate = open.windows[1]!;
@@ -227,7 +343,7 @@ describe("connected illustrative mechanisms", () => {
               authoredContentViewport(valid(2), format),
             );
             const g = connectedGeometry(w, h, 3);
-            const blockedLength = openComposition
+            const blockedLength = layout
               ? Number(
                   blocked.match(
                     /data-link-mode="blocked" data-link-length="([^"]+)"/,

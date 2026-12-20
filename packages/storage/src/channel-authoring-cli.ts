@@ -385,6 +385,10 @@ async function exportContext(channelId: string, bootstrap = false) {
       portabilityGate: "bash scripts/qualify-production-line.sh",
       comparisonV2:
         "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      integratedOpenFocusV1:
+        "Optional framing:'open-focus-v1' on comparison-v2 integrated-v1 only. Removes actor cards, uses bounded measured artwork emphasis on the declared focus actor and compact stable code/statement geometry. Existing directed transfer and code highlight contract unchanged; code never executed. Verify runtime and playback.",
+      adaptiveMechanismCompositionV1:
+        "Optional mechanism.composition {version:1,layout:'adaptive-open',focus:[actorId or null per spoken phase],camera:[one or two distinct actor IDs or null per spoken phase]}. Stable orientation-aware actor slots, bounded measured focus and camera transform fitted to the entire mechanism; title, note and captions stay fixed. No free camera coordinates, cropping, invented motion or universal camera support. Continuations preserve layout. Verify runtime and playback.",
       openMechanismCompositionV1:
         "Optional mechanism.composition {version:1,layout:'open',focus:[actorId or null per spoken phase]}. Removes enclosing actor panels, enlarges pinned artwork and applies bounded transient artwork focus inside stable slots; continued scenes preserve layout. No arbitrary camera or inferred action. Verify active runtime and actual playback.",
       connectedMechanismV1:

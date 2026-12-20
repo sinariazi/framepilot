@@ -20,7 +20,8 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 ## P0 — Artwork utilization and editorial regression (2026-12-19)
 
 - [x] Connected mechanism v1 engineering baseline: 182/182 source tests; both 75-second Mac clips decoded and sampled gates, occupancy and continuity reviewed; committed d56b3ff1. Silent fixture, editorial HOLD retained.
-- [ ] Open semantic composition v1 (first art-direction slice): borderless connected actors, larger pinned artwork, measured per-phase focus and actor-attached routes; 189/189 cumulative cloud tests and both measured manifests compiled. Mac engineering qualification and sampled rendered review passed; full camera choreography, richer artwork, wider composition families and actual narrated successor remain open. See [connected mechanism](docs/connected-mechanism.md).
+- [x] Open semantic composition v1 (first art-direction slice): borderless connected actors, larger pinned artwork, measured per-phase focus and actor-attached routes; 189/189 cumulative cloud tests and both measured manifests compiled. Mac engineering qualification and sampled rendered review passed; full camera choreography, richer artwork, wider composition families and actual narrated successor remain open. See [connected mechanism](docs/connected-mechanism.md).
+- [ ] Adaptive semantic composition v1 and integrated open focus framing: orientation-aware actor grouping, fitted measured camera groups (one or two declared actors), larger pinned artwork, compact code/statement region and stable graph/evidence bindings. 206/206 cumulative tests, both measured manifests, Mac renders and sampled visual review completed. Real narrated successor and richer art/other composition families remain open. See [contract](docs/connected-mechanism.md#adaptive-composition-v1).
 
 - [x] Instructional presentation Mac qualification (2026-12-20).
 - [ ] Qualify integrated actor, code and evidence composition.
