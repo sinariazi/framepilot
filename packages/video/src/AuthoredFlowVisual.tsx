@@ -53,8 +53,17 @@ export function flowFrame(
       for (const [j, id] of t.tokenIds.entries()) {
         const start =
           window.startFrame + Math.floor((j * span) / t.tokenIds.length);
-        const end =
+        const slotEnd =
           window.startFrame + Math.floor(((j + 1) * span) / t.tokenIds.length);
+        // Keep the exact authored slot, but show an arrival hold inside it.
+        // No earlier introduction or movement into the next phase.
+        const end =
+          detail.kind === "flow-v2" && detail.direction === "guided-v1"
+            ? Math.min(
+                slotEnd,
+                start + Math.max(2, Math.ceil((slotEnd - start) * 0.78)),
+              )
+            : slotEnd;
         if (frame >= end) locations.set(id, t.to);
         else if (frame >= start) {
           locations.delete(id);

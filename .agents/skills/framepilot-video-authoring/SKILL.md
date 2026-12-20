@@ -226,3 +226,30 @@ its measured spoken anchor. Validate the package and run
 `scripts/qualify-composed-artwork.sh --persistent` in both orientations.
 This is source capability until event frames and a normal authored export
 receive actual editorial review. Preserve other supported treatments.
+
+### Guided visual direction and continuity
+
+When the fresh deployed context and wire schema expose `direction: "guided-v1"`,
+use it on `flow-v2` scenes for progressive mechanism explanation and on
+`state-sequence-v1` with `presentation: "mechanism-board-v1"` for persistent
+state changes. Both require pinned actor artwork v2. For guided flows, make
+every actor participate in actual authored inventory or a measured transfer.
+Do not invent a transfer to reveal an actor; use the standard presentation for
+an overview. Provide a narrated first event promptly rather than a long blank
+opening. Author a real source, destination, token and exact quoted phrase.
+The engine owns movement corridors, arrival holds and bounded camera framing;
+never supply coordinates, zoom amounts or timestamps. For a continuation,
+keep the same direction as the preceding board and retain exact actor IDs,
+artwork and final-state opening cells. Do not select direction for unrelated
+scene families. Source-only features must not be used in a deployed authoring
+package until supported by the actual context.
+
+Review rendered motion, not only still frames or successful tests:
+check short routes for visible travel and arrival, future actors/tokens for
+event-appropriate introduction, actor and label clearance, stable opening
+states across scene cuts, stage usage and caption-safe framing in the intended
+orientation. Avoid repeated subtitles/notes that say the same thing. Use
+meaningfully different supported visual treatments across the film. The
+qualification command for this capability is
+`scripts/qualify-composed-artwork.sh --guided`; real authored audiovisual
+review and owner approval remain separate.

@@ -278,8 +278,33 @@ export function SceneProperties({
                     )
                       detail.presentation = value;
                     else delete detail.presentation;
-                    if (value !== "mechanism-board-v1")
+                    if (value !== "mechanism-board-v1") {
                       delete detail.continuity;
+                      delete detail.direction;
+                    }
+                    onChange({ ...scene, conceptualDetail: detail });
+                  }}
+                />
+              )}
+            {scene.actorArtwork?.version === 2 &&
+              (scene.conceptualDetail?.kind === "flow-v2" ||
+                (scene.conceptualDetail?.kind === "state-sequence-v1" &&
+                  scene.conceptualDetail.presentation ===
+                    "mechanism-board-v1")) && (
+                <Choice
+                  label="Shot direction"
+                  value={scene.conceptualDetail.direction ?? "standard"}
+                  options={["standard", "guided-v1"]}
+                  onChange={(value) => {
+                    const existing = scene.conceptualDetail;
+                    if (
+                      existing?.kind !== "flow-v2" &&
+                      existing?.kind !== "state-sequence-v1"
+                    )
+                      return;
+                    const detail = { ...existing };
+                    if (value === "guided-v1") detail.direction = value;
+                    else delete detail.direction;
                     onChange({ ...scene, conceptualDetail: detail });
                   }}
                 />

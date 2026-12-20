@@ -66,6 +66,7 @@ export const FlowDetailSchema = z.strictObject({
 export type FlowDetail = z.infer<typeof FlowDetailSchema>;
 export const RoutedFlowDetailSchema = z.strictObject({
   kind: z.literal("flow-v2"),
+  direction: z.literal("guided-v1").optional(),
   ...shared,
   // Omitted = inventory already present before narration. A positive, one-based
   // phase selects the exact existing measured spoken event that introduces it.
@@ -189,6 +190,16 @@ export function flowIssue(
       .filter((t) => flowTokenIntroductionPhase(t) === undefined)
       .map((t) => [t.id, t.nodeId]),
   );
+  if (detail.kind === "flow-v2" && detail.direction === "guided-v1") {
+    const reached = new Set([
+      ...detail.tokens.map((t) => t.nodeId),
+      ...detail.phases.flatMap((p) =>
+        flowTransfers(p).flatMap((t) => [t.from, t.to]),
+      ),
+    ]);
+    if (detail.actors.some((a) => !reached.has(a.nodeId)))
+      return "Guided flow requires each actor to participate in an authored token or transfer.";
+  }
   if (!detail.phases.some((p) => p.type !== "hold"))
     return "Flow requires at least one explicit transfer.";
   for (const [index, p] of detail.phases.entries()) {

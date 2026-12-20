@@ -1,5 +1,6 @@
 import {
   routedFlowLayoutInput,
+  flowTransfers,
   type ActorArtwork,
   type RoutedFlowDetail,
   type ObjectDiagramProps,
@@ -19,6 +20,11 @@ import {
   type ObjectDiagramLayout,
 } from "./object-diagram-layout.ts";
 import { objectRouteArrow } from "./ObjectDiagramVisual.tsx";
+import {
+  guidedCameraBounds,
+  reachedFlowActors,
+  guidedActorScale,
+} from "./guided-presentation.ts";
 import { themeTokens } from "./layout.ts";
 
 import {
@@ -68,8 +74,9 @@ export function composedRoutePoint(
       0,
     );
   if (!length) return pointAlongPolyline(points, progress);
-  // Cap the inset for unusually short routes. The graph remains unchanged.
-  const inset = Math.min((tileSize / 2 + 2) / length, 0.5);
+  // Reserve over half the route for motion even when the marker is wider
+  // than the corridor; tile clearance then limits the marker itself.
+  const inset = Math.min((tileSize / 2 + 2) / length, 0.24);
   return pointAlongPolyline(points, inset + progress * (1 - 2 * inset));
 }
 
@@ -120,19 +127,39 @@ export function AuthoredRoutedFlowVisual({
   const palette = semanticPalette(background, foreground, accent);
   const portrait = format.height > format.width;
   const { w, h } = authoredViewBox(format, contentViewport);
+  const guided = detail.direction === "guided-v1";
   const layout = useMemo(
     () =>
       layoutObjectDiagram(
         routedFlowLayoutInput(detail, diagram),
         format,
-        "animated",
+        guided ? "authored-directed" : "animated",
       ),
-    [detail, diagram, format],
+    [detail, diagram, format, guided],
   );
   const bounds = routedFlowViewBox(layout);
   const compact = !!contentViewport && !portrait;
   const state = flowFrame(detail, windows, frame);
   const phase = detail.phases[state.active];
+  const reached = guided ? reachedFlowActors(detail, state.active) : undefined;
+  const previouslyReached = guided
+    ? reachedFlowActors(detail, state.active - 1)
+    : undefined;
+  const window = windows?.[state.active];
+  const shotProgress = window
+    ? (frame - window.startFrame) /
+      Math.max(1, window.endFrame - window.startFrame - 1)
+    : 0;
+  const focusIds = new Set(
+    phase ? flowTransfers(phase).flatMap((m) => [m.from, m.to]) : [],
+  );
+  const camera = guided
+    ? guidedCameraBounds(
+        bounds,
+        layout.nodes.filter((n) => focusIds.has(n.id)).map((n) => n.rect),
+        shotProgress,
+      )
+    : bounds;
   const composed = actorArtwork !== undefined;
   const separated = actorArtwork?.version === 2;
   const byId = new Map(layout.nodes.map((n) => [n.id, n.rect]));
@@ -216,14 +243,15 @@ export function AuthoredRoutedFlowVisual({
           58,
           w - 100,
         )}
-        {label(
-          w / 2,
-          compact ? 98 : 132,
-          composed ? (phase?.summary ?? detail.intro) : detail.intro,
-          composed ? 34 : 38,
-          w - 100,
-          composed ? accent : foreground,
-        )}
+        {(!guided || (phase?.summary ?? detail.intro) !== diagram.title) &&
+          label(
+            w / 2,
+            compact ? 98 : 132,
+            composed ? (phase?.summary ?? detail.intro) : detail.intro,
+            composed ? 34 : 38,
+            w - 100,
+            composed ? accent : foreground,
+          )}
         <svg
           x="40"
           y={compact ? 120 : composed ? 150 : 165}
@@ -239,124 +267,202 @@ export function AuthoredRoutedFlowVisual({
                   ? 905
                   : 480
           }
-          viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`}
+          viewBox={`${camera.x} ${camera.y} ${camera.width} ${camera.height}`}
           data-flow-viewport="fitted"
+          data-flow-direction={guided ? "guided-v1" : undefined}
         >
-          {layout.groups.map((g) => (
-            <g key={g.id} data-flow-group={g.id}>
-              <rect
-                {...g.rect}
-                rx={8 * layout.scale}
-                stroke={palette.group}
-                strokeWidth="2"
-                strokeDasharray="5 3"
-                fill={palette.group}
-                fillOpacity=".06"
-              />
-              {label(
-                g.header.x + g.header.width / 2,
-                g.header.y + g.header.height * 0.72,
-                g.label,
-                Math.min(20 * layout.scale, g.header.height * 0.74),
-                g.header.width - 4,
-                palette.group,
-              )}
-            </g>
-          ))}
-          {layout.edges.map((e) => {
-            const active = state.movements.some(
-              (m) => m.from === e.from && m.to === e.to,
-            );
-            const color = active ? accent : foreground;
-            const arrow = objectRouteArrow(e.points, 10 * layout.scale);
-            return (
-              <g
-                key={e.id}
-                data-flow-route={e.id}
-                data-flow-route-active={active ? "true" : undefined}
-              >
-                <polyline
-                  points={e.points.map((p) => p.x + "," + p.y).join(" ")}
-                  fill="none"
-                  stroke={color}
-                  strokeOpacity={active ? 1 : composed ? 0.38 : 0.45}
-                  strokeWidth={active ? (composed ? 4 : 3) : 1.5}
-                  strokeLinejoin="round"
+          {layout.groups
+            .filter(
+              (g) =>
+                !reached ||
+                detail.groups
+                  .find((group) => group.id === g.id)
+                  ?.nodeIds.some((id) => reached.has(id)),
+            )
+            .map((g) => (
+              <g key={g.id} data-flow-group={g.id}>
+                <rect
+                  {...g.rect}
+                  rx={8 * layout.scale}
+                  stroke={palette.group}
+                  strokeWidth="2"
+                  strokeDasharray="5 3"
+                  fill={palette.group}
+                  fillOpacity=".06"
                 />
-                {arrow ? <polygon points={arrow} fill={color} /> : null}
+                {label(
+                  g.header.x + g.header.width / 2,
+                  g.header.y + g.header.height * 0.72,
+                  g.label,
+                  Math.min(20 * layout.scale, g.header.height * 0.74),
+                  g.header.width - 4,
+                  palette.group,
+                )}
               </g>
-            );
-          })}
-          {layout.nodes.map((node) => {
-            const actor = detail.actors.find((a) => a.nodeId === node.id)!;
-            const r = node.rect,
-              cx = r.x + r.width / 2;
-            const color = palette[actor.tone];
-            const asset = diagram.artworkPresentation?.nodes.find(
-              (a) => a.nodeId === node.id,
-            );
-            const glyphSize = Math.min(r.height * 0.24, r.width * 0.21);
-            const selection = actorArtwork?.nodes.find(
-              (a) => a.nodeId === node.id,
-            );
-            const active = state.movements.some(
-              (m) => m.from === node.id || m.to === node.id,
-            );
-            if (composed) {
-              if (!selection) throw Error("Missing composed actor artwork.");
-              // The graph is stable between phases. Artwork conveys identity;
-              // the highlighted routes and conserved labelled tokens carry motion.
-              const size = separated
-                ? Math.min(r.height * 0.48, r.width * 0.35)
-                : Math.min(r.height * 0.37, r.width * 0.23);
-              const iconX = r.x + r.width * (separated ? 0.23 : 0.21),
-                iconY = r.y + r.height * 0.3;
-              const tx = r.x + r.width * (separated ? 0.69 : 0.64);
+            ))}
+          {layout.edges
+            .filter(
+              (e) => !reached || (reached.has(e.from) && reached.has(e.to)),
+            )
+            .map((e) => {
+              const active = state.movements.some(
+                (m) => m.from === e.from && m.to === e.to,
+              );
+              const color = active ? accent : foreground;
+              const arrow = objectRouteArrow(e.points, 10 * layout.scale);
               return (
                 <g
-                  key={node.id}
-                  data-flow-actor={node.id}
-                  data-flow-actor-active={active ? "true" : undefined}
+                  key={e.id}
+                  data-flow-route={e.id}
+                  data-flow-route-active={active ? "true" : undefined}
                 >
+                  <polyline
+                    points={e.points.map((p) => p.x + "," + p.y).join(" ")}
+                    fill="none"
+                    stroke={color}
+                    strokeOpacity={active ? 1 : composed ? 0.38 : 0.45}
+                    strokeWidth={active ? (composed ? 4 : 3) : 1.5}
+                    strokeLinejoin="round"
+                  />
+                  {arrow ? <polygon points={arrow} fill={color} /> : null}
+                </g>
+              );
+            })}
+          {layout.nodes
+            .filter((node) => !reached || reached.has(node.id))
+            .map((node) => {
+              const actor = detail.actors.find((a) => a.nodeId === node.id)!;
+              const r = node.rect,
+                cx = r.x + r.width / 2;
+              const color = palette[actor.tone];
+              const asset = diagram.artworkPresentation?.nodes.find(
+                (a) => a.nodeId === node.id,
+              );
+              const glyphSize = Math.min(r.height * 0.24, r.width * 0.21);
+              const selection = actorArtwork?.nodes.find(
+                (a) => a.nodeId === node.id,
+              );
+              const active = state.movements.some(
+                (m) => m.from === node.id || m.to === node.id,
+              );
+              if (composed) {
+                if (!selection) throw Error("Missing composed actor artwork.");
+                // The graph is stable between phases. Artwork conveys identity;
+                // the highlighted routes and conserved labelled tokens carry motion.
+                const size = separated
+                  ? Math.min(
+                      r.height * (guided ? 0.42 : 0.48),
+                      r.width * (guided ? 0.32 : 0.35),
+                    )
+                  : Math.min(r.height * 0.37, r.width * 0.23);
+                const iconX = r.x + r.width * (separated ? 0.23 : 0.21),
+                  iconY = r.y + r.height * (guided ? 0.27 : 0.3);
+                const tx = r.x + r.width * (separated ? 0.69 : 0.64);
+                return (
+                  <g
+                    key={node.id}
+                    data-flow-actor={node.id}
+                    data-flow-actor-active={active ? "true" : undefined}
+                    opacity={
+                      guided &&
+                      previouslyReached &&
+                      !previouslyReached.has(node.id)
+                        ? Math.min(1, 0.35 + shotProgress * 4)
+                        : undefined
+                    }
+                  >
+                    <rect
+                      {...r}
+                      rx={Math.min(14, r.width * 0.065)}
+                      fill={active ? accent : foreground}
+                      fillOpacity={active ? 0.1 : 0.035}
+                      stroke={active ? accent : color}
+                      strokeOpacity={active ? 1 : 0.55}
+                      strokeWidth={active ? 3 : 1.5}
+                    />
+                    <g
+                      transform={`translate(${iconX} ${iconY})${guided && active ? " scale(" + guidedActorScale(shotProgress) + ")" : ""}`}
+                    >
+                      <ActorArtworkGraphic
+                        selection={selection}
+                        size={size}
+                        theme={theme}
+                      />
+                    </g>
+                    {label(
+                      tx,
+                      r.y + r.height * 0.24,
+                      node.label,
+                      r.height * 0.15,
+                      r.width * (separated ? 0.55 : 0.62),
+                    )}
+                    {label(
+                      tx,
+                      r.y + r.height * 0.41,
+                      actor.role,
+                      r.height * 0.105,
+                      r.width * (separated ? 0.55 : 0.62),
+                      color,
+                    )}
+                    <line
+                      x1={r.x + r.width * 0.09}
+                      y1={r.y + r.height * 0.51}
+                      x2={r.x + r.width * 0.91}
+                      y2={r.y + r.height * 0.51}
+                      stroke={foreground}
+                      strokeOpacity=".20"
+                    />
+                    {detail.tokens.map((t, i) =>
+                      state.locations.get(t.id) === node.id
+                        ? tile(t.id, slot(r, i))
+                        : null,
+                    )}
+                  </g>
+                );
+              }
+              return (
+                <g key={node.id} data-flow-actor={node.id}>
                   <rect
                     {...r}
-                    rx={Math.min(14, r.width * 0.065)}
-                    fill={active ? accent : foreground}
-                    fillOpacity={active ? 0.1 : 0.035}
-                    stroke={active ? accent : color}
-                    strokeOpacity={active ? 1 : 0.55}
-                    strokeWidth={active ? 3 : 1.5}
+                    rx={Math.min(12, r.width * 0.05)}
+                    fill={background}
+                    stroke={color}
+                    strokeWidth="2"
                   />
-                  <g transform={`translate(${iconX} ${iconY})`}>
-                    <ActorArtworkGraphic
-                      selection={selection}
-                      size={size}
-                      theme={theme}
-                    />
-                  </g>
+                  {asset ? (
+                    <g
+                      transform={`translate(${r.x + r.width * 0.11} ${r.y + r.height * 0.12})`}
+                      data-architecture-artwork={asset.assetId}
+                    >
+                      <StandardArchitectureArtwork
+                        assetId={asset.assetId}
+                        kind={node.kind}
+                        size={Math.min(r.width * 0.14, r.height * 0.19)}
+                      />
+                    </g>
+                  ) : null}
                   {label(
-                    tx,
-                    r.y + r.height * 0.24,
-                    node.label,
-                    r.height * 0.15,
-                    r.width * (separated ? 0.55 : 0.62),
-                  )}
-                  {label(
-                    tx,
-                    r.y + r.height * 0.41,
+                    cx,
+                    r.y + r.height * 0.14,
                     actor.role,
-                    r.height * 0.105,
-                    r.width * (separated ? 0.55 : 0.62),
+                    r.height * 0.12,
+                    r.width * 0.72,
                     color,
                   )}
-                  <line
-                    x1={r.x + r.width * 0.09}
-                    y1={r.y + r.height * 0.51}
-                    x2={r.x + r.width * 0.91}
-                    y2={r.y + r.height * 0.51}
-                    stroke={foreground}
-                    strokeOpacity=".20"
+                  <DiagramObjectGlyph
+                    kind={node.kind}
+                    x={cx - glyphSize / 2}
+                    y={r.y + r.height * 0.19}
+                    size={glyphSize}
+                    color={color}
                   />
+                  {label(
+                    cx,
+                    r.y + r.height * 0.53,
+                    node.label,
+                    r.height * 0.13,
+                    r.width * 0.9,
+                  )}
                   {detail.tokens.map((t, i) =>
                     state.locations.get(t.id) === node.id
                       ? tile(t.id, slot(r, i))
@@ -364,58 +470,7 @@ export function AuthoredRoutedFlowVisual({
                   )}
                 </g>
               );
-            }
-            return (
-              <g key={node.id} data-flow-actor={node.id}>
-                <rect
-                  {...r}
-                  rx={Math.min(12, r.width * 0.05)}
-                  fill={background}
-                  stroke={color}
-                  strokeWidth="2"
-                />
-                {asset ? (
-                  <g
-                    transform={`translate(${r.x + r.width * 0.11} ${r.y + r.height * 0.12})`}
-                    data-architecture-artwork={asset.assetId}
-                  >
-                    <StandardArchitectureArtwork
-                      assetId={asset.assetId}
-                      kind={node.kind}
-                      size={Math.min(r.width * 0.14, r.height * 0.19)}
-                    />
-                  </g>
-                ) : null}
-                {label(
-                  cx,
-                  r.y + r.height * 0.14,
-                  actor.role,
-                  r.height * 0.12,
-                  r.width * 0.72,
-                  color,
-                )}
-                <DiagramObjectGlyph
-                  kind={node.kind}
-                  x={cx - glyphSize / 2}
-                  y={r.y + r.height * 0.19}
-                  size={glyphSize}
-                  color={color}
-                />
-                {label(
-                  cx,
-                  r.y + r.height * 0.53,
-                  node.label,
-                  r.height * 0.13,
-                  r.width * 0.9,
-                )}
-                {detail.tokens.map((t, i) =>
-                  state.locations.get(t.id) === node.id
-                    ? tile(t.id, slot(r, i))
-                    : null,
-                )}
-              </g>
-            );
-          })}
+            })}
           {state.movements.map((m) => {
             const i = detail.tokens.findIndex((t) => t.id === m.id);
             const edge = layout.edges.find(
@@ -461,7 +516,7 @@ export function AuthoredRoutedFlowVisual({
               accent,
             )
           : null}
-        {phase
+        {phase && (!guided || phase.note !== phase.summary)
           ? label(
               w / 2,
               contentViewport

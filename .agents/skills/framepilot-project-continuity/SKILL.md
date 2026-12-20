@@ -49,3 +49,14 @@ Read `docs/data-lifecycle.md` and the current capability catalog. Videos → Tra
 Keep the four repository manifests in `.agents/skills/` and their global personal counterparts aligned; read and follow the skill-creator workflow to validate/save ChatGPT personal skill changes. Local Codex uses the repo's `python3 -B scripts/install-global-skills.py` and `--check` from the Mac checkout; links follow future pulls. Global ChatGPT installation is separate: verify actual installed versions, not just repository edits. Prefer stable workflow rules in skills and changing implementation/state in the canonical repo/receipts; do not embed ephemeral secrets, channel-specific contracts, publishing metadata, or current commit numbers as permanent truth.
 
 When the owner begins a new conversation with “continue FramePilot,” read the repo and current active queue, identify the latest verified gate and the next pending action, and request only missing live evidence. Provide precise local commands, do not restart completed milestones. On any handoff, state what is complete, what remains, where evidence lives, actual cost/inference/production mutations, and next verification. For a pure skill update, do not create a new channel/video, change the app, deploy, infer, or publish.
+
+For shared guided-motion changes, retain the current authored composed policy
+and exact historical manifest compatibility. Check movement-distance and
+arrival regressions as well as collision clearance (a stationary marker is
+not an acceptable collision fix), progressive reveal, bounded camera protection,
+continuity at scene boundaries, both orientations and the existing standard
+and modular export gates. Use the existing composed qualification script
+and current documented fixture flag; do not build a parallel production path.
+Keep supported new authoring rules in the repo skill and verified global
+counterpart; defer use to actual deployed schema/context. Do not lift
+editorial HOLD based on test counts or synthetic silent footage.

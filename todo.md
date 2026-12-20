@@ -19,6 +19,10 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 
 ## P0 — Artwork utilization and editorial regression (2026-12-19)
 
+- [x] Guided direction Mac qualification (2026-12-20): shared guided motion and continuity.
+- [ ] Improve spatial composition, artwork utilization, camera storytelling and evidence visualization.
+- [ ] Qualify a complete narrated production export against the approved reference.
+
 - [x] Shared source implementation: versioned authored-only `artwork-sequence` and `authored-native-artwork-v1`; 28 pinned source objects (Fluent/Tabler), excluded magnifying glass/light bulb, exact asset ID+digest, measured spoken phases, old whiteboard/comparison rejected in the new policy, at least one third artwork sequence scenes, no duplicate visual sequences, at least four distinct artwork IDs for six or more scenes. Provider wire contract and historical policies unchanged. Studio field editor and shared native rendering path use the selected bytes. No live mutation or new inference.
 - [x] Mac v1 native still qualification passed (`tmp/artwork-sequence-review-Srr4ZoRy`), but actual landscape and portrait frames failed visual review: isolated computer and black outline server/database tiles, duplicated text, excessive negative space. Reject v1 for new authoring; preserve historical compatibility.
 - [x] Source correction: integrate exact pinned actor artwork into existing routed flow, state sequence and evidence renderers, not another parallel scene family. Explicit domain-only `actorArtwork`, role/digest/family and exact roster validation, new opt-in `authored-native-artwork-v2` import policy, shared measured creator choreography and frozen manifest, Studio selection editing, same preview/export renderer. Source-only fixtures exercise three contrasting scenarios in dark landscape and light portrait, including conserved moving tokens and evidence transitions. No production mutation, migration, paid or local speech inference.

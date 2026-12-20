@@ -86,6 +86,8 @@ function pack(
   blocks: Block[],
   direction: Direction,
   targetRatio: number,
+  gap = GAP,
+  columnsOnly?: number,
 ): Packed {
   if (!blocks.length) {
     throw new Error("Cannot lay out an empty diagram container.");
@@ -95,6 +97,7 @@ function pack(
   let best = Infinity;
 
   for (let columns = 1; columns <= blocks.length; columns++) {
+    if (columnsOnly !== undefined && columns !== columnsOnly) continue;
     const rows = Math.ceil(blocks.length / columns);
     const widths = Array<number>(columns).fill(0);
     const heights = Array<number>(rows).fill(0);
@@ -115,10 +118,10 @@ function pack(
     if (widths.includes(0) || heights.includes(0)) continue;
 
     const width =
-      widths.reduce((sum, value) => sum + value, 0) + GAP * (columns - 1);
+      widths.reduce((sum, value) => sum + value, 0) + gap * (columns - 1);
 
     const height =
-      heights.reduce((sum, value) => sum + value, 0) + GAP * (rows - 1);
+      heights.reduce((sum, value) => sum + value, 0) + gap * (rows - 1);
 
     // Score aspect fit and compactness without browser measurement.
     const score =
@@ -136,11 +139,11 @@ function pack(
         block,
         x:
           widths.slice(0, col).reduce((a, b) => a + b, 0) +
-          GAP * col +
+          gap * col +
           (widths[col]! - block.width) / 2,
         y:
           heights.slice(0, row).reduce((a, b) => a + b, 0) +
-          GAP * row +
+          gap * row +
           (heights[row]! - block.height) / 2,
       })),
     };
@@ -157,6 +160,7 @@ function buildTree(
   props: ObjectDiagramProps,
   direction: Direction,
   ratio: number,
+  directed?: { portrait: boolean; linear: boolean },
 ): Packed {
   const members = (parentId: string | undefined): Block[] => {
     const direct = props.nodes.flatMap((node, order) =>
@@ -165,14 +169,20 @@ function buildTree(
             {
               node,
               order,
-              width:
-                props.artworkPresentation?.version === 2
+              width: directed
+                ? directed.portrait
+                  ? 320
+                  : 230
+                : props.artworkPresentation?.version === 2
                   ? 260
                   : props.artworkPresentation
                     ? 210
                     : NODE_WIDTH,
-              height:
-                props.artworkPresentation?.version === 2
+              height: directed
+                ? directed.portrait
+                  ? 145
+                  : 190
+                : props.artworkPresentation?.version === 2
                   ? 228
                   : props.artworkPresentation
                     ? 178
@@ -187,7 +197,7 @@ function buildTree(
       .filter((group) => group.parentId === parentId)
       .map((group): Block => {
         const children = members(group.id);
-        const packed = pack(children, direction, ratio);
+        const packed = pack(children, direction, ratio, directed ? 76 : GAP);
 
         return {
           group,
@@ -205,7 +215,14 @@ function buildTree(
     return [...direct, ...nested].sort((a, b) => a.order - b.order);
   };
 
-  return pack(members(undefined), direction, ratio);
+  const roots = members(undefined);
+  return pack(
+    roots,
+    direction,
+    ratio,
+    directed ? 76 : GAP,
+    directed?.linear ? (directed.portrait ? 1 : roots.length) : undefined,
+  );
 }
 
 export function diagramRectContains(
@@ -685,7 +702,11 @@ function refineRoutes(
 export function layoutObjectDiagram(
   input: unknown,
   formatInput: VideoFormat,
-  mode: "original" | "animated" | "animated-packing" = "original",
+  mode:
+    | "original"
+    | "animated"
+    | "animated-packing"
+    | "authored-directed" = "original",
   spatial?: TechnicalSpatialSlots,
 ): ObjectDiagramLayout {
   const props = ObjectDiagramPropsSchema.parse(input);
@@ -711,19 +732,44 @@ export function layoutObjectDiagram(
   )
     throw new Error("Invalid derived technical spatial slots.");
 
-  const direction: Direction = portrait ? "vertical" : props.layout;
+  const directed =
+    mode === "authored-directed"
+      ? {
+          portrait,
+          linear:
+            !props.groups.length &&
+            props.edges.every(
+              (e) =>
+                Math.abs(
+                  props.nodes.findIndex((n) => n.id === e.from) -
+                    props.nodes.findIndex((n) => n.id === e.to),
+                ) === 1,
+            ),
+        }
+      : undefined;
+  const direction: Direction = portrait
+    ? "vertical"
+    : directed
+      ? "horizontal"
+      : props.layout;
 
   // Logical viewport coordinates, independent of pixel resolution.
   const width = portrait ? 600 : 1000;
   const height = portrait ? 1000 : 600;
 
-  const ratio = direction === "horizontal" ? width / height : 0.65;
+  const ratio = directed
+    ? portrait
+      ? 0.65
+      : 3.1
+    : direction === "horizontal"
+      ? width / height
+      : 0.65;
 
-  let tree = buildTree(template, direction, ratio);
+  let tree = buildTree(template, direction, ratio, directed);
 
   // The original candidate wins ties. Only explicit animation plans
   // opt into the portrait search; historical diagram geometry is stable.
-  if (portrait && mode !== "original") {
+  if (portrait && mode !== "original" && !directed) {
     const fit = (candidate: Packed) =>
       Math.min(
         width / (candidate.width + OUTER_MARGIN * 2),
@@ -807,7 +853,7 @@ export function layoutObjectDiagram(
     routeEdge(edge, nodes, groups, logical),
   );
   const edges =
-    mode === "animated" && !spatial
+    (mode === "animated" || mode === "authored-directed") && !spatial
       ? refineRoutes(originalEdges, nodes, groups, logical)
       : originalEdges;
 

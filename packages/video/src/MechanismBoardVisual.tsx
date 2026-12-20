@@ -1,3 +1,4 @@
+import { guidedActorScale } from "./guided-presentation.ts";
 import type {
   SequenceCell,
   SequenceRow,
@@ -16,6 +17,7 @@ export function MechanismBoardVisual({
   accent,
   fontFamily,
   step,
+  guided = false,
 }: {
   rows: readonly SequenceRow[];
   opening?: readonly SequenceCell[];
@@ -27,6 +29,7 @@ export function MechanismBoardVisual({
   accent: string;
   fontFamily: string;
   step?: string;
+  guided?: boolean;
 }) {
   const portrait = w < 1000;
   const top = 215,
@@ -35,7 +38,7 @@ export function MechanismBoardVisual({
   const slot = portrait
     ? (bottom - top) / rows.length
     : (w - margin * 2) / rows.length;
-  const badgeSize = mechanismBadgeSize(w, h, rows.length);
+  const badgeSize = mechanismBadgeSize(w, h, rows.length, guided);
   const label = (
     value: string,
     x: number,
@@ -61,7 +64,7 @@ export function MechanismBoardVisual({
   );
   return (
     <g data-mechanism-board="true">
-      {step && label(step, w / 2, 188, 28, w - 104, accent, true)}
+      {step && !guided && label(step, w / 2, 188, 28, w - 104, accent, true)}
       {rows.map((row, i) => {
         const x = portrait
           ? margin + badgeSize / 2 + 19
@@ -82,7 +85,7 @@ export function MechanismBoardVisual({
           active >= 0 &&
           !!now &&
           (!prior || now.text !== prior.text || now.color !== prior.color);
-        const radius = badgeSize / 2 + 10;
+        const radius = badgeSize / 2 + (guided ? 15 : 10);
         const statusY = portrait ? y + 12 : y + radius + 58;
         const roleY = portrait ? y - 52 : y - radius - 22;
         return (
@@ -128,7 +131,11 @@ export function MechanismBoardVisual({
               strokeWidth={changed ? 4 : 2}
               opacity={changed ? 0.8 - progress * 0.3 : 0.22}
             />
-            <g transform={`translate(${x} ${y})`}>{row.badge}</g>
+            <g
+              transform={`translate(${x} ${y})${guided && changed ? " scale(" + guidedActorScale(progress) + ")" : ""}`}
+            >
+              {row.badge}
+            </g>
             {label(row.label, textX, roleY, 35, span, ink, !portrait)}
             {now && (
               <g
@@ -168,7 +175,16 @@ export function MechanismBoardVisual({
   );
 }
 
-export function mechanismBadgeSize(w: number, h: number, count: number) {
+export function mechanismBadgeSize(
+  w: number,
+  h: number,
+  count: number,
+  guided = false,
+) {
+  if (guided)
+    return w < 1000
+      ? Math.min(205, (h - 335) / count - 65)
+      : Math.min(180, (h - 335) * 0.36);
   return w < 1000
     ? Math.min(150, (h - 335) / count - 44)
     : Math.min(148, (h - 335) * 0.36);

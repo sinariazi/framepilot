@@ -28,6 +28,7 @@ export const composedFixture = (
   portrait = false,
   layered = false,
   persistent = false,
+  guided = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -38,8 +39,24 @@ export const composedFixture = (
       height: portrait ? 1920 : 1080,
       fps: 30,
     },
-    scenes: (persistent ? persistentSource : layered ? layeredSource : source)
-      .scenes,
+    scenes: (persistent || guided
+      ? persistentSource
+      : layered
+        ? layeredSource
+        : source
+    ).scenes.map((scene) =>
+      guided &&
+      (scene.conceptualDetail.kind === "flow-v2" ||
+        scene.conceptualDetail.kind === "state-sequence-v1")
+        ? {
+            ...scene,
+            conceptualDetail: {
+              ...scene.conceptualDetail,
+              direction: "guided-v1",
+            },
+          }
+        : scene,
+    ),
   });
 export const composedBrief = {
   topic: "Illustrative request, queue and result",
@@ -52,9 +69,13 @@ export async function buildComposedFixture(
   directory?: string,
   layered = false,
   persistent = false,
+  guided = false,
 ) {
-  const board = composedFixture(portrait, layered, persistent);
-  const brief = { ...composedBrief, targetDurationSec: persistent ? 31 : 23 };
+  const board = composedFixture(portrait, layered, persistent, guided);
+  const brief = {
+    ...composedBrief,
+    targetDurationSec: persistent || guided ? 31 : 23,
+  };
   const theme = ThemeSchema.parse(
     portrait
       ? baseTheme
@@ -182,6 +203,7 @@ async function main() {
       directory,
       process.argv.includes("--layered"),
       process.argv.includes("--persistent"),
+      process.argv.includes("--guided"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

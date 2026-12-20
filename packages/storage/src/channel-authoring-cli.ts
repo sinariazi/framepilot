@@ -334,6 +334,8 @@ async function exportContext(channelId: string, bootstrap = false) {
         "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
       layeredActorStatesV1:
         "Opt-in state-sequence-v1 presentation layered-actors-v1; pinned actor artwork v2, stable illustrated actors, only current and actually changed prior states, reached step labels. Source capability only until both orientations and actual authored export reviewed.",
+      guidedDirectionV1:
+        "Opt-in direction guided-v1 on flow-v2 or mechanism-board-v1 with pinned artwork v2. Flow reveals actors on authored participation (all actors must participate), widens routing corridors and safely reframes the entire stage; boards pulse changed actors in persistent slots. Continued boards must use identical direction. No arbitrary camera coordinates or unspoken events. Source capability until rendered and real export reviewed.",
       mechanismBoardV1:
         "Opt-in state-sequence-v1 presentation mechanism-board-v1: pinned artwork v2, large actors in stable slots, reached state only, change emphasis. Optional continuity: previousSceneId and ordered opening [{nodeId,cell:{text,tone}}] exactly match the immediately preceding mechanism board final cells, identity, artwork and relationships. Source capability until rendered and real authored export reviewed.",
       unitStackV1:

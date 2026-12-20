@@ -84,6 +84,7 @@ export function AuthoredStateSequenceVisual({
   const step = detail.steps[active];
   const layered = detail.presentation === "layered-actors-v1";
   const board = detail.presentation === "mechanism-board-v1";
+  const guided = detail.direction === "guided-v1";
   const window = windows?.[active];
   const progress = window
     ? Math.min(
@@ -117,7 +118,7 @@ export function AuthoredStateSequenceVisual({
           selection={selection}
           size={
             board
-              ? mechanismBadgeSize(w, h, detail.rows.length)
+              ? mechanismBadgeSize(w, h, detail.rows.length, guided)
               : layered
                 ? 90
                 : actorArtwork?.version === 2
@@ -189,6 +190,7 @@ export function AuthoredStateSequenceVisual({
             accent={accent}
             fontFamily={fontFamily}
             step={step?.label}
+            guided={guided}
           />
         ) : layered ? (
           <LayeredStateVisual
@@ -221,7 +223,7 @@ export function AuthoredStateSequenceVisual({
             }
           />
         )}
-        {step
+        {step && (!guided || step.note !== step.summary)
           ? label(
               contentViewport || layered || board
                 ? h - 65

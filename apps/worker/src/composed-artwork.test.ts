@@ -163,4 +163,35 @@ describe("composed artwork across the shared pipeline", () => {
       stale.scenes[2]!.captions[1]!.text = "Unrelated speech";
       expect(() => validateNarratedManifest(stale, "burned-in")).toThrow();
     });
+  for (const portrait of [false, true])
+    it(
+      "preserves guided directions in the measured native path: " + portrait,
+      async () => {
+        const manifest = await buildComposedFixture(
+          portrait,
+          undefined,
+          false,
+          false,
+          true,
+        );
+        const scenes = manifest.scenes.map((e) => diagram(effectiveScene(e)));
+        expect(
+          scenes
+            .slice(0, 3)
+            .map((s) =>
+              s.conceptualDetail && "direction" in s.conceptualDetail
+                ? s.conceptualDetail.direction
+                : undefined,
+            ),
+        ).toEqual(["guided-v1", "guided-v1", "guided-v1"]);
+        expect(
+          manifest.scenes.every((e) => e.choreography?.origin === "creator"),
+        ).toBe(true);
+        const wrong = structuredClone(manifest);
+        const detail = diagram(wrong.scenes[2]!.scene).conceptualDetail;
+        if (detail?.kind !== "state-sequence-v1") throw Error();
+        delete detail.direction;
+        expect(VideoManifestSchema.safeParse(wrong).success).toBe(false);
+      },
+    );
 });

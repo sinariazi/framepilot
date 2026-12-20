@@ -24,6 +24,8 @@ export function stateContinuityIssue(scene: Scene, previous?: Scene) {
   )
     return "Continuation requires the immediately preceding pinned mechanism board.";
   const prior = previous.conceptualDetail;
+  if (prior.direction !== detail.direction)
+    return "Continued mechanism boards must preserve shot direction.";
   if (prior.rows.length !== detail.rows.length)
     return "Continued mechanism board actor count must remain stable.";
   for (const [i, row] of detail.rows.entries()) {

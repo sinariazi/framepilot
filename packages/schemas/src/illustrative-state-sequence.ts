@@ -27,6 +27,7 @@ const tone = z.enum([
 export const StateSequenceDetailSchema = z.strictObject({
   kind: z.literal("state-sequence-v1"),
   presentation: z.enum(["layered-actors-v1", "mechanism-board-v1"]).optional(),
+  direction: z.literal("guided-v1").optional(),
   continuity: z
     .strictObject({
       previousSceneId: IdSchema,
@@ -80,6 +81,8 @@ export function stateSequenceIssue(
   narration: string,
   diagram: ObjectDiagramProps,
 ) {
+  if (detail.direction && detail.presentation !== "mechanism-board-v1")
+    return "Guided states require the mechanism board presentation.";
   const ids = new Set(detail.rows.map((row) => row.nodeId));
   if (
     diagram.groups.length ||
