@@ -139,4 +139,28 @@ describe("composed artwork across the shared pipeline", () => {
         expect(VideoManifestSchema.safeParse(manifest).success).toBe(true);
       },
     );
+  for (const portrait of [false, true])
+    it("validates continuity in measured manifests: " + portrait, async () => {
+      const manifest = await buildComposedFixture(
+        portrait,
+        undefined,
+        false,
+        true,
+      );
+      expect(manifest.scenes).toHaveLength(4);
+      const continued = diagram(manifest.scenes[2]!.scene);
+      expect(continued.conceptualDetail?.kind).toBe("state-sequence-v1");
+      expect(
+        diagram(effectiveScene(manifest.scenes[2]!)).conceptualDetail,
+      ).toEqual(continued.conceptualDetail);
+      const broken = structuredClone(manifest);
+      const detail = diagram(broken.scenes[2]!.scene).conceptualDetail;
+      if (detail?.kind !== "state-sequence-v1" || !detail.continuity)
+        throw Error();
+      detail.continuity.opening[0]!.cell.text = "Wrong";
+      expect(VideoManifestSchema.safeParse(broken).success).toBe(false);
+      const stale = structuredClone(manifest);
+      stale.scenes[2]!.captions[1]!.text = "Unrelated speech";
+      expect(() => validateNarratedManifest(stale, "burned-in")).toThrow();
+    });
 });

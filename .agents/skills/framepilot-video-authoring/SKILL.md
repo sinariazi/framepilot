@@ -88,6 +88,7 @@ Preflight pronunciation-sensitive scenes using the intended Kokoro voice/speed a
 ## 5. Author each scene as a complete creative unit
 
 For every scene, author the actual narration and its concrete visual purpose, not another model instruction to invent them. Assign a unique stable scene ID and a title. Each scene must have:
+
 1. spoken narration, exact planned duration, word count and word-budget check;
 2. scene description: what is visible at the start, progression, visual payoff, relevant actors/objects, labels, composition, foreground/background and continuity from adjacent scenes;
 3. executable scene properties accepted by the current storyboard schema: actual supported scene type, IDs, props and semantic object/connection graph or the appropriate illustrated composition;
@@ -105,7 +106,7 @@ Never deliver a basic, repetitive, text-panel slideshow merely because it satisf
 
 - **Legacy sketch library exclusion (owner directive):** Never select the old four-symbol whiteboard renderer (`whiteboard` steps `observe`, `idea`, `action`, `check`), magnifying-glass/lightbulb/checkmark/arrow stock sketches, or generic diagram glyphs as the main scene artwork in new authored technical videos, including successor drafts. Do not repair repetition by rotating these same symbols. Keep legacy components for historical playback; ordinary routing arrows, chart marks and semantic animation tokens are not prohibited. Select meaningful existing approved artwork first, matched to actual objects/operations, and verify exact executable bindings and actual scene rendering. Audit distinct selected asset IDs, per-scene coverage and repeated generic glyphs; explicit content-driven illustrations, architecture, records, charts and code may complement real artwork, never decorate empty panels with stock symbols. If a necessary asset or composition is unavailable in the deployed contract, HOLD and qualify a reusable path; do not silently fall back to the legacy library.
 - First design the scene as a visual explanation: a distinct focal subject, meaningful composition, clear foreground/background hierarchy, visible mechanism and payoff, and a timed progression of visual beats. Narration must explain what the image demonstrates, not replace missing imagery. Plan substantive visual changes during longer scenes (normally every 4–8 seconds of speech where appropriate), using supported measured phrase anchors or actual scene cuts; intentional reading/continuity holds are allowed, not filler.
-- Use the best *deployed* scene vocabulary deliberately: interactive-looking architecture/flow or state changes, meaningful comparisons, graphs of illustrative quantities, code/record evidence, substantive sequences, typography as a brief emphasis, and eligible original/illustrated assets where available. Do not equate style consistency with identical layouts. Design the opening, chapter transitions, worked example and conclusion as distinct compositions. Prefer compact physical/semantic demonstrations to repeated cards. Never invent asset IDs, pass unapproved generated art as an approved asset, or claim a reference image is an executable scene.
+- Use the best _deployed_ scene vocabulary deliberately: interactive-looking architecture/flow or state changes, meaningful comparisons, graphs of illustrative quantities, code/record evidence, substantive sequences, typography as a brief emphasis, and eligible original/illustrated assets where available. Do not equate style consistency with identical layouts. Design the opening, chapter transitions, worked example and conclusion as distinct compositions. Prefer compact physical/semantic demonstrations to repeated cards. Never invent asset IDs, pass unapproved generated art as an approved asset, or claim a reference image is an executable scene.
 - Audit the executable storyboard, not just its editorial sidecars. Inventory scene families, node counts, exact topology/layout fingerprints (including repeated background framing), visible panels, motion/phase counts, durations and chapter-level variation. Flag any repeated base graph outside a justified continuous sequence, consecutive scenes with the same composition and only changed labels/text, extended-static holds, meaningless highlights, or absent narrated actors. For long-form, aim for at least four meaningfully distinct visual treatments if suitable and supported; a numerical variety count alone cannot pass. Any repeated framing must genuinely demonstrate a new visible state, event or quantitative insight, with explicit rationale. Reject a film that derives most of its visuals from repeated simple two-node diagrams or one dominant generic UI pattern.
 - For each scene, record the executable visual evidence and planned review check in scene-direction.json; record composition/duplicate/beat audit, exceptions and unsupported essentials in the existing authoring-receipt.json. Treat a failed visual gate or unavailable essential primitive as a HOLD: redesign with supported alternatives, or identify and qualify a reusable production capability before final authoring. Never silently substitute a basic design or add a per-video renderer.
 - Before bulk media preparation, show representative high-value compositions from the actual supported storyboard/preview path where feasible. When live preview is required, label package quality provisional and review opening, difficult mechanism, numerical example, transitions and ending in real Studio playback. Check legibility, motion, hierarchy, continuity and actual narration synchronization across the whole film. Do not declare a video high-quality, finished or publishable from schema/tests alone. If playback fails editorial review, use an ordinary successor draft and preserve eligible narration/media; reconfirm approval and render only after revision. Owner approval is required for public release.
@@ -128,6 +129,7 @@ For new channel videos write under `content/<channel-id>/<video-slug>/` (preserv
 Keep the executable storyboard as the source of truth for narration. The human-readable narration copy must match scene-for-scene and be checked against the storyboard; no independent divergent script. Separate supported executable fields from editorial sidecars. Do not import if essential art direction or animation is not implemented. Recheck the live approved style and theme before import; do not silently use a stale version. Keep editorial evidence explicit that authoring is external. No credentials, paid grants, raw database exports, live secrets or generated media in Git.
 
 Before committing:
+
 - Parse the entire package using the actual repository schema, not a locally invented JSON validator. Use the existing test runner or read-only Node TypeScript import and `CreateNativeVideoRequestSchema.parse`. If a tool cannot run code, do not claim tests passed; provide exact local validation command before import.
 - Independently audit all scenes: unique IDs, exact duration total in tenths, per-scene/aggregate word budgets, no empty narration, all valid role/asset/edge references, connected graphs, stable continuity, visual-narration correspondence, supported animation, source evidence and accurate provenance. Audit every chapter and the final scene. Check strict size/limits and the exact theme reference.
 - Run relevant focused tests, format only intended files, `git diff --check`, and typecheck/lint affected runtime packages when changing code. Do not run costly general qualification without reason.
@@ -175,7 +177,6 @@ For every actual new video, invoke [framepilot-youtube-publishing](../framepilot
 
 Return title, channel/theme, requested/planned length, chapter and scene counts, total words vs target, per-scene budget audit result, supported visual/animation strategy, files and verified main commit, one local import block, and exact blockers/unexecuted checks. Distinguish source-validated, deployed, imported, editorially approved, measured, rendered and publishable. Do not claim perfect timing or quality before actual audiovisual review. If the user requests only the skill or its update, save the workflow and do not invent a new video.
 
-
 ### Real authored export regression gate
 
 Use the current shared presentation and caption pipeline described in
@@ -209,3 +210,19 @@ Source tests are not editorial qualification: run the existing
 `scripts/qualify-composed-artwork.sh --layered` gate in both orientations,
 check event frames at phone width, and then inspect a real authored export.
 Do not declare the reference style achieved until those reviews pass.
+
+### Persistent mechanism boards (next visual treatment)
+
+When the exported authoring schema exposes `state-sequence-v1.presentation =
+"mechanism-board-v1"`, use this optional larger-actor layout for mechanisms
+where changing states, rather than a table or traffic, tell the story.
+For a true continuation, keep actor order, IDs, labels, roles, exact pinned
+artwork and graph relationships stable. Author continuity.previousSceneId
+with the immediately preceding scene ID and continuity.opening as a list of
+{nodeId, cell:{text,tone}} copied exactly from that board's final cells.
+Allow spoken lead-in before the first new state when visual carryover matters.
+Never carry a state across an unrelated scene or invent a new state before
+its measured spoken anchor. Validate the package and run
+`scripts/qualify-composed-artwork.sh --persistent` in both orientations.
+This is source capability until event frames and a normal authored export
+receive actual editorial review. Preserve other supported treatments.

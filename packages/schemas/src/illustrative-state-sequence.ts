@@ -26,7 +26,21 @@ const tone = z.enum([
 ]);
 export const StateSequenceDetailSchema = z.strictObject({
   kind: z.literal("state-sequence-v1"),
-  presentation: z.literal("layered-actors-v1").optional(),
+  presentation: z.enum(["layered-actors-v1", "mechanism-board-v1"]).optional(),
+  continuity: z
+    .strictObject({
+      previousSceneId: IdSchema,
+      opening: z
+        .array(
+          z.strictObject({
+            nodeId: IdSchema,
+            cell: z.strictObject({ text: text(26), tone }),
+          }),
+        )
+        .min(2)
+        .max(3),
+    })
+    .optional(),
   intro: text(100),
   steps: z
     .array(
@@ -76,6 +90,15 @@ export function stateSequenceIssue(
     return "State sequence requires one row per actual graph actor.";
   if (diagram.artworkPresentation && diagram.artworkPresentation.version !== 2)
     return "State sequence requires current standard artwork when bound.";
+  if (
+    detail.continuity &&
+    (detail.presentation !== "mechanism-board-v1" ||
+      detail.continuity.opening.length !== detail.rows.length ||
+      detail.continuity.opening.some(
+        (row, i) => row.nodeId !== detail.rows[i]?.nodeId,
+      ))
+  )
+    return "Mechanism board continuity requires one ordered opening cell per actor.";
   if (detail.rows.some((row) => row.cells.length !== detail.steps.length))
     return "Each actor needs one explicit cell per step.";
   if (

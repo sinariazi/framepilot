@@ -1,0 +1,558 @@
+{
+  "scenes": [
+    {
+      "id": "request-path",
+      "type": "diagram",
+      "visualIntent": "conceptual-v1",
+      "estimatedDurationSec": 10.0,
+      "narration": "The browser sends a request. The service queries storage. Storage returns the records. The service returns the response.",
+      "props": {
+        "objectVersion": 1,
+        "title": "A request round trip",
+        "layout": "horizontal",
+        "nodes": [
+          {
+            "id": "browser",
+            "label": "Browser",
+            "kind": "computer"
+          },
+          {
+            "id": "service",
+            "label": "Application",
+            "kind": "server"
+          },
+          {
+            "id": "store",
+            "label": "Database",
+            "kind": "database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "browser",
+            "to": "service"
+          },
+          {
+            "from": "service",
+            "to": "store"
+          },
+          {
+            "from": "store",
+            "to": "service"
+          },
+          {
+            "from": "service",
+            "to": "browser"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "browser",
+            "assetId": "tabler:device-desktop",
+            "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e"
+          },
+          {
+            "nodeId": "service",
+            "assetId": "tabler:server",
+            "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+          },
+          {
+            "nodeId": "store",
+            "assetId": "tabler:database",
+            "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+          }
+        ]
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "browser",
+            "phrase": "The browser sends a request."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "service",
+            "phrase": "The service queries storage."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "store",
+            "phrase": "Storage returns the records."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "browser",
+            "phrase": "The service returns the response."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "intro": "Follow the request and its response",
+        "groups": [],
+        "actors": [
+          {
+            "nodeId": "browser",
+            "role": "Client",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "service",
+            "role": "Compute",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "store",
+            "role": "Storage",
+            "tone": "success"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "request",
+            "label": "HTTP",
+            "nodeId": "browser"
+          },
+          {
+            "id": "query",
+            "label": "SQL",
+            "nodeId": "service",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "rows",
+            "label": "DATA",
+            "nodeId": "store",
+            "introducedInPhase": 3
+          },
+          {
+            "id": "reply",
+            "label": "200",
+            "nodeId": "service",
+            "introducedInPhase": 4
+          }
+        ],
+        "phases": [
+          {
+            "type": "transfer",
+            "phrase": "The browser sends a request.",
+            "summary": "Request enters the application",
+            "note": "The server receives the HTTP request.",
+            "from": "browser",
+            "to": "service",
+            "tokenIds": ["request"]
+          },
+          {
+            "type": "transfer",
+            "phrase": "The service queries storage.",
+            "summary": "Look up the requested records",
+            "note": "The application sends a database query.",
+            "from": "service",
+            "to": "store",
+            "tokenIds": ["query"]
+          },
+          {
+            "type": "transfer",
+            "phrase": "Storage returns the records.",
+            "summary": "Results return to the service",
+            "note": "Stored records travel back to the application.",
+            "from": "store",
+            "to": "service",
+            "tokenIds": ["rows"]
+          },
+          {
+            "type": "transfer",
+            "phrase": "The service returns the response.",
+            "summary": "Complete the round trip",
+            "note": "The browser receives the HTTP response.",
+            "from": "service",
+            "to": "browser",
+            "tokenIds": ["reply"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "queue-lifecycle",
+      "type": "diagram",
+      "visualIntent": "conceptual-v1",
+      "estimatedDurationSec": 8,
+      "narration": "A message waits in the queue. A consumer accepts the message. The consumer completes the work.",
+      "props": {
+        "objectVersion": 1,
+        "title": "The message lifecycle",
+        "layout": "horizontal",
+        "nodes": [
+          {
+            "id": "broker",
+            "label": "Message queue",
+            "kind": "queue"
+          },
+          {
+            "id": "consumer",
+            "label": "Consumer",
+            "kind": "server"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "broker",
+            "to": "consumer"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "broker",
+            "assetId": "fluent:package",
+            "sha256": "e48835722b58a57c543a3141e7a8528b0a65bccb415b5ebbac80f407bf8c34e6"
+          },
+          {
+            "nodeId": "consumer",
+            "assetId": "fluent:gear",
+            "sha256": "11b808968342b3fc15b5aabe8dd413606c5740a91b0cc78323d9f38b5735053c"
+          }
+        ]
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "broker",
+            "phrase": "A message waits in the queue."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "consumer",
+            "phrase": "A consumer accepts the message."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "broker",
+            "phrase": "The consumer completes the work."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "A queue separates waiting from work",
+        "steps": [
+          {
+            "label": "Waiting",
+            "phrase": "A message waits in the queue.",
+            "summary": "Work is pending",
+            "note": "The message remains available for a consumer."
+          },
+          {
+            "label": "Accepted",
+            "phrase": "A consumer accepts the message.",
+            "summary": "Work moves to the consumer",
+            "note": "Acceptance does not imply completion."
+          },
+          {
+            "label": "Complete",
+            "phrase": "The consumer completes the work.",
+            "summary": "Work finishes",
+            "note": "Completion depends on the worker outcome."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "broker",
+            "cells": [
+              {
+                "text": "Pending",
+                "tone": "pending"
+              },
+              {
+                "text": "In flight",
+                "tone": "accent"
+              },
+              {
+                "text": "Completed",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "consumer",
+            "cells": [
+              {
+                "text": "Idle",
+                "tone": "neutral"
+              },
+              {
+                "text": "Processing",
+                "tone": "accent"
+              },
+              {
+                "text": "Finished",
+                "tone": "success"
+              }
+            ]
+          }
+        ],
+        "presentation": "mechanism-board-v1"
+      }
+    },
+    {
+      "id": "queue-next-message",
+      "type": "diagram",
+      "visualIntent": "conceptual-v1",
+      "estimatedDurationSec": 8,
+      "narration": "The previous work is complete. Another message reaches the queue. The consumer accepts the next message.",
+      "props": {
+        "objectVersion": 1,
+        "title": "The next message",
+        "layout": "horizontal",
+        "nodes": [
+          {
+            "id": "broker",
+            "label": "Message queue",
+            "kind": "queue"
+          },
+          {
+            "id": "consumer",
+            "label": "Consumer",
+            "kind": "server"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "broker",
+            "to": "consumer"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "broker",
+            "assetId": "fluent:package",
+            "sha256": "e48835722b58a57c543a3141e7a8528b0a65bccb415b5ebbac80f407bf8c34e6"
+          },
+          {
+            "nodeId": "consumer",
+            "assetId": "fluent:gear",
+            "sha256": "11b808968342b3fc15b5aabe8dd413606c5740a91b0cc78323d9f38b5735053c"
+          }
+        ]
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "broker",
+            "phrase": "Another message reaches the queue."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "consumer",
+            "phrase": "The consumer accepts the next message."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "intro": "The same actors remain in place",
+        "steps": [
+          {
+            "label": "New work",
+            "phrase": "Another message reaches the queue.",
+            "summary": "A new message is pending",
+            "note": "The previous message is already complete."
+          },
+          {
+            "label": "Accepted",
+            "phrase": "The consumer accepts the next message.",
+            "summary": "The next message is in flight",
+            "note": "The worker has begun another task."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "broker",
+            "cells": [
+              {
+                "text": "Pending",
+                "tone": "pending"
+              },
+              {
+                "text": "In flight",
+                "tone": "accent"
+              }
+            ]
+          },
+          {
+            "nodeId": "consumer",
+            "cells": [
+              {
+                "text": "Available",
+                "tone": "neutral"
+              },
+              {
+                "text": "Processing",
+                "tone": "accent"
+              }
+            ]
+          }
+        ],
+        "presentation": "mechanism-board-v1",
+        "continuity": {
+          "previousSceneId": "queue-lifecycle",
+          "opening": [
+            {
+              "nodeId": "broker",
+              "cell": {
+                "text": "Completed",
+                "tone": "success"
+              }
+            },
+            {
+              "nodeId": "consumer",
+              "cell": {
+                "text": "Finished",
+                "tone": "success"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lookup-work",
+      "type": "diagram",
+      "visualIntent": "conceptual-v1",
+      "estimatedDurationSec": 5.0,
+      "narration": "In this example, a cache hit needs one lookup. A cache miss needs two lookups.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Lookup work in an example",
+        "layout": "horizontal",
+        "nodes": [
+          {
+            "id": "cache-copy",
+            "label": "Cache entry",
+            "kind": "document"
+          },
+          {
+            "id": "database",
+            "label": "Database",
+            "kind": "database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "database",
+            "to": "cache-copy"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "cache-copy",
+            "assetId": "tabler:list",
+            "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658"
+          },
+          {
+            "nodeId": "database",
+            "assetId": "tabler:database",
+            "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+          }
+        ]
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "cache-copy",
+            "phrase": "In this example, a cache hit needs one lookup."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "database",
+            "phrase": "A cache miss needs two lookups."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Compare the number of lookups in this example",
+        "phases": [
+          {
+            "phrase": "In this example, a cache hit needs one lookup.",
+            "summary": "A hit ends after the cache lookup",
+            "note": "One lookup in this simplified example.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Example lookup count",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "lookup",
+                "rows": [
+                  {
+                    "label": "Cache hit",
+                    "count": 1,
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "A cache miss needs two lookups.",
+            "summary": "A miss also checks storage",
+            "note": "The cache and storage each receive a lookup.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Example lookup count",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "lookup",
+                "rows": [
+                  {
+                    "label": "Cache hit",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Cache miss",
+                    "count": 2,
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -331,7 +331,8 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
     const detail = scene.conceptualDetail;
     if (
       ((detail.kind === "state-sequence-v1" &&
-        detail.presentation === "layered-actors-v1") ||
+        (detail.presentation === "layered-actors-v1" ||
+          detail.presentation === "mechanism-board-v1")) ||
         (detail.kind === "comparison-v2" &&
           detail.phases.some((phase) =>
             phase.panels.some((p) => p.type === "unit-stack-v1"),
@@ -342,7 +343,7 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
         code: "custom",
         path: ["actorArtwork"],
         message:
-          "Layered states and unit stacks require version 2 pinned actor artwork.",
+          "Layered states, mechanism boards and unit stacks require version 2 pinned actor artwork.",
       });
     const issue =
       scene.visualIntent !== "conceptual-v1" ||

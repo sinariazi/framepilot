@@ -21,9 +21,14 @@ import { selectNarratedRender } from "@framepilot/video/narrated-illustration-co
 import { planMeasuredChoreography } from "./measured-choreography.ts";
 import source from "../../../examples/composed-artwork-qualification.json" with { type: "json" };
 import layeredSource from "../../../examples/layered-artwork-qualification.json" with { type: "json" };
+import persistentSource from "../../../examples/persistent-artwork-qualification.json" with { type: "json" };
 import baseTheme from "../../../examples/theme.json" with { type: "json" };
 
-export const composedFixture = (portrait = false, layered = false) =>
+export const composedFixture = (
+  portrait = false,
+  layered = false,
+  persistent = false,
+) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
     title: "Composed artwork qualification",
@@ -33,7 +38,8 @@ export const composedFixture = (portrait = false, layered = false) =>
       height: portrait ? 1920 : 1080,
       fps: 30,
     },
-    scenes: (layered ? layeredSource : source).scenes,
+    scenes: (persistent ? persistentSource : layered ? layeredSource : source)
+      .scenes,
   });
 export const composedBrief = {
   topic: "Illustrative request, queue and result",
@@ -45,8 +51,10 @@ export async function buildComposedFixture(
   portrait: boolean,
   directory?: string,
   layered = false,
+  persistent = false,
 ) {
-  const board = composedFixture(portrait, layered);
+  const board = composedFixture(portrait, layered, persistent);
+  const brief = { ...composedBrief, targetDurationSec: persistent ? 31 : 23 };
   const theme = ThemeSchema.parse(
     portrait
       ? baseTheme
@@ -61,7 +69,7 @@ export async function buildComposedFixture(
     title: board.title,
     brief: {
       schemaVersion: 1,
-      ...composedBrief,
+      ...brief,
       audience: "Software engineers",
       tone: "educational",
       language: "en",
@@ -76,7 +84,7 @@ export async function buildComposedFixture(
     authoredStoryboard: board,
   });
   const problem = productionVisualIssue(
-    composedBrief,
+    brief,
     board.scenes.map((scene) => ({ scene })),
   );
   if (problem) throw Error(problem);
@@ -150,11 +158,7 @@ export async function buildComposedFixture(
     { authoredOnly: true, authoredMixedCompositions: true },
   );
   if (inferenceRequests) throw Error("Unexpected inference");
-  const measuredProblem = productionVisualIssue(
-    composedBrief,
-    manifest.scenes,
-    true,
-  );
+  const measuredProblem = productionVisualIssue(brief, manifest.scenes, true);
   if (measuredProblem) throw Error(measuredProblem);
   const validated = validateNarratedManifest(manifest, "burned-in");
   selectNarratedRender(manifest, "sidecar");
@@ -177,6 +181,7 @@ async function main() {
       portrait,
       directory,
       process.argv.includes("--layered"),
+      process.argv.includes("--persistent"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

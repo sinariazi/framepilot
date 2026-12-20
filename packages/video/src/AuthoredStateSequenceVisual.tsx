@@ -11,6 +11,10 @@ import {
   IllustrativeStateSequence,
   type SequenceRow,
 } from "./IllustrativeStateSequence.tsx";
+import {
+  MechanismBoardVisual,
+  mechanismBadgeSize,
+} from "./MechanismBoardVisual.tsx";
 import { LayeredStateVisual } from "./LayeredStateVisual.tsx";
 import { themeTokens } from "./layout.ts";
 
@@ -79,6 +83,7 @@ export function AuthoredStateSequenceVisual({
   const palette = semanticPalette(background, foreground, accent);
   const step = detail.steps[active];
   const layered = detail.presentation === "layered-actors-v1";
+  const board = detail.presentation === "mechanism-board-v1";
   const window = windows?.[active];
   const progress = window
     ? Math.min(
@@ -110,7 +115,15 @@ export function AuthoredStateSequenceVisual({
       badge: selection ? (
         <ActorArtworkGraphic
           selection={selection}
-          size={layered ? 90 : actorArtwork?.version === 2 ? 52 : 40}
+          size={
+            board
+              ? mechanismBadgeSize(w, h, detail.rows.length)
+              : layered
+                ? 90
+                : actorArtwork?.version === 2
+                  ? 52
+                  : 40
+          }
           theme={theme}
         />
       ) : asset ? (
@@ -161,7 +174,23 @@ export function AuthoredStateSequenceVisual({
         )}
         {!actorArtwork &&
           label(212, step?.summary ?? "Before the first step", 40, accent)}
-        {layered ? (
+        {board ? (
+          <MechanismBoardVisual
+            rows={rows}
+            opening={detail.continuity?.opening.map(({ cell }) => ({
+              text: cell.text,
+              color: palette[cell.tone],
+            }))}
+            active={active}
+            progress={progress}
+            w={w}
+            h={h}
+            ink={foreground}
+            accent={accent}
+            fontFamily={fontFamily}
+            step={step?.label}
+          />
+        ) : layered ? (
           <LayeredStateVisual
             rows={rows}
             steps={detail.steps.map((s) => s.label)}
@@ -194,13 +223,17 @@ export function AuthoredStateSequenceVisual({
         )}
         {step
           ? label(
-              contentViewport || layered ? h - 65 : portrait ? 1020 : 746,
+              contentViewport || layered || board
+                ? h - 65
+                : portrait
+                  ? 1020
+                  : 746,
               step.note,
               34,
             )
           : null}
         {label(
-          contentViewport || layered ? h - 25 : portrait ? 1120 : 815,
+          contentViewport || layered || board ? h - 25 : portrait ? 1120 : 815,
           windows
             ? "Illustrative states · not measured system activity"
             : "Draft preview · measured motion pending",

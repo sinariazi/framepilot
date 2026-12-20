@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stateContinuityIssue } from "./authored-state-continuity.ts";
 import { CaptionSchema, AssetSchema } from "./media.ts";
 import {
   FormatSchema,
@@ -107,6 +108,19 @@ export const VideoManifestSchema = z
     let expectedStart = 0;
     manifest.scenes.forEach((entry, index) => {
       const path = ["scenes", index];
+      // Modular manifests can begin at a continued scene. Its validated opening
+      // state is frozen in the scene; validate all adjacency inside the slice.
+      if (index > 0) {
+        const continuation = stateContinuityIssue(
+          entry.scene,
+          manifest.scenes[index - 1]?.scene,
+        );
+        if (continuation)
+          issue(
+            [...path, "scene", "conceptualDetail", "continuity"],
+            continuation,
+          );
+      }
       const durationMs = (entry.durationInFrames * 1000) / fps;
       if (entry.startFrame !== expectedStart)
         issue(

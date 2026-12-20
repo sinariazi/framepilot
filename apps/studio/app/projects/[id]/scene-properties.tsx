@@ -267,14 +267,19 @@ export function SceneProperties({
                 <Choice
                   label="State presentation"
                   value={scene.conceptualDetail.presentation ?? "table"}
-                  options={["table", "layered-actors-v1"]}
+                  options={["table", "layered-actors-v1", "mechanism-board-v1"]}
                   onChange={(value) => {
                     if (scene.conceptualDetail?.kind !== "state-sequence-v1")
                       return;
                     const detail = { ...scene.conceptualDetail };
-                    if (value === "layered-actors-v1")
+                    if (
+                      value === "layered-actors-v1" ||
+                      value === "mechanism-board-v1"
+                    )
                       detail.presentation = value;
                     else delete detail.presentation;
+                    if (value !== "mechanism-board-v1")
+                      delete detail.continuity;
                     onChange({ ...scene, conceptualDetail: detail });
                   }}
                 />

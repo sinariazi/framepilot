@@ -10,6 +10,7 @@ for arg in "$@"; do
   case "$arg" in
     --source-only) source_only=true ;;
     --layered) fixture_args=(--layered) ;;
+    --persistent) fixture_args=(--persistent) ;;
     *) echo "Unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -17,7 +18,7 @@ mkdir -p tmp
 out="$(mktemp -d "$root/tmp/composed-artwork-review-XXXXXXXX")"
 echo "Review evidence: $out"
 python3 -B scripts/verify-bundled-artwork-v1.py
-node_modules/.bin/vitest run apps/worker/src/composed-artwork.test.ts packages/video/src/composed-artwork.test.ts packages/video/src/authored-presentation.test.ts packages/video/src/layered-presentation.test.ts packages/video/src/responsive-layout.test.ts packages/media/src/caption-reconciliation.test.ts
+node_modules/.bin/vitest run apps/worker/src/composed-artwork.test.ts packages/video/src/composed-artwork.test.ts packages/video/src/authored-presentation.test.ts packages/video/src/layered-presentation.test.ts packages/video/src/persistent-presentation.test.ts packages/video/src/responsive-layout.test.ts packages/media/src/caption-reconciliation.test.ts
 (cd apps/worker; node --import tsx src/composed-artwork-qualification.ts "$out" ${fixture_args[@]+"${fixture_args[@]}"})
 if $source_only; then
   printf 'COMPOSED ARTWORK SOURCE AND MEASURED CONTRACT QUALIFIED (NO RENDER)\nEvidence: %s\n' "$out"

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stateContinuityIssue } from "./authored-state-continuity.ts";
 import { NativeBrandPresentationV1Schema } from "./brand-presentation.ts";
 import {
   ColorSchema,
@@ -272,6 +273,16 @@ export const StoryboardSchema = z
   })
   .superRefine((storyboard, ctx) => {
     storyboard.scenes.forEach((scene, index) => {
+      const continuation = stateContinuityIssue(
+        scene,
+        storyboard.scenes[index - 1],
+      );
+      if (continuation)
+        ctx.addIssue({
+          code: "custom",
+          path: ["scenes", index, "conceptualDetail", "continuity"],
+          message: continuation,
+        });
       if (
         scene.type === "diagram" &&
         scene.objectAnimation &&
