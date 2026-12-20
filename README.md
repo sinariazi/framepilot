@@ -123,3 +123,5 @@ Historical development logs: [pre-consolidation README](https://github.com/sinar
 ## Approved visual baseline
 
 Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.
+
+Open semantic composition v1 extends the connected mechanism with borderless actors, actor-attached routes and explicit measured phase focus. See [contract and qualification](docs/connected-mechanism.md#open-composition-v1). Older presentations remain available; the new treatment is engineering-qualified on Mac; editorial HOLD remains.

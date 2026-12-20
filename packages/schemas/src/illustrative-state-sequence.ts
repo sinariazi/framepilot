@@ -28,6 +28,13 @@ const tone = z.enum([
 const linkMode = z.enum(["idle", "pass", "blocked", "trial"]);
 export const MechanismDetailSchema = z.strictObject({
   version: z.literal(1),
+  composition: z
+    .strictObject({
+      version: z.literal(1),
+      layout: z.literal("open"),
+      focus: z.array(IdSchema.nullable()).min(2).max(4),
+    })
+    .optional(),
   links: z
     .array(
       z.strictObject({
@@ -144,6 +151,12 @@ export function stateSequenceIssue(
   if (mechanism) {
     if (detail.presentation !== "mechanism-board-v1")
       return "Connected mechanisms require the mechanism board presentation.";
+    if (
+      mechanism.composition &&
+      (mechanism.composition.focus.length !== detail.steps.length ||
+        mechanism.composition.focus.some((id) => id !== null && !ids.has(id)))
+    )
+      return "Open composition requires one explicit focus actor or null per spoken phase.";
     const order = detail.rows.map((row) => row.nodeId);
     if (
       mechanism.links.length !== order.length - 1 ||

@@ -294,3 +294,44 @@ describe("connected board measured production", () => {
     );
   }
 });
+
+describe("open composition measured production", () => {
+  for (const portrait of [false, true]) {
+    it(
+      "preserves focus and rejects stale actors in the manifest " + portrait,
+      async () => {
+        const manifest = await buildComposedFixture(
+          portrait,
+          undefined,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+        );
+        const entries = manifest.scenes.filter((e) => {
+          const detail = diagram(e.scene).conceptualDetail;
+          return (
+            detail?.kind === "state-sequence-v1" &&
+            detail.mechanism?.composition
+          );
+        });
+        expect(entries).toHaveLength(4);
+        for (const entry of entries) {
+          expect(diagram(effectiveScene(entry)).conceptualDetail).toEqual(
+            diagram(entry.scene).conceptualDetail,
+          );
+        }
+        const invalid = structuredClone(manifest);
+        const scene = diagram(
+          invalid.scenes.find((e) => e.scene.id === "breaker-04")!.scene,
+        );
+        if (scene.conceptualDetail?.kind !== "state-sequence-v1") throw Error();
+        scene.conceptualDetail.mechanism!.composition!.focus[1] = "stale";
+        expect(VideoManifestSchema.safeParse(invalid).success).toBe(false);
+      },
+    );
+  }
+});

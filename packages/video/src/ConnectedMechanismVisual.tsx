@@ -75,8 +75,16 @@ export function ConnectedMechanismVisual({
       {value}
     </text>
   );
+  const open = mechanism.composition?.layout === "open";
+  // A transient, bounded focus gesture preserves actor and route geometry.
+  // It starts and ends at the resting scale and never predicts a future phase.
+  const focus = moving ? mechanism.composition?.focus[active] : undefined;
+  const pulse = Math.sin(Math.PI * Math.max(0, Math.min(1, progress)));
   return (
-    <g data-connected-mechanism="v1">
+    <g
+      data-connected-mechanism="v1"
+      data-mechanism-composition={open ? "open" : undefined}
+    >
       {mechanism.links.map((link, i) => {
         const phase = link.phases[active];
         const mode = phase?.mode ?? link.openingMode ?? "idle";
@@ -90,9 +98,29 @@ export function ConnectedMechanismVisual({
                 : ink;
         const a = cards[i]!,
           b = cards[i + 1]!;
-        const x = portrait ? a.x + a.w / 2 : a.x + a.w;
-        const y = portrait ? a.y + a.h : a.y + a.h / 2;
-        const length = portrait ? b.y - y : b.x - x;
+        // Borderless layouts attach the corridor to the visible actor artwork,
+        // not to the invisible edge of the former card.
+        const x = open
+          ? portrait
+            ? a.x + 98
+            : a.x + a.w / 2 + 78
+          : portrait
+            ? a.x + a.w / 2
+            : a.x + a.w;
+        const y = open
+          ? portrait
+            ? a.y + a.h / 2 + 88
+            : a.y + 64
+          : portrait
+            ? a.y + a.h
+            : a.y + a.h / 2;
+        const length = open
+          ? portrait
+            ? b.y + b.h / 2 - 88 - y
+            : b.x + b.w / 2 - 78 - x
+          : portrait
+            ? b.y - y
+            : b.x - x;
         const gate = length / 2;
         const transform = `translate(${x} ${y}) rotate(${portrait ? 90 : 0})`;
         const count = moving ? (phase?.packets ?? 0) : 0;
@@ -101,6 +129,7 @@ export function ConnectedMechanismVisual({
             key={link.from}
             data-mechanism-link={link.from + ":" + link.to}
             data-link-mode={mode}
+            data-link-length={open ? length : undefined}
           >
             <g transform={transform}>
               <line
@@ -197,7 +226,13 @@ export function ConnectedMechanismVisual({
         const iconX = portrait ? r.x + 98 : r.x + r.w / 2;
         const iconY = portrait ? r.y + r.h / 2 : r.y + 64;
         const tx = portrait ? r.x + 195 : iconX;
-        const ty = portrait ? r.y + (occ ? 45 : r.h / 2 - 20) : r.y + 140;
+        const ty = portrait
+          ? r.y + (occ ? 45 : r.h / 2 - 20)
+          : r.y + (open ? 164 : 140);
+        const focused = open && focus === row.id;
+        const scale = open
+          ? (portrait ? 1.3 : 1.1) + (focused ? 0.13 * pulse : 0)
+          : 1;
         const span = portrait ? r.w - 220 : r.w - 32;
         const unitsW = Math.min(span, 264);
         const ux = portrait ? tx : tx - unitsW / 2;
@@ -208,24 +243,40 @@ export function ConnectedMechanismVisual({
             data-board-actor={row.id}
             data-board-x={r.x}
             data-board-y={r.y}
+            data-composition-focus={focused ? "true" : undefined}
           >
-            <rect
-              x={r.x}
-              y={r.y}
-              width={r.w}
-              height={r.h}
-              rx={18}
-              stroke={color}
-              strokeWidth={2}
-              fill={color}
-              fillOpacity={0.055}
-              strokeOpacity={0.65}
-            />
-            <g transform={`translate(${iconX} ${iconY})`}>{row.badge}</g>
+            {!open && (
+              <rect
+                x={r.x}
+                y={r.y}
+                width={r.w}
+                height={r.h}
+                rx={18}
+                stroke={color}
+                strokeWidth={2}
+                fill={color}
+                fillOpacity={0.055}
+                strokeOpacity={0.65}
+              />
+            )}
+            <g
+              data-artwork-scale={open ? scale.toFixed(3) : undefined}
+              transform={`translate(${iconX} ${iconY})${open ? ` scale(${scale})` : ""}`}
+            >
+              {row.badge}
+            </g>
             {label(row.label, tx, ty, 34, span, ink, !portrait)}
             {now && (
               <g data-board-current={now.text}>
-                {label(now.text, tx, ty + 44, 43, span, color, !portrait)}
+                {label(
+                  now.text,
+                  tx,
+                  ty + (open && !portrait ? 39 : 44),
+                  43,
+                  span,
+                  color,
+                  !portrait,
+                )}
               </g>
             )}
             {occ && used !== undefined && (

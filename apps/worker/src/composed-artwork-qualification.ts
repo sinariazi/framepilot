@@ -35,6 +35,7 @@ export const composedFixture = (
   instructional = false,
   integrated = false,
   connected = false,
+  openComposition = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -77,7 +78,36 @@ export const composedFixture = (
               },
             }
           : scene,
-      ),
+      )
+      .map((scene) => {
+        if (
+          !openComposition ||
+          scene.conceptualDetail.kind !== "state-sequence-v1" ||
+          !("mechanism" in scene.conceptualDetail) ||
+          !scene.conceptualDetail.mechanism
+        )
+          return scene;
+        const focus: Record<string, (string | null)[]> = {
+          "queue-lifecycle": ["broker", "consumer", "consumer"],
+          "queue-next-message": ["broker", "consumer"],
+          "breaker-03": ["breaker", "breaker", "checkout"],
+          "breaker-04": ["breaker", "quotes", "breaker"],
+        };
+        return {
+          ...scene,
+          conceptualDetail: {
+            ...scene.conceptualDetail,
+            mechanism: {
+              ...scene.conceptualDetail.mechanism,
+              composition: {
+                version: 1,
+                layout: "open",
+                focus: focus[scene.id],
+              },
+            },
+          },
+        };
+      }),
   });
 export const composedBrief = {
   topic: "Illustrative request, queue and result",
@@ -94,6 +124,7 @@ export async function buildComposedFixture(
   instructional = false,
   integrated = false,
   connected = false,
+  openComposition = false,
 ) {
   const board = composedFixture(
     portrait,
@@ -103,6 +134,7 @@ export async function buildComposedFixture(
     instructional,
     integrated,
     connected,
+    openComposition,
   );
   const brief = {
     ...composedBrief,
@@ -246,7 +278,9 @@ async function main() {
       process.argv.includes("--guided"),
       process.argv.includes("--instructional"),
       process.argv.includes("--integrated"),
-      process.argv.includes("--connected"),
+      process.argv.includes("--connected") ||
+        process.argv.includes("--open-composition"),
+      process.argv.includes("--open-composition"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

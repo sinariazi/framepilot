@@ -385,6 +385,8 @@ async function exportContext(channelId: string, bootstrap = false) {
       portabilityGate: "bash scripts/qualify-production-line.sh",
       comparisonV2:
         "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      openMechanismCompositionV1:
+        "Optional mechanism.composition {version:1,layout:'open',focus:[actorId or null per spoken phase]}. Removes enclosing actor panels, enlarges pinned artwork and applies bounded transient artwork focus inside stable slots; continued scenes preserve layout. No arbitrary camera or inferred action. Verify active runtime and actual playback.",
       connectedMechanismV1:
         "Optional mechanism {version:1,links,occupancy} on state-sequence-v1 mechanism-board-v1 with pinned artwork v2. Two or three ordered actors, exactly adjacent directed links, per-step mode idle/pass/blocked/trial and packets 0–3 (idle 0, trial at most 1); optional explicit illustrative occupancy capacity 1–6, per-step used counts. Continued boards require exact openingMode/openingUsed matching preceding final values. No runtime execution, arbitrary coordinates or invented quantitative claims. Verify active runtime and actual authored playback.",
       integratedV1:

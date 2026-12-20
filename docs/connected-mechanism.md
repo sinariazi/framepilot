@@ -36,3 +36,25 @@ Show the narrated action, not merely its resulting text. Use meaningful gates an
 - Queue occupancy and actor continuity verified in sampled frames.
 - Silent qualification fixture; spoken narration not qualified.
 - Editorial HOLD retained pending real authored production review.
+
+## Open composition v1
+
+The reviewed connected fixture showed large enclosed panels and relatively small artwork. Preserve the existing treatment, and add an optional `mechanism.composition: {version: 1, layout: "open", focus: [actorId or null per spoken phase]}` on the same contract. No separate scene family. Exactly one entry per phase; unknown actors, wrong lengths and layout changes across continued boards are rejected by the ordinary storyboard and frozen manifest validation.
+
+The renderer removes parent actor cards, enlarges pinned artwork within stable slots, and attaches gated paths to the visible actor artwork rather than empty card boundaries. An explicit focus actor gets a bounded transient scale gesture only within the measured phrase window, settling back to the resting size; labels, occupancy and packet gating remain independent. No whole-stage camera coordinates, inferred focus, cropped captions or altered actor state. Null means no focus. Before measurement there is no focus animation. Old boards without composition retain their original presentation.
+
+The cumulative `--open-composition` fixture uses explicit focus in queue and circuit breaker narratives in both orientations; it retains all other integrated scenes. Source: 189/189 tests, 11 files, both 2250-frame manifests compiled, 28 exact artwork identities, zero inference and production mutation. Affected workspace typecheck and lint passed; channel authoring metadata regression 3/3 passed. Cloud Node 24 (Mac-supported Node 22 remains required); attempted portrait still was blocked by the missing Chromium binary behind the installed wrapper. No new pixel evidence; full Mac motion review pending. Run `bash scripts/qualify-composed-artwork.sh --open-composition`. This is a bounded first art-direction slice, not a general camera system, generic open layout for every visual family, or source of editorial approval.
+
+## Open composition Mac qualification
+
+- Evidence: tmp/composed-artwork-review-jFmNhUpI.
+- 189/189 regression tests passed.
+- Workspace and E2E typecheck passed.
+- Both orientations: 2250 frames, 75 seconds.
+- Uploaded fingerprints matched; full decoding passed.
+- Landscape SHA256: 6652604b58bfc01a9c5430eca56e15342abd670fb6b4a3e4e3f34566b52a08a2.
+- Portrait SHA256: f965ead502611263fb5f8238c15fd95efe3891dd7671f89d06b47dc5331f60b7.
+- Sampled borderless actors, routes and gate states reviewed.
+- Remaining gaps: adaptive spatial utilization, visual hierarchy, artwork richness and stronger choreography.
+- Silent fixture; actual narrated editorial acceptance pending.
+- Zero inference requests or production mutations.

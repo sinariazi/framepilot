@@ -161,3 +161,5 @@ checks passed. The review script decoded the retained 62.133s cache export
 and captured 62 phone-width frames; it did not approve that clip. A fresh
 native render was unavailable in the source workspace because the Chromium
 executable was absent. Owner Mac visual qualification remains required.
+
+Open mechanism composition v1 is an additive art-direction treatment of the existing connected mechanism, not a new production path. Direct per-phase actor focus through the same measured windows, keep layout stable on continuations, preserve full preview/export and modular manifest integrity. See [open composition](connected-mechanism.md#open-composition-v1); source and Mac render qualified; real-film editorial review pending.

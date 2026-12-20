@@ -34,3 +34,7 @@ Use the current cumulative composed-artwork qualification flag for engineering c
 See [integrated presentation](integrated-presentation.md) for the latest integrated qualification and observed remaining visual limitations. Do not replace historical review records or remove HOLD on the basis of engineering evidence alone.
 
 See [authoring context correction](channel-authoring-metadata.md) for the role-eligible shortlist, source evidence vs runtime distinction, and immutable style update procedure.
+
+### Open semantic composition
+
+When connected actors benefit from a cleaner scene, select the optional open mechanism composition only after runtime support is verified. Place explicit focus on the actor whose change or action is narrated; use null for a phase with no meaningful focus. Keep the same open layout across continued boards. Do not invent animation targets or activity, use focus as a replacement for the semantic state, or assume an open board is always appropriate. Keep code/diagram ties on the existing integrated instructional contract. Inspect actual phone-width and native frames plus full movement at gates and actor arrival. Read [the open composition contract](connected-mechanism.md#open-composition-v1).

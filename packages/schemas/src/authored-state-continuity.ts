@@ -64,6 +64,8 @@ export function stateContinuityIssue(scene: Scene, previous?: Scene) {
   if (!!aMechanism !== !!bMechanism)
     return "Continued boards must preserve connected mechanism geometry.";
   if (aMechanism && bMechanism) {
+    if (aMechanism.composition?.layout !== bMechanism.composition?.layout)
+      return "Continued mechanisms must preserve their composition layout.";
     if (
       aMechanism.links.length !== bMechanism.links.length ||
       aMechanism.links.some((link, i) => {

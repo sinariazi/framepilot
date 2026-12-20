@@ -291,8 +291,10 @@ export function SceneProperties({
               scene.conceptualDetail.mechanism && (
                 <p className="small">
                   Connected mechanism · authored link modes, packets and
-                  illustrative occupancy are preserved. Edit the authored
-                  storyboard to change phase bindings.
+                  illustrative occupancy are preserved.
+                  {scene.conceptualDetail.mechanism.composition &&
+                    " Open composition and explicit phase focus are preserved."}{" "}
+                  Edit the authored storyboard to change phase bindings.
                 </p>
               )}
             {scene.actorArtwork?.version === 2 &&

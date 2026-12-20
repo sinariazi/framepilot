@@ -15,6 +15,7 @@ for arg in "$@"; do
     --instructional) fixture_args=(--instructional) ;;
     --integrated) fixture_args=(--integrated) ;;
     --connected) fixture_args=(--connected) ;;
+    --open-composition) fixture_args=(--open-composition) ;;
     *) echo "Unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
