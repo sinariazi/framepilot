@@ -309,6 +309,35 @@ export function SceneProperties({
                   }}
                 />
               )}
+            {scene.actorArtwork?.version === 2 &&
+              scene.conceptualDetail?.kind === "comparison-v2" &&
+              scene.conceptualDetail.phases.every(
+                (phase) =>
+                  phase.panels.length === 1 &&
+                  phase.panels.every(
+                    (panel) =>
+                      panel.type === "statement" ||
+                      (panel.type === "code" &&
+                        panel.lines.every((line) =>
+                          /^[ -~]{0,34}$/.test(line),
+                        )),
+                  ),
+              ) && (
+                <Choice
+                  label="Evidence presentation"
+                  value={scene.conceptualDetail.presentation ?? "standard"}
+                  options={["standard", "instructional-v1"]}
+                  onChange={(value) => {
+                    if (scene.conceptualDetail?.kind !== "comparison-v2")
+                      return;
+                    const detail = { ...scene.conceptualDetail };
+                    if (value === "instructional-v1")
+                      detail.presentation = value;
+                    else delete detail.presentation;
+                    onChange({ ...scene, conceptualDetail: detail });
+                  }}
+                />
+              )}
             {scene.conceptualDetail?.kind === "comparison-v2" &&
               scene.conceptualDetail.phases.some((phase) =>
                 phase.panels.some((panel) => panel.type === "unit-stack-v1"),

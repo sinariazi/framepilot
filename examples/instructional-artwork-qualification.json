@@ -1,0 +1,246 @@
+{
+  "scenes": [
+    {
+      "id": "illustrative-cache-code",
+      "type": "diagram",
+      "visualIntent": "conceptual-v1",
+      "estimatedDurationSec": 7.5,
+      "narration": "Read the cached value first. On a miss read from storage. A hit avoids the fallback.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Cache lookup logic",
+        "layout": "horizontal",
+        "nodes": [
+          {
+            "id": "cache-copy",
+            "label": "Cache entry",
+            "kind": "document"
+          },
+          {
+            "id": "database",
+            "label": "Database",
+            "kind": "database"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "database",
+            "to": "cache-copy"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "cache-copy",
+            "assetId": "tabler:list",
+            "sha256": "7c29ffc1b7bfd04c0dd0018129a4a53552cf6bc1020879a6bce90b66ff87c658"
+          },
+          {
+            "nodeId": "database",
+            "assetId": "tabler:database",
+            "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+          }
+        ]
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "cache-copy",
+            "phrase": "Read the cached value first."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "database",
+            "phrase": "On a miss read from storage."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "cache-copy",
+            "phrase": "A hit avoids the fallback."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "presentation": "instructional-v1",
+        "intro": "Follow the illustrative code and explanation",
+        "phases": [
+          {
+            "phrase": "Read the cached value first.",
+            "summary": "Check the cache",
+            "note": "Illustrative pseudocode.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Example code",
+                "tone": "accent",
+                "language": "Python",
+                "lines": ["value = cache.get(key)"],
+                "highlightLines": [1]
+              }
+            ]
+          },
+          {
+            "phrase": "On a miss read from storage.",
+            "summary": "Add the fallback",
+            "note": "Missing values use storage.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Example code",
+                "tone": "accent",
+                "language": "Python",
+                "lines": [
+                  "value = cache.get(key)",
+                  "if value is None:",
+                  "    value = store.get(key)"
+                ],
+                "highlightLines": [2, 3]
+              }
+            ]
+          },
+          {
+            "phrase": "A hit avoids the fallback.",
+            "summary": "Remember the conditional",
+            "note": "A hit avoids the storage read in this simplified flow.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Key idea",
+                "tone": "accent",
+                "body": "A hit avoids the storage read in this simplified flow."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "illustrative-queue-code",
+      "type": "diagram",
+      "visualIntent": "conceptual-v1",
+      "estimatedDurationSec": 7.5,
+      "narration": "Receive the next message. Acknowledge after processing succeeds. Completion depends on processing.",
+      "props": {
+        "objectVersion": 1,
+        "title": "Queue acknowledgement logic",
+        "layout": "horizontal",
+        "nodes": [
+          {
+            "id": "broker",
+            "label": "Message queue",
+            "kind": "queue"
+          },
+          {
+            "id": "consumer",
+            "label": "Consumer",
+            "kind": "server"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "broker",
+            "to": "consumer"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "broker",
+            "assetId": "fluent:package",
+            "sha256": "e48835722b58a57c543a3141e7a8528b0a65bccb415b5ebbac80f407bf8c34e6"
+          },
+          {
+            "nodeId": "consumer",
+            "assetId": "fluent:gear",
+            "sha256": "11b808968342b3fc15b5aabe8dd413606c5740a91b0cc78323d9f38b5735053c"
+          }
+        ]
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "broker",
+            "phrase": "Receive the next message."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "consumer",
+            "phrase": "Acknowledge after processing succeeds."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "broker",
+            "phrase": "Completion depends on processing."
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "presentation": "instructional-v1",
+        "intro": "Follow the illustrative code and explanation",
+        "phases": [
+          {
+            "phrase": "Receive the next message.",
+            "summary": "Receive work",
+            "note": "Illustrative pseudocode.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Example code",
+                "tone": "accent",
+                "language": "JavaScript",
+                "lines": ["const msg = receive();"],
+                "highlightLines": [1]
+              }
+            ]
+          },
+          {
+            "phrase": "Acknowledge after processing succeeds.",
+            "summary": "Process then acknowledge",
+            "note": "Failure handling omitted.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Example code",
+                "tone": "accent",
+                "language": "JavaScript",
+                "lines": [
+                  "const msg = receive();",
+                  "process(msg);",
+                  "ack(msg);"
+                ],
+                "highlightLines": [2, 3]
+              }
+            ]
+          },
+          {
+            "phrase": "Completion depends on processing.",
+            "summary": "Remember the order",
+            "note": "Acknowledge only after successful processing.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "Key idea",
+                "tone": "accent",
+                "body": "Acknowledge only after successful processing."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

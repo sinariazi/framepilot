@@ -16,6 +16,8 @@ All routine supported videos are data changes. The assistant generates the full 
 
 ## Composed artwork and visual quality
 
+**Instructional presentation Mac qualification (2026-12-20):** Preserve the qualified shared instructional presentation contract.
+
 **Guided direction Mac qualification (2026-12-20):** Preserve guided motion, progressive visibility, protected routes and persistent actor continuity in the canonical production pipeline. See [qualification evidence](persistent-mechanism-board.md).
 
 Native authored artwork is a semantic actor presentation, not a slideshow of individual icons. Use the existing shared flow, state and evidence compositions with the explicit `actorArtwork` binding and the `authored-native-artwork-v2` policy. A selected object must participate in the narrated relationship, movement, state or evidence. Preserve identity across phases; use meaningful changes drawn at readable scale, orientation-specific layouts and distinct scene structures. Never quietly substitute the old sketch or icon-only scene family. Use the channel authoring export as the verified roster and capability boundary. An unavailable asset or treatment requires a shared capability extension, not a per-video fork. A schema-valid source or passing still test is not editorial approval; evaluate the rendered motion and full representative narrative.

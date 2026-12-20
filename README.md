@@ -8,6 +8,8 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 
 ## Start here
 
+**Instructional presentation Mac qualification (2026-12-20):** See [qualification record](docs/instructional-presentation.md).
+
 Guided visual direction and persistent actor compositions are engineering-qualified. See the [qualification record](docs/persistent-mechanism-board.md). Editorial HOLD remains.
 
 [Capability catalog and current operation](docs/capability-catalog.md) is the authoritative feature inventory: existing UI routes, source owners, qualification scope, opt-in gates and remaining gaps. Read it before proposing a new feature or following historical run instructions.

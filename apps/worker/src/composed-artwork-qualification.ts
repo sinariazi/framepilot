@@ -22,6 +22,7 @@ import { planMeasuredChoreography } from "./measured-choreography.ts";
 import source from "../../../examples/composed-artwork-qualification.json" with { type: "json" };
 import layeredSource from "../../../examples/layered-artwork-qualification.json" with { type: "json" };
 import persistentSource from "../../../examples/persistent-artwork-qualification.json" with { type: "json" };
+import instructionalSource from "../../../examples/instructional-artwork-qualification.json" with { type: "json" };
 import baseTheme from "../../../examples/theme.json" with { type: "json" };
 
 export const composedFixture = (
@@ -29,6 +30,7 @@ export const composedFixture = (
   layered = false,
   persistent = false,
   guided = false,
+  instructional = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -39,13 +41,16 @@ export const composedFixture = (
       height: portrait ? 1920 : 1080,
       fps: 30,
     },
-    scenes: (persistent || guided
-      ? persistentSource
-      : layered
-        ? layeredSource
-        : source
-    ).scenes.map((scene) =>
-      guided &&
+    scenes: [
+      ...(persistent || guided || instructional
+        ? persistentSource
+        : layered
+          ? layeredSource
+          : source
+      ).scenes,
+      ...(instructional ? instructionalSource.scenes : []),
+    ].map((scene) =>
+      (guided || instructional) &&
       (scene.conceptualDetail.kind === "flow-v2" ||
         scene.conceptualDetail.kind === "state-sequence-v1")
         ? {
@@ -70,11 +75,18 @@ export async function buildComposedFixture(
   layered = false,
   persistent = false,
   guided = false,
+  instructional = false,
 ) {
-  const board = composedFixture(portrait, layered, persistent, guided);
+  const board = composedFixture(
+    portrait,
+    layered,
+    persistent,
+    guided,
+    instructional,
+  );
   const brief = {
     ...composedBrief,
-    targetDurationSec: persistent || guided ? 31 : 23,
+    targetDurationSec: instructional ? 46 : persistent || guided ? 31 : 23,
   };
   const theme = ThemeSchema.parse(
     portrait
@@ -204,6 +216,7 @@ async function main() {
       process.argv.includes("--layered"),
       process.argv.includes("--persistent"),
       process.argv.includes("--guided"),
+      process.argv.includes("--instructional"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

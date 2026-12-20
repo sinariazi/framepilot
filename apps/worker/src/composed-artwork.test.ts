@@ -194,4 +194,31 @@ describe("composed artwork across the shared pipeline", () => {
         expect(VideoManifestSchema.safeParse(wrong).success).toBe(false);
       },
     );
+  for (const portrait of [false, true])
+    it(
+      "preserves instructional phases in canonical measured export: " +
+        portrait,
+      async () => {
+        const manifest = await buildComposedFixture(
+          portrait,
+          undefined,
+          false,
+          false,
+          false,
+          true,
+        );
+        expect(manifest.scenes).toHaveLength(6);
+        for (const entry of manifest.scenes.slice(-2)) {
+          const detail = diagram(effectiveScene(entry)).conceptualDetail;
+          expect(detail?.kind).toBe("comparison-v2");
+          if (detail?.kind !== "comparison-v2") throw Error();
+          expect(detail.presentation).toBe("instructional-v1");
+          expect(entry.choreography?.origin).toBe("creator");
+        }
+        expect(VideoManifestSchema.safeParse(manifest).success).toBe(true);
+        const broken = structuredClone(manifest);
+        broken.scenes[4]!.captions[1]!.text = "Unrelated speech";
+        expect(() => validateNarratedManifest(broken, "burned-in")).toThrow();
+      },
+    );
 });

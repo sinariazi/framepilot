@@ -9,13 +9,14 @@ import { ActorArtworkGraphic } from "./ActorArtworkGraphic.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { UnitStackVisual } from "./UnitStackVisual.tsx";
+import { InstructionalPanel } from "./InstructionalPanel.tsx";
 import { AuthoredEvidencePanel } from "./AuthoredEvidencePanel.tsx";
 import { IllustrativeTimeline } from "./IllustrativeTimeline.tsx";
 import {
   semanticPalette,
   stateSequenceStage,
 } from "./AuthoredStateSequenceVisual.tsx";
-import { themeTokens } from "./layout.ts";
+import { fitText, themeTokens } from "./layout.ts";
 
 import {
   authoredViewBox,
@@ -87,9 +88,40 @@ export function AuthoredComparisonVisual({
   );
   const margin = 52,
     span = w - 2 * margin;
+  const wrappedLabel = (
+    y: number,
+    height: number,
+    value: string,
+    maximum: number,
+    color = foreground,
+  ) => (
+    <foreignObject x={margin} y={y} width={span} height={height}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          height: "100%",
+          fontFamily,
+          fontWeight: 600,
+          lineHeight: 1.15,
+          color,
+          fontSize: fitText(value, span, height, maximum, 1.15),
+          overflowWrap: "anywhere",
+        }}
+      >
+        {value}
+      </div>
+    </foreignObject>
+  );
+
   const actorWidth = span / diagram.nodes.length;
   const evidenceType = phase?.panels[0]?.type;
   const unitStack = evidenceType === "unit-stack-v1";
+  const instructional =
+    detail.kind === "comparison-v2" &&
+    detail.presentation === "instructional-v1";
   const footer = !windows
     ? "Draft preview · measured motion pending"
     : detail.kind === "comparison-v2" && evidenceType === "metrics"
@@ -126,9 +158,12 @@ export function AuthoredComparisonVisual({
   const panelW =
     responsive?.width ??
     (portrait ? span : (span - (panelCount - 1) * 24) / panelCount);
-  const panelH = unitStack
-    ? h - 100 - 230
-    : (responsive?.height ?? (portrait ? (panelCount === 1 ? 650 : 340) : 435));
+  const panelH = instructional
+    ? h - 100 - 245
+    : unitStack
+      ? h - 100 - 230
+      : (responsive?.height ??
+        (portrait ? (panelCount === 1 ? 650 : 340) : 435));
   return (
     <div style={{ position: "absolute", inset: 0, background }}>
       <svg
@@ -275,20 +310,24 @@ export function AuthoredComparisonVisual({
           </g>
         ) : null}
         {phase
-          ? label(
-              w / 2,
-              unitStack ? 210 : actorArtwork ? 240 : 270,
-              phase.summary,
-              42,
-              span,
-              accent,
-            )
+          ? instructional
+            ? wrappedLabel(174, 65, phase.summary, 42, accent)
+            : label(
+                w / 2,
+                unitStack ? 210 : actorArtwork ? 240 : 270,
+                phase.summary,
+                42,
+                span,
+                accent,
+              )
           : null}
         {phase?.panels.map((panel, i) => {
           const x = portrait ? margin : margin + i * (panelW + 24);
-          const y = unitStack
-            ? 230
-            : (responsive?.y ?? 305) + (portrait ? i * (panelH + 22) : 0);
+          const y = instructional
+            ? 245
+            : unitStack
+              ? 230
+              : (responsive?.y ?? 305) + (portrait ? i * (panelH + 22) : 0);
           const color = palette[panel.tone];
           return (
             <g key={panel.title} data-comparison-panel={panel.type}>
@@ -312,7 +351,28 @@ export function AuthoredComparisonVisual({
                 panelW - 42,
                 color,
               )}
-              {panel.type === "timeline" ? (
+              {instructional &&
+              (panel.type === "code" || panel.type === "statement") ? (
+                <InstructionalPanel
+                  panel={panel}
+                  x={x}
+                  y={y + 84}
+                  width={panelW}
+                  height={panelH - 104}
+                  foreground={foreground}
+                  background={background}
+                  accent={color}
+                  fontFamily={fontFamily}
+                  lineSlots={Math.max(
+                    1,
+                    ...detail.phases.flatMap((p) =>
+                      p.panels.map((item) =>
+                        item.type === "code" ? item.lines.length : 0,
+                      ),
+                    ),
+                  )}
+                />
+              ) : panel.type === "timeline" ? (
                 <>
                   <IllustrativeTimeline
                     x={x + 26}
@@ -400,13 +460,15 @@ export function AuthoredComparisonVisual({
           );
         })}
         {phase
-          ? label(
-              w / 2,
-              responsive ? h - 60 : portrait ? 1110 : 785,
-              phase.note,
-              31,
-              span,
-            )
+          ? instructional
+            ? wrappedLabel(h - 98, 65, phase.note, 31)
+            : label(
+                w / 2,
+                responsive ? h - 60 : portrait ? 1110 : 785,
+                phase.note,
+                31,
+                span,
+              )
           : null}
         {label(
           w / 2,

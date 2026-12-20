@@ -13,6 +13,8 @@ The original technical direction was owner-accepted at `fp060-technical-accepted
 
 ## Shared authored artwork integration — quick correction source staged, editorial HOLD (O)
 
+**Instructional presentation Mac qualification (2026-12-20):** Instructional code and text presentation engineering-qualified.
+
 **Guided direction Mac qualification (2026-12-20):** Shared guided motion and persistent actor continuity passed 151 focused tests, workspace typecheck and both native renders. See [qualification evidence](persistent-mechanism-board.md). Editorial HOLD remains.
 
 - Quick correction: new explicit actorArtwork version 2 uses separated route ports and larger actor badges; flow-v2 supports optional measured token introduction. Prior binding/version behavior retained. New authored technical videos select the corrected composed policy only after exact runtime qualification; no legacy-sketch fallback. Mac rendering pending.

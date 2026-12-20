@@ -19,6 +19,10 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 
 ## P0 — Artwork utilization and editorial regression (2026-12-19)
 
+- [x] Instructional presentation Mac qualification (2026-12-20).
+- [ ] Qualify integrated actor, code and evidence composition.
+- [ ] Qualify an actual narrated production export.
+
 - [x] Guided direction Mac qualification (2026-12-20): shared guided motion and continuity.
 - [ ] Improve spatial composition, artwork utilization, camera storytelling and evidence visualization.
 - [ ] Qualify a complete narrated production export against the approved reference.

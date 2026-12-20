@@ -132,6 +132,7 @@ export type EvidencePanel =
   | UnitStackPanel;
 export const ExtendedComparisonDetailSchema = z.strictObject({
   kind: z.literal("comparison-v2"),
+  presentation: z.literal("instructional-v1").optional(),
   intro: text(100),
   phases: z
     .array(
@@ -199,6 +200,24 @@ export function comparisonIssue(
       )
         return "Unit stacks must retain unit, title, provenance and ordered row identities.";
       previous = current;
+    }
+  }
+  if (
+    detail.kind === "comparison-v2" &&
+    detail.presentation === "instructional-v1"
+  ) {
+    for (const phase of detail.phases) {
+      const current = phase.panels[0];
+      if (
+        phase.panels.length !== 1 ||
+        (current?.type !== "code" && current?.type !== "statement")
+      )
+        return "Instructional presentation requires one code or statement panel per phase.";
+      if (
+        current.type === "code" &&
+        current.lines.some((line) => !/^[ -~]{0,34}$/.test(line))
+      )
+        return "Instructional code requires printable ASCII lines of at most 34 characters.";
     }
   }
   for (const phase of detail.phases) {

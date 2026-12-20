@@ -335,16 +335,17 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
           (detail.presentation === "layered-actors-v1" ||
             detail.presentation === "mechanism-board-v1")) ||
         (detail.kind === "comparison-v2" &&
-          detail.phases.some((phase) =>
-            phase.panels.some((p) => p.type === "unit-stack-v1"),
-          ))) &&
+          (detail.presentation === "instructional-v1" ||
+            detail.phases.some((phase) =>
+              phase.panels.some((p) => p.type === "unit-stack-v1"),
+            )))) &&
       scene.actorArtwork?.version !== 2
     )
       ctx.addIssue({
         code: "custom",
         path: ["actorArtwork"],
         message:
-          "Guided flows, layered states, mechanism boards and unit stacks require version 2 pinned actor artwork.",
+          "Guided flows, layered states, mechanism boards, instructional panels and unit stacks require version 2 pinned actor artwork.",
       });
     const issue =
       scene.visualIntent !== "conceptual-v1" ||

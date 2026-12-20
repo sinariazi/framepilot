@@ -60,3 +60,9 @@ and current documented fixture flag; do not build a parallel production path.
 Keep supported new authoring rules in the repo skill and verified global
 counterpart; defer use to actual deployed schema/context. Do not lift
 editorial HOLD based on test counts or synthetic silent footage.
+
+For instructional evidence changes, preserve existing comparison contracts and
+caption-anchored phases. Qualify two unrelated examples with text and inert
+code, exact highlight/reveal boundaries, both orientations and contrasting
+themes through the existing composed qualification script. Verify old
+manifests and the measured preview/master export before declaring availability.
