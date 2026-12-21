@@ -1,0 +1,76 @@
+{
+  "status": "Authored production acceptance candidate; actual measured export and owner editorial decision pending",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 3,
+  "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "contextExportedAt": "2026-12-21T09:18:39.282Z",
+  "artworkInventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "storyboardWireSha256": "3eb9cfe5cd48357260af0d124318fdf4580b61fc59fe604fb9e7e94b2eed84e0",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "exportedSourceRevision": "85a1fa9c759c1bdf6fe20819811a53e6e58a0fa0",
+  "activeImagesAtExport": {
+    "studio": {
+      "tag": "framepilot-studio:main-100bdd56a558",
+      "id": "sha256:5c1d66e40309e5125303ef13d4448662cf6dad15f23d2bbdd7c05c569ecfea32",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    },
+    "worker": {
+      "tag": "framepilot-worker:main-100bdd56a558",
+      "id": "sha256:8e7d05572fa3e882bf29fddb75f42216992c38175ddf20e3ad73ba823a4d92a1",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    }
+  },
+  "contextSha256": "0aaa8397023c3690e0f119e359b8d4573f256b86f13d58c080fd4b2908f7d9f7",
+  "runtimeEvidence": "Mac owner reported 85a1fa9c, restarted native Studio/Worker, host ready, 0 active jobs, Studio ready; CLI does not independently attest process source. Stopped Docker images are not native runtime.",
+  "validation": {
+    "verifiedEligibleInventory": 43,
+    "verifiedArtworkBindings": 17,
+    "plannedSeconds": 60,
+    "remaining": "Exact Mac source validation and import/readback, measured captions/audio, real native preview, export, owner editorial review.",
+    "strictCreateNativeVideoRequestSchema": "PASS (assembled cloud source; repeat strict request validation once on Mac at import)",
+    "exportedStoryboardWireSchema": "PASS (Draft 2020-12)",
+    "totalWords": 159,
+    "sceneWordCounts": [
+      23,
+      20,
+      29,
+      21,
+      17,
+      30,
+      19
+    ],
+    "sidecarConsistency": "PASS",
+    "illustrativeOccupancy": "PASS"
+  },
+  "visualAudit": {
+    "families": [
+      "foreground guided flow",
+      "adaptive connected state board with continuation",
+      "illustrative unit comparison",
+      "instructional statements",
+      "integrated foreground code and statement"
+    ],
+    "limitations": [
+      "Silent engineering fixture qualification is not editorial approval.",
+      "Actual code reading time, visual scale and spoken phase timing pending."
+    ]
+  },
+  "newInferenceRequests": 0,
+  "productionMutation": false,
+  "editorialApproval": false,
+  "payloadSha256": {
+    "artwork-selection.json": "21148be48e7cc2225027d6c8d46e2b0ab2a3394badd77c1e187ba3c57de07cd7",
+    "research.md": "f980d3f9acade210d06c633f198202e137008f5204bc41007b212b03bfd29053",
+    "storyboard.json": "33405398ae03d1ede4f0a7ea21fe465ce85f2b762a6dc254a0a21d47ba74fe54",
+    "scene-direction.json": "9b0431624853bc458ad51558db08a967e460402da20695df1d991b5d6674bb40",
+    "narration.md": "5f4a8bd136313382ee6dc0220999a17fe82aa8998592ecc424ebe21689680925",
+    "animation-direction.json": "c0262cb63bf28e66c88d0c7a527cd6fe0b1b620a6f27a7c32ac50cab9098342d"
+  }
+}

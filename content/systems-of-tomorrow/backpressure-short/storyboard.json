@@ -1,0 +1,1128 @@
+{
+  "title": "Backpressure: How Systems Prevent Overload",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Backpressure through a bounded asynchronous image-job queue",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original portrait Mechanism Lab acceptance candidate. Illustrative job counts and rates; Python snippet omits import and setup. Measured local narration and editorial review required. No legacy fallback."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Backpressure: How Systems Prevent Overload",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "backpressure-01",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 8,
+        "narration": "A photo app sends three image jobs to its queue. The worker takes one job. Two jobs are still waiting in the queue.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Jobs arrive faster",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Photo app",
+              "kind": "browser"
+            },
+            {
+              "id": "queue",
+              "label": "Job queue",
+              "kind": "queue"
+            },
+            {
+              "id": "worker",
+              "label": "Image worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "worker",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "A photo app sends three image jobs to its queue."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "The worker takes one job."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "Two jobs are still waiting in the queue."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "framing": "foreground-v1",
+          "intro": "Photo app: illustrative jobs",
+          "groups": [],
+          "actors": [
+            {
+              "nodeId": "producer",
+              "role": "Producer",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "queue",
+              "role": "Bounded waiting",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "worker",
+              "role": "Consumer",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "job1",
+              "label": "J1",
+              "nodeId": "producer",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "job2",
+              "label": "J2",
+              "nodeId": "producer",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "job3",
+              "label": "J3",
+              "nodeId": "producer",
+              "introducedInPhase": 1
+            }
+          ],
+          "phases": [
+            {
+              "phrase": "A photo app sends three image jobs to its queue.",
+              "summary": "Three jobs arrive",
+              "note": "Illustrative image-processing workload",
+              "type": "transfer",
+              "from": "producer",
+              "to": "queue",
+              "tokenIds": [
+                "job1",
+                "job2",
+                "job3"
+              ]
+            },
+            {
+              "phrase": "The worker takes one job.",
+              "summary": "One job starts",
+              "note": "The other jobs remain queued",
+              "type": "transfer",
+              "from": "queue",
+              "to": "worker",
+              "tokenIds": [
+                "job1"
+              ]
+            },
+            {
+              "phrase": "Two jobs are still waiting in the queue.",
+              "summary": "Two still waiting",
+              "note": "Arrival exceeds removal",
+              "type": "hold"
+            }
+          ]
+        }
+      },
+      {
+        "id": "backpressure-02",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 8,
+        "narration": "Two more jobs arrive before the worker takes another. Our waiting queue has only four slots. Now it is full.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A full waiting queue",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Photo app",
+              "kind": "browser"
+            },
+            {
+              "id": "queue",
+              "label": "Job queue",
+              "kind": "queue"
+            },
+            {
+              "id": "worker",
+              "label": "Image worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "worker",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "Two more jobs arrive before the worker takes another."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "Our waiting queue has only four slots. Now it is full."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "intro": "Illustrative queue: four waiting slots",
+          "steps": [
+            {
+              "label": "Fill last slots",
+              "phrase": "Two more jobs arrive before the worker takes another.",
+              "summary": "Two additional jobs",
+              "note": "Four waiting jobs after arrival"
+            },
+            {
+              "label": "Limit reached",
+              "phrase": "Our waiting queue has only four slots. Now it is full.",
+              "summary": "All four slots filled",
+              "note": "Illustrative capacity, not telemetry"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "producer",
+              "cells": [
+                {
+                  "text": "Two more jobs",
+                  "tone": "accent"
+                },
+                {
+                  "text": "Next job ready",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "queue",
+              "cells": [
+                {
+                  "text": "Four jobs waiting",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Full",
+                  "tone": "failure"
+                }
+              ]
+            },
+            {
+              "nodeId": "worker",
+              "cells": [
+                {
+                  "text": "Processing one",
+                  "tone": "success"
+                },
+                {
+                  "text": "Processing one",
+                  "tone": "success"
+                }
+              ]
+            }
+          ],
+          "mechanism": {
+            "version": 1,
+            "composition": {
+              "version": 1,
+              "layout": "adaptive-open",
+              "focus": [
+                "queue",
+                "queue"
+              ],
+              "camera": [
+                [
+                  "producer",
+                  "queue"
+                ],
+                [
+                  "queue"
+                ]
+              ]
+            },
+            "links": [
+              {
+                "from": "producer",
+                "to": "queue",
+                "phases": [
+                  {
+                    "mode": "pass",
+                    "packets": 2
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  }
+                ]
+              },
+              {
+                "from": "queue",
+                "to": "worker",
+                "phases": [
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  }
+                ]
+              }
+            ],
+            "occupancy": [
+              {
+                "nodeId": "queue",
+                "label": "Waiting jobs",
+                "capacity": 4,
+                "used": [
+                  4,
+                  4
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "backpressure-03",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 10,
+        "narration": "The next producer must wait when it tries to add another job. When the worker removes a job, one slot opens. Now the paused producer can enqueue its job.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Wait, drain, resume",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Photo app",
+              "kind": "browser"
+            },
+            {
+              "id": "queue",
+              "label": "Job queue",
+              "kind": "queue"
+            },
+            {
+              "id": "worker",
+              "label": "Image worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "worker",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "The next producer must wait when it tries to add another job."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "When the worker removes a job, one slot opens."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "Now the paused producer can enqueue its job."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "intro": "Illustrative queue: four waiting slots",
+          "steps": [
+            {
+              "label": "Producer waits",
+              "phrase": "The next producer must wait when it tries to add another job.",
+              "summary": "Backpressure at capacity",
+              "note": "No extra job enters the queue"
+            },
+            {
+              "label": "Slot opens",
+              "phrase": "When the worker removes a job, one slot opens.",
+              "summary": "A waiting slot opens",
+              "note": "One job removed, three remain"
+            },
+            {
+              "label": "Producer resumes",
+              "phrase": "Now the paused producer can enqueue its job.",
+              "summary": "Producer resumes",
+              "note": "Four waiting again; worker takes at own pace"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "producer",
+              "cells": [
+                {
+                  "text": "Waiting to put",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Waiting to resume",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Job enqueued",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "queue",
+              "cells": [
+                {
+                  "text": "Full",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Three jobs waiting",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Four jobs waiting",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "worker",
+              "cells": [
+                {
+                  "text": "Processing one",
+                  "tone": "success"
+                },
+                {
+                  "text": "Takes next job",
+                  "tone": "success"
+                },
+                {
+                  "text": "Processing next job",
+                  "tone": "success"
+                }
+              ]
+            }
+          ],
+          "mechanism": {
+            "version": 1,
+            "composition": {
+              "version": 1,
+              "layout": "adaptive-open",
+              "focus": [
+                "producer",
+                "queue",
+                "producer"
+              ],
+              "camera": [
+                [
+                  "producer",
+                  "queue"
+                ],
+                [
+                  "queue",
+                  "worker"
+                ],
+                [
+                  "producer",
+                  "queue"
+                ]
+              ]
+            },
+            "links": [
+              {
+                "from": "producer",
+                "to": "queue",
+                "openingMode": "idle",
+                "phases": [
+                  {
+                    "mode": "blocked",
+                    "packets": 1
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "pass",
+                    "packets": 1
+                  }
+                ]
+              },
+              {
+                "from": "queue",
+                "to": "worker",
+                "openingMode": "idle",
+                "phases": [
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "pass",
+                    "packets": 1
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  }
+                ]
+              }
+            ],
+            "occupancy": [
+              {
+                "nodeId": "queue",
+                "label": "Waiting jobs",
+                "capacity": 4,
+                "used": [
+                  4,
+                  3,
+                  4
+                ],
+                "openingUsed": 4
+              }
+            ]
+          },
+          "continuity": {
+            "previousSceneId": "backpressure-02",
+            "opening": [
+              {
+                "nodeId": "producer",
+                "cell": {
+                  "text": "Next job ready",
+                  "tone": "pending"
+                }
+              },
+              {
+                "nodeId": "queue",
+                "cell": {
+                  "text": "Full",
+                  "tone": "failure"
+                }
+              },
+              {
+                "nodeId": "worker",
+                "cell": {
+                  "text": "Processing one",
+                  "tone": "success"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "backpressure-04",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 8,
+        "narration": "At five arrivals and two removals per second, the backlog grows. That adds three waiting jobs each second, without a limit.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The rate mismatch",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Photo app",
+              "kind": "browser"
+            },
+            {
+              "id": "worker",
+              "label": "Image worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "worker",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "At five arrivals and two removals per second, the backlog grows."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "That adds three waiting jobs each second, without a limit."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative rates without admission control",
+          "phases": [
+            {
+              "phrase": "At five arrivals and two removals per second, the backlog grows.",
+              "summary": "Five versus two",
+              "note": "Assume steady rates",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Jobs per second",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "job",
+                  "rows": [
+                    {
+                      "label": "Arrive",
+                      "count": 5,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Remove",
+                      "count": 2,
+                      "tone": "success"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "That adds three waiting jobs each second, without a limit.",
+              "summary": "Three extra per second",
+              "note": "Five minus two equals three",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Jobs per second",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "job",
+                  "rows": [
+                    {
+                      "label": "Arrive",
+                      "count": 5,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Remove",
+                      "count": 2,
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Backlog growth",
+                      "count": 3,
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "backpressure-05",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 7,
+        "narration": "Backpressure slows the producer when the queue is full. It does not magically make the worker faster.",
+        "props": {
+          "objectVersion": 1,
+          "title": "What backpressure does",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Photo app",
+              "kind": "browser"
+            },
+            {
+              "id": "worker",
+              "label": "Image worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "worker",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "Backpressure slows the producer when the queue is full."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "It does not magically make the worker faster."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "presentation": "instructional-v1",
+          "intro": "Control upstream demand",
+          "phases": [
+            {
+              "phrase": "Backpressure slows the producer when the queue is full.",
+              "summary": "Control arrivals",
+              "note": "Bound the waiting queue",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Backpressure",
+                  "tone": "accent",
+                  "body": "Pause the producer at capacity"
+                }
+              ]
+            },
+            {
+              "phrase": "It does not magically make the worker faster.",
+              "summary": "Capacity is unchanged",
+              "note": "Consumer speed is a separate constraint",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Separate concern",
+                  "tone": "neutral",
+                  "body": "Worker speed stays unchanged"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "backpressure-06",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 12,
+        "narration": "In Python, create an async queue with four waiting slots. Await put to add a job to the queue. If it is full, that call waits until space becomes available.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A bounded async queue",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Photo app",
+              "kind": "browser"
+            },
+            {
+              "id": "queue",
+              "label": "Job queue",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "queue"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "In Python, create an async queue with four waiting slots."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "Await put to add a job to the queue."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "If it is full, that call waits until space becomes available."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1",
+          "intro": "Inside an async producer; import omitted",
+          "phases": [
+            {
+              "phrase": "In Python, create an async queue with four waiting slots.",
+              "summary": "Set capacity",
+              "note": "Only four queued items",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Python: async queue",
+                  "tone": "accent",
+                  "language": "Python",
+                  "lines": [
+                    "queue = asyncio.Queue(maxsize=4)",
+                    "await queue.put(job)"
+                  ],
+                  "highlightLines": [
+                    1
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "queue"
+              }
+            },
+            {
+              "phrase": "Await put to add a job to the queue.",
+              "summary": "Await admission",
+              "note": "The producer may suspend",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Python: async queue",
+                  "tone": "accent",
+                  "language": "Python",
+                  "lines": [
+                    "queue = asyncio.Queue(maxsize=4)",
+                    "await queue.put(job)"
+                  ],
+                  "highlightLines": [
+                    2
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "producer"
+              }
+            },
+            {
+              "phrase": "If it is full, that call waits until space becomes available.",
+              "summary": "Wait when full",
+              "note": "Complete snippet remains visible",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Python: async queue",
+                  "tone": "accent",
+                  "language": "Python",
+                  "lines": [
+                    "queue = asyncio.Queue(maxsize=4)",
+                    "await queue.put(job)"
+                  ],
+                  "highlightLines": [
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "queue"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "backpressure-07",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 7,
+        "narration": "The result is bounded waiting work in that queue. You still need deadlines and a plan for excess demand.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Bound the queue, not demand",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "label": "Job queue",
+              "kind": "queue"
+            },
+            {
+              "id": "worker",
+              "label": "Image worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "worker",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "queue",
+              "phrase": "The result is bounded waiting work in that queue."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "worker",
+              "phrase": "You still need deadlines and a plan for excess demand."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1",
+          "intro": "A bounded queue is one protection",
+          "phases": [
+            {
+              "phrase": "The result is bounded waiting work in that queue.",
+              "summary": "Bounded waiting",
+              "note": "The worker still processes jobs",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "At most four waiting",
+                  "tone": "success",
+                  "body": "One bounded queue; in-flight work is separate"
+                }
+              ],
+              "focus": {
+                "actorId": "queue"
+              }
+            },
+            {
+              "phrase": "You still need deadlines and a plan for excess demand.",
+              "summary": "Protect the whole system",
+              "note": "Waiting producers may accumulate",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Bound demand too",
+                  "tone": "pending",
+                  "body": "Deadline, reject or shed excess load"
+                }
+              ],
+              "focus": {
+                "actorId": "worker"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
