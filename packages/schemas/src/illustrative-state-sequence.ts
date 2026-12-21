@@ -83,6 +83,7 @@ export const StateSequenceDetailSchema = z.strictObject({
   kind: z.literal("state-sequence-v1"),
   presentation: z.enum(["layered-actors-v1", "mechanism-board-v1"]).optional(),
   direction: z.literal("guided-v1").optional(),
+  motion: z.literal("action-only-v1").optional(),
   mechanism: MechanismDetailSchema.optional(),
   continuity: z
     .strictObject({
@@ -159,6 +160,12 @@ export function stateSequenceIssue(
   )
     return "Mechanism board continuity requires one ordered opening cell per actor.";
   const mechanism = detail.mechanism;
+  if (
+    detail.motion === "action-only-v1" &&
+    mechanism?.composition?.layout === "adaptive-open" &&
+    mechanism.composition.camera.some((group) => group !== null)
+  )
+    return "Action-only motion requires null camera groups; select a deliberate camera shot separately.";
   if (mechanism) {
     if (detail.presentation !== "mechanism-board-v1")
       return "Connected mechanisms require the mechanism board presentation.";

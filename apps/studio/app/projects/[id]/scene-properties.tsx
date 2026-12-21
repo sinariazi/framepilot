@@ -300,6 +300,16 @@ export function SceneProperties({
                   Edit the authored storyboard to change phase bindings.
                 </p>
               )}
+            {(scene.conceptualDetail?.kind === "flow-v2" ||
+              scene.conceptualDetail?.kind === "state-sequence-v1" ||
+              scene.conceptualDetail?.kind === "comparison-v2") &&
+              scene.conceptualDetail.motion === "action-only-v1" && (
+                <p>
+                  Action-only motion: stable framing and artwork scale; measured
+                  transfers, state changes and highlights remain active. Edit
+                  the authored storyboard to change this policy.
+                </p>
+              )}
             {scene.actorArtwork?.version === 2 &&
               (scene.conceptualDetail?.kind === "flow-v2" ||
                 (scene.conceptualDetail?.kind === "state-sequence-v1" &&

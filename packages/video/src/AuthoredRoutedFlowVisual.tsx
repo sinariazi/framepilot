@@ -173,13 +173,17 @@ export function AuthoredRoutedFlowVisual({
   const focusIds = new Set(
     phase ? flowTransfers(phase).flatMap((m) => [m.from, m.to]) : [],
   );
-  const camera = guided
-    ? guidedCameraBounds(
-        bounds,
-        layout.nodes.filter((n) => focusIds.has(n.id)).map((n) => n.rect),
-        shotProgress,
-      )
-    : bounds;
+  const actionOnly = detail.motion === "action-only-v1";
+  const camera =
+    guided && !actionOnly
+      ? guidedCameraBounds(
+          bounds,
+          layout.nodes.filter((n) => focusIds.has(n.id)).map((n) => n.rect),
+          shotProgress,
+        )
+      : guided
+        ? guidedCameraBounds(bounds, [], 0)
+        : bounds;
   const composed = actorArtwork !== undefined;
   const separated = actorArtwork?.version === 2;
   const foregroundFraming =
@@ -447,7 +451,7 @@ export function AuthoredRoutedFlowVisual({
                       />
                     )}
                     <g
-                      transform={`translate(${iconX} ${iconY})${guided && active ? " scale(" + guidedActorScale(shotProgress) + ")" : ""}`}
+                      transform={`translate(${iconX} ${iconY})${guided && active && !actionOnly ? " scale(" + guidedActorScale(shotProgress) + ")" : ""}`}
                     >
                       <ActorArtworkGraphic
                         selection={selection}

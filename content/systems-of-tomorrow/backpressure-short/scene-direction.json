@@ -1,20 +1,18 @@
 [
   {
-    "sceneId": "backpressure-01",
-    "title": "Jobs arrive faster",
-    "durationSec": 8,
-    "treatment": "flow-v2",
-    "composition": "foreground-v1",
+    "sceneId": "backpressure-04",
+    "title": "Why queues grow",
+    "durationSec": 10,
+    "treatment": "comparison-v2",
+    "composition": "evidence-first",
+    "shot": "Evidence-first hook",
+    "whyThisComposition": "A count comparison makes the arrival/removal mismatch immediately visible; a generic actor flow would delay the numerical point.",
+    "camera": "locked; no specific detail requires a camera move",
     "actors": [
       {
         "id": "producer",
         "label": "Photo app",
         "kind": "browser"
-      },
-      {
-        "id": "queue",
-        "label": "Job queue",
-        "kind": "queue"
       },
       {
         "id": "worker",
@@ -24,60 +22,83 @@
     ],
     "progression": [
       {
-        "phrase": "A photo app sends three image jobs to its queue.",
-        "summary": "Three jobs arrive",
-        "note": "Illustrative image-processing workload",
-        "type": "transfer",
-        "from": "producer",
-        "to": "queue",
-        "tokenIds": [
-          "job1",
-          "job2",
-          "job3"
+        "phrase": "Imagine a photo app sending five image jobs per second, while its worker removes only two.",
+        "summary": "Five versus two",
+        "note": "Assume steady rates",
+        "panels": [
+          {
+            "type": "unit-stack-v1",
+            "title": "Jobs per second",
+            "tone": "accent",
+            "provenance": {
+              "kind": "illustrative"
+            },
+            "unit": "job",
+            "rows": [
+              {
+                "label": "Arrive",
+                "count": 5,
+                "tone": "accent"
+              },
+              {
+                "label": "Remove",
+                "count": 2,
+                "tone": "success"
+              }
+            ]
+          }
         ]
       },
       {
-        "phrase": "The worker takes one job.",
-        "summary": "One job starts",
-        "note": "The other jobs remain queued",
-        "type": "transfer",
-        "from": "queue",
-        "to": "worker",
-        "tokenIds": [
-          "job1"
+        "phrase": "Without admission control, three extra jobs join the backlog every second.",
+        "summary": "Three extra per second",
+        "note": "Five minus two equals three",
+        "panels": [
+          {
+            "type": "unit-stack-v1",
+            "title": "Jobs per second",
+            "tone": "accent",
+            "provenance": {
+              "kind": "illustrative"
+            },
+            "unit": "job",
+            "rows": [
+              {
+                "label": "Arrive",
+                "count": 5,
+                "tone": "accent"
+              },
+              {
+                "label": "Remove",
+                "count": 2,
+                "tone": "success"
+              },
+              {
+                "label": "Backlog growth",
+                "count": 3,
+                "tone": "failure"
+              }
+            ]
+          }
         ]
-      },
-      {
-        "phrase": "Two jobs are still waiting in the queue.",
-        "summary": "Two still waiting",
-        "note": "Arrival exceeds removal",
-        "type": "hold"
       }
     ],
-    "review": "Opening photo-app actor dominates; show exactly three arrivals, one removal, two remaining; no token crosses actor labels."
+    "review": "Stable full-width unit stack; reveal only the reached counts."
   },
   {
     "sceneId": "backpressure-02",
-    "title": "A full waiting queue",
-    "durationSec": 8,
+    "title": "Four waiting slots",
+    "durationSec": 12,
     "treatment": "state-sequence-v1",
     "composition": {
       "version": 1,
       "layout": "adaptive-open",
-      "focus": [
-        "queue",
-        "queue"
-      ],
-      "camera": [
-        [
-          "producer",
-          "queue"
-        ],
-        [
-          "queue"
-        ]
-      ]
+      "focus": ["queue", "queue"],
+      "camera": [null, null]
     },
+    "shot": "Continuous bounded queue: fill",
+    "whyThisComposition": "Four visible slots are the subject, and the same three actors will remain in place through the blocking demonstration.",
+    "camera": "locked; no specific detail requires a camera move",
     "actors": [
       {
         "id": "producer",
@@ -97,48 +118,34 @@
     ],
     "progression": [
       {
-        "label": "Fill last slots",
-        "phrase": "Two more jobs arrive before the worker takes another.",
-        "summary": "Two additional jobs",
-        "note": "Four waiting jobs after arrival"
+        "label": "First two slots",
+        "phrase": "Two jobs arrive while the worker is busy.",
+        "summary": "Two jobs waiting",
+        "note": "Illustrative bounded queue"
       },
       {
-        "label": "Limit reached",
-        "phrase": "Our waiting queue has only four slots. Now it is full.",
-        "summary": "All four slots filled",
-        "note": "Illustrative capacity, not telemetry"
+        "label": "Last two slots",
+        "phrase": "Two more arrive, filling the last two slots.",
+        "summary": "Queue reaches capacity",
+        "note": "Four waiting, worker still busy"
       }
     ],
-    "review": "Same sample actors, queue four waiting slots; first phase adds two to prior two. Hold full state clearly; worker still processing prior job."
+    "review": "No zoom; packets and occupancy changes convey action."
   },
   {
     "sceneId": "backpressure-03",
     "title": "Wait, drain, resume",
-    "durationSec": 10,
+    "durationSec": 14,
     "treatment": "state-sequence-v1",
     "composition": {
       "version": 1,
       "layout": "adaptive-open",
-      "focus": [
-        "producer",
-        "queue",
-        "producer"
-      ],
-      "camera": [
-        [
-          "producer",
-          "queue"
-        ],
-        [
-          "queue",
-          "worker"
-        ],
-        [
-          "producer",
-          "queue"
-        ]
-      ]
+      "focus": ["producer", "queue", "producer"],
+      "camera": [null, null, null]
     },
+    "shot": "Continuous bounded queue: block and release",
+    "whyThisComposition": "Preserve exact final cells, link modes, layout and artwork from the preceding scene; a cutaway would hide the cause of the blocked attempt.",
+    "camera": "locked; no specific detail requires a camera move",
     "actors": [
       {
         "id": "producer",
@@ -176,145 +183,17 @@
         "note": "Four waiting again; worker takes at own pace"
       }
     ],
-    "review": "Continue exact prior states. Block attempt at queue boundary, never count it as admitted. One dequeue frees exactly one slot; then one enqueue. Verify no premature resume."
-  },
-  {
-    "sceneId": "backpressure-04",
-    "title": "The rate mismatch",
-    "durationSec": 8,
-    "treatment": "comparison-v2",
-    "composition": "evidence comparison",
-    "actors": [
-      {
-        "id": "producer",
-        "label": "Photo app",
-        "kind": "browser"
-      },
-      {
-        "id": "worker",
-        "label": "Image worker",
-        "kind": "server"
-      }
-    ],
-    "progression": [
-      {
-        "phrase": "At five arrivals and two removals per second, the backlog grows.",
-        "summary": "Five versus two",
-        "note": "Assume steady rates",
-        "panels": [
-          {
-            "type": "unit-stack-v1",
-            "title": "Jobs per second",
-            "tone": "accent",
-            "provenance": {
-              "kind": "illustrative"
-            },
-            "unit": "job",
-            "rows": [
-              {
-                "label": "Arrive",
-                "count": 5,
-                "tone": "accent"
-              },
-              {
-                "label": "Remove",
-                "count": 2,
-                "tone": "success"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "phrase": "That adds three waiting jobs each second, without a limit.",
-        "summary": "Three extra per second",
-        "note": "Five minus two equals three",
-        "panels": [
-          {
-            "type": "unit-stack-v1",
-            "title": "Jobs per second",
-            "tone": "accent",
-            "provenance": {
-              "kind": "illustrative"
-            },
-            "unit": "job",
-            "rows": [
-              {
-                "label": "Arrive",
-                "count": 5,
-                "tone": "accent"
-              },
-              {
-                "label": "Remove",
-                "count": 2,
-                "tone": "success"
-              },
-              {
-                "label": "Backlog growth",
-                "count": 3,
-                "tone": "failure"
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "review": "Independent illustrative rate comparison, not a measured benchmark or continuation of discrete queue sample. Count tiles and legibility."
-  },
-  {
-    "sceneId": "backpressure-05",
-    "title": "What backpressure does",
-    "durationSec": 7,
-    "treatment": "comparison-v2",
-    "composition": "instructional-v1",
-    "actors": [
-      {
-        "id": "producer",
-        "label": "Photo app",
-        "kind": "browser"
-      },
-      {
-        "id": "worker",
-        "label": "Image worker",
-        "kind": "server"
-      }
-    ],
-    "progression": [
-      {
-        "phrase": "Backpressure slows the producer when the queue is full.",
-        "summary": "Control arrivals",
-        "note": "Bound the waiting queue",
-        "panels": [
-          {
-            "type": "statement",
-            "title": "Backpressure",
-            "tone": "accent",
-            "body": "Pause the producer at capacity"
-          }
-        ]
-      },
-      {
-        "phrase": "It does not magically make the worker faster.",
-        "summary": "Capacity is unchanged",
-        "note": "Consumer speed is a separate constraint",
-        "panels": [
-          {
-            "type": "statement",
-            "title": "Separate concern",
-            "tone": "neutral",
-            "body": "Worker speed stays unchanged"
-          }
-        ]
-      }
-    ],
-    "review": "Use large focused statement; no claim that throughput rises, no invented performance numbers."
+    "review": "No zoom; blocked packet stops, a dequeue opens space, a later put succeeds."
   },
   {
     "sceneId": "backpressure-06",
     "title": "A bounded async queue",
-    "durationSec": 12,
+    "durationSec": 15,
     "treatment": "comparison-v2",
-    "composition": "foreground-v1",
+    "composition": "instructional-v1",
+    "shot": "Code-first close composition",
+    "whyThisComposition": "The two Python lines are the subject. A full-size instructional shot is more readable than another diagram with small code.",
+    "camera": "locked; no specific detail requires a camera move",
     "actors": [
       {
         "id": "producer",
@@ -342,14 +221,9 @@
               "queue = asyncio.Queue(maxsize=4)",
               "await queue.put(job)"
             ],
-            "highlightLines": [
-              1
-            ]
+            "highlightLines": [1]
           }
-        ],
-        "focus": {
-          "actorId": "queue"
-        }
+        ]
       },
       {
         "phrase": "Await put to add a job to the queue.",
@@ -365,14 +239,9 @@
               "queue = asyncio.Queue(maxsize=4)",
               "await queue.put(job)"
             ],
-            "highlightLines": [
-              2
-            ]
+            "highlightLines": [2]
           }
-        ],
-        "focus": {
-          "actorId": "producer"
-        }
+        ]
       },
       {
         "phrase": "If it is full, that call waits until space becomes available.",
@@ -388,25 +257,22 @@
               "queue = asyncio.Queue(maxsize=4)",
               "await queue.put(job)"
             ],
-            "highlightLines": [
-              1,
-              2
-            ]
+            "highlightLines": [1, 2]
           }
-        ],
-        "focus": {
-          "actorId": "queue"
-        }
+        ]
       }
     ],
-    "review": "Read complete code at phone width, lines stay stable and highlights follow narration. No movement while full; snippet is explanatory, not executed. Import asyncio and job definition omitted."
+    "review": "Keep full snippet visible; use line highlighting only."
   },
   {
     "sceneId": "backpressure-07",
-    "title": "Bound the queue, not demand",
-    "durationSec": 7,
+    "title": "What is actually bounded?",
+    "durationSec": 9,
     "treatment": "comparison-v2",
-    "composition": "foreground-v1",
+    "composition": "evidence-first",
+    "shot": "Decision record",
+    "whyThisComposition": "The distinction between waiting queue and total resource usage is the payoff; a record table communicates the three scope limits without replaying the mechanism.",
+    "camera": "locked; no specific detail requires a camera move",
     "actors": [
       {
         "id": "queue",
@@ -421,38 +287,50 @@
     ],
     "progression": [
       {
-        "phrase": "The result is bounded waiting work in that queue.",
-        "summary": "Bounded waiting",
-        "note": "The worker still processes jobs",
+        "phrase": "Only waiting items inside this queue are bounded.",
+        "summary": "Queue capacity",
+        "note": "This is a waiting-item bound",
         "panels": [
           {
-            "type": "statement",
-            "title": "At most four waiting",
-            "tone": "success",
-            "body": "One bounded queue; in-flight work is separate"
+            "type": "records",
+            "title": "Scope of the bound",
+            "tone": "accent",
+            "provenance": {
+              "kind": "illustrative"
+            },
+            "columns": ["Resource", "Bound"],
+            "rows": [
+              ["Queued items", "At most four"],
+              ["Waiting producers", "Not bounded by queue"],
+              ["Work in progress", "Separate limit"]
+            ],
+            "highlightRows": [1]
           }
-        ],
-        "focus": {
-          "actorId": "queue"
-        }
+        ]
       },
       {
-        "phrase": "You still need deadlines and a plan for excess demand.",
-        "summary": "Protect the whole system",
-        "note": "Waiting producers may accumulate",
+        "phrase": "Waiting producers and in-flight work still need limits, deadlines, or load shedding.",
+        "summary": "Whole-system limits",
+        "note": "Separate admission and execution controls",
         "panels": [
           {
-            "type": "statement",
-            "title": "Bound demand too",
-            "tone": "pending",
-            "body": "Deadline, reject or shed excess load"
+            "type": "records",
+            "title": "Scope of the bound",
+            "tone": "accent",
+            "provenance": {
+              "kind": "illustrative"
+            },
+            "columns": ["Resource", "Bound"],
+            "rows": [
+              ["Queued items", "At most four"],
+              ["Waiting producers", "Not bounded by queue"],
+              ["Work in progress", "Separate limit"]
+            ],
+            "highlightRows": [2, 3]
           }
-        ],
-        "focus": {
-          "actorId": "worker"
-        }
+        ]
       }
     ],
-    "review": "Closing takeaway resolves hook; do not imply bounded total unfinished work, increased capacity, or automatic rejection."
+    "review": "No zoom; highlight first the queue bound, then the separate controls."
   }
 ]

@@ -67,6 +67,7 @@ export type FlowDetail = z.infer<typeof FlowDetailSchema>;
 export const RoutedFlowDetailSchema = z.strictObject({
   kind: z.literal("flow-v2"),
   direction: z.literal("guided-v1").optional(),
+  motion: z.literal("action-only-v1").optional(),
   framing: z.literal("foreground-v1").optional(),
   ...shared,
   // Omitted = inventory already present before narration. A positive, one-based

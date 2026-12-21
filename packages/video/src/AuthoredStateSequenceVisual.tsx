@@ -198,6 +198,7 @@ export function AuthoredStateSequenceVisual({
               color: palette[cell.tone],
             }))}
             mechanism={detail.mechanism}
+            actionOnly={detail.motion === "action-only-v1"}
             active={active}
             progress={travelProgress}
             moving={moving}
@@ -224,6 +225,7 @@ export function AuthoredStateSequenceVisual({
             fontFamily={fontFamily}
             step={step?.label}
             guided={guided}
+            actionOnly={detail.motion === "action-only-v1"}
           />
         ) : layered ? (
           <LayeredStateVisual

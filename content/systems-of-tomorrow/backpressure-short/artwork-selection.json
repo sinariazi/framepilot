@@ -2,22 +2,13 @@
   "family": "framepilot-contextual-v1",
   "selection": [
     {
-      "sceneId": "backpressure-01",
+      "sceneId": "backpressure-04",
       "nodes": [
         {
           "nodeId": "producer",
           "assetId": "contextual:browser",
           "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11",
           "role": "browser",
-          "source": "Original FramePilot illustration",
-          "license": "MIT",
-          "rights": "Source verified; actual export editorial and rights review pending"
-        },
-        {
-          "nodeId": "queue",
-          "assetId": "contextual:queue",
-          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
-          "role": "queue",
           "source": "Original FramePilot illustration",
           "license": "MIT",
           "rights": "Source verified; actual export editorial and rights review pending"
@@ -82,52 +73,6 @@
           "assetId": "contextual:queue",
           "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
           "role": "queue",
-          "source": "Original FramePilot illustration",
-          "license": "MIT",
-          "rights": "Source verified; actual export editorial and rights review pending"
-        },
-        {
-          "nodeId": "worker",
-          "assetId": "contextual:worker",
-          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
-          "role": "server",
-          "source": "Original FramePilot illustration",
-          "license": "MIT",
-          "rights": "Source verified; actual export editorial and rights review pending"
-        }
-      ]
-    },
-    {
-      "sceneId": "backpressure-04",
-      "nodes": [
-        {
-          "nodeId": "producer",
-          "assetId": "contextual:browser",
-          "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11",
-          "role": "browser",
-          "source": "Original FramePilot illustration",
-          "license": "MIT",
-          "rights": "Source verified; actual export editorial and rights review pending"
-        },
-        {
-          "nodeId": "worker",
-          "assetId": "contextual:worker",
-          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
-          "role": "server",
-          "source": "Original FramePilot illustration",
-          "license": "MIT",
-          "rights": "Source verified; actual export editorial and rights review pending"
-        }
-      ]
-    },
-    {
-      "sceneId": "backpressure-05",
-      "nodes": [
-        {
-          "nodeId": "producer",
-          "assetId": "contextual:browser",
-          "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11",
-          "role": "browser",
           "source": "Original FramePilot illustration",
           "license": "MIT",
           "rights": "Source verified; actual export editorial and rights review pending"

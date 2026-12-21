@@ -1,5 +1,5 @@
 {
-  "status": "Authored production acceptance candidate; actual measured export and owner editorial decision pending",
+  "status": "Revised topic-led candidate, pending native action-only runtime, fresh authoring export and actual editorial review",
   "channelId": "systems-of-tomorrow",
   "channelEditVersion": 2,
   "editorialStyleVersion": 3,
@@ -31,46 +31,44 @@
   "runtimeEvidence": "Mac owner reported 85a1fa9c, restarted native Studio/Worker, host ready, 0 active jobs, Studio ready; CLI does not independently attest process source. Stopped Docker images are not native runtime.",
   "validation": {
     "verifiedEligibleInventory": 43,
-    "verifiedArtworkBindings": 17,
+    "verifiedArtworkBindings": 12,
     "plannedSeconds": 60,
-    "remaining": "Exact Mac source validation and import/readback, measured captions/audio, real native preview, export, owner editorial review.",
-    "strictCreateNativeVideoRequestSchema": "PASS (assembled cloud source; repeat strict request validation once on Mac at import)",
-    "exportedStoryboardWireSchema": "PASS (Draft 2020-12)",
-    "totalWords": 159,
+    "remaining": "Fresh runtime and wire/schema reconciliation; normal Studio successor/draft readback and actual measured playback.",
+    "strictCreateNativeVideoRequestSchema": "PASS on Mac with action-only motion implementation",
+    "exportedStoryboardWireSchema": "PENDING: original context predates action-only motion; reconcile fresh wire on Mac before import",
+    "totalWords": 133,
     "sceneWordCounts": [
-      23,
-      20,
+      27,
+      27,
       29,
-      21,
-      17,
       30,
-      19
+      20
     ],
-    "sidecarConsistency": "PASS",
-    "illustrativeOccupancy": "PASS"
+    "sidecarConsistency": "PASS (regenerated from exact scene data)",
+    "illustrativeOccupancy": "PASS (2,4,4,3,4; blocked insertion does not increase occupancy)"
   },
   "visualAudit": {
     "families": [
-      "foreground guided flow",
-      "adaptive connected state board with continuation",
-      "illustrative unit comparison",
-      "instructional statements",
-      "integrated foreground code and statement"
+      "evidence-first numeric cold open",
+      "continuous connected mechanism locked camera",
+      "full-width code-first",
+      "scope record table"
     ],
     "limitations": [
-      "Silent engineering fixture qualification is not editorial approval.",
-      "Actual code reading time, visual scale and spoken phase timing pending."
+      "No actual audiovisual render yet.",
+      "Existing approved style/inventory unchanged; fresh wire after shared motion patch required."
     ]
   },
   "newInferenceRequests": 0,
   "productionMutation": false,
   "editorialApproval": false,
   "payloadSha256": {
-    "artwork-selection.json": "21148be48e7cc2225027d6c8d46e2b0ab2a3394badd77c1e187ba3c57de07cd7",
-    "research.md": "f980d3f9acade210d06c633f198202e137008f5204bc41007b212b03bfd29053",
-    "storyboard.json": "33405398ae03d1ede4f0a7ea21fe465ce85f2b762a6dc254a0a21d47ba74fe54",
-    "scene-direction.json": "9b0431624853bc458ad51558db08a967e460402da20695df1d991b5d6674bb40",
-    "narration.md": "5f4a8bd136313382ee6dc0220999a17fe82aa8998592ecc424ebe21689680925",
-    "animation-direction.json": "c0262cb63bf28e66c88d0c7a527cd6fe0b1b620a6f27a7c32ac50cab9098342d"
-  }
+    "artwork-selection.json": "b8117514dfc654a3bb9a77ce1b2034d473796e3e4baaa5f07725d0a48e5d9c07",
+    "research.md": "23019e80785d5010f06a87bf759bfb7f1339930ba524b4970477c79cdbb94044",
+    "storyboard.json": "d0b835590ac019cc067d275873251751b15aee2d8018196e7c74d06423cedb2c",
+    "scene-direction.json": "aeb21a09210de1d5565d59fb9b099bfc15c6dfd517a5ddc9c8940d64ab552c5e",
+    "narration.md": "027d91a2339965281caef600b411ca9cf940403137d36adc012727485a2747ac",
+    "animation-direction.json": "cb3450115f040423aed2209c69722bf4727e7d8cb57d42b8505a2915bbb33223"
+  },
+  "previousContextOnly": true
 }

@@ -7,6 +7,7 @@ import {
   ThemeSchema,
   flowWindows,
   comparisonWindows,
+  stateSequenceWindows,
   routedFlowLayoutInput,
   ObjectDiagramPropsSchema,
 } from "@framepilot/schemas";
@@ -33,6 +34,7 @@ import { integratedLayout } from "./IntegratedInstructionalVisual.tsx";
 import fixture from "../../../examples/persistent-artwork-qualification.json";
 import cache from "../../../content/systems-of-tomorrow/cache-stale-data-short/storyboard.json";
 import integrated from "../../../examples/integrated-artwork-qualification.json";
+import connected from "../../../examples/connected-mechanism-qualification.json";
 import themeInput from "../../../examples/theme.json";
 vi.mock("remotion", async (importOriginal) => {
   const actual = await importOriginal<typeof import("remotion")>();
@@ -89,7 +91,9 @@ function markup(
       ? flowWindows(d, captions, 30, durationInFrames)
       : d.kind === "comparison-v2"
         ? comparisonWindows(d, captions, 30, durationInFrames)
-        : [];
+        : d.kind === "state-sequence-v1"
+          ? stateSequenceWindows(d, captions, 30, durationInFrames)
+          : [];
   return {
     windows,
     durationInFrames,
@@ -262,4 +266,114 @@ describe("foreground composition", () => {
           );
         },
       );
+});
+
+describe("action-only motion", () => {
+  for (const portrait of [true, false]) {
+    it(
+      "locks guided flow camera for two unrelated examples while tokens move " +
+        portrait,
+      () => {
+        for (const raw of rawFlows) {
+          const s = foreground(raw);
+          if (s.conceptualDetail?.kind !== "flow-v2") throw Error();
+          s.conceptualDetail.motion = "action-only-v1";
+          const { render, windows } = markup(
+            SceneSchema.parse(s),
+            portrait,
+            true,
+          );
+          const first = windows[0]!;
+          const frames = [
+            first.startFrame,
+            Math.floor((first.startFrame + first.endFrame) / 2),
+            first.endFrame - 1,
+          ];
+          const svg = frames.map(render);
+          const viewboxes = svg.map((x) =>
+            [...x.matchAll(/viewBox="([^"]+)"/g)].map((m) => m[1]),
+          );
+          expect(viewboxes[0]).toEqual(viewboxes[1]);
+          expect(viewboxes[0]).toEqual(viewboxes[2]);
+          expect(svg[0]).not.toEqual(svg[1]);
+          delete s.conceptualDetail.motion;
+          const legacy = markup(SceneSchema.parse(s), portrait, true).render;
+          expect(
+            [...legacy(frames[0]!).matchAll(/viewBox="([^"]+)"/g)].map(
+              (m) => m[1],
+            ),
+          ).not.toEqual(
+            [...legacy(frames[1]!).matchAll(/viewBox="([^"]+)"/g)].map(
+              (m) => m[1],
+            ),
+          );
+        }
+      },
+    );
+    it(
+      "keeps integrated actor scale fixed across measured phases " + portrait,
+      () => {
+        const raw = structuredClone(integrated.scenes[0]!);
+        const s = SceneSchema.parse({
+          ...raw,
+          conceptualDetail: {
+            ...raw.conceptualDetail,
+            framing: "foreground-v1",
+            motion: "action-only-v1",
+          },
+        });
+        const { render, windows } = markup(s, portrait, true);
+        for (const window of windows) {
+          const x = render(
+            Math.floor((window.startFrame + window.endFrame) / 2),
+          );
+          const scales = [
+            ...x.matchAll(/data-integrated-art-scale="([^"]+)"/g),
+          ].map((m) => m[1]);
+          expect(scales).toEqual(["1.00000", "1.00000"]);
+        }
+      },
+    );
+    it(
+      "locks the connected camera without discarding the measured state " +
+        portrait,
+      () => {
+        const raw = structuredClone(connected.scenes[0]!);
+        const d = raw.conceptualDetail;
+        const focus = d.steps.map(() => d.rows[0]!.nodeId);
+        const camera = d.steps.map(() => null);
+        const detail = {
+          ...d,
+          motion: "action-only-v1",
+          mechanism: {
+            ...d.mechanism,
+            composition: { version: 1, layout: "adaptive-open", focus, camera },
+          },
+        };
+        const s = SceneSchema.parse({ ...raw, conceptualDetail: detail });
+        const { render, windows } = markup(s, portrait, true);
+        for (const window of windows) {
+          const x = render(
+            Math.floor((window.startFrame + window.endFrame) / 2),
+          );
+          expect(x).toContain('data-camera-scale="1.00000"');
+        }
+        expect(
+          SceneSchema.safeParse({
+            ...raw,
+            conceptualDetail: {
+              ...detail,
+              mechanism: {
+                ...detail.mechanism,
+                composition: {
+                  ...detail.mechanism.composition,
+                  camera: d.steps.map(() => [d.rows[0]!.nodeId]),
+                },
+              },
+            },
+          }).success,
+        ).toBe(false);
+      },
+    );
+  }
 });

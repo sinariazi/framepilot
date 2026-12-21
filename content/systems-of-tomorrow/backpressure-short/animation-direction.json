@@ -1,102 +1,90 @@
 [
   {
-    "sceneId": "backpressure-01",
+    "sceneId": "backpressure-04",
     "authoredMotion": {
       "version": 1,
       "anchors": [
         {
           "type": "highlight",
           "nodeId": "producer",
-          "phrase": "A photo app sends three image jobs to its queue."
+          "phrase": "Imagine a photo app sending five image jobs per second, while its worker removes only two."
         },
         {
           "type": "highlight",
           "nodeId": "worker",
-          "phrase": "The worker takes one job."
-        },
-        {
-          "type": "highlight",
-          "nodeId": "queue",
-          "phrase": "Two jobs are still waiting in the queue."
+          "phrase": "Without admission control, three extra jobs join the backlog every second."
         }
       ]
     },
     "conceptualDetail": {
-      "kind": "flow-v2",
-      "direction": "guided-v1",
-      "framing": "foreground-v1",
-      "intro": "Photo app: illustrative jobs",
-      "groups": [],
-      "actors": [
-        {
-          "nodeId": "producer",
-          "role": "Producer",
-          "tone": "neutral"
-        },
-        {
-          "nodeId": "queue",
-          "role": "Bounded waiting",
-          "tone": "accent"
-        },
-        {
-          "nodeId": "worker",
-          "role": "Consumer",
-          "tone": "neutral"
-        }
-      ],
-      "tokens": [
-        {
-          "id": "job1",
-          "label": "J1",
-          "nodeId": "producer",
-          "introducedInPhase": 1
-        },
-        {
-          "id": "job2",
-          "label": "J2",
-          "nodeId": "producer",
-          "introducedInPhase": 1
-        },
-        {
-          "id": "job3",
-          "label": "J3",
-          "nodeId": "producer",
-          "introducedInPhase": 1
-        }
-      ],
+      "kind": "comparison-v2",
+      "intro": "Illustrative rates without admission control",
       "phases": [
         {
-          "phrase": "A photo app sends three image jobs to its queue.",
-          "summary": "Three jobs arrive",
-          "note": "Illustrative image-processing workload",
-          "type": "transfer",
-          "from": "producer",
-          "to": "queue",
-          "tokenIds": [
-            "job1",
-            "job2",
-            "job3"
+          "phrase": "Imagine a photo app sending five image jobs per second, while its worker removes only two.",
+          "summary": "Five versus two",
+          "note": "Assume steady rates",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Jobs per second",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "job",
+              "rows": [
+                {
+                  "label": "Arrive",
+                  "count": 5,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Remove",
+                  "count": 2,
+                  "tone": "success"
+                }
+              ]
+            }
           ]
         },
         {
-          "phrase": "The worker takes one job.",
-          "summary": "One job starts",
-          "note": "The other jobs remain queued",
-          "type": "transfer",
-          "from": "queue",
-          "to": "worker",
-          "tokenIds": [
-            "job1"
+          "phrase": "Without admission control, three extra jobs join the backlog every second.",
+          "summary": "Three extra per second",
+          "note": "Five minus two equals three",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Jobs per second",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "job",
+              "rows": [
+                {
+                  "label": "Arrive",
+                  "count": 5,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Remove",
+                  "count": 2,
+                  "tone": "success"
+                },
+                {
+                  "label": "Backlog growth",
+                  "count": 3,
+                  "tone": "failure"
+                }
+              ]
+            }
           ]
-        },
-        {
-          "phrase": "Two jobs are still waiting in the queue.",
-          "summary": "Two still waiting",
-          "note": "Arrival exceeds removal",
-          "type": "hold"
         }
-      ]
-    }
+      ],
+      "motion": "action-only-v1"
+    },
+    "cameraRationale": "Static frame; semantic events or highlights are sufficient."
   },
   {
     "sceneId": "backpressure-02",
@@ -106,12 +94,12 @@
         {
           "type": "highlight",
           "nodeId": "queue",
-          "phrase": "Two more jobs arrive before the worker takes another."
+          "phrase": "Two jobs arrive while the worker is busy."
         },
         {
           "type": "highlight",
           "nodeId": "queue",
-          "phrase": "Our waiting queue has only four slots. Now it is full."
+          "phrase": "Two more arrive, filling the last two slots."
         }
       ]
     },
@@ -122,16 +110,16 @@
       "intro": "Illustrative queue: four waiting slots",
       "steps": [
         {
-          "label": "Fill last slots",
-          "phrase": "Two more jobs arrive before the worker takes another.",
-          "summary": "Two additional jobs",
-          "note": "Four waiting jobs after arrival"
+          "label": "First two slots",
+          "phrase": "Two jobs arrive while the worker is busy.",
+          "summary": "Two jobs waiting",
+          "note": "Illustrative bounded queue"
         },
         {
-          "label": "Limit reached",
-          "phrase": "Our waiting queue has only four slots. Now it is full.",
-          "summary": "All four slots filled",
-          "note": "Illustrative capacity, not telemetry"
+          "label": "Last two slots",
+          "phrase": "Two more arrive, filling the last two slots.",
+          "summary": "Queue reaches capacity",
+          "note": "Four waiting, worker still busy"
         }
       ],
       "rows": [
@@ -139,7 +127,7 @@
           "nodeId": "producer",
           "cells": [
             {
-              "text": "Two more jobs",
+              "text": "Two jobs sent",
               "tone": "accent"
             },
             {
@@ -152,7 +140,7 @@
           "nodeId": "queue",
           "cells": [
             {
-              "text": "Four jobs waiting",
+              "text": "Two jobs waiting",
               "tone": "pending"
             },
             {
@@ -180,19 +168,8 @@
         "composition": {
           "version": 1,
           "layout": "adaptive-open",
-          "focus": [
-            "queue",
-            "queue"
-          ],
-          "camera": [
-            [
-              "producer",
-              "queue"
-            ],
-            [
-              "queue"
-            ]
-          ]
+          "focus": ["queue", "queue"],
+          "camera": [null, null]
         },
         "links": [
           {
@@ -204,8 +181,8 @@
                 "packets": 2
               },
               {
-                "mode": "idle",
-                "packets": 0
+                "mode": "pass",
+                "packets": 2
               }
             ]
           },
@@ -229,14 +206,13 @@
             "nodeId": "queue",
             "label": "Waiting jobs",
             "capacity": 4,
-            "used": [
-              4,
-              4
-            ]
+            "used": [2, 4]
           }
         ]
-      }
-    }
+      },
+      "motion": "action-only-v1"
+    },
+    "cameraRationale": "Static frame; semantic events or highlights are sufficient."
   },
   {
     "sceneId": "backpressure-03",
@@ -343,31 +319,14 @@
         "composition": {
           "version": 1,
           "layout": "adaptive-open",
-          "focus": [
-            "producer",
-            "queue",
-            "producer"
-          ],
-          "camera": [
-            [
-              "producer",
-              "queue"
-            ],
-            [
-              "queue",
-              "worker"
-            ],
-            [
-              "producer",
-              "queue"
-            ]
-          ]
+          "focus": ["producer", "queue", "producer"],
+          "camera": [null, null, null]
         },
         "links": [
           {
             "from": "producer",
             "to": "queue",
-            "openingMode": "idle",
+            "openingMode": "pass",
             "phases": [
               {
                 "mode": "blocked",
@@ -408,11 +367,7 @@
             "nodeId": "queue",
             "label": "Waiting jobs",
             "capacity": 4,
-            "used": [
-              4,
-              3,
-              4
-            ],
+            "used": [4, 3, 4],
             "openingUsed": 4
           }
         ]
@@ -442,144 +397,10 @@
             }
           }
         ]
-      }
-    }
-  },
-  {
-    "sceneId": "backpressure-04",
-    "authoredMotion": {
-      "version": 1,
-      "anchors": [
-        {
-          "type": "highlight",
-          "nodeId": "producer",
-          "phrase": "At five arrivals and two removals per second, the backlog grows."
-        },
-        {
-          "type": "highlight",
-          "nodeId": "worker",
-          "phrase": "That adds three waiting jobs each second, without a limit."
-        }
-      ]
+      },
+      "motion": "action-only-v1"
     },
-    "conceptualDetail": {
-      "kind": "comparison-v2",
-      "intro": "Illustrative rates without admission control",
-      "phases": [
-        {
-          "phrase": "At five arrivals and two removals per second, the backlog grows.",
-          "summary": "Five versus two",
-          "note": "Assume steady rates",
-          "panels": [
-            {
-              "type": "unit-stack-v1",
-              "title": "Jobs per second",
-              "tone": "accent",
-              "provenance": {
-                "kind": "illustrative"
-              },
-              "unit": "job",
-              "rows": [
-                {
-                  "label": "Arrive",
-                  "count": 5,
-                  "tone": "accent"
-                },
-                {
-                  "label": "Remove",
-                  "count": 2,
-                  "tone": "success"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "phrase": "That adds three waiting jobs each second, without a limit.",
-          "summary": "Three extra per second",
-          "note": "Five minus two equals three",
-          "panels": [
-            {
-              "type": "unit-stack-v1",
-              "title": "Jobs per second",
-              "tone": "accent",
-              "provenance": {
-                "kind": "illustrative"
-              },
-              "unit": "job",
-              "rows": [
-                {
-                  "label": "Arrive",
-                  "count": 5,
-                  "tone": "accent"
-                },
-                {
-                  "label": "Remove",
-                  "count": 2,
-                  "tone": "success"
-                },
-                {
-                  "label": "Backlog growth",
-                  "count": 3,
-                  "tone": "failure"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "sceneId": "backpressure-05",
-    "authoredMotion": {
-      "version": 1,
-      "anchors": [
-        {
-          "type": "highlight",
-          "nodeId": "producer",
-          "phrase": "Backpressure slows the producer when the queue is full."
-        },
-        {
-          "type": "highlight",
-          "nodeId": "worker",
-          "phrase": "It does not magically make the worker faster."
-        }
-      ]
-    },
-    "conceptualDetail": {
-      "kind": "comparison-v2",
-      "presentation": "instructional-v1",
-      "intro": "Control upstream demand",
-      "phases": [
-        {
-          "phrase": "Backpressure slows the producer when the queue is full.",
-          "summary": "Control arrivals",
-          "note": "Bound the waiting queue",
-          "panels": [
-            {
-              "type": "statement",
-              "title": "Backpressure",
-              "tone": "accent",
-              "body": "Pause the producer at capacity"
-            }
-          ]
-        },
-        {
-          "phrase": "It does not magically make the worker faster.",
-          "summary": "Capacity is unchanged",
-          "note": "Consumer speed is a separate constraint",
-          "panels": [
-            {
-              "type": "statement",
-              "title": "Separate concern",
-              "tone": "neutral",
-              "body": "Worker speed stays unchanged"
-            }
-          ]
-        }
-      ]
-    }
+    "cameraRationale": "Static frame; semantic events or highlights are sufficient."
   },
   {
     "sceneId": "backpressure-06",
@@ -605,8 +426,7 @@
     },
     "conceptualDetail": {
       "kind": "comparison-v2",
-      "presentation": "integrated-v1",
-      "framing": "foreground-v1",
+      "presentation": "instructional-v1",
       "intro": "Inside an async producer; import omitted",
       "phases": [
         {
@@ -623,14 +443,9 @@
                 "queue = asyncio.Queue(maxsize=4)",
                 "await queue.put(job)"
               ],
-              "highlightLines": [
-                1
-              ]
+              "highlightLines": [1]
             }
-          ],
-          "focus": {
-            "actorId": "queue"
-          }
+          ]
         },
         {
           "phrase": "Await put to add a job to the queue.",
@@ -646,14 +461,9 @@
                 "queue = asyncio.Queue(maxsize=4)",
                 "await queue.put(job)"
               ],
-              "highlightLines": [
-                2
-              ]
+              "highlightLines": [2]
             }
-          ],
-          "focus": {
-            "actorId": "producer"
-          }
+          ]
         },
         {
           "phrase": "If it is full, that call waits until space becomes available.",
@@ -669,18 +479,14 @@
                 "queue = asyncio.Queue(maxsize=4)",
                 "await queue.put(job)"
               ],
-              "highlightLines": [
-                1,
-                2
-              ]
+              "highlightLines": [1, 2]
             }
-          ],
-          "focus": {
-            "actorId": "queue"
-          }
+          ]
         }
-      ]
-    }
+      ],
+      "motion": "action-only-v1"
+    },
+    "cameraRationale": "Static frame; semantic events or highlights are sufficient."
   },
   {
     "sceneId": "backpressure-07",
@@ -690,54 +496,66 @@
         {
           "type": "highlight",
           "nodeId": "queue",
-          "phrase": "The result is bounded waiting work in that queue."
+          "phrase": "Only waiting items inside this queue are bounded."
         },
         {
           "type": "highlight",
           "nodeId": "worker",
-          "phrase": "You still need deadlines and a plan for excess demand."
+          "phrase": "Waiting producers and in-flight work still need limits, deadlines, or load shedding."
         }
       ]
     },
     "conceptualDetail": {
       "kind": "comparison-v2",
-      "presentation": "integrated-v1",
-      "framing": "foreground-v1",
       "intro": "A bounded queue is one protection",
       "phases": [
         {
-          "phrase": "The result is bounded waiting work in that queue.",
-          "summary": "Bounded waiting",
-          "note": "The worker still processes jobs",
+          "phrase": "Only waiting items inside this queue are bounded.",
+          "summary": "Queue capacity",
+          "note": "This is a waiting-item bound",
           "panels": [
             {
-              "type": "statement",
-              "title": "At most four waiting",
-              "tone": "success",
-              "body": "One bounded queue; in-flight work is separate"
+              "type": "records",
+              "title": "Scope of the bound",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": ["Resource", "Bound"],
+              "rows": [
+                ["Queued items", "At most four"],
+                ["Waiting producers", "Not bounded by queue"],
+                ["Work in progress", "Separate limit"]
+              ],
+              "highlightRows": [1]
             }
-          ],
-          "focus": {
-            "actorId": "queue"
-          }
+          ]
         },
         {
-          "phrase": "You still need deadlines and a plan for excess demand.",
-          "summary": "Protect the whole system",
-          "note": "Waiting producers may accumulate",
+          "phrase": "Waiting producers and in-flight work still need limits, deadlines, or load shedding.",
+          "summary": "Whole-system limits",
+          "note": "Separate admission and execution controls",
           "panels": [
             {
-              "type": "statement",
-              "title": "Bound demand too",
-              "tone": "pending",
-              "body": "Deadline, reject or shed excess load"
+              "type": "records",
+              "title": "Scope of the bound",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": ["Resource", "Bound"],
+              "rows": [
+                ["Queued items", "At most four"],
+                ["Waiting producers", "Not bounded by queue"],
+                ["Work in progress", "Separate limit"]
+              ],
+              "highlightRows": [2, 3]
             }
-          ],
-          "focus": {
-            "actorId": "worker"
-          }
+          ]
         }
-      ]
-    }
+      ],
+      "motion": "action-only-v1"
+    },
+    "cameraRationale": "Static frame; semantic events or highlights are sufficient."
   }
 ]

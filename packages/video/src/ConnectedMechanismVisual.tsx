@@ -117,6 +117,7 @@ export function ConnectedMechanismVisual({
   rows,
   opening,
   mechanism,
+  actionOnly = false,
   active,
   progress,
   moving,
@@ -130,6 +131,7 @@ export function ConnectedMechanismVisual({
   rows: readonly SequenceRow[];
   opening?: readonly SequenceCell[];
   mechanism: MechanismDetail;
+  actionOnly?: boolean;
   active: number;
   progress: number;
   moving: boolean;
@@ -168,7 +170,7 @@ export function ConnectedMechanismVisual({
       : undefined;
   const open = !!mechanism.composition;
   const cameraIds =
-    moving && mechanism.composition?.layout === "adaptive-open"
+    !actionOnly && moving && mechanism.composition?.layout === "adaptive-open"
       ? mechanism.composition.camera[active]
       : null;
   const targets =
@@ -192,7 +194,9 @@ export function ConnectedMechanismVisual({
   // A transient, bounded focus gesture preserves actor and route geometry.
   // It starts and ends at the resting scale and never predicts a future phase.
   const focus = moving ? mechanism.composition?.focus[active] : undefined;
-  const pulse = Math.sin(Math.PI * Math.max(0, Math.min(1, progress)));
+  const pulse = actionOnly
+    ? 0
+    : Math.sin(Math.PI * Math.max(0, Math.min(1, progress)));
   return (
     <g
       data-connected-mechanism="v1"

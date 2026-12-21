@@ -150,3 +150,5 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 - [x] Add explicit foreground framing to shared guided flow and integrated instructional presentations; cumulative source gate 243/243, both measured manifests. [Audit and contract](docs/foreground-composition.md).
 - [x] Mac native foreground qualification: 243/243 tests and both rendered orientations.
 - [ ] Actual voiced successor review at phone width, all event boundaries, audio/caption sync and final payoff. Keep editorial HOLD until owner approval.
+
+- [ ] Qualify action-only authored motion and topic-led composition on a genuine narrated candidate; inspect all phase transitions and retain editorial HOLD.

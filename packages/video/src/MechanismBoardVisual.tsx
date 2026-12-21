@@ -18,6 +18,7 @@ export function MechanismBoardVisual({
   fontFamily,
   step,
   guided = false,
+  actionOnly = false,
 }: {
   rows: readonly SequenceRow[];
   opening?: readonly SequenceCell[];
@@ -30,6 +31,7 @@ export function MechanismBoardVisual({
   fontFamily: string;
   step?: string;
   guided?: boolean;
+  actionOnly?: boolean;
 }) {
   const portrait = w < 1000;
   const top = 215,
@@ -132,7 +134,7 @@ export function MechanismBoardVisual({
               opacity={changed ? 0.8 - progress * 0.3 : 0.22}
             />
             <g
-              transform={`translate(${x} ${y})${guided && changed ? " scale(" + guidedActorScale(progress) + ")" : ""}`}
+              transform={`translate(${x} ${y})${guided && changed && !actionOnly ? " scale(" + guidedActorScale(progress) + ")" : ""}`}
             >
               {row.badge}
             </g>

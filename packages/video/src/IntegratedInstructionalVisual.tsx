@@ -255,7 +255,7 @@ export function IntegratedInstructionalVisual({
             if (!art) throw Error("Missing integrated actor artwork");
             const size = artworkSize(r);
             const scale =
-              open && selected
+              open && selected && detail.motion !== "action-only-v1"
                 ? 1 + 0.1 * Math.sin(Math.PI * progress) ** 2
                 : 1;
             return (
