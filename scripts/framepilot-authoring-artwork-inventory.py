@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import runpy
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +39,12 @@ def inventory():
         }
     except (OSError, ValueError, RuntimeError) as error:
         bundled["reason"] = type(error).__name__
+
+    contextual = {"status": "unavailable", "assets": []}
+    try:
+        contextual = runpy.run_path(str(ROOT / "scripts/verify-contextual-artwork.py"))["verified_contextual"]()
+    except (OSError, ValueError, RuntimeError, KeyError) as error:
+        contextual["reason"] = type(error).__name__
 
     vendor = {"status": "unavailable", "assets": [], "families": [], "referenceShortlist": {}}
     try:
@@ -111,6 +118,7 @@ def inventory():
             key: value for key, value in LABELS.items() if key != "generic:client"
         },
         "bundled": bundled,
+        "contextual": contextual,
         "vendor": vendor,
         "preview": preview,
         "note": "Catalog membership does not establish compatibility, selection rights, or publication approval.",

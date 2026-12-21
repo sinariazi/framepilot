@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "contextual:client",
+      "concept": "Person at a workstation",
+      "style": "framepilot-contextual-v1",
+      "roles": ["user"],
+      "sha256": "de18eda64080b03a91c60120a5599994de78c92e610fd342135dc270051110eb",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:browser",
+      "concept": "Browser with request and response panels",
+      "style": "framepilot-contextual-v1",
+      "roles": ["browser", "computer"],
+      "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:storefront",
+      "concept": "Online storefront in a browser",
+      "style": "framepilot-contextual-v1",
+      "roles": ["browser", "computer"],
+      "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:service",
+      "concept": "Application compute server rack",
+      "style": "framepilot-contextual-v1",
+      "roles": ["server"],
+      "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:gateway",
+      "concept": "API gateway with routed ports",
+      "style": "framepilot-contextual-v1",
+      "roles": ["api", "tool"],
+      "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:database",
+      "concept": "Persistent database with storage tiers",
+      "style": "framepilot-contextual-v1",
+      "roles": ["database"],
+      "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:cache",
+      "concept": "Cache memory board with entries",
+      "style": "framepilot-contextual-v1",
+      "roles": ["memory"],
+      "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:queue",
+      "concept": "Message broker housing, no depicted occupancy",
+      "style": "framepilot-contextual-v1",
+      "roles": ["queue"],
+      "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:worker",
+      "concept": "Worker processing module with task and output ports",
+      "style": "framepilot-contextual-v1",
+      "roles": ["server", "ai-agent", "tool"],
+      "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:breaker",
+      "concept": "Circuit breaker control module",
+      "style": "framepilot-contextual-v1",
+      "roles": ["api", "tool"],
+      "sha256": "f60595cc770d62c72e1ccd15b6465fa3371a53a47c6965b3d4c3a09db7b4d2b7",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:cloud",
+      "concept": "Cloud network and service endpoints",
+      "style": "framepilot-contextual-v1",
+      "roles": ["cloud"],
+      "sha256": "d9cb4122191a2f674a652e0dfda523d9db70d7bf3722459cb10d97ba158b468c",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:terminal",
+      "concept": "Developer terminal with code and console",
+      "style": "framepilot-contextual-v1",
+      "roles": ["computer", "tool"],
+      "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:document",
+      "concept": "Structured record or request document",
+      "style": "framepilot-contextual-v1",
+      "roles": ["document"],
+      "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:cache-entry",
+      "concept": "Cached key-value record",
+      "style": "framepilot-contextual-v1",
+      "roles": ["document", "memory"],
+      "sha256": "3dfdba989fd5a0da7e1efc5848f16515bc86bb691fbd14448c67ce1c36ebfac0",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "id": "contextual:package",
+      "concept": "Payload package",
+      "style": "framepilot-contextual-v1",
+      "roles": ["generic", "document"],
+      "sha256": "811a9798d38abf1972f85909953b35aac2a44a17fd5018d11673643fbc2dafc8",
+      "license": "MIT",
+      "source": "Original FramePilot illustration",
+      "mediaType": "image/svg+xml"
+    }
+  ]
+}

@@ -24,6 +24,7 @@ import {
   ArchitectureArtworkBindingSchema,
   getAuthoredStoryboardJsonSchema,
   BUNDLED_ARTWORK_V1,
+  CONTEXTUAL_ARTWORK_V1,
   ACTOR_ARTWORK_ROLES,
   ACTOR_ARTWORK_TREATMENTS,
   NarrationSettingsSchema,
@@ -329,6 +330,9 @@ async function exportContext(channelId: string, bootstrap = false) {
       guidance:
         "Use the wire schema and source contracts, not historical style capability descriptions, for executable options. Retain the approved channel creative identity. Use current authoring guidance and the role/family shortlist.",
       catalog: BUNDLED_ARTWORK_V1,
+      contextualCatalog: CONTEXTUAL_ARTWORK_V1,
+      contextualGuidance:
+        "Original technical illustrations require actor artwork version 2. Prefer when the subject fits; preserve state in measured overlays, not baked-in art.",
       roles: ACTOR_ARTWORK_ROLES,
       treatments: ACTOR_ARTWORK_TREATMENTS,
       minimumComposedSceneFraction: 1 / 3,
@@ -380,6 +384,8 @@ async function exportContext(channelId: string, bootstrap = false) {
       contract: "docs/production-line.md",
       authoredDocumentaryV2:
         "Source-only authored-technical-documentary-v2: 900–1200s English ordinary-theme native import with complete storyboard, explicit standard-artwork diagrams and authored motion/structured mechanism, existing line/bar charts with labels and provenance, typography, comparison, whiteboard and takeaways. No generative storyboard or scene proposals. Source qualified at cb207e81; deployment pending. Do not use until deployed.",
+      editorialPresentation:
+        "Design each shot around the spoken cause and effect: show the contextual subject in the opening, use a visible result as the closing payoff, keep labels and decorative copy minimal, and reserve an explicit narrated reading beat for the complete code before moving on. Choose only supported role-eligible art; an absent contextual subject is an authoring or artwork-library gap, not permission to invent a visual. Verify final captions, code and motion at phone width. New authored composed-diagram caption preparation may join short sentence tails only if measured phase windows remain identical; raw evidence is preserved. Source candidate, not runtime or editorial approval.",
       routineProduction:
         "Data-only seven-file authored package, ordinary Studio lifecycle. No per-video renderer or build.",
       portabilityGate: "bash scripts/qualify-production-line.sh",

@@ -1,10 +1,19 @@
 import { z } from "zod";
 import { IdSchema } from "./primitives.ts";
-import { BUNDLED_ARTWORK_V1, BUNDLED_ARTWORK_IDS } from "./artwork-sequence.ts";
+import { BUNDLED_ARTWORK_V1 } from "./artwork-sequence.ts";
 import type {
   DiagramObjectKind,
   ObjectDiagramProps,
 } from "./diagram-objects.ts";
+
+import contextual from "./contextual-artwork-v1.json" with { type: "json" };
+
+export const CONTEXTUAL_ARTWORK_V1 = contextual;
+export const ACTOR_ARTWORK_CATALOG = [
+  ...BUNDLED_ARTWORK_V1.assets,
+  ...contextual.assets,
+];
+export const ACTOR_ARTWORK_IDS = ACTOR_ARTWORK_CATALOG.map((asset) => asset.id);
 
 // Explicit presentation binding, not object identity or execution semantics.
 // Repeated asset IDs are permitted for distinct replicas of the same role.
@@ -16,7 +25,7 @@ export const ActorArtworkSchema = z.strictObject({
     .array(
       z.strictObject({
         nodeId: IdSchema,
-        assetId: z.enum(BUNDLED_ARTWORK_IDS),
+        assetId: z.enum(ACTOR_ARTWORK_IDS),
         sha256: z.string().regex(/^[a-f0-9]{64}$/),
       }),
     )
@@ -26,13 +35,19 @@ export const ActorArtworkSchema = z.strictObject({
 export type ActorArtwork = z.infer<typeof ActorArtworkSchema>;
 
 const catalog = new Map(
-  BUNDLED_ARTWORK_V1.assets.map((asset) => [asset.id, asset]),
+  ACTOR_ARTWORK_CATALOG.map((asset) => [asset.id, asset]),
 );
 // Semantic eligibility is explicit and channel-neutral. The label still
 // requires editorial review; a generic gear is not a named vendor logo.
 export const ACTOR_ARTWORK_ROLES: Readonly<
   Record<string, readonly DiagramObjectKind[]>
 > = {
+  ...Object.fromEntries(
+    contextual.assets.map((asset) => [
+      asset.id,
+      asset.roles as DiagramObjectKind[],
+    ]),
+  ),
   "tabler:activity": ["tool", "generic"],
   "tabler:api": ["api"],
   "tabler:arrows-split": ["api", "generic"],
@@ -102,6 +117,7 @@ export function actorArtworkIssue(
     if (
       !node ||
       !asset ||
+      (binding.version === 1 && asset.style === "framepilot-contextual-v1") ||
       asset.sha256 !== item.sha256 ||
       !ACTOR_ARTWORK_ROLES[item.assetId]?.includes(node.kind)
     )

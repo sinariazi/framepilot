@@ -1,6 +1,6 @@
 import {
   ACTOR_ARTWORK_ROLES,
-  BUNDLED_ARTWORK_V1,
+  ACTOR_ARTWORK_CATALOG,
   DIAGRAM_OBJECT_KINDS,
 } from "@framepilot/schemas";
 
@@ -32,20 +32,23 @@ export const retainedPresentationQualification = {
   reviewDocument: "docs/integrated-presentation.md",
 } as const;
 
+type VerifiedInventory = {
+  status?: string;
+  assets?: readonly { id: string; sha256: string }[];
+};
 type Inventory = {
-  bundled?: {
-    status?: string;
-    assets?: readonly { id: string; sha256: string }[];
-  };
+  bundled?: VerifiedInventory;
+  contextual?: VerifiedInventory;
 };
 export function buildAuthoringSelection(inventory: Inventory) {
   const available = new Map(
-    (inventory.bundled?.status === "verified-source"
-      ? (inventory.bundled.assets ?? [])
-      : []
-    ).map((asset) => [asset.id, asset.sha256]),
+    [inventory.bundled, inventory.contextual].flatMap((pack) =>
+      pack?.status === "verified-source"
+        ? (pack.assets ?? []).map((asset) => [asset.id, asset.sha256] as const)
+        : [],
+    ),
   );
-  const eligible = BUNDLED_ARTWORK_V1.assets.flatMap((asset) => {
+  const eligible = ACTOR_ARTWORK_CATALOG.flatMap((asset) => {
     const roles = ACTOR_ARTWORK_ROLES[asset.id];
     if (!roles?.length) return [];
     return [

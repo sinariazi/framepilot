@@ -42,3 +42,16 @@ When connected actors benefit from a cleaner scene, select the optional open mec
 ### Adaptive framing and integrated code focus
 
 Use adaptive-open connected composition when a causal mechanism merits a more centered, larger-art frame. Choose a camera group of one or two actual actor IDs or null for each spoken phase; choose focus independently by narrated semantic importance. No authored coordinates, cropped subjects, invented action or automatic camera moves. Keep the same layout across continued scenes; all actors and links remain visible. For code plus causal diagrams, select integrated-v1 with open-focus-v1 framing where the existing two-actor and directed transfer contract applies; explicitly bind the current actor, transfer and code highlights. Verify exact runtime support and review actual motion, protected labels/captions and legibility at native and phone sizes. See [contract](connected-mechanism.md#adaptive-composition-v1).
+
+### Editorial shot design and real-film polish
+
+The actual Cache Stampede narrated export (59.133 s, 1080 × 1920, 1774 frames, SHA-256 `c0ce2571fb407b04af7a20b8013cb6f26a25064143fa40954f1119c259b23856`) decoded; sampled frames exposed a generic opening subject, small routed tokens, weak final emphasis, short full-code reading time, and isolated subtitle tails ("expires.", "busy.", "work."). This is sampled visual evidence, not full audio/editorial approval.
+
+- The script and visual direction must make the same opening subject visible, reserve a complete-code reading beat, and finish with an established outcome. Missing contextual artwork is an explicit limitation, not permission to invent an asset.
+- Shared guided flow uses a larger geometry-bounded token budget and an audible-phase-safe settled inventory treatment; neither adds semantic movement nor asserts success.
+- New authored artwork-v2 diagram preparation can merge a brief lower-case sentence tail with its prior cue if text/duration/gap limits and all measured semantic and authored motion windows remain unchanged (24/30/60 fps). Raw and reconciled evidence remain distinct; finalized cues feed the same manifest used by subtitles, preview and both export modes. An unsafe merge remains unchanged. This is segment precision, not word alignment. Existing manifests and manual edits are not rewritten.
+- This is a source candidate; render and real narrated review are pending. It is not a new composition family or a claim that the reference has been matched.
+
+### Original contextual illustrations
+
+Use the verified original contextual family for a technically meaningful, recognizable subject rather than relying on abstract icons everywhere. In a new v2 binding choose exact role-compatible IDs from the fresh inventory; don't infer state or occupancy from fixed artwork. Keep continuity and all measured choreography unchanged. See [original artwork contract](contextual-artwork.md). This extends the shared actor library, not the set of animation semantics.

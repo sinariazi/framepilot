@@ -1068,7 +1068,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           ({ input, result }, i) => {
             if (result.status === "held")
               throw new Error("Unresolved caption review.");
-            const { reconciliation, cues } = result;
+            const { reconciliation, cues, groupedCaptionTails } = result;
             if (reconciliation)
               console.log(
                 JSON.stringify({
@@ -1081,6 +1081,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
                   ),
                   changes: reconciliation.changes.length,
                   timingChanged: false,
+                  groupedCaptionTails,
+                  displayCueGroupingChanged: groupedCaptionTails > 0,
                   reviewRequired: true,
                 }),
               );

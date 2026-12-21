@@ -14,6 +14,7 @@ import {
   flowWindows,
   stateSequenceWindows,
   comparisonWindows,
+  actorArtworkSelection,
 } from "@framepilot/schemas";
 import { compileAudioTimeline } from "@framepilot/timeline";
 import { validateNarratedManifest } from "@framepilot/video/contracts";
@@ -37,6 +38,7 @@ export const composedFixture = (
   connected = false,
   openComposition = false,
   adaptiveComposition = false,
+  contextualArtwork = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -139,6 +141,36 @@ export const composedFixture = (
             },
           },
         };
+      })
+      .map((scene) => {
+        if (!contextualArtwork || !scene.actorArtwork) return scene;
+        // Explicit fixture-only art direction, never a production fallback.
+        const selection: Record<string, string> = {
+          browser: "browser",
+          service: "service",
+          store: "database",
+          "cache-copy": "cache-entry",
+          database: "database",
+          broker: "queue",
+          consumer: "worker",
+          checkout: "gateway",
+          breaker: "breaker",
+          quotes: "service",
+        };
+        return {
+          ...scene,
+          actorArtwork: {
+            version: 2,
+            nodes: scene.actorArtwork.nodes.map((item) => {
+              const asset = selection[item.nodeId];
+              if (!asset)
+                throw Error(
+                  "Missing contextual fixture selection: " + item.nodeId,
+                );
+              return actorArtworkSelection(item.nodeId, "contextual:" + asset);
+            }),
+          },
+        };
       }),
   });
 export const composedBrief = {
@@ -158,6 +190,7 @@ export async function buildComposedFixture(
   connected = false,
   openComposition = false,
   adaptiveComposition = false,
+  contextualArtwork = false,
 ) {
   const board = composedFixture(
     portrait,
@@ -169,6 +202,7 @@ export async function buildComposedFixture(
     connected,
     openComposition,
     adaptiveComposition,
+    contextualArtwork,
   );
   const brief = {
     ...composedBrief,
@@ -314,10 +348,14 @@ async function main() {
       process.argv.includes("--integrated"),
       process.argv.includes("--connected") ||
         process.argv.includes("--open-composition") ||
-        process.argv.includes("--adaptive-composition"),
+        process.argv.includes("--adaptive-composition") ||
+        process.argv.includes("--contextual-artwork"),
       process.argv.includes("--open-composition") ||
-        process.argv.includes("--adaptive-composition"),
-      process.argv.includes("--adaptive-composition"),
+        process.argv.includes("--adaptive-composition") ||
+        process.argv.includes("--contextual-artwork"),
+      process.argv.includes("--adaptive-composition") ||
+        process.argv.includes("--contextual-artwork"),
+      process.argv.includes("--contextual-artwork"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

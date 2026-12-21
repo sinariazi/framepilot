@@ -1,4 +1,5 @@
 import { resolveCaptionAnchors, type Scene } from "@framepilot/schemas";
+import { groupAuthoredCaptionTails } from "./caption-phrasing.ts";
 import { CaptionError } from "./captions.ts";
 import {
   validateCaptionRecord,
@@ -49,7 +50,11 @@ export function reviewMeasuredCaption(
       } as const;
     }
   }
-  const cues = reconciliation?.corrected.cues ?? raw.cues;
+  const corrected = reconciliation?.corrected.cues ?? raw.cues;
+  const cues =
+    authoredReview && reconciliation
+      ? groupAuthoredCaptionTails(scene, corrected, source.asset.durationMs)
+      : corrected;
   if (scene.type === "diagram" && scene.authoredMotion) {
     try {
       resolveCaptionAnchors(cues, scene.authoredMotion.anchors);
@@ -61,7 +66,12 @@ export function reviewMeasuredCaption(
       } as const;
     }
   }
-  return { status: "ready", cues, reconciliation } as const;
+  return {
+    status: "ready",
+    cues,
+    reconciliation,
+    groupedCaptionTails: corrected.length - cues.length,
+  } as const;
 }
 
 export function reviewMeasuredCaptionBatch(

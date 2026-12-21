@@ -22,6 +22,7 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 - [x] Connected mechanism v1 engineering baseline: 182/182 source tests; both 75-second Mac clips decoded and sampled gates, occupancy and continuity reviewed; committed d56b3ff1. Silent fixture, editorial HOLD retained.
 - [x] Open semantic composition v1 (first art-direction slice): borderless connected actors, larger pinned artwork, measured per-phase focus and actor-attached routes; 189/189 cumulative cloud tests and both measured manifests compiled. Mac engineering qualification and sampled rendered review passed; full camera choreography, richer artwork, wider composition families and actual narrated successor remain open. See [connected mechanism](docs/connected-mechanism.md).
 - [ ] Adaptive semantic composition v1 and integrated open focus framing: orientation-aware actor grouping, fitted measured camera groups (one or two declared actors), larger pinned artwork, compact code/statement region and stable graph/evidence bindings. 206/206 cumulative tests, both measured manifests, Mac renders and sampled visual review completed. Real narrated successor and richer art/other composition families remain open. See [contract](docs/connected-mechanism.md#adaptive-composition-v1).
+- [ ] Editorial presentation polish: source-qualified bounded sentence-tail grouping, guided marker size and settled inventory emphasis. Next Mac cumulative qualification and fresh actual narrated successor; evaluate contextual hook, code reading time, final payoff and suitable licensed original artwork. Preserve editorial HOLD. [Evidence](docs/visual-authoring-workflow.md#editorial-shot-design-and-real-film-polish).
 
 - [x] Instructional presentation Mac qualification (2026-12-20).
 - [ ] Qualify integrated actor, code and evidence composition.
@@ -143,3 +144,6 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 - [x] Correct nested scaling, adaptive state/evidence geometry, chart legibility and mixed-authored caption review in the shared path; source regression coverage added.
 - [ ] Qualify both native orientations and a real cache-short successor through Studio with approved narration, real measured audio/captions and normal export. Use `scripts/review-authored-export.py` and inspect full playback; retain prior output and HOLD until explicit editorial acceptance.
 - [ ] Expand meaningful layered visual compositions beyond current bounded scene contracts where justified by the reference; do not treat geometry or caption tests as proof of art direction.
+
+- [x] Qualify the original contextual artwork family in both native orientations using `--contextual-artwork`.
+- [ ] Use appropriate contextual artwork in a real narrated successor draft. Review full playback at phone size, art prominence, visual story, and measured state. See `docs/contextual-artwork.md`.

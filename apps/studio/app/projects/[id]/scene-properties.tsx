@@ -2,7 +2,7 @@
 import {
   COMPARISON_SYMBOLS,
   BUNDLED_ARTWORK_IDS,
-  BUNDLED_ARTWORK_V1,
+  ACTOR_ARTWORK_CATALOG,
   ACTOR_ARTWORK_ROLES,
   actorArtworkSelection,
   artworkSelection,
@@ -381,17 +381,15 @@ export function SceneProperties({
                 </p>
                 {scene.actorArtwork.nodes.map((binding) => {
                   const node = p.nodes.find((n) => n.id === binding.nodeId);
-                  const style = BUNDLED_ARTWORK_V1.assets.find(
+                  const style = ACTOR_ARTWORK_CATALOG.find(
                     (a) => a.id === binding.assetId,
                   )?.style;
-                  const options = BUNDLED_ARTWORK_V1.assets
-                    .filter(
-                      (a) =>
-                        a.style === style &&
-                        node &&
-                        ACTOR_ARTWORK_ROLES[a.id]?.includes(node.kind),
-                    )
-                    .map((a) => a.id);
+                  const options = ACTOR_ARTWORK_CATALOG.filter(
+                    (a) =>
+                      a.style === style &&
+                      node &&
+                      ACTOR_ARTWORK_ROLES[a.id]?.includes(node.kind),
+                  ).map((a) => a.id);
                   return (
                     <div key={binding.nodeId}>
                       <Choice

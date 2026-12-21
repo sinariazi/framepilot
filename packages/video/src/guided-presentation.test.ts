@@ -16,6 +16,7 @@ import {
   composedRoutePoint,
   composedRouteTileSize,
   routedFlowViewBox,
+  routedFlowInventoryTileSize,
 } from "./AuthoredRoutedFlowVisual.tsx";
 import {
   layoutObjectDiagram,
@@ -134,12 +135,14 @@ describe("directed native presentation", () => {
               "authored-directed",
             );
             const bounds = routedFlowViewBox(layout);
-            const desired = Math.min(
-              ...layout.nodes.map((n) =>
-                Math.min(n.rect.width / 4.5, n.rect.height / 5.5),
-              ),
-              38,
+            const desired = routedFlowInventoryTileSize(layout, true);
+            expect(desired).toBeGreaterThanOrEqual(
+              routedFlowInventoryTileSize(layout, false),
             );
+            for (const n of layout.nodes) {
+              expect(desired * 1.75).toBeLessThan(n.rect.width / 2);
+              expect(desired * 1.7).toBeLessThanOrEqual(n.rect.height * 0.31);
+            }
             for (const edge of layout.edges) {
               const a = composedRoutePoint(edge.points, 0, desired),
                 b = composedRoutePoint(edge.points, 1, desired);
@@ -207,6 +210,8 @@ describe("directed native presentation", () => {
               expect(last).toContain('data-flow-actor="' + actor.nodeId + '"');
             }
             expect(first).not.toEqual(last);
+            expect(first).not.toContain('data-flow-settled-inventory="true"');
+            expect(last).toContain('data-flow-settled-inventory="true"');
             for (const token of detail.tokens.filter(
               (t) => (t.introducedInPhase ?? 0) > 1,
             ))

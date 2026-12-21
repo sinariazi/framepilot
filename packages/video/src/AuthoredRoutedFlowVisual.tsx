@@ -102,6 +102,21 @@ export function composedRouteTileSize(
   return Math.max(0, Math.min(desired, 2 * clearance - 3));
 }
 
+// The two inventory rows occupy the bottom 31% of each actor card.
+// Maintain the existing slot envelope and route clearance while permitting
+// larger labels when the shared layout actually has room.
+export function routedFlowInventoryTileSize(
+  layout: ObjectDiagramLayout,
+  guided: boolean,
+) {
+  return Math.min(
+    ...layout.nodes.map((n) =>
+      Math.min(n.rect.width / 4.5, n.rect.height / 5.5),
+    ),
+    guided ? 54 : 38,
+  );
+}
+
 // Presentation of the same finite flow projection on the existing
 // obstacle-aware diagram layout. Groups are explanatory, not runtime domains.
 export function AuthoredRoutedFlowVisual({
@@ -163,12 +178,26 @@ export function AuthoredRoutedFlowVisual({
   const composed = actorArtwork !== undefined;
   const separated = actorArtwork?.version === 2;
   const byId = new Map(layout.nodes.map((n) => [n.id, n.rect]));
-  const tileSize = Math.min(
-    ...layout.nodes.map((n) =>
-      Math.min(n.rect.width / 4.5, n.rect.height / 5.5),
-    ),
-    38,
+  const tileSize = routedFlowInventoryTileSize(
+    layout,
+    guided && actorArtwork?.version === 2,
   );
+  // Keep the result legible during subsequent narrated holds. A reached
+  // inventory is not a success claim; only authored token destinations count.
+  const finalTransfer = detail.phases.reduce(
+    (last, p, i) => (flowTransfers(p).length > 0 ? i : last),
+    -1,
+  );
+  const settled =
+    guided &&
+    finalTransfer >= 0 &&
+    state.active >= finalTransfer &&
+    state.movements.length === 0 &&
+    state.locations.size === detail.tokens.length &&
+    flowTransfers(detail.phases[finalTransfer]!).every((transfer) =>
+      transfer.tokenIds.every((id) => state.locations.get(id) === transfer.to),
+    );
+  const occupied = new Set(state.locations.values());
   const slot = (rect: DiagramRect, i: number): Point => ({
     x: rect.x + rect.width / 2 + ((i % 3) - 1) * tileSize * 1.25,
     y: rect.y + rect.height * 0.69 + Math.floor(i / 3) * tileSize * 1.2,
@@ -345,6 +374,7 @@ export function AuthoredRoutedFlowVisual({
               const active = state.movements.some(
                 (m) => m.from === node.id || m.to === node.id,
               );
+              const restingFocus = settled && occupied.has(node.id);
               if (composed) {
                 if (!selection) throw Error("Missing composed actor artwork.");
                 // The graph is stable between phases. Artwork conveys identity;
@@ -363,6 +393,9 @@ export function AuthoredRoutedFlowVisual({
                     key={node.id}
                     data-flow-actor={node.id}
                     data-flow-actor-active={active ? "true" : undefined}
+                    data-flow-settled-inventory={
+                      restingFocus ? "true" : undefined
+                    }
                     opacity={
                       guided &&
                       previouslyReached &&
@@ -374,11 +407,11 @@ export function AuthoredRoutedFlowVisual({
                     <rect
                       {...r}
                       rx={Math.min(14, r.width * 0.065)}
-                      fill={active ? accent : foreground}
-                      fillOpacity={active ? 0.1 : 0.035}
-                      stroke={active ? accent : color}
-                      strokeOpacity={active ? 1 : 0.55}
-                      strokeWidth={active ? 3 : 1.5}
+                      fill={active || restingFocus ? accent : foreground}
+                      fillOpacity={active ? 0.1 : restingFocus ? 0.08 : 0.035}
+                      stroke={active || restingFocus ? accent : color}
+                      strokeOpacity={active || restingFocus ? 1 : 0.55}
+                      strokeWidth={active ? 3 : restingFocus ? 2.5 : 1.5}
                     />
                     <g
                       transform={`translate(${iconX} ${iconY})${guided && active ? " scale(" + guidedActorScale(shotProgress) + ")" : ""}`}

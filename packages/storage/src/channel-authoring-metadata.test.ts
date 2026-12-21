@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ACTOR_ARTWORK_ROLES, BUNDLED_ARTWORK_V1 } from "@framepilot/schemas";
+import {
+  ACTOR_ARTWORK_ROLES,
+  BUNDLED_ARTWORK_V1,
+  CONTEXTUAL_ARTWORK_V1,
+} from "@framepilot/schemas";
 import {
   buildAuthoringSelection,
   retainedPresentationQualification,
@@ -12,7 +16,9 @@ describe("channel authoring metadata", () => {
     const selection = buildAuthoringSelection({
       bundled: { status: "verified-source", assets },
     });
-    expect(selection.summary.contractEligibleCount).toBe(28);
+    expect(selection.summary.contractEligibleCount).toBe(
+      28 + CONTEXTUAL_ARTWORK_V1.assets.length,
+    );
     expect(selection.summary.verifiedEligibleCount).toBe(28);
     expect(selection.eligible.map((asset) => asset.assetId).sort()).toEqual(
       Object.keys(ACTOR_ARTWORK_ROLES).sort(),
@@ -28,6 +34,19 @@ describe("channel authoring metadata", () => {
         (asset) => asset.editorialApproval === "not established",
       ),
     ).toBe(true);
+  });
+  it("exports the original family only from exact verified inventory", () => {
+    const selection = buildAuthoringSelection({
+      bundled: { status: "verified-source", assets },
+      contextual: {
+        status: "verified-source",
+        assets: CONTEXTUAL_ARTWORK_V1.assets,
+      },
+    });
+    expect(selection.summary.verifiedEligibleCount).toBe(43);
+    expect(selection.summary.missingRoleCandidates).toEqual([]);
+    expect(selection.byRole.user).toHaveLength(1);
+    expect(selection.byRole.user![0]!.assetId).toBe("contextual:client");
   });
   it("does not promote absent or digest-mismatched inventory", () => {
     const selection = buildAuthoringSelection({
