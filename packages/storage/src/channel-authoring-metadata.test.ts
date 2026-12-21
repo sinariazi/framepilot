@@ -7,6 +7,7 @@ import {
 import {
   buildAuthoringSelection,
   retainedPresentationQualification,
+  historicalIntegratedQualification,
 } from "./channel-authoring-metadata.ts";
 import historical from "./composed-artwork-review.json" with { type: "json" };
 
@@ -71,6 +72,14 @@ describe("channel authoring metadata", () => {
     expect(retainedPresentationQualification.runtimeActivationVerified).toBe(
       false,
     );
-    expect(retainedPresentationQualification.testsPassed).toBe(175);
+    expect(historicalIntegratedQualification.testsPassed).toBe(175);
+    expect(retainedPresentationQualification.testsPassed).toBe(228);
+    expect(retainedPresentationQualification.contextualArtworkIdentities).toBe(
+      15,
+    );
+    expect(retainedPresentationQualification.framesPerOrientation).toBe(2250);
+    expect(retainedPresentationQualification.sourceRevision).not.toBe(
+      historicalIntegratedQualification.sourceRevision,
+    );
   });
 });

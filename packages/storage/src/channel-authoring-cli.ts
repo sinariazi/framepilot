@@ -3,6 +3,7 @@ import composedReview from "./composed-artwork-review.json" with { type: "json" 
 import {
   buildAuthoringSelection,
   retainedPresentationQualification,
+  historicalIntegratedQualification,
 } from "./channel-authoring-metadata.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -321,6 +322,8 @@ async function exportContext(channelId: string, bootstrap = false) {
     authoredArtworkV2: {
       ...composedReview,
       historicalEditorialReview: composedReview,
+      historicalIntegratedEngineeringQualification:
+        historicalIntegratedQualification,
       retainedEngineeringQualification: {
         ...retainedPresentationQualification,
         sourceIsAncestorOfExport: qualifiedAncestor,

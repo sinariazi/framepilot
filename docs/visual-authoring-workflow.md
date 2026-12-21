@@ -50,8 +50,24 @@ The actual Cache Stampede narrated export (59.133 s, 1080 × 1920, 1774 frames, 
 - The script and visual direction must make the same opening subject visible, reserve a complete-code reading beat, and finish with an established outcome. Missing contextual artwork is an explicit limitation, not permission to invent an asset.
 - Shared guided flow uses a larger geometry-bounded token budget and an audible-phase-safe settled inventory treatment; neither adds semantic movement nor asserts success.
 - New authored artwork-v2 diagram preparation can merge a brief lower-case sentence tail with its prior cue if text/duration/gap limits and all measured semantic and authored motion windows remain unchanged (24/30/60 fps). Raw and reconciled evidence remain distinct; finalized cues feed the same manifest used by subtitles, preview and both export modes. An unsafe merge remains unchanged. This is segment precision, not word alignment. Existing manifests and manual edits are not rewritten.
-- This is a source candidate; render and real narrated review are pending. It is not a new composition family or a claim that the reference has been matched.
+- Both native synthetic orientations passed the cumulative contextual artwork gate (228 tests); real narrated review is pending. This is not a new composition family or a claim that the reference has been matched.
 
 ### Original contextual illustrations
 
 Use the verified original contextual family for a technically meaningful, recognizable subject rather than relying on abstract icons everywhere. In a new v2 binding choose exact role-compatible IDs from the fresh inventory; don't infer state or occupancy from fixed artwork. Keep continuity and all measured choreography unchanged. See [original artwork contract](contextual-artwork.md). This extends the shared actor library, not the set of animation semantics.
+
+### End-to-end quality triage
+
+The 2026-12-21 context at e9869acd has matching canonical inventory and wire digests, 43 source-verified eligible actor identities and the approved style v3. Stopped Docker images at 100bdd56 cannot establish native production support; the native Studio and Worker process identities must be verified before producing the next film. Do not select assets by catalog size or assume an older approved board inherits a new artwork family.
+
+| Boundary | Verify on the real candidate | Correction owner |
+| --- | --- | --- |
+| Channel / theme / source | Exact approved style, digest, eligible role, source and active process revision | Source metadata or runtime; do not mutate style silently |
+| Story and direction | Opening subject exists in executable board; actor roles match actual concepts; each scene reveals a new causal fact; code has a real reading beat | Authored package, not renderer |
+| Schema / import / revisions | Exact same request persisted; approved revisions remain immutable; no automatic generation or duplicate project | Canonical API / authoring |
+| Narration / captions / motion | Listen to actual narration, check alignment and phase timing, arrival, blocking, occupancy and continuity | Measured media/choreography or authored phrase anchors |
+| Layout / render | Final output at phone width, protected captions and routes, dominant artwork, fitting code/text, no wasted space that harms hierarchy | Shared renderer only for reproduced layout defects |
+| Mastering / export | Exact frozen manifest, audio/video sync, decode, mastering receipt and actual final playback | Canonical export pipeline |
+| Editorial | Compare real film against channel style and evaluate factual meaning, clarity and payoff | Owner editorial decision; engineering pass is not approval |
+
+Use one real narrated acceptance candidate through ordinary Studio. Preserve prior content and exports; fix creative issues in a successor draft, shared defects in a single consolidated release. Reuse scoped engineering evidence for unchanged code. Do not cycle synthetic fixtures or produce duplicate projects merely to demonstrate a verified capability.

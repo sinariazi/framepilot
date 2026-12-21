@@ -6,7 +6,7 @@ import {
 
 // This retained receipt is deliberately separate from historical editorial HOLD.
 // No synthetic fixture or descendant commit establishes live runtime identity.
-export const retainedPresentationQualification = {
+export const historicalIntegratedQualification = {
   sourceRevision: "ccda7e088211da1491d3e0567a86ef7c48d6b1fe",
   scope:
     "Owner Mac integrated working tree, committed with docs at ccda7e08; synthetic eight-scene fixture in both orientations",
@@ -30,6 +30,35 @@ export const retainedPresentationQualification = {
   editorialApproval: false,
   runtimeActivationVerified: false,
   reviewDocument: "docs/integrated-presentation.md",
+} as const;
+
+// Latest owner-qualified cumulative fixture, not runtime activation or a film.
+export const retainedPresentationQualification = {
+  sourceRevision: "6702b6878bd6298744c2ae97a9e8c0386babc9b2",
+  scope:
+    "Owner Mac contextual artwork and editorial polish working tree, committed with docs at 6702b687; synthetic ten-scene fixture in both orientations",
+  testsPassed: 228,
+  testsTotal: 228,
+  testFiles: 15,
+  bundledArtworkIdentities: 28,
+  contextualArtworkIdentities: 15,
+  framesPerOrientation: 2250,
+  durationSec: 75,
+  evidenceDirectory: "tmp/composed-artwork-review-ByVfjABz",
+  landscapeSha256:
+    "ac2c0290469adbfcca37f3b8bf8a0efbfdea6b91e079d1b7c84d2daa5dacb5cd",
+  portraitSha256:
+    "4bd27381f504c8b837a033e055578c9fbbcac3dc815c4d916e2339fd8f9e07a7",
+  scopeLimitations: [
+    "Synthetic silent footage; not a real narrated export.",
+    "Both uploaded clips matched hashes and decoded; sampled review shows remaining whitespace, small actor prominence and repetitive composition.",
+    "No native Studio or Worker process provenance established by this fixture.",
+  ],
+  productionMutation: false,
+  inferenceRequests: 0,
+  editorialApproval: false,
+  runtimeActivationVerified: false,
+  reviewDocument: "docs/contextual-artwork.md",
 } as const;
 
 type VerifiedInventory = {
