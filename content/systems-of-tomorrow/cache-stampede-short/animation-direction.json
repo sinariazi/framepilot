@@ -6,17 +6,17 @@
       "anchors": [
         {
           "type": "highlight",
-          "nodeId": "app",
-          "phrase": "A busy product page looks healthy until its cached price expires."
+          "nodeId": "shop",
+          "phrase": "A busy product page requests the same price again and again."
         },
         {
           "type": "highlight",
-          "nodeId": "app",
-          "phrase": "Suddenly, requests for the same price flood the database."
+          "nodeId": "db",
+          "phrase": "When the cached price expires, duplicate queries flood the database."
         },
         {
           "type": "highlight",
-          "nodeId": "app",
+          "nodeId": "db",
           "phrase": "That is a cache stampede."
         }
       ]
@@ -24,9 +24,14 @@
     "conceptualDetail": {
       "kind": "flow-v2",
       "direction": "guided-v1",
-      "intro": "A hot key can become a bottleneck",
+      "intro": "One popular product, one price",
       "groups": [],
       "actors": [
+        {
+          "nodeId": "shop",
+          "role": "Storefront",
+          "tone": "neutral"
+        },
         {
           "nodeId": "app",
           "role": "Application",
@@ -40,10 +45,16 @@
       ],
       "tokens": [
         {
+          "id": "req",
+          "label": "PRICE",
+          "nodeId": "shop",
+          "introducedInPhase": 1
+        },
+        {
           "id": "q1",
           "label": "Q1",
           "nodeId": "app",
-          "introducedInPhase": 1
+          "introducedInPhase": 2
         },
         {
           "id": "q2",
@@ -60,13 +71,16 @@
       ],
       "phases": [
         {
-          "phrase": "A busy product page looks healthy until its cached price expires.",
-          "summary": "Hot key expires",
-          "note": "Illustrative product price",
-          "type": "hold"
+          "phrase": "A busy product page requests the same price again and again.",
+          "summary": "Popular product",
+          "note": "Repeated price requests",
+          "type": "transfer",
+          "from": "shop",
+          "to": "app",
+          "tokenIds": ["req"]
         },
         {
-          "phrase": "Suddenly, requests for the same price flood the database.",
+          "phrase": "When the cached price expires, duplicate queries flood the database.",
           "summary": "Duplicate queries",
           "note": "Same price, separate work",
           "type": "transfer",
@@ -76,7 +90,7 @@
         },
         {
           "phrase": "That is a cache stampede.",
-          "summary": "Origin under pressure",
+          "summary": "Database under pressure",
           "note": "Repeated work can overwhelm storage",
           "type": "hold"
         }
@@ -96,7 +110,7 @@
         },
         {
           "type": "highlight",
-          "nodeId": "cache",
+          "nodeId": "db",
           "phrase": "The database does no work for these hits, even if traffic is busy."
         }
       ]
@@ -216,12 +230,12 @@
         },
         {
           "type": "highlight",
-          "nodeId": "cache",
+          "nodeId": "app",
           "phrase": "In this example, three callers miss before any refresh finishes."
         },
         {
           "type": "highlight",
-          "nodeId": "cache",
+          "nodeId": "db",
           "phrase": "Each sends its own duplicate query to the same database."
         }
       ]
@@ -495,18 +509,15 @@
         {
           "phrase": "Inside a shared coordinator, look up the key in the table of in flight work.",
           "summary": "Check shared work",
-          "note": "Atomic per-key coordination",
+          "note": "Atomic lookup or start",
           "panels": [
             {
               "type": "code",
               "title": "Conceptual pseudocode",
               "tone": "accent",
               "language": "Pseudocode",
-              "lines": [
-                "with atomic_lock(key):",
-                "    task = find_inflight(key)"
-              ],
-              "highlightLines": [1, 2]
+              "lines": ["task = get_or_start(key, fetch)", "return await task"],
+              "highlightLines": [1]
             }
           ],
           "focus": {
@@ -516,15 +527,15 @@
         {
           "phrase": "If it is already running, join that work.",
           "summary": "Join an existing fetch",
-          "note": "Existing callers reuse the task",
+          "note": "Reuse existing task",
           "panels": [
             {
               "type": "code",
               "title": "Conceptual pseudocode",
               "tone": "accent",
               "language": "Pseudocode",
-              "lines": ["# Existing task, outside lock", "return await task"],
-              "highlightLines": [2]
+              "lines": ["task = get_or_start(key, fetch)", "return await task"],
+              "highlightLines": [1]
             }
           ],
           "focus": {
@@ -534,21 +545,15 @@
         {
           "phrase": "Otherwise, start one fetch and share its result.",
           "summary": "Start only if absent",
-          "note": "Start registers task atomically",
+          "note": "Await the shared result",
           "panels": [
             {
               "type": "code",
               "title": "Conceptual pseudocode",
               "tone": "accent",
               "language": "Pseudocode",
-              "lines": [
-                "with atomic_lock(key):",
-                "    task = find_inflight(key)",
-                "    if task is None:",
-                "        task = start_fetch(key)",
-                "return await task"
-              ],
-              "highlightLines": [3, 4, 5]
+              "lines": ["task = get_or_start(key, fetch)", "return await task"],
+              "highlightLines": [1, 2]
             }
           ],
           "focus": {
@@ -570,12 +575,12 @@
       "anchors": [
         {
           "type": "highlight",
-          "nodeId": "app",
+          "nodeId": "cache",
           "phrase": "The application refills the cache."
         },
         {
           "type": "highlight",
-          "nodeId": "app",
+          "nodeId": "clients",
           "phrase": "Waiting callers share the result."
         },
         {
@@ -585,7 +590,7 @@
         },
         {
           "type": "highlight",
-          "nodeId": "app",
+          "nodeId": "clients",
           "phrase": "This limits duplicate queries, not every failure."
         }
       ]
@@ -608,7 +613,7 @@
         },
         {
           "nodeId": "clients",
-          "role": "Shared result",
+          "role": "Storefront result",
           "tone": "neutral"
         }
       ],

@@ -1,32 +1,35 @@
 {
-  "family": "tabler-outline",
+  "family": "framepilot-contextual-v1",
   "selection": [
     {
       "sceneId": "stampede-01",
       "nodes": [
         {
-          "nodeId": "app",
-          "assetId": "tabler:api",
-          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
-          "role": "api",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/api.svg",
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "role": "browser",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+          "role": "api",
+          "source": "Original FramePilot illustration",
+          "license": "MIT",
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "db",
-          "assetId": "tabler:database",
-          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
           "role": "database",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/database.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         }
       ]
     },
@@ -35,39 +38,30 @@
       "nodes": [
         {
           "nodeId": "cache",
-          "assetId": "tabler:server",
-          "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4",
-          "role": "server",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/server.svg",
+          "assetId": "contextual:cache",
+          "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+          "role": "memory",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "app",
-          "assetId": "tabler:api",
-          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
           "role": "api",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/api.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "db",
-          "assetId": "tabler:database",
-          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
           "role": "database",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/database.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         }
       ]
     },
@@ -76,39 +70,30 @@
       "nodes": [
         {
           "nodeId": "cache",
-          "assetId": "tabler:server",
-          "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4",
-          "role": "server",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/server.svg",
+          "assetId": "contextual:cache",
+          "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+          "role": "memory",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "app",
-          "assetId": "tabler:api",
-          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
           "role": "api",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/api.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "db",
-          "assetId": "tabler:database",
-          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
           "role": "database",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/database.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         }
       ]
     },
@@ -117,27 +102,21 @@
       "nodes": [
         {
           "nodeId": "app",
-          "assetId": "tabler:api",
-          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
           "role": "api",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/api.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "db",
-          "assetId": "tabler:database",
-          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
           "role": "database",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/database.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         }
       ]
     },
@@ -146,27 +125,21 @@
       "nodes": [
         {
           "nodeId": "app",
-          "assetId": "tabler:api",
-          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
           "role": "api",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/api.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "db",
-          "assetId": "tabler:database",
-          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
           "role": "database",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/database.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         }
       ]
     },
@@ -175,44 +148,35 @@
       "nodes": [
         {
           "nodeId": "app",
-          "assetId": "tabler:api",
-          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
           "role": "api",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/api.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "cache",
-          "assetId": "tabler:server",
-          "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4",
-          "role": "server",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/server.svg",
+          "assetId": "contextual:cache",
+          "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+          "role": "memory",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         },
         {
           "nodeId": "clients",
-          "assetId": "tabler:device-desktop",
-          "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
           "role": "browser",
-          "source": "https://github.com/tabler/tabler-icons",
-          "rights": "Source MIT notice verified; publication review pending",
-          "sourceRevision": "v3.34.1",
-          "sourcePath": "icons/outline/device-desktop.svg",
+          "source": "Original FramePilot illustration",
           "license": "MIT",
-          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+          "rights": "Source verified; actual export editorial review pending"
         }
       ]
     }
   ],
   "limitations": [
-    "No custom or vendor assets; cache service uses an eligible server icon distinct from the database, not a bespoke cache illustration."
+    "Only verified exact role-eligible original artwork. Static illustrations do not imply occupancy, success or failure. Actual rendered review pending."
   ]
 }

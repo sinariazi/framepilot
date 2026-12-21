@@ -1,18 +1,18 @@
 {
-  "status": "provisional source candidate; native restart, import and audiovisual review pending",
+  "status": "Source candidate for successor draft; real native production and editorial review pending",
   "channelId": "systems-of-tomorrow",
   "channelEditVersion": 2,
   "editorialStyleVersion": 3,
   "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
-  "contextExportedAt": "2026-12-20T23:53:17.990Z",
-  "artworkInventorySha256": "5352b4750c5266647bb8d5b4d650a374a8b1fcfc565ef8bbfa52028d8bd01140",
-  "storyboardWireSha256": "0e18494929b8a58e1965db3ad071829963e26c983dbe2fb9d1f512c0a0baa6b3",
+  "contextExportedAt": "2026-12-21T08:09:37.189Z",
+  "artworkInventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "storyboardWireSha256": "1e20ca1ba33189f2de654348507a19d8fb9bd2ae93a4ca201807ff6951addbac",
   "themeReference": {
     "presetId": "systems-of-tomorrow-architecture",
     "presetVersion": 1,
     "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
   },
-  "exportedSourceRevision": "dd42f6ed1707b9e21107177907291dad9b69f361",
+  "exportedSourceRevision": "e9869acdf8d2b0e35059c5b13c2565fb1153b442",
   "activeImagesAtExport": {
     "studio": {
       "tag": "framepilot-studio:main-100bdd56a558",
@@ -28,85 +28,13 @@
     }
   },
   "validation": {
-    "strictCreateNativeVideoRequestSchema": "PASS",
-    "sourceWireSchemaMatchesExport": true,
-    "bothExportDigests": "PASS",
-    "styleChannelAndPresetHashes": "PASS",
-    "pinnedEligibleIdentities": "28/28 match catalog role, family, SHA-256",
-    "sceneBudgets": [
-      {
-        "sceneId": "stampede-01",
-        "plannedSeconds": 9,
-        "pauseSeconds": 0.25,
-        "words": 25,
-        "target": 24,
-        "minimum": 22,
-        "maximum": 26,
-        "pass": true
-      },
-      {
-        "sceneId": "stampede-02",
-        "plannedSeconds": 10,
-        "pauseSeconds": 0.25,
-        "words": 25,
-        "target": 26,
-        "minimum": 24,
-        "maximum": 28,
-        "pass": true
-      },
-      {
-        "sceneId": "stampede-03",
-        "plannedSeconds": 10,
-        "pauseSeconds": 0.25,
-        "words": 25,
-        "target": 26,
-        "minimum": 24,
-        "maximum": 28,
-        "pass": true
-      },
-      {
-        "sceneId": "stampede-04",
-        "plannedSeconds": 10,
-        "pauseSeconds": 0.25,
-        "words": 25,
-        "target": 26,
-        "minimum": 24,
-        "maximum": 28,
-        "pass": true
-      },
-      {
-        "sceneId": "stampede-05",
-        "plannedSeconds": 12,
-        "pauseSeconds": 0.25,
-        "words": 31,
-        "target": 32,
-        "minimum": 29,
-        "maximum": 35,
-        "pass": true
-      },
-      {
-        "sceneId": "stampede-06",
-        "plannedSeconds": 9,
-        "pauseSeconds": 0,
-        "words": 24,
-        "target": 24,
-        "minimum": 22,
-        "maximum": 26,
-        "pass": true
-      }
-    ],
-    "totalWords": 155,
-    "targetWords": 159,
+    "strictCreateNativeVideoRequestSchema": "PASS (assembled source)",
+    "verifiedArtworkBindings": 16,
+    "verifiedEligibleInventory": 43,
     "plannedSeconds": 60,
-    "nodeVersion": "v24.24.0",
-    "sourceSnapshot": "Cloud assembled source: wire schema matches Mac dd42f6ed exactly; Mac Node 22 validation pending.",
-    "targetedRegressionTests": {
-      "passed": 38,
-      "total": 38,
-      "files": 3
-    },
-    "bundledArtworkSourceVerification": "28/28 and MIT notices",
-    "remaining": "Native runtime startup, real media and visual review; source export does not certify publication rights."
+    "totalWords": 156,
+    "remaining": "Native restart, draft import, measured media, actual narrated export, editorial review",
+    "exportedStoryboardWireSchema": "PASS"
   },
   "visualAudit": {
     "families": [
@@ -115,21 +43,34 @@
       "unit comparison",
       "open integrated code"
     ],
-    "continuation": "Scenes 2 and 3 use the same actor identities, order, artwork, layout and exact opening cells/link modes.",
+    "continuation": "Scenes 2 and 3 maintain exact actor identities, order, artwork, layout, opening cells and link modes.",
+    "corrections": [
+      "Specific storefront at opening and payoff",
+      "Original gateway, cache and database illustrations",
+      "Stable complete pseudocode with measured phase highlights",
+      "Distinct phase-bound motion"
+    ],
     "limitations": [
-      "Three illustrative queries; not measured. Pseudocode incomplete by design. Actual native and editorial acceptance pending."
+      "Three illustrative queries; code conceptual. Real output not yet inspected."
     ]
   },
   "newInferenceRequests": 0,
   "productionMutation": false,
   "editorialApproval": false,
-  "contextSha256": "87a2c109041e214617cd84dd38367c7771e3b3305bc96ca0c8d32dae24851ceb",
+  "contextSha256": "5c7fde46cd5580596acd1485dc95b73b70337ccbbe0712145473a24b6502fd63",
   "payloadSha256": {
-    "animation-direction.json": "55940660d2f4adfdc94abf8466b31ad42b7182ec9a87ed72c02210e7f2500bf8",
-    "artwork-selection.json": "314ca16d30a9850a6107da9632a97b6c79531460d9d579e3252247faac7418b8",
-    "narration.md": "c244ef42cdde6843f147d73fb7311833e08fbc0812e3e878ec8270bd39bd119f",
-    "research.md": "761d5d3cb9cc5f930f3267cfa25d224079787ff2103291960cc49daf16a2838b",
-    "scene-direction.json": "9405ac0323231eff499b8f178ea9899cb0955bb1af3ef32edf59817ee1b5f327",
-    "storyboard.json": "d0057690fd917223180eef89e5041b2bb5fe96d1e3d1b77c57de221f5888209a"
+    "animation-direction.json": "519fb8c865860822bc93f4df92cc86a6d4147144d3fc0a11a1624552ed24e13b",
+    "artwork-selection.json": "ebc8585f7b8589543224284d62be35ee88271dd81da34cfde12a49da32608c70",
+    "narration.md": "54ab3ef1e61b6d2b8d62dce4ccf4173977155d589632cf61bd0b3aa1681d3a33",
+    "research.md": "0f9c39dba1d67a10166e05fa346fe0b93d558774dcb36fef1df9ee124a24785d",
+    "scene-direction.json": "ba480e778bd072f4199d1e6f4fe3828c3f6a4d5a313033f0edcb39238b3512c5",
+    "storyboard.json": "e222a16426dc8450449b69d78629651c8acfefd2d3cf18ba70270201faa9fd52"
+  },
+  "parentReview": {
+    "projectId": "4c0dc3a8-e6b9-468f-a7b3-282ba9163d98",
+    "revisionId": "96c3a549-4fb4-4c8e-96c1-47ca074dcb55",
+    "sourcePackageCommit": "e9869acd",
+    "exportSha256": "c0ce2571fb407b04af7a20b8013cb6f26a25064143fa40954f1119c259b23856",
+    "decision": "HOLD; preserve historical approved revision and export"
   }
 }

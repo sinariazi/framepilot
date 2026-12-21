@@ -7,6 +7,11 @@
     "composition": "guided flow or evidence",
     "actors": [
       {
+        "id": "shop",
+        "label": "Product page",
+        "kind": "browser"
+      },
+      {
         "id": "app",
         "label": "Product API",
         "kind": "api"
@@ -19,22 +24,22 @@
     ],
     "progression": [
       {
-        "phrase": "A busy product page looks healthy until its cached price expires.",
-        "summary": "Hot key expires",
-        "note": "Illustrative product price"
+        "phrase": "A busy product page requests the same price again and again.",
+        "summary": "Popular product",
+        "note": "Repeated price requests"
       },
       {
-        "phrase": "Suddenly, requests for the same price flood the database.",
+        "phrase": "When the cached price expires, duplicate queries flood the database.",
         "summary": "Duplicate queries",
         "note": "Same price, separate work"
       },
       {
         "phrase": "That is a cache stampede.",
-        "summary": "Origin under pressure",
+        "summary": "Database under pressure",
         "note": "Repeated work can overwhelm storage"
       }
     ],
-    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+    "review": "Storefront visible at opening. Follow price request to API, then three duplicate queries to database. Check no premature queries and phone-width labels."
   },
   {
     "sceneId": "stampede-02",
@@ -50,8 +55,8 @@
     "actors": [
       {
         "id": "cache",
-        "label": "Price cache service",
-        "kind": "server"
+        "label": "Price cache",
+        "kind": "memory"
       },
       {
         "id": "app",
@@ -92,8 +97,8 @@
     "actors": [
       {
         "id": "cache",
-        "label": "Price cache service",
-        "kind": "server"
+        "label": "Price cache",
+        "kind": "memory"
       },
       {
         "id": "app",
@@ -179,20 +184,20 @@
       {
         "phrase": "Inside a shared coordinator, look up the key in the table of in flight work.",
         "summary": "Check shared work",
-        "note": "Atomic per-key coordination"
+        "note": "Atomic lookup or start"
       },
       {
         "phrase": "If it is already running, join that work.",
         "summary": "Join an existing fetch",
-        "note": "Existing callers reuse the task"
+        "note": "Reuse existing task"
       },
       {
         "phrase": "Otherwise, start one fetch and share its result.",
         "summary": "Start only if absent",
-        "note": "Start registers task atomically"
+        "note": "Await the shared result"
       }
     ],
-    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+    "review": "Complete two-line pseudocode remains visible across all spoken phases; check highlights and transfer, readable at phone width."
   },
   {
     "sceneId": "stampede-06",
@@ -208,12 +213,12 @@
       },
       {
         "id": "cache",
-        "label": "Price cache service",
-        "kind": "server"
+        "label": "Price cache",
+        "kind": "memory"
       },
       {
         "id": "clients",
-        "label": "Waiting callers",
+        "label": "Product page",
         "kind": "browser"
       }
     ],
@@ -239,6 +244,6 @@
         "note": "Failures still need handling"
       }
     ],
-    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+    "review": "Return to storefront; price refill precedes shared result. Check caption-safe layout and settled result, without invented success."
   }
 ]

@@ -37,12 +37,17 @@
         "type": "diagram",
         "visualIntent": "conceptual-v1",
         "estimatedDurationSec": 9,
-        "narration": "A busy product page looks healthy until its cached price expires. Suddenly, requests for the same price flood the database. That is a cache stampede.",
+        "narration": "A busy product page requests the same price again and again. When the cached price expires, duplicate queries flood the database. That is a cache stampede.",
         "props": {
           "objectVersion": 1,
           "title": "A cache stampede",
           "layout": "horizontal",
           "nodes": [
+            {
+              "id": "shop",
+              "label": "Product page",
+              "kind": "browser"
+            },
             {
               "id": "app",
               "label": "Product API",
@@ -57,6 +62,10 @@
           "groups": [],
           "edges": [
             {
+              "from": "shop",
+              "to": "app"
+            },
+            {
               "from": "app",
               "to": "db"
             }
@@ -67,14 +76,19 @@
           "version": 2,
           "nodes": [
             {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
               "nodeId": "app",
-              "assetId": "tabler:api",
-              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
             },
             {
               "nodeId": "db",
-              "assetId": "tabler:database",
-              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
             }
           ]
         },
@@ -83,17 +97,17 @@
           "anchors": [
             {
               "type": "highlight",
-              "nodeId": "app",
-              "phrase": "A busy product page looks healthy until its cached price expires."
+              "nodeId": "shop",
+              "phrase": "A busy product page requests the same price again and again."
             },
             {
               "type": "highlight",
-              "nodeId": "app",
-              "phrase": "Suddenly, requests for the same price flood the database."
+              "nodeId": "db",
+              "phrase": "When the cached price expires, duplicate queries flood the database."
             },
             {
               "type": "highlight",
-              "nodeId": "app",
+              "nodeId": "db",
               "phrase": "That is a cache stampede."
             }
           ]
@@ -101,9 +115,14 @@
         "conceptualDetail": {
           "kind": "flow-v2",
           "direction": "guided-v1",
-          "intro": "A hot key can become a bottleneck",
+          "intro": "One popular product, one price",
           "groups": [],
           "actors": [
+            {
+              "nodeId": "shop",
+              "role": "Storefront",
+              "tone": "neutral"
+            },
             {
               "nodeId": "app",
               "role": "Application",
@@ -117,10 +136,16 @@
           ],
           "tokens": [
             {
+              "id": "req",
+              "label": "PRICE",
+              "nodeId": "shop",
+              "introducedInPhase": 1
+            },
+            {
               "id": "q1",
               "label": "Q1",
               "nodeId": "app",
-              "introducedInPhase": 1
+              "introducedInPhase": 2
             },
             {
               "id": "q2",
@@ -137,13 +162,16 @@
           ],
           "phases": [
             {
-              "phrase": "A busy product page looks healthy until its cached price expires.",
-              "summary": "Hot key expires",
-              "note": "Illustrative product price",
-              "type": "hold"
+              "phrase": "A busy product page requests the same price again and again.",
+              "summary": "Popular product",
+              "note": "Repeated price requests",
+              "type": "transfer",
+              "from": "shop",
+              "to": "app",
+              "tokenIds": ["req"]
             },
             {
-              "phrase": "Suddenly, requests for the same price flood the database.",
+              "phrase": "When the cached price expires, duplicate queries flood the database.",
               "summary": "Duplicate queries",
               "note": "Same price, separate work",
               "type": "transfer",
@@ -153,7 +181,7 @@
             },
             {
               "phrase": "That is a cache stampede.",
-              "summary": "Origin under pressure",
+              "summary": "Database under pressure",
               "note": "Repeated work can overwhelm storage",
               "type": "hold"
             }
@@ -173,8 +201,8 @@
           "nodes": [
             {
               "id": "cache",
-              "label": "Price cache service",
-              "kind": "server"
+              "label": "Price cache",
+              "kind": "memory"
             },
             {
               "id": "app",
@@ -205,18 +233,18 @@
           "nodes": [
             {
               "nodeId": "cache",
-              "assetId": "tabler:server",
-              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+              "assetId": "contextual:cache",
+              "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
             },
             {
               "nodeId": "app",
-              "assetId": "tabler:api",
-              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
             },
             {
               "nodeId": "db",
-              "assetId": "tabler:database",
-              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
             }
           ]
         },
@@ -230,7 +258,7 @@
             },
             {
               "type": "highlight",
-              "nodeId": "cache",
+              "nodeId": "db",
               "phrase": "The database does no work for these hits, even if traffic is busy."
             }
           ]
@@ -350,8 +378,8 @@
           "nodes": [
             {
               "id": "cache",
-              "label": "Price cache service",
-              "kind": "server"
+              "label": "Price cache",
+              "kind": "memory"
             },
             {
               "id": "app",
@@ -382,18 +410,18 @@
           "nodes": [
             {
               "nodeId": "cache",
-              "assetId": "tabler:server",
-              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+              "assetId": "contextual:cache",
+              "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
             },
             {
               "nodeId": "app",
-              "assetId": "tabler:api",
-              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
             },
             {
               "nodeId": "db",
-              "assetId": "tabler:database",
-              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
             }
           ]
         },
@@ -407,12 +435,12 @@
             },
             {
               "type": "highlight",
-              "nodeId": "cache",
+              "nodeId": "app",
               "phrase": "In this example, three callers miss before any refresh finishes."
             },
             {
               "type": "highlight",
-              "nodeId": "cache",
+              "nodeId": "db",
               "phrase": "Each sends its own duplicate query to the same database."
             }
           ]
@@ -609,13 +637,13 @@
           "nodes": [
             {
               "nodeId": "app",
-              "assetId": "tabler:api",
-              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
             },
             {
               "nodeId": "db",
-              "assetId": "tabler:database",
-              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
             }
           ]
         },
@@ -733,13 +761,13 @@
           "nodes": [
             {
               "nodeId": "app",
-              "assetId": "tabler:api",
-              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
             },
             {
               "nodeId": "db",
-              "assetId": "tabler:database",
-              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
             }
           ]
         },
@@ -772,7 +800,7 @@
             {
               "phrase": "Inside a shared coordinator, look up the key in the table of in flight work.",
               "summary": "Check shared work",
-              "note": "Atomic per-key coordination",
+              "note": "Atomic lookup or start",
               "panels": [
                 {
                   "type": "code",
@@ -780,10 +808,10 @@
                   "tone": "accent",
                   "language": "Pseudocode",
                   "lines": [
-                    "with atomic_lock(key):",
-                    "    task = find_inflight(key)"
+                    "task = get_or_start(key, fetch)",
+                    "return await task"
                   ],
-                  "highlightLines": [1, 2]
+                  "highlightLines": [1]
                 }
               ],
               "focus": {
@@ -793,7 +821,7 @@
             {
               "phrase": "If it is already running, join that work.",
               "summary": "Join an existing fetch",
-              "note": "Existing callers reuse the task",
+              "note": "Reuse existing task",
               "panels": [
                 {
                   "type": "code",
@@ -801,10 +829,10 @@
                   "tone": "accent",
                   "language": "Pseudocode",
                   "lines": [
-                    "# Existing task, outside lock",
+                    "task = get_or_start(key, fetch)",
                     "return await task"
                   ],
-                  "highlightLines": [2]
+                  "highlightLines": [1]
                 }
               ],
               "focus": {
@@ -814,7 +842,7 @@
             {
               "phrase": "Otherwise, start one fetch and share its result.",
               "summary": "Start only if absent",
-              "note": "Start registers task atomically",
+              "note": "Await the shared result",
               "panels": [
                 {
                   "type": "code",
@@ -822,13 +850,10 @@
                   "tone": "accent",
                   "language": "Pseudocode",
                   "lines": [
-                    "with atomic_lock(key):",
-                    "    task = find_inflight(key)",
-                    "    if task is None:",
-                    "        task = start_fetch(key)",
+                    "task = get_or_start(key, fetch)",
                     "return await task"
                   ],
-                  "highlightLines": [3, 4, 5]
+                  "highlightLines": [1, 2]
                 }
               ],
               "focus": {
@@ -860,12 +885,12 @@
             },
             {
               "id": "cache",
-              "label": "Price cache service",
-              "kind": "server"
+              "label": "Price cache",
+              "kind": "memory"
             },
             {
               "id": "clients",
-              "label": "Waiting callers",
+              "label": "Product page",
               "kind": "browser"
             }
           ],
@@ -887,18 +912,18 @@
           "nodes": [
             {
               "nodeId": "app",
-              "assetId": "tabler:api",
-              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
             },
             {
               "nodeId": "cache",
-              "assetId": "tabler:server",
-              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+              "assetId": "contextual:cache",
+              "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
             },
             {
               "nodeId": "clients",
-              "assetId": "tabler:device-desktop",
-              "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e"
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
             }
           ]
         },
@@ -907,12 +932,12 @@
           "anchors": [
             {
               "type": "highlight",
-              "nodeId": "app",
+              "nodeId": "cache",
               "phrase": "The application refills the cache."
             },
             {
               "type": "highlight",
-              "nodeId": "app",
+              "nodeId": "clients",
               "phrase": "Waiting callers share the result."
             },
             {
@@ -922,7 +947,7 @@
             },
             {
               "type": "highlight",
-              "nodeId": "app",
+              "nodeId": "clients",
               "phrase": "This limits duplicate queries, not every failure."
             }
           ]
@@ -945,7 +970,7 @@
             },
             {
               "nodeId": "clients",
-              "role": "Shared result",
+              "role": "Storefront result",
               "tone": "neutral"
             }
           ],
