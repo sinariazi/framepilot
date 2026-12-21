@@ -7,6 +7,8 @@ description: Create or revise a persistent, original channel style bible from sa
 
 ## Fresh-conversation recovery
 
+Read `docs/production-handoff.md` for the shared no-memory workflow. Reuse the current approved style and already received exact fresh three-file context if still applicable; do not ask for it twice. Channel style is original creative direction, not a promise of executable capabilities. For a runtime/schema/style/asset-roster change, refresh and reconcile only the affected evidence before selecting treatments. Never revise style merely because a single scene needs a creative correction.
+
 Resolve the canonical repository https://github.com/sinariazi/framepilot (main; owner checkout `~/Projects/framepilot`). Use `framepilot-project-continuity` first when memory or runtime state is missing, and read the actual current AGENTS.md, todo.md, capability catalog and scoped contracts. In a cloud skill, relative repository links below may not resolve; discover the sibling skill by its exact installed name or read `.agents/skills/<name>/SKILL.md` from the repository. Do not assume the cloud checkout is the owner's Mac or that a git pull means deployment. Fresh exported context and verified receipts supersede old chat memory. For ordinary supported videos reuse the deployed engine; do not repeat unrelated qualification, make a topic-specific engine change or grant paid inference.
 
 ## Shared production line — mandatory reuse

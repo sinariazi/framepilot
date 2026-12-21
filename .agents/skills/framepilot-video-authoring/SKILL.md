@@ -7,6 +7,8 @@ description: Author complete, channel-specific FramePilot video production packa
 
 ## Fresh-conversation recovery
 
+Read `docs/production-handoff.md` before authoring or improving a real film. For an existing approved video, preserve its historical package/revision/export and use the same project’s normal successor draft, not the creation helper or a new project. Reconcile all seven files to the exact new board and fresh context; verify owner-approved parent, immutable brief/theme and expected edit version, then read back the stored draft. Correct ordinary creative problems in data; escalate only proved shared defects. After a successful engineering gate, prioritize actual narrated Studio playback rather than another silent fixture. The owner approves Script → Media → Preview → Export; no generation fallback, auto-approval or publication. Review full playback at native/phone size, listen and record exact export hash and any unverified checks.
+
 Resolve the canonical repository https://github.com/sinariazi/framepilot (main; owner checkout `~/Projects/framepilot`). Use `framepilot-project-continuity` first when memory or runtime state is missing, and read the actual current AGENTS.md, todo.md, capability catalog and scoped contracts. In a cloud skill, relative repository links below may not resolve; discover the sibling skill by its exact installed name or read `.agents/skills/<name>/SKILL.md` from the repository. Do not assume the cloud checkout is the owner's Mac or that a git pull means deployment. Fresh exported context and verified receipts supersede old chat memory. For ordinary supported videos reuse the deployed engine; do not repeat unrelated qualification, make a topic-specific engine change or grant paid inference.
 
 ## Definition of done
