@@ -1,0 +1,1001 @@
+{
+  "title": "Why a Cache Stampede Can Crash Your Database",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Cache stampede on product price expiration and per-key request coalescing.",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original portrait Mechanism Lab Short. The three requests are illustrative, not measured. Atomic lookup or start is pseudocode, not executable. Verify native runtime, real speech, and editorial playback; no legacy fallback."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Why a Cache Stampede Can Crash Your Database",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "stampede-01",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 9,
+        "narration": "A busy product page looks healthy until its cached price expires. Suddenly, requests for the same price flood the database. That is a cache stampede.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A cache stampede",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Product API",
+              "kind": "api"
+            },
+            {
+              "id": "db",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "A busy product page looks healthy until its cached price expires."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Suddenly, requests for the same price flood the database."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "That is a cache stampede."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "intro": "A hot key can become a bottleneck",
+          "groups": [],
+          "actors": [
+            {
+              "nodeId": "app",
+              "role": "Application",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Origin store",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "q1",
+              "label": "Q1",
+              "nodeId": "app",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "q2",
+              "label": "Q2",
+              "nodeId": "app",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "q3",
+              "label": "Q3",
+              "nodeId": "app",
+              "introducedInPhase": 2
+            }
+          ],
+          "phases": [
+            {
+              "phrase": "A busy product page looks healthy until its cached price expires.",
+              "summary": "Hot key expires",
+              "note": "Illustrative product price",
+              "type": "hold"
+            },
+            {
+              "phrase": "Suddenly, requests for the same price flood the database.",
+              "summary": "Duplicate queries",
+              "note": "Same price, separate work",
+              "type": "transfer",
+              "from": "app",
+              "to": "db",
+              "tokenIds": ["q1", "q2", "q3"]
+            },
+            {
+              "phrase": "That is a cache stampede.",
+              "summary": "Origin under pressure",
+              "note": "Repeated work can overwhelm storage",
+              "type": "hold"
+            }
+          ]
+        }
+      },
+      {
+        "id": "stampede-02",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 10,
+        "narration": "When a price is cached, the cache returns it to the application. The database does no work for these hits, even if traffic is busy.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Normal cache hit",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "cache",
+              "label": "Price cache service",
+              "kind": "server"
+            },
+            {
+              "id": "app",
+              "label": "Product API",
+              "kind": "api"
+            },
+            {
+              "id": "db",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "cache",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "cache",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "When a price is cached, the cache returns it to the application."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "The database does no work for these hits, even if traffic is busy."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "intro": "One product price, one cache key",
+          "steps": [
+            {
+              "label": "Cache hit",
+              "phrase": "When a price is cached, the cache returns it to the application.",
+              "summary": "Return the cached price",
+              "note": "Read cached value"
+            },
+            {
+              "label": "Origin spared",
+              "phrase": "The database does no work for these hits, even if traffic is busy.",
+              "summary": "No database query",
+              "note": "The origin is idle for this key"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "cache",
+              "cells": [
+                {
+                  "text": "Price available",
+                  "tone": "success"
+                },
+                {
+                  "text": "Price available",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "app",
+              "cells": [
+                {
+                  "text": "Price received",
+                  "tone": "success"
+                },
+                {
+                  "text": "Serving hits",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "Idle for this key",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Idle for this key",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ],
+          "mechanism": {
+            "version": 1,
+            "composition": {
+              "version": 1,
+              "layout": "adaptive-open",
+              "focus": ["cache", "db"],
+              "camera": [["cache", "app"], ["db"]]
+            },
+            "links": [
+              {
+                "from": "cache",
+                "to": "app",
+                "phases": [
+                  {
+                    "mode": "pass",
+                    "packets": 1
+                  },
+                  {
+                    "mode": "pass",
+                    "packets": 0
+                  }
+                ]
+              },
+              {
+                "from": "app",
+                "to": "db",
+                "phases": [
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  }
+                ]
+              }
+            ],
+            "occupancy": []
+          }
+        }
+      },
+      {
+        "id": "stampede-03",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 10,
+        "narration": "Then the popular key expires. In this example, three callers miss before any refresh finishes. Each sends its own duplicate query to the same database.",
+        "props": {
+          "objectVersion": 1,
+          "title": "When the cache expires",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "cache",
+              "label": "Price cache service",
+              "kind": "server"
+            },
+            {
+              "id": "app",
+              "label": "Product API",
+              "kind": "api"
+            },
+            {
+              "id": "db",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "cache",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "cache",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "Then the popular key expires."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "In this example, three callers miss before any refresh finishes."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "Each sends its own duplicate query to the same database."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "intro": "One product price, one cache key",
+          "steps": [
+            {
+              "label": "Key expires",
+              "phrase": "Then the popular key expires.",
+              "summary": "Cached price expires",
+              "note": "The value is absent"
+            },
+            {
+              "label": "Concurrent misses",
+              "phrase": "In this example, three callers miss before any refresh finishes.",
+              "summary": "Three callers need a refresh",
+              "note": "Refresh is not finished"
+            },
+            {
+              "label": "Query burst",
+              "phrase": "Each sends its own duplicate query to the same database.",
+              "summary": "Duplicate database work",
+              "note": "Three queries for the same key"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "cache",
+              "cells": [
+                {
+                  "text": "Expired",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Miss",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Miss",
+                  "tone": "failure"
+                }
+              ]
+            },
+            {
+              "nodeId": "app",
+              "cells": [
+                {
+                  "text": "No cached price",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Three misses",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Three queries",
+                  "tone": "failure"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "Idle for this key",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Idle for this key",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Duplicate queries",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ],
+          "mechanism": {
+            "version": 1,
+            "composition": {
+              "version": 1,
+              "layout": "adaptive-open",
+              "focus": ["cache", "app", "db"],
+              "camera": [["cache"], ["cache", "app"], ["app", "db"]]
+            },
+            "links": [
+              {
+                "from": "cache",
+                "to": "app",
+                "phases": [
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  }
+                ],
+                "openingMode": "pass"
+              },
+              {
+                "from": "app",
+                "to": "db",
+                "phases": [
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "pass",
+                    "packets": 3
+                  }
+                ],
+                "openingMode": "idle"
+              }
+            ],
+            "occupancy": []
+          },
+          "continuity": {
+            "previousSceneId": "stampede-02",
+            "opening": [
+              {
+                "nodeId": "cache",
+                "cell": {
+                  "text": "Price available",
+                  "tone": "success"
+                }
+              },
+              {
+                "nodeId": "app",
+                "cell": {
+                  "text": "Serving hits",
+                  "tone": "success"
+                }
+              },
+              {
+                "nodeId": "db",
+                "cell": {
+                  "text": "Idle for this key",
+                  "tone": "neutral"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "stampede-04",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 10,
+        "narration": "Three callers can create three identical queries. Request coalescing changes that pattern. One caller starts the fetch, while the others wait for the same result.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Three queries or one?",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Product API",
+              "kind": "api"
+            },
+            {
+              "id": "db",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Three callers can create three identical queries."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Request coalescing changes that pattern."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "One caller starts the fetch, while the others wait for the same result."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustration: same key, overlapping misses",
+          "phases": [
+            {
+              "phrase": "Three callers can create three identical queries.",
+              "summary": "Uncoordinated fetches",
+              "note": "Three callers, three queries",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Database queries",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "query",
+                  "rows": [
+                    {
+                      "label": "Without coalescing",
+                      "count": 3,
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Request coalescing changes that pattern. One caller starts the fetch, while the others wait for the same result.",
+              "summary": "Coalesced fetch",
+              "note": "One query for overlapping callers",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Database queries",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "query",
+                  "rows": [
+                    {
+                      "label": "Without coalescing",
+                      "count": 3,
+                      "tone": "failure"
+                    },
+                    {
+                      "label": "With coalescing",
+                      "count": 1,
+                      "tone": "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "stampede-05",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 12,
+        "narration": "Inside a shared coordinator, look up the key in the table of in flight work. If it is already running, join that work. Otherwise, start one fetch and share its result.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Share in-flight work",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Product API",
+              "kind": "api"
+            },
+            {
+              "id": "db",
+              "label": "Database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "tabler:database",
+              "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Inside a shared coordinator, look up the key in the table of in flight work."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "If it is already running, join that work."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Otherwise, start one fetch and share its result."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "presentation": "integrated-v1",
+          "framing": "open-focus-v1",
+          "intro": "Atomic lookup or start, per key",
+          "phases": [
+            {
+              "phrase": "Inside a shared coordinator, look up the key in the table of in flight work.",
+              "summary": "Check shared work",
+              "note": "Atomic per-key coordination",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Conceptual pseudocode",
+                  "tone": "accent",
+                  "language": "Pseudocode",
+                  "lines": [
+                    "with atomic_lock(key):",
+                    "    task = find_inflight(key)"
+                  ],
+                  "highlightLines": [1, 2]
+                }
+              ],
+              "focus": {
+                "actorId": "app"
+              }
+            },
+            {
+              "phrase": "If it is already running, join that work.",
+              "summary": "Join an existing fetch",
+              "note": "Existing callers reuse the task",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Conceptual pseudocode",
+                  "tone": "accent",
+                  "language": "Pseudocode",
+                  "lines": [
+                    "# Existing task, outside lock",
+                    "return await task"
+                  ],
+                  "highlightLines": [2]
+                }
+              ],
+              "focus": {
+                "actorId": "app"
+              }
+            },
+            {
+              "phrase": "Otherwise, start one fetch and share its result.",
+              "summary": "Start only if absent",
+              "note": "Start registers task atomically",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Conceptual pseudocode",
+                  "tone": "accent",
+                  "language": "Pseudocode",
+                  "lines": [
+                    "with atomic_lock(key):",
+                    "    task = find_inflight(key)",
+                    "    if task is None:",
+                    "        task = start_fetch(key)",
+                    "return await task"
+                  ],
+                  "highlightLines": [3, 4, 5]
+                }
+              ],
+              "focus": {
+                "actorId": "db",
+                "transfer": {
+                  "from": "app",
+                  "to": "db"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "stampede-06",
+        "type": "diagram",
+        "visualIntent": "conceptual-v1",
+        "estimatedDurationSec": 9,
+        "narration": "The application refills the cache. Waiting callers share the result. Across competing workers, coordinate the same key. This limits duplicate queries, not every failure.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One result, many callers",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Product API",
+              "kind": "api"
+            },
+            {
+              "id": "cache",
+              "label": "Price cache service",
+              "kind": "server"
+            },
+            {
+              "id": "clients",
+              "label": "Waiting callers",
+              "kind": "browser"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "cache"
+            },
+            {
+              "from": "app",
+              "to": "clients"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "tabler:api",
+              "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb"
+            },
+            {
+              "nodeId": "cache",
+              "assetId": "tabler:server",
+              "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4"
+            },
+            {
+              "nodeId": "clients",
+              "assetId": "tabler:device-desktop",
+              "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "The application refills the cache."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Waiting callers share the result."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Across competing workers, coordinate the same key."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "This limits duplicate queries, not every failure."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "intro": "Reuse the successful result",
+          "groups": [],
+          "actors": [
+            {
+              "nodeId": "app",
+              "role": "Application",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "cache",
+              "role": "Cached value",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "clients",
+              "role": "Shared result",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "price",
+              "label": "PRICE",
+              "nodeId": "app"
+            },
+            {
+              "id": "result",
+              "label": "VALUE",
+              "nodeId": "app",
+              "introducedInPhase": 2
+            }
+          ],
+          "phases": [
+            {
+              "phrase": "The application refills the cache.",
+              "summary": "Refill the cache",
+              "note": "Successful shared fetch",
+              "type": "transfer",
+              "from": "app",
+              "to": "cache",
+              "tokenIds": ["price"]
+            },
+            {
+              "phrase": "Waiting callers share the result.",
+              "summary": "Resolve waiting callers",
+              "note": "Shared result, not a new query",
+              "type": "transfer",
+              "from": "app",
+              "to": "clients",
+              "tokenIds": ["result"]
+            },
+            {
+              "phrase": "Across competing workers, coordinate the same key.",
+              "summary": "Coordinate by key",
+              "note": "Across the relevant worker scope",
+              "type": "hold"
+            },
+            {
+              "phrase": "This limits duplicate queries, not every failure.",
+              "summary": "Reduce repeated work",
+              "note": "Failures still need handling",
+              "type": "hold"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

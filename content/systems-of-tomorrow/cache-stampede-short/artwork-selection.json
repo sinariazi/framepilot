@@ -1,0 +1,218 @@
+{
+  "family": "tabler-outline",
+  "selection": [
+    {
+      "sceneId": "stampede-01",
+      "nodes": [
+        {
+          "nodeId": "app",
+          "assetId": "tabler:api",
+          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "role": "api",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/api.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "role": "database",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        }
+      ]
+    },
+    {
+      "sceneId": "stampede-02",
+      "nodes": [
+        {
+          "nodeId": "cache",
+          "assetId": "tabler:server",
+          "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4",
+          "role": "server",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/server.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "tabler:api",
+          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "role": "api",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/api.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "role": "database",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        }
+      ]
+    },
+    {
+      "sceneId": "stampede-03",
+      "nodes": [
+        {
+          "nodeId": "cache",
+          "assetId": "tabler:server",
+          "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4",
+          "role": "server",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/server.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "tabler:api",
+          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "role": "api",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/api.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "role": "database",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        }
+      ]
+    },
+    {
+      "sceneId": "stampede-04",
+      "nodes": [
+        {
+          "nodeId": "app",
+          "assetId": "tabler:api",
+          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "role": "api",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/api.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "role": "database",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        }
+      ]
+    },
+    {
+      "sceneId": "stampede-05",
+      "nodes": [
+        {
+          "nodeId": "app",
+          "assetId": "tabler:api",
+          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "role": "api",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/api.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "tabler:database",
+          "sha256": "29d5c3f4626229b111d4b14c77a020304fe585ff0d959d7c1e41d24151d1aa62",
+          "role": "database",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/database.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        }
+      ]
+    },
+    {
+      "sceneId": "stampede-06",
+      "nodes": [
+        {
+          "nodeId": "app",
+          "assetId": "tabler:api",
+          "sha256": "e7e36d4084010e053ef75f0ef35b3a4d8cd4660bfd9605855255c33b05f477eb",
+          "role": "api",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/api.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "cache",
+          "assetId": "tabler:server",
+          "sha256": "81fb60acc5c1dfd24ad8a32cd570263687d16f8a896c3ca9ca06a8ff312618e4",
+          "role": "server",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/server.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        },
+        {
+          "nodeId": "clients",
+          "assetId": "tabler:device-desktop",
+          "sha256": "be05c34d7226f65aaf896f5e5b02a3e6ee60b3d2bef5cd375ee15b4be1e6779e",
+          "role": "browser",
+          "source": "https://github.com/tabler/tabler-icons",
+          "rights": "Source MIT notice verified; publication review pending",
+          "sourceRevision": "v3.34.1",
+          "sourcePath": "icons/outline/device-desktop.svg",
+          "license": "MIT",
+          "licenseSha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "No custom or vendor assets; cache service uses an eligible server icon distinct from the database, not a bespoke cache illustration."
+  ]
+}

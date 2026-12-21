@@ -1,0 +1,244 @@
+[
+  {
+    "sceneId": "stampede-01",
+    "title": "A cache stampede",
+    "durationSec": 9,
+    "treatment": "flow-v2",
+    "composition": "guided flow or evidence",
+    "actors": [
+      {
+        "id": "app",
+        "label": "Product API",
+        "kind": "api"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database"
+      }
+    ],
+    "progression": [
+      {
+        "phrase": "A busy product page looks healthy until its cached price expires.",
+        "summary": "Hot key expires",
+        "note": "Illustrative product price"
+      },
+      {
+        "phrase": "Suddenly, requests for the same price flood the database.",
+        "summary": "Duplicate queries",
+        "note": "Same price, separate work"
+      },
+      {
+        "phrase": "That is a cache stampede.",
+        "summary": "Origin under pressure",
+        "note": "Repeated work can overwhelm storage"
+      }
+    ],
+    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+  },
+  {
+    "sceneId": "stampede-02",
+    "title": "Normal cache hit",
+    "durationSec": 10,
+    "treatment": "state-sequence-v1",
+    "composition": {
+      "version": 1,
+      "layout": "adaptive-open",
+      "focus": ["cache", "db"],
+      "camera": [["cache", "app"], ["db"]]
+    },
+    "actors": [
+      {
+        "id": "cache",
+        "label": "Price cache service",
+        "kind": "server"
+      },
+      {
+        "id": "app",
+        "label": "Product API",
+        "kind": "api"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database"
+      }
+    ],
+    "progression": [
+      {
+        "phrase": "When a price is cached, the cache returns it to the application.",
+        "summary": "Return the cached price",
+        "note": "Read cached value"
+      },
+      {
+        "phrase": "The database does no work for these hits, even if traffic is busy.",
+        "summary": "No database query",
+        "note": "The origin is idle for this key"
+      }
+    ],
+    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+  },
+  {
+    "sceneId": "stampede-03",
+    "title": "When the cache expires",
+    "durationSec": 10,
+    "treatment": "state-sequence-v1",
+    "composition": {
+      "version": 1,
+      "layout": "adaptive-open",
+      "focus": ["cache", "app", "db"],
+      "camera": [["cache"], ["cache", "app"], ["app", "db"]]
+    },
+    "actors": [
+      {
+        "id": "cache",
+        "label": "Price cache service",
+        "kind": "server"
+      },
+      {
+        "id": "app",
+        "label": "Product API",
+        "kind": "api"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database"
+      }
+    ],
+    "progression": [
+      {
+        "phrase": "Then the popular key expires.",
+        "summary": "Cached price expires",
+        "note": "The value is absent"
+      },
+      {
+        "phrase": "In this example, three callers miss before any refresh finishes.",
+        "summary": "Three callers need a refresh",
+        "note": "Refresh is not finished"
+      },
+      {
+        "phrase": "Each sends its own duplicate query to the same database.",
+        "summary": "Duplicate database work",
+        "note": "Three queries for the same key"
+      }
+    ],
+    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+  },
+  {
+    "sceneId": "stampede-04",
+    "title": "Three queries or one?",
+    "durationSec": 10,
+    "treatment": "comparison-v2",
+    "composition": "guided flow or evidence",
+    "actors": [
+      {
+        "id": "app",
+        "label": "Product API",
+        "kind": "api"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database"
+      }
+    ],
+    "progression": [
+      {
+        "phrase": "Three callers can create three identical queries.",
+        "summary": "Uncoordinated fetches",
+        "note": "Three callers, three queries"
+      },
+      {
+        "phrase": "Request coalescing changes that pattern. One caller starts the fetch, while the others wait for the same result.",
+        "summary": "Coalesced fetch",
+        "note": "One query for overlapping callers"
+      }
+    ],
+    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+  },
+  {
+    "sceneId": "stampede-05",
+    "title": "Share in-flight work",
+    "durationSec": 12,
+    "treatment": "comparison-v2",
+    "composition": "open-focus-v1",
+    "actors": [
+      {
+        "id": "app",
+        "label": "Product API",
+        "kind": "api"
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "kind": "database"
+      }
+    ],
+    "progression": [
+      {
+        "phrase": "Inside a shared coordinator, look up the key in the table of in flight work.",
+        "summary": "Check shared work",
+        "note": "Atomic per-key coordination"
+      },
+      {
+        "phrase": "If it is already running, join that work.",
+        "summary": "Join an existing fetch",
+        "note": "Existing callers reuse the task"
+      },
+      {
+        "phrase": "Otherwise, start one fetch and share its result.",
+        "summary": "Start only if absent",
+        "note": "Start registers task atomically"
+      }
+    ],
+    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+  },
+  {
+    "sceneId": "stampede-06",
+    "title": "One result, many callers",
+    "durationSec": 9,
+    "treatment": "flow-v2",
+    "composition": "guided flow or evidence",
+    "actors": [
+      {
+        "id": "app",
+        "label": "Product API",
+        "kind": "api"
+      },
+      {
+        "id": "cache",
+        "label": "Price cache service",
+        "kind": "server"
+      },
+      {
+        "id": "clients",
+        "label": "Waiting callers",
+        "kind": "browser"
+      }
+    ],
+    "progression": [
+      {
+        "phrase": "The application refills the cache.",
+        "summary": "Refill the cache",
+        "note": "Successful shared fetch"
+      },
+      {
+        "phrase": "Waiting callers share the result.",
+        "summary": "Resolve waiting callers",
+        "note": "Shared result, not a new query"
+      },
+      {
+        "phrase": "Across competing workers, coordinate the same key.",
+        "summary": "Coordinate by key",
+        "note": "Across the relevant worker scope"
+      },
+      {
+        "phrase": "This limits duplicate queries, not every failure.",
+        "summary": "Reduce repeated work",
+        "note": "Failures still need handling"
+      }
+    ],
+    "review": "Check reached states, token arrival, caption-safe framing and mobile legibility. No future content."
+  }
+]

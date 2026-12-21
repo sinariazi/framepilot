@@ -1,0 +1,135 @@
+{
+  "status": "provisional source candidate; native restart, import and audiovisual review pending",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 3,
+  "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "contextExportedAt": "2026-12-20T23:53:17.990Z",
+  "artworkInventorySha256": "5352b4750c5266647bb8d5b4d650a374a8b1fcfc565ef8bbfa52028d8bd01140",
+  "storyboardWireSha256": "0e18494929b8a58e1965db3ad071829963e26c983dbe2fb9d1f512c0a0baa6b3",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "exportedSourceRevision": "dd42f6ed1707b9e21107177907291dad9b69f361",
+  "activeImagesAtExport": {
+    "studio": {
+      "tag": "framepilot-studio:main-100bdd56a558",
+      "id": "sha256:5c1d66e40309e5125303ef13d4448662cf6dad15f23d2bbdd7c05c569ecfea32",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    },
+    "worker": {
+      "tag": "framepilot-worker:main-100bdd56a558",
+      "id": "sha256:8e7d05572fa3e882bf29fddb75f42216992c38175ddf20e3ad73ba823a4d92a1",
+      "running": false,
+      "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+    }
+  },
+  "validation": {
+    "strictCreateNativeVideoRequestSchema": "PASS",
+    "sourceWireSchemaMatchesExport": true,
+    "bothExportDigests": "PASS",
+    "styleChannelAndPresetHashes": "PASS",
+    "pinnedEligibleIdentities": "28/28 match catalog role, family, SHA-256",
+    "sceneBudgets": [
+      {
+        "sceneId": "stampede-01",
+        "plannedSeconds": 9,
+        "pauseSeconds": 0.25,
+        "words": 25,
+        "target": 24,
+        "minimum": 22,
+        "maximum": 26,
+        "pass": true
+      },
+      {
+        "sceneId": "stampede-02",
+        "plannedSeconds": 10,
+        "pauseSeconds": 0.25,
+        "words": 25,
+        "target": 26,
+        "minimum": 24,
+        "maximum": 28,
+        "pass": true
+      },
+      {
+        "sceneId": "stampede-03",
+        "plannedSeconds": 10,
+        "pauseSeconds": 0.25,
+        "words": 25,
+        "target": 26,
+        "minimum": 24,
+        "maximum": 28,
+        "pass": true
+      },
+      {
+        "sceneId": "stampede-04",
+        "plannedSeconds": 10,
+        "pauseSeconds": 0.25,
+        "words": 25,
+        "target": 26,
+        "minimum": 24,
+        "maximum": 28,
+        "pass": true
+      },
+      {
+        "sceneId": "stampede-05",
+        "plannedSeconds": 12,
+        "pauseSeconds": 0.25,
+        "words": 31,
+        "target": 32,
+        "minimum": 29,
+        "maximum": 35,
+        "pass": true
+      },
+      {
+        "sceneId": "stampede-06",
+        "plannedSeconds": 9,
+        "pauseSeconds": 0,
+        "words": 24,
+        "target": 24,
+        "minimum": 22,
+        "maximum": 26,
+        "pass": true
+      }
+    ],
+    "totalWords": 155,
+    "targetWords": 159,
+    "plannedSeconds": 60,
+    "nodeVersion": "v24.24.0",
+    "sourceSnapshot": "Cloud assembled source: wire schema matches Mac dd42f6ed exactly; Mac Node 22 validation pending.",
+    "targetedRegressionTests": {
+      "passed": 38,
+      "total": 38,
+      "files": 3
+    },
+    "bundledArtworkSourceVerification": "28/28 and MIT notices",
+    "remaining": "Native runtime startup, real media and visual review; source export does not certify publication rights."
+  },
+  "visualAudit": {
+    "families": [
+      "guided flow",
+      "adaptive connected state board",
+      "unit comparison",
+      "open integrated code"
+    ],
+    "continuation": "Scenes 2 and 3 use the same actor identities, order, artwork, layout and exact opening cells/link modes.",
+    "limitations": [
+      "Three illustrative queries; not measured. Pseudocode incomplete by design. Actual native and editorial acceptance pending."
+    ]
+  },
+  "newInferenceRequests": 0,
+  "productionMutation": false,
+  "editorialApproval": false,
+  "contextSha256": "87a2c109041e214617cd84dd38367c7771e3b3305bc96ca0c8d32dae24851ceb",
+  "payloadSha256": {
+    "animation-direction.json": "55940660d2f4adfdc94abf8466b31ad42b7182ec9a87ed72c02210e7f2500bf8",
+    "artwork-selection.json": "314ca16d30a9850a6107da9632a97b6c79531460d9d579e3252247faac7418b8",
+    "narration.md": "c244ef42cdde6843f147d73fb7311833e08fbc0812e3e878ec8270bd39bd119f",
+    "research.md": "761d5d3cb9cc5f930f3267cfa25d224079787ff2103291960cc49daf16a2838b",
+    "scene-direction.json": "9405ac0323231eff499b8f178ea9899cb0955bb1af3ef32edf59817ee1b5f327",
+    "storyboard.json": "d0057690fd917223180eef89e5041b2bb5fe96d1e3d1b77c57de221f5888209a"
+  }
+}
