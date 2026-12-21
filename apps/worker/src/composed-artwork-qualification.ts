@@ -39,6 +39,7 @@ export const composedFixture = (
   openComposition = false,
   adaptiveComposition = false,
   contextualArtwork = false,
+  foregroundFraming = false,
 ) =>
   StoryboardSchema.parse({
     schemaVersion: 1,
@@ -143,6 +144,21 @@ export const composedFixture = (
         };
       })
       .map((scene) => {
+        if (!foregroundFraming) return scene;
+        const detail = scene.conceptualDetail;
+        if (
+          detail.kind === "flow-v2" ||
+          (detail.kind === "comparison-v2" &&
+            "presentation" in detail &&
+            detail.presentation === "integrated-v1")
+        )
+          return {
+            ...scene,
+            conceptualDetail: { ...detail, framing: "foreground-v1" },
+          };
+        return scene;
+      })
+      .map((scene) => {
         if (!contextualArtwork || !scene.actorArtwork) return scene;
         // Explicit fixture-only art direction, never a production fallback.
         const selection: Record<string, string> = {
@@ -191,6 +207,7 @@ export async function buildComposedFixture(
   openComposition = false,
   adaptiveComposition = false,
   contextualArtwork = false,
+  foregroundFraming = false,
 ) {
   const board = composedFixture(
     portrait,
@@ -203,6 +220,7 @@ export async function buildComposedFixture(
     openComposition,
     adaptiveComposition,
     contextualArtwork,
+    foregroundFraming,
   );
   const brief = {
     ...composedBrief,
@@ -349,13 +367,18 @@ async function main() {
       process.argv.includes("--connected") ||
         process.argv.includes("--open-composition") ||
         process.argv.includes("--adaptive-composition") ||
-        process.argv.includes("--contextual-artwork"),
+        process.argv.includes("--contextual-artwork") ||
+        process.argv.includes("--foreground-composition"),
       process.argv.includes("--open-composition") ||
         process.argv.includes("--adaptive-composition") ||
-        process.argv.includes("--contextual-artwork"),
+        process.argv.includes("--contextual-artwork") ||
+        process.argv.includes("--foreground-composition"),
       process.argv.includes("--adaptive-composition") ||
-        process.argv.includes("--contextual-artwork"),
-      process.argv.includes("--contextual-artwork"),
+        process.argv.includes("--contextual-artwork") ||
+        process.argv.includes("--foreground-composition"),
+      process.argv.includes("--contextual-artwork") ||
+        process.argv.includes("--foreground-composition"),
+      process.argv.includes("--foreground-composition"),
     );
     writeFileSync(
       resolve(directory, name + ".json"),

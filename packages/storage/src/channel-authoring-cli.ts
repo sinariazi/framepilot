@@ -394,6 +394,8 @@ async function exportContext(channelId: string, bootstrap = false) {
       portabilityGate: "bash scripts/qualify-production-line.sh",
       comparisonV2:
         "Source-qualified at dbf1eb0c, not deployed: comparison-v2: existing caption-bound comparison renderer plus full-width inert code (up to six lines), record tables (2–3 columns, up to four rows, explicit provenance), and up to three descriptive metric definitions. No execution, verified source claims, live data or numerical readings. Combined actual visual technical review passed; editorial and deployment approval pending.",
+      foregroundCompositionV1:
+        "Optional framing:'foreground-v1' on guided flow-v2 or comparison-v2 integrated-v1, with exact actor artwork v2. Uses open, larger semantic subjects, protected actor/inventory lanes, and adjacent code/statement geometry. Preserves measured phases, token conservation, routes, focus, captions and historical defaults. No arbitrary coordinates or invented animation. Source candidate; verify actual runtime and phone-size review.",
       integratedOpenFocusV1:
         "Optional framing:'open-focus-v1' on comparison-v2 integrated-v1 only. Removes actor cards, uses bounded measured artwork emphasis on the declared focus actor and compact stable code/statement geometry. Existing directed transfer and code highlight contract unchanged; code never executed. Verify runtime and playback.",
       adaptiveMechanismCompositionV1:

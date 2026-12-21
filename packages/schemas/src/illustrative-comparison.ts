@@ -134,7 +134,7 @@ export type EvidencePanel =
 export const ExtendedComparisonDetailSchema = z.strictObject({
   kind: z.literal("comparison-v2"),
   presentation: z.enum(["instructional-v1", "integrated-v1"]).optional(),
-  framing: z.literal("open-focus-v1").optional(),
+  framing: z.enum(["open-focus-v1", "foreground-v1"]).optional(),
   intro: text(100),
   phases: z
     .array(

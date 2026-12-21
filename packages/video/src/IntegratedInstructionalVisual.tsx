@@ -7,6 +7,7 @@ import type {
 } from "@framepilot/schemas";
 import { ActorArtworkGraphic } from "./ActorArtworkGraphic.tsx";
 import { InstructionalPanel } from "./InstructionalPanel.tsx";
+import { foregroundArtworkSize } from "./foreground-composition.ts";
 import { fitText, themeTokens } from "./layout.ts";
 import {
   authoredViewBox,
@@ -15,7 +16,7 @@ import {
 
 type Rect = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
-export function integratedLayout(w: number, h: number) {
+export function integratedLayout(w: number, h: number, foreground = false) {
   const portrait = w < 1000,
     margin = 38,
     top = 118,
@@ -24,7 +25,14 @@ export function integratedLayout(w: number, h: number) {
   const span = w - 2 * margin,
     usable = h - top - footer;
   const graph: Rect = portrait
-    ? { x: margin, y: top, width: span, height: Math.min(390, usable * 0.4) }
+    ? {
+        x: margin,
+        y: top,
+        width: span,
+        height: foreground
+          ? Math.min(520, usable * 0.52)
+          : Math.min(390, usable * 0.4),
+      }
     : { x: margin, y: top, width: Math.floor(span * 0.34), height: usable };
   const evidence: Rect = portrait
     ? {
@@ -41,10 +49,12 @@ export function integratedLayout(w: number, h: number) {
       };
   // Actor slots and the connecting corridor remain stable across phases.
   const region = graph.height - 84;
-  const cardW = portrait ? Math.min(265, graph.width * 0.36) : graph.width - 30;
+  const cardW = portrait
+    ? Math.min(foreground ? 320 : 265, graph.width * (foreground ? 0.4 : 0.36))
+    : graph.width - 30;
   const cardH = portrait
-    ? Math.min(210, region - 15)
-    : Math.min(155, (region - 66) / 2);
+    ? Math.min(foreground ? 300 : 210, region - 15)
+    : Math.min(foreground ? 210 : 155, (region - 66) / 2);
   const a: Rect = portrait
     ? {
         x: graph.x + 10,
@@ -104,10 +114,17 @@ export function IntegratedInstructionalVisual({
 }) {
   const { w, h } = authoredViewBox(format, contentViewport);
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
-  const layout = integratedLayout(w, h);
-  const open = detail.framing === "open-focus-v1";
+  const foregroundFraming = detail.framing === "foreground-v1";
+  const layout = integratedLayout(w, h, foregroundFraming);
+  const open = detail.framing === "open-focus-v1" || foregroundFraming;
   const artworkSize = (r: Rect) =>
-    Math.min(r.height * 0.58, r.width * 0.52, layout.portrait ? 126 : 96);
+    foregroundFraming
+      ? foregroundArtworkSize({
+          ...r,
+          width: r.width * 0.76,
+          height: r.height * 0.58,
+        })
+      : Math.min(r.height * 0.58, r.width * 0.52, layout.portrait ? 126 : 96);
   const artY = (r: Rect) => r.y + r.height * (open ? 0.32 : 0.38);
   const [a, b] = layout.actors;
   // The graph uses the identical phase/edge binding; only the presentation changes.
@@ -144,12 +161,19 @@ export function IntegratedInstructionalVisual({
     ...allCode.flatMap((p) => p.lines.map((l) => l.length)),
   );
   const evidenceH = open
-    ? Math.min(layout.evidence.height, Math.max(280, 80 + slots * 76))
+    ? Math.min(
+        layout.evidence.height,
+        Math.max(foregroundFraming ? 320 : 280, 80 + slots * 76),
+      )
     : layout.evidence.height;
   const evidence = {
     ...layout.evidence,
     height: evidenceH,
-    y: layout.evidence.y + (layout.evidence.height - evidenceH) / 2,
+    y:
+      layout.evidence.y +
+      (foregroundFraming && layout.portrait
+        ? 0
+        : (layout.evidence.height - evidenceH) / 2),
   };
   const block = (
     rect: Rect,

@@ -389,3 +389,48 @@ describe("adaptive composition measured production", () => {
       },
     );
 });
+
+describe("foreground composition survives measured production", () => {
+  for (const portrait of [true, false]) {
+    it(
+      "preserves the explicit framing through the native manifest " + portrait,
+      async () => {
+        const manifest = await buildComposedFixture(
+          portrait,
+          undefined,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+        );
+        const flows = manifest.scenes.filter(
+          (e) =>
+            e.scene.type === "diagram" &&
+            e.scene.conceptualDetail?.kind === "flow-v2",
+        );
+        const integrated = manifest.scenes.filter(
+          (e) =>
+            e.scene.type === "diagram" &&
+            e.scene.conceptualDetail?.kind === "comparison-v2" &&
+            e.scene.conceptualDetail.presentation === "integrated-v1",
+        );
+        expect(flows.length).toBeGreaterThan(0);
+        expect(integrated.length).toBeGreaterThan(0);
+        for (const e of [...flows, ...integrated]) {
+          if (e.scene.type !== "diagram") throw Error();
+          expect(e.scene.conceptualDetail).toMatchObject({
+            framing: "foreground-v1",
+          });
+          expect(e.scene.actorArtwork?.version).toBe(2);
+          expect(e.choreography?.origin).toBe("creator");
+        }
+      },
+    );
+  }
+});

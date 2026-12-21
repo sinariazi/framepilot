@@ -318,7 +318,44 @@ export function SceneProperties({
                       return;
                     const detail = { ...existing };
                     if (value === "guided-v1") detail.direction = value;
-                    else delete detail.direction;
+                    else {
+                      delete detail.direction;
+                      if (detail.kind === "flow-v2") delete detail.framing;
+                    }
+                    onChange({ ...scene, conceptualDetail: detail });
+                  }}
+                />
+              )}
+            {scene.actorArtwork?.version === 2 &&
+              scene.conceptualDetail?.kind === "flow-v2" &&
+              scene.conceptualDetail.direction === "guided-v1" && (
+                <Choice
+                  label="Actor framing"
+                  value={scene.conceptualDetail.framing ?? "standard"}
+                  options={["standard", "foreground-v1"]}
+                  onChange={(value) => {
+                    const existing = scene.conceptualDetail;
+                    if (existing?.kind !== "flow-v2") return;
+                    const detail = { ...existing };
+                    if (value === "foreground-v1") detail.framing = value;
+                    else delete detail.framing;
+                    onChange({ ...scene, conceptualDetail: detail });
+                  }}
+                />
+              )}
+            {scene.actorArtwork?.version === 2 &&
+              scene.conceptualDetail?.kind === "comparison-v2" &&
+              scene.conceptualDetail.presentation === "integrated-v1" && (
+                <Choice
+                  label="Instructional framing"
+                  value={scene.conceptualDetail.framing ?? "standard"}
+                  options={["standard", "open-focus-v1", "foreground-v1"]}
+                  onChange={(value) => {
+                    const existing = scene.conceptualDetail;
+                    if (existing?.kind !== "comparison-v2") return;
+                    const detail = { ...existing };
+                    if (value === "standard") delete detail.framing;
+                    else detail.framing = value;
                     onChange({ ...scene, conceptualDetail: detail });
                   }}
                 />

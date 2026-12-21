@@ -71,3 +71,7 @@ The 2026-12-21 context at e9869acd has matching canonical inventory and wire dig
 | Editorial | Compare real film against channel style and evaluate factual meaning, clarity and payoff | Owner editorial decision; engineering pass is not approval |
 
 Use one real narrated acceptance candidate through ordinary Studio. Preserve prior content and exports; fix creative issues in a successor draft, shared defects in a single consolidated release. Reuse scoped engineering evidence for unchanged code. Do not cycle synthetic fixtures or produce duplicate projects merely to demonstrate a verified capability.
+
+### Foreground composition correction and actual successor
+
+The actual contextual Cache Stampede successor (59.433 s, SHA-256 `a47692f8b5cd25815868e2b9ff976481683c881d44c2fcc4717b5cd0a9309aba`) decoded and showed improved contextual actor identity, state sequence and complete code. Sampled frames still exposed small enclosing flow cards and disconnected evidence spacing. Use the audited [foreground composition contract](foreground-composition.md) for the shared opt-in and boundary-by-boundary review. Preserve both actual export hashes and editorial HOLD. Source gate passed 243 tests; Mac native rendering passed; actual narrated editorial qualification pending.

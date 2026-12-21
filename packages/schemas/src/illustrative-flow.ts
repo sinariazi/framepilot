@@ -67,6 +67,7 @@ export type FlowDetail = z.infer<typeof FlowDetailSchema>;
 export const RoutedFlowDetailSchema = z.strictObject({
   kind: z.literal("flow-v2"),
   direction: z.literal("guided-v1").optional(),
+  framing: z.literal("foreground-v1").optional(),
   ...shared,
   // Omitted = inventory already present before narration. A positive, one-based
   // phase selects the exact existing measured spoken event that introduces it.
@@ -167,6 +168,8 @@ export function flowIssue(
   )
     return "Flow supports only adjacent directed routes in graph order.";
   if (detail.kind === "flow-v2") {
+    if (detail.framing && detail.direction !== "guided-v1")
+      return "Foreground framing requires guided flow direction.";
     try {
       routedFlowLayoutInput(detail, diagram);
     } catch {

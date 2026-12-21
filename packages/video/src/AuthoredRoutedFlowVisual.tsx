@@ -26,6 +26,11 @@ import {
   guidedActorScale,
 } from "./guided-presentation.ts";
 import { themeTokens } from "./layout.ts";
+import {
+  foregroundFlowActor,
+  foregroundInventorySize,
+  foregroundInventorySlot,
+} from "./foreground-composition.ts";
 
 import {
   authoredViewBox,
@@ -177,11 +182,22 @@ export function AuthoredRoutedFlowVisual({
     : bounds;
   const composed = actorArtwork !== undefined;
   const separated = actorArtwork?.version === 2;
+  const foregroundFraming =
+    guided && separated && detail.framing === "foreground-v1";
   const byId = new Map(layout.nodes.map((n) => [n.id, n.rect]));
-  const tileSize = routedFlowInventoryTileSize(
-    layout,
-    guided && actorArtwork?.version === 2,
-  );
+  const tileSize = foregroundFraming
+    ? Math.min(
+        ...layout.nodes.map((n) =>
+          foregroundInventorySize(
+            foregroundFlowActor(n.rect, portrait).inventory,
+          ),
+        ),
+        54,
+      )
+    : routedFlowInventoryTileSize(
+        layout,
+        guided && actorArtwork?.version === 2,
+      );
   // Keep the result legible during subsequent narrated holds. A reached
   // inventory is not a success claim; only authored token destinations count.
   const finalTransfer = detail.phases.reduce(
@@ -198,10 +214,16 @@ export function AuthoredRoutedFlowVisual({
       transfer.tokenIds.every((id) => state.locations.get(id) === transfer.to),
     );
   const occupied = new Set(state.locations.values());
-  const slot = (rect: DiagramRect, i: number): Point => ({
-    x: rect.x + rect.width / 2 + ((i % 3) - 1) * tileSize * 1.25,
-    y: rect.y + rect.height * 0.69 + Math.floor(i / 3) * tileSize * 1.2,
-  });
+  const slot = (rect: DiagramRect, i: number): Point =>
+    foregroundFraming
+      ? foregroundInventorySlot(
+          foregroundFlowActor(rect, portrait).inventory,
+          i,
+        )
+      : {
+          x: rect.x + rect.width / 2 + ((i % 3) - 1) * tileSize * 1.25,
+          y: rect.y + rect.height * 0.69 + Math.floor(i / 3) * tileSize * 1.2,
+        };
   const label = (
     x: number,
     y: number,
@@ -264,6 +286,7 @@ export function AuthoredRoutedFlowVisual({
         aria-label={diagram.title}
         data-conceptual-composition="flow-v2"
         data-flow-stage={state.active}
+        data-flow-framing={foregroundFraming ? "foreground-v1" : undefined}
       >
         {label(
           w / 2,
@@ -379,15 +402,22 @@ export function AuthoredRoutedFlowVisual({
                 if (!selection) throw Error("Missing composed actor artwork.");
                 // The graph is stable between phases. Artwork conveys identity;
                 // the highlighted routes and conserved labelled tokens carry motion.
-                const size = separated
-                  ? Math.min(
-                      r.height * (guided ? 0.42 : 0.48),
-                      r.width * (guided ? 0.32 : 0.35),
-                    )
-                  : Math.min(r.height * 0.37, r.width * 0.23);
-                const iconX = r.x + r.width * (separated ? 0.23 : 0.21),
-                  iconY = r.y + r.height * (guided ? 0.27 : 0.3);
-                const tx = r.x + r.width * (separated ? 0.69 : 0.64);
+                const fg = foregroundFraming
+                  ? foregroundFlowActor(r, portrait)
+                  : undefined;
+                const size = fg
+                  ? fg.artSize
+                  : separated
+                    ? Math.min(
+                        r.height * (guided ? 0.42 : 0.48),
+                        r.width * (guided ? 0.32 : 0.35),
+                      )
+                    : Math.min(r.height * 0.37, r.width * 0.23);
+                const iconX =
+                    fg?.artX ?? r.x + r.width * (separated ? 0.23 : 0.21),
+                  iconY = fg?.artY ?? r.y + r.height * (guided ? 0.27 : 0.3);
+                const tx =
+                  fg?.labelX ?? r.x + r.width * (separated ? 0.69 : 0.64);
                 return (
                   <g
                     key={node.id}
@@ -397,6 +427,7 @@ export function AuthoredRoutedFlowVisual({
                       restingFocus ? "true" : undefined
                     }
                     opacity={
+                      !foregroundFraming &&
                       guided &&
                       previouslyReached &&
                       !previouslyReached.has(node.id)
@@ -404,15 +435,17 @@ export function AuthoredRoutedFlowVisual({
                         : undefined
                     }
                   >
-                    <rect
-                      {...r}
-                      rx={Math.min(14, r.width * 0.065)}
-                      fill={active || restingFocus ? accent : foreground}
-                      fillOpacity={active ? 0.1 : restingFocus ? 0.08 : 0.035}
-                      stroke={active || restingFocus ? accent : color}
-                      strokeOpacity={active || restingFocus ? 1 : 0.55}
-                      strokeWidth={active ? 3 : restingFocus ? 2.5 : 1.5}
-                    />
+                    {!foregroundFraming && (
+                      <rect
+                        {...r}
+                        rx={Math.min(14, r.width * 0.065)}
+                        fill={active || restingFocus ? accent : foreground}
+                        fillOpacity={active ? 0.1 : restingFocus ? 0.08 : 0.035}
+                        stroke={active || restingFocus ? accent : color}
+                        strokeOpacity={active || restingFocus ? 1 : 0.55}
+                        strokeWidth={active ? 3 : restingFocus ? 2.5 : 1.5}
+                      />
+                    )}
                     <g
                       transform={`translate(${iconX} ${iconY})${guided && active ? " scale(" + guidedActorScale(shotProgress) + ")" : ""}`}
                     >
@@ -424,27 +457,30 @@ export function AuthoredRoutedFlowVisual({
                     </g>
                     {label(
                       tx,
-                      r.y + r.height * 0.24,
+                      fg?.titleY ?? r.y + r.height * 0.24,
                       node.label,
-                      r.height * 0.15,
-                      r.width * (separated ? 0.55 : 0.62),
+                      fg?.titleSize ?? r.height * 0.15,
+                      fg?.labelWidth ?? r.width * (separated ? 0.55 : 0.62),
+                      fg && (active || restingFocus) ? accent : foreground,
                     )}
                     {label(
                       tx,
-                      r.y + r.height * 0.41,
+                      fg?.roleY ?? r.y + r.height * 0.41,
                       actor.role,
-                      r.height * 0.105,
-                      r.width * (separated ? 0.55 : 0.62),
+                      fg?.roleSize ?? r.height * 0.105,
+                      fg?.labelWidth ?? r.width * (separated ? 0.55 : 0.62),
                       color,
                     )}
-                    <line
-                      x1={r.x + r.width * 0.09}
-                      y1={r.y + r.height * 0.51}
-                      x2={r.x + r.width * 0.91}
-                      y2={r.y + r.height * 0.51}
-                      stroke={foreground}
-                      strokeOpacity=".20"
-                    />
+                    {!foregroundFraming && (
+                      <line
+                        x1={r.x + r.width * 0.09}
+                        y1={r.y + r.height * 0.51}
+                        x2={r.x + r.width * 0.91}
+                        y2={r.y + r.height * 0.51}
+                        stroke={foreground}
+                        strokeOpacity=".20"
+                      />
+                    )}
                     {detail.tokens.map((t, i) =>
                       state.locations.get(t.id) === node.id
                         ? tile(t.id, slot(r, i))
@@ -525,7 +561,7 @@ export function AuthoredRoutedFlowVisual({
             );
           })}
         </svg>
-        {contentViewport && state.movements.length > 0 ? (
+        {!foregroundFraming && contentViewport && state.movements.length > 0 ? (
           <g data-flow-active-transfer="true">
             {label(
               w / 2,

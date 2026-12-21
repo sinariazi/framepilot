@@ -18,6 +18,7 @@ for arg in "$@"; do
     --open-composition) fixture_args=(--open-composition) ;;
     --adaptive-composition) fixture_args=(--adaptive-composition) ;;
     --contextual-artwork) fixture_args=(--contextual-artwork) ;;
+    --foreground-composition) fixture_args=(--foreground-composition) ;;
     *) echo "Unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -26,7 +27,7 @@ out="$(mktemp -d "$root/tmp/composed-artwork-review-XXXXXXXX")"
 echo "Review evidence: $out"
 python3 -B scripts/verify-bundled-artwork-v1.py
 python3 -B scripts/verify-contextual-artwork.py
-node_modules/.bin/vitest run packages/video/src/contextual-artwork.test.ts packages/storage/src/channel-authoring-metadata.test.ts packages/video/src/artwork-sequence.test.ts apps/worker/src/composed-artwork.test.ts packages/video/src/composed-artwork.test.ts packages/video/src/authored-presentation.test.ts packages/video/src/layered-presentation.test.ts packages/video/src/persistent-presentation.test.ts packages/video/src/guided-presentation.test.ts packages/video/src/instructional-presentation.test.ts packages/video/src/integrated-presentation.test.ts packages/video/src/connected-mechanism.test.ts packages/video/src/responsive-layout.test.ts packages/media/src/caption-reconciliation.test.ts packages/media/src/caption-phrasing.test.ts
+node_modules/.bin/vitest run packages/video/src/foreground-composition.test.ts packages/video/src/contextual-artwork.test.ts packages/storage/src/channel-authoring-metadata.test.ts packages/video/src/artwork-sequence.test.ts apps/worker/src/composed-artwork.test.ts packages/video/src/composed-artwork.test.ts packages/video/src/authored-presentation.test.ts packages/video/src/layered-presentation.test.ts packages/video/src/persistent-presentation.test.ts packages/video/src/guided-presentation.test.ts packages/video/src/instructional-presentation.test.ts packages/video/src/integrated-presentation.test.ts packages/video/src/connected-mechanism.test.ts packages/video/src/responsive-layout.test.ts packages/media/src/caption-reconciliation.test.ts packages/media/src/caption-phrasing.test.ts
 (cd apps/worker; node --import tsx src/composed-artwork-qualification.ts "$out" ${fixture_args[@]+"${fixture_args[@]}"})
 if $source_only; then
   printf 'COMPOSED ARTWORK SOURCE AND MEASURED CONTRACT QUALIFIED (NO RENDER)\nEvidence: %s\n' "$out"

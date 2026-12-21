@@ -146,4 +146,7 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 - [ ] Expand meaningful layered visual compositions beyond current bounded scene contracts where justified by the reference; do not treat geometry or caption tests as proof of art direction.
 
 - [x] Qualify the original contextual artwork family in both native orientations using `--contextual-artwork`.
-- [ ] Use appropriate contextual artwork in a real narrated successor draft. Review full playback at phone size, art prominence, visual story, and measured state. See `docs/contextual-artwork.md`.
+- [x] Actual contextual Cache Stampede successor decoded and sampled: improved illustrations and code; remaining flow card scale and evidence spacing. Audible editorial acceptance pending.
+- [x] Add explicit foreground framing to shared guided flow and integrated instructional presentations; cumulative source gate 243/243, both measured manifests. [Audit and contract](docs/foreground-composition.md).
+- [x] Mac native foreground qualification: 243/243 tests and both rendered orientations.
+- [ ] Actual voiced successor review at phone width, all event boundaries, audio/caption sync and final payoff. Keep editorial HOLD until owner approval.
