@@ -2,6 +2,10 @@
 
 Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritized the technical YouTube channel launch above further psychology development. The [frozen creator foundation](docs/frozen-creator-foundation.md) records accepted scope, exact source and evidence. No completed gate is reopened merely because it appears in the historical tracker.
 
+## P0 — Natural narration (owner directive 2026-12-22)
+
+- [ ] Qualify and integrate selectable natural male narration through the existing shared media pipeline; preserve all workflows and historical revisions. Follow [the narration quality contract](docs/narration-quality.md). Benchmark and owner listening approval pending; no runtime changes yet.
+
 ## Frozen — do not repeat
 
 - Core orchestration, revisions, persistence, media, deterministic rendering, existing modular production and accepted technical direction under their recorded scope.
