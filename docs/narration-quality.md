@@ -22,3 +22,55 @@ Native Kokoro comparison at source 4b60d850: five WAVs generated, four male pres
 
 ## Candidate pacing receipt — 2026-12-22
 Owner Mac clean main 604b63bd, evidence tmp/michael-calibration-PB1z2z/calibration-report.json: eight training and five independent holdout passages per voice, 26 successful WAVs, zero clipping, zero swap before/after, 46 GiB free. Michael 126.99885006129838 WPM, holdout 82.65666666666667 s actual vs 74.64634518678162 s predicted, −9.691077323730754% error, mean absolute scene error 1.83034216954023 s. Sarah comparison 140.30949735029748 WPM, −8.915917141062279% error; do not replace existing Sarah documentary calibration. Model beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a, voices bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d, existing adapter 26ded66aebb66915ca8857f81bfbadd3dc1822eb1eaed37389f654423cd58b04. Direct native Kokoro measurement bypassed production adapter; candidate passes aggregate threshold only, not production qualification. Next implementation must preserve exact legacy adapter verification and bind a separately qualified Michael profile to generation and authored revision provenance, including forks, cache and storage constraints. No further model comparison needed unless actual playback fails. No paid inference or deployment.
+
+## Adapter qualification and integration boundary (2026-12-22)
+
+Current main 4575fcba retains the owner decision and native calibration. The exact upstream legacy adapter still hashes to 26ded66aebb66915ca8857f81bfbadd3dc1822eb1eaed37389f654423cd58b04. A single additive voice-allowlist change produces candidate 389d0e85f9ea0743b58798847f9cf65a6b2c9babac5b958335265eaba2c3252a. Neither the candidate nor Michael is activated.
+
+The source-only audit identified the following linked constraints:
+
+| Boundary | Canonical source and required correction |
+| --- | --- |
+| Candidate speech | `packages/media/python/kokoro_synthesize.py`, `packages/media/src/kokoro.ts` — both voice guards exclude Michael. Qualify an exact additive adapter candidate; preserve the immutable legacy adapter/fingerprint, using a versioned adapter binding instead of accepting arbitrary digests. |
+| Public settings and old branded jobs | `packages/schemas/src/media.ts`, `packages/storage/migrations/017_brand_media_results.sql` — strict enum and original trigger. If extending branded support, create an additive migration replacing only the guard function; keep other conditions and historical migration bytes. |
+| Planning and generation | `packages/schemas/src/projects.ts`, `packages/ai/src/pacing.ts` — single literal Sarah profile and hard-coded calibrated rate. Introduce a separate Michael profile/marker with its own exact qualified evidence and budget; existing Sarah marker and metadata remain unchanged. Review generated, hosted, section and modular profile consumers before enabling those paths. |
+| Authored import and forks | `packages/schemas/src/creator-native-theme.ts`, `packages/storage/src/workflow.ts` — authored receipt and prompt version currently select Sarah; media gate enforces Sarah. Bind the selected qualified profile at revision creation, persist it in existing provenance, and derive the same identity from the parent on forks; a changed voice requires an explicit successor and fresh measurement. Do not select based on the submitted voice alone. |
+| API and Studio | `apps/studio/lib/local-api.ts`, `apps/studio/app/projects/[id]/media-panel.tsx` — authored media controls are locked to Sarah. Derive controls and validation from the persisted revision/profile; do not unlock an unqualified choice. |
+| Channel profile and context | `packages/schemas/src/channel-profile.ts`, `packages/storage/src/channel-authoring-cli.ts` — original documentary profile is strict Sarah and authoring capability text advertises Sarah. Version compatible profile and selection bindings; refresh actual channel context after activation. Keep standalone and other channels' existing settings. |
+| Production and caching | `apps/worker/src/documentary-pacing.ts`, `apps/worker/src/production.ts`, `apps/worker/src/artifact-cache.ts` — verify the expected profile from provenance, provider/model/voices/actual adapter, language/speed, before and after synthesis; bind actual adapter and settings to cache and downstream timing. Correct regeneration and preview as well as ordinary preparation. Keep existing captions, manifest, mastering and exports immutable. |
+
+Run the narrowly scoped adapter qualification using the retained calibration instead of repeating voice comparisons or synthetic visual renders:
+
+```bash
+python3 -B scripts/qualify-michael-adapter.py --source-only \
+  --calibration tmp/michael-calibration-PB1z2z/calibration-report.json
+caffeinate -i python3 -B scripts/qualify-michael-adapter.py \
+  --calibration tmp/michael-calibration-PB1z2z/calibration-report.json
+```
+
+This checks the original and candidate adapters' Sarah/Heart output bytes on one unchanged passage each, then synthesizes only Michael's five previously independent holdout passages through the actual candidate script interface. It retains PCM WAVs, digests and an aggregate receipt under tmp; it does not edit the installed adapter, update channel settings or invoke hosted inference. A byte mismatch, clipping, missing source/model or holdout failure blocks the integration until explained. It does not cover the full Node/Studio/worker path or justify editorial approval.
+
+Integration gate after this receipt: implement one coherent versioned change with schema/revision provenance, allowed voice settings, exact fingerprint enforcement, cache selection, persisted channel preference, UI/API and current authoring context; test accepted and rejected voice/profile combinations, Sarah/Heart compatibility, new channel and standalone jobs, forks/regeneration, stale media/cache, migration on restored copy, and measured narrated export on the Mac. Use the existing pipeline and do not modify visual or publishing code for a voice-only change. The measured export and owner listening approval are required before making Michael the Systems of Tomorrow default. Do not reopen unchanged visual fixture gates.
+
+## Separate adapter and authored profile integration (source candidate)
+
+Mac report `tmp/michael-adapter-review-whcmj3x7/adapter-report.json` at 4575fcba:
+Michael passed the independent holdout: 158 words, 82.574 s actual, 74.64634518678162 s predicted, −9.600667054058642% error, zero clipping. The original candidate gate **failed** because fresh Sarah and Heart outputs were not byte-identical; Sarah's duration was unchanged, Heart differed by 1.375 ms. This alone cannot establish cause or prove legacy equivalence. Retain the failed report unchanged. Compare repeated executions of the original adapter using the same input; do not treat newly synthesized PCM as an immutable asset. Existing saved asset hashes remain mandatory.
+
+The architectural correction is to keep the legacy adapter bytes and digest unchanged and route only Michael through the exact tested candidate as `kokoro_synthesize_michael_v1.py`. No female production call uses that file. New profile `kokoro-am-michael-en-us-1.0-authored-v1` is separate from FP059 Sarah, requires explicit `authoredPacingProfileId` on a complete ordinary English authored native storyboard, and is guarded by `FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1` in Studio/storage and worker. The import receipt and immutable prompt marker select the profile, including forks; voice settings cannot select an unrelated profile. Cache fingerprints bind the selected adapter and measured PCM; previous cached lookups may miss due to the changed provider source but retained outputs remain intact. Voice preview and scene narration regeneration share the same selection and checks. No change to captions, measured timeline, visual design, or mastering. No database migration: existing brand-specific migration 017 still restricts branded jobs to the two legacy voices. Automatic/hosted/modular generation retains its existing Sarah calibration and is not qualified for Michael by this change.
+
+Use `michaelAuthoredWordBudget` for script planning: about 111–113 words for a 60-second six-scene Short after pauses. Actual PCM, captions and phrase anchors govern duration and motion; no speed forcing. Source-only context exposes the profile and opt-in separately from legacy voice choices. Keep current channel editorial style until measured private end-to-end export and owner playback review pass. Then append an approved channel style version with the selected voice and export a fresh context. New authored requests must carry the profile explicitly; old projects and forks keep their previous binding.
+
+Native qualification (no production mutation): `scripts/qualify-michael-integration.py --calibration <retained calibration> --prior-report <failed candidate report>` performs repeated legacy synthesis plus Michael holdout and retains WAVs and report. `bash scripts/qualify-michael-api.sh` exercises the existing API on a throwaway PostgreSQL database, including opt-in, portrait channel and standalone landscape, exact persisted profile, wrong voice rejection and queued media settings. This is not a worker render. After those gates, restart the native Studio and Worker with the opt-in, import a new private authored production and verify actual audio identity, captions, measured timing, visual continuity, mastered export and listening. Persist that receipt and owner decision before changing the approved style. Do not claim runtime or publication approval based on tests alone.
+
+
+## Native Michael integration qualification
+
+- Workspace and E2E typecheck passed.
+- All 75 focused regression tests passed.
+- Native adapter passed: 82.628 seconds, -9.6597% prediction error, zero clipping.
+- Legacy adapter fingerprint preserved; repeat synthesis is not byte-deterministic.
+- Isolated API qualification passed.
+- Native evidence: tmp/michael-integration-review-la0cmx1u
+- API evidence: tmp/michael-api-review-wBGPccu5
+- Actual narrated production and editorial acceptance pending.

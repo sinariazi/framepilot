@@ -6,7 +6,12 @@ import {
   CreateNativeVideoRequestSchema,
   AuthoredStoryboardRecordSchema,
   isAuthoredStoryboardRecord,
-  AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+  authoredPacingVersion,
+  authoredNarrationSettings,
+  resolveAuthoredPacingProfile,
+  MICHAEL_AUTHORED_PACING_PROFILE_ID,
+  type AuthoredPacingProfileId,
+  LegacyNarrationSettingsSchema,
   CreateProjectRequestSchema,
   productionVisualBrief,
   productionVisualIssue,
@@ -464,6 +469,47 @@ async function inheritedNarrationSettings(
   return job.input.narrationSettings ?? DEFAULT_NARRATION_SETTINGS;
 }
 
+function authoredProfile(promptVersion: string | undefined, run: Run) {
+  try {
+    return resolveAuthoredPacingProfile({
+      promptVersion,
+      generationResult: run.generation_result,
+      sourceRevisionId: run.source_revision_id,
+    });
+  } catch (error) {
+    throw new WorkflowError(
+      error instanceof Error
+        ? error.message
+        : "Authored storyboard pacing provenance changed.",
+    );
+  }
+}
+
+function checkAuthoredNarration(
+  profile: AuthoredPacingProfileId | undefined,
+  settings: NarrationSettings,
+) {
+  if (
+    settings.voiceId === "am_michael" &&
+    profile !== MICHAEL_AUTHORED_PACING_PROFILE_ID
+  )
+    throw new WorkflowError(
+      "Michael requires a bound authored narration profile.",
+    );
+  if (
+    profile === MICHAEL_AUTHORED_PACING_PROFILE_ID &&
+    process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION !== "1"
+  )
+    throw new WorkflowError("Michael authored narration is not enabled.");
+  if (
+    profile &&
+    !isDeepStrictEqual(settings, authoredNarrationSettings(profile))
+  )
+    throw new WorkflowError(
+      `Imported calibrated documentary requires Kokoro ${authoredNarrationSettings(profile).voiceId} at speed 1.`,
+    );
+}
+
 export class WorkflowService {
   readonly lifecycle: ProjectLifecycle;
   readonly queue: DurableJobQueue;
@@ -537,6 +583,11 @@ export class WorkflowService {
   // The original job route and automatic progression are unchanged.
   async createNativeVideo(input: unknown) {
     const request = CreateNativeVideoRequestSchema.parse(input);
+    if (
+      request.authoredPacingProfileId === MICHAEL_AUTHORED_PACING_PROFILE_ID &&
+      process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION !== "1"
+    )
+      throw new WorkflowError("Michael authored narration is not enabled.");
     return transaction(this.pool, async (client) => {
       const stored = await readExactNativeTheme(client, request.reference);
       if (!stored || stored.sha256 !== request.reference.sha256)
@@ -595,13 +646,14 @@ export class WorkflowService {
           kind: "externally-authored-storyboard",
           version: 1,
           storyboardSha256: artifactHash(JSON.parse(JSON.stringify(authored))),
-          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+          pacingProfileId:
+            request.authoredPacingProfileId ?? DOCUMENTARY_PACING_PROFILE_ID,
         });
         // Import directly into the new draft transaction. No inference job,
         // fake completion event, provider authorization or approval is created.
         const provenance = validateProvenance({
           model: "External storyboard import",
-          promptVersion: AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+          promptVersion: authoredPacingVersion(receipt.pacingProfileId),
         });
         const saved = await client.query(
           "UPDATE revisions SET storyboard=$2,model=$3,prompt_version=$4 WHERE id=$1 AND status='draft' AND storyboard IS NULL",
@@ -858,6 +910,7 @@ export class WorkflowService {
     );
     const run = required(r.rows[0]),
       state = await this.lifecycle.getRevision(revisionId);
+    const profile = authoredProfile(state.provenance.promptVersion, run);
     const jobs = await Promise.all(
       [run.generation_job_id, run.media_job_id, run.render_job_id].map((id) =>
         id ? this.queue.get(id) : undefined,
@@ -887,10 +940,11 @@ export class WorkflowService {
       theme: ThemeSchema.parse(run.theme),
       ...state,
       sourceRevisionId: run.source_revision_id,
-      ...(!run.generation_job_id &&
-      state.revision.storyboard &&
-      isAuthoredStoryboardRecord(run.generation_result)
-        ? { authoredStoryboard: true as const }
+      ...(!run.generation_job_id && state.revision.storyboard && profile
+        ? {
+            authoredStoryboard: true as const,
+            authoredPacingProfileId: profile,
+          }
         : {}),
       generation: safe[0],
       ...(jobs[0]?.input.kind === "generate-storyboard" &&
@@ -904,7 +958,7 @@ export class WorkflowService {
       pacingProfileId:
         jobs[0]?.input.kind === "generate-storyboard"
           ? jobs[0].input.pacingProfileId
-          : isAuthoredStoryboardRecord(run.generation_result)
+          : profile === DOCUMENTARY_PACING_PROFILE_ID
             ? DOCUMENTARY_PACING_PROFILE_ID
             : undefined,
       media: safe[1],
@@ -912,7 +966,9 @@ export class WorkflowService {
         jobs[1]?.input.kind === "prepare-media" ||
         jobs[1]?.input.kind === "prepare-brand-media"
           ? (jobs[1].input.narrationSettings ?? DEFAULT_NARRATION_SETTINGS)
-          : await inheritedNarrationSettings(this.pool, run),
+          : profile
+            ? authoredNarrationSettings(profile)
+            : await inheritedNarrationSettings(this.pool, run),
       render: safe[2],
       ...(state.revision.brief.documentaryVisualPolicy ===
         TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
@@ -1051,8 +1107,11 @@ export class WorkflowService {
     return transaction(this.pool, async (client) => {
       const run = await locked(client, revisionId),
         repo = repositories(client);
-      const v = await client.query<{ edit_version: number }>(
-        "SELECT edit_version FROM revisions WHERE id=$1 FOR UPDATE",
+      const v = await client.query<{
+        edit_version: number;
+        prompt_version: string | null;
+      }>(
+        "SELECT edit_version,prompt_version FROM revisions WHERE id=$1 FOR UPDATE",
         [revisionId],
       );
       const revision = required(await repo.revisions.get(revisionId));
@@ -1226,18 +1285,17 @@ export class WorkflowService {
             previousInput?.kind === "prepare-brand-media"
               ? (previousInput.narrationSettings ?? DEFAULT_NARRATION_SETTINGS)
               : undefined;
+          const profile = authoredProfile(
+            v.rows[0]?.prompt_version ?? undefined,
+            run,
+          );
           const narration =
             settings ??
             saved ??
+            (profile ? authoredNarrationSettings(profile) : undefined) ??
             (await inheritedNarrationSettings(client, run)) ??
             DEFAULT_NARRATION_SETTINGS;
-          if (
-            isAuthoredStoryboardRecord(run.generation_result) &&
-            (narration.voiceId !== "af_sarah" || narration.speed !== 1)
-          )
-            throw new WorkflowError(
-              "Imported calibrated documentary requires Kokoro af_sarah at speed 1.",
-            );
+          checkAuthoredNarration(profile, narration);
           // A same-settings retry of the original automatic stage is a
           // continuation of its private-export authorization, not a new
           // storyboard or a manual render path. Changed voice settings keep
@@ -1261,7 +1319,8 @@ export class WorkflowService {
                   presetId: required(binding).preset.theme.id,
                   presetVersion: required(binding).preset.revision,
                   presetSha256: required(binding).sha256,
-                  narrationSettings: narration,
+                  narrationSettings:
+                    LegacyNarrationSettingsSchema.parse(narration),
                 }
               : {
                   ...base,
@@ -1710,6 +1769,14 @@ export class WorkflowService {
       );
       if (revision.status !== "approved")
         throw new WorkflowError("Voice preview requires approved revision.");
+      const row = await client.query<{ prompt_version: string | null }>(
+        "SELECT prompt_version FROM revisions WHERE id=$1 FOR UPDATE",
+        [revisionId],
+      );
+      checkAuthoredNarration(
+        authoredProfile(row.rows[0]?.prompt_version ?? undefined, run),
+        settings,
+      );
       const active = await client.query<{ id: string; input: unknown }>(
         "SELECT id,input FROM jobs WHERE revision_id=$1 AND kind='voice-preview' AND status IN ('queued','running')",
         [revisionId],

@@ -12,6 +12,10 @@ import {
   CreateProjectResponseSchema,
 } from "./api.ts";
 import { CreatorThemeReferenceV1Schema } from "./creator-channel.ts";
+import {
+  AuthoredPacingProfileIdSchema,
+  MICHAEL_AUTHORED_PACING_PROFILE_ID,
+} from "./projects.ts";
 
 // Separate native-production record kind in the SAME immutable preset registry.
 // All fields are consumed by the ordinary Studio workflow. A locked profile
@@ -48,6 +52,7 @@ export const CreateNativeVideoRequestSchema = z
     reference: CreatorThemeReferenceV1Schema,
     channelId: IdSchema.optional(),
     authoredStoryboard: StoryboardSchema.optional(),
+    authoredPacingProfileId: AuthoredPacingProfileIdSchema.optional(),
     automaticPrivateExport:
       CreateProjectRequestSchema.shape.automaticPrivateExport,
   })
@@ -72,14 +77,40 @@ export const CreateNativeVideoRequestSchema = z
       },
       automaticPrivateExport: request.automaticPrivateExport,
     });
-    if (isMixedAuthoredVisualPolicy(request.brief.documentaryVisualPolicy) && !request.authoredStoryboard)
-      ctx.addIssue({ code: "custom", path: ["authoredStoryboard"], message: "Authored video requires a complete imported storyboard." });
+    if (
+      isMixedAuthoredVisualPolicy(request.brief.documentaryVisualPolicy) &&
+      !request.authoredStoryboard
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["authoredStoryboard"],
+        message: "Authored video requires a complete imported storyboard.",
+      });
+    if (request.authoredPacingProfileId && !request.authoredStoryboard)
+      ctx.addIssue({
+        code: "custom",
+        path: ["authoredPacingProfileId"],
+        message: "Authored pacing requires an imported storyboard.",
+      });
+    if (
+      request.authoredPacingProfileId === MICHAEL_AUTHORED_PACING_PROFILE_ID &&
+      (!["en", "en-us"].includes(request.brief.language.toLowerCase()) ||
+        !isMixedAuthoredVisualPolicy(request.brief.documentaryVisualPolicy))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["authoredPacingProfileId"],
+        message: "Michael requires an English ordinary authored native video.",
+      });
     if (request.authoredStoryboard) {
       const board = request.authoredStoryboard;
       if (
         request.automaticPrivateExport ||
-        (request.brief.documentaryVisualPolicy !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
-          !isMixedAuthoredVisualPolicy(request.brief.documentaryVisualPolicy)) ||
+        (request.brief.documentaryVisualPolicy !==
+          TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+          !isMixedAuthoredVisualPolicy(
+            request.brief.documentaryVisualPolicy,
+          )) ||
         board.themeId !== request.brief.themeId ||
         board.format.width !== request.brief.format.width ||
         board.format.height !== request.brief.format.height ||

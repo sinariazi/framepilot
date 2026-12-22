@@ -16,6 +16,7 @@ import {
   ActiveGenerationSelectionSchema,
   GenerationSelectionSchema,
   PacingProfileIdSchema,
+  AuthoredPacingProfileIdSchema,
   MODULAR_DOCUMENTARY_ENGINE,
 } from "./projects.ts";
 
@@ -201,6 +202,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   theme: ThemeSchema,
   sourceRevisionId: IdSchema.nullable(),
   authoredStoryboard: z.literal(true).optional(),
+  authoredPacingProfileId: AuthoredPacingProfileIdSchema.optional(),
   generation: JobStageSchema.nullable(),
   generationSelection: GenerationSelectionSchema.optional(),
   technicalHostedRecoveryRequired: z.literal(true).optional(),

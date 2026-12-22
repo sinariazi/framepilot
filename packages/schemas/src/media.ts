@@ -63,10 +63,19 @@ export type Asset = z.infer<typeof AssetSchema>;
 export type Caption = z.infer<typeof CaptionSchema>;
 
 /** Immutable narration options captured at media job submission. */
-export const NarrationSettingsSchema = z.strictObject({
+export const LegacyNarrationSettingsSchema = z.strictObject({
   voiceId: z.enum(["af_sarah", "af_heart"]),
   speed: z.number().finite().min(0.75).max(1.25),
 });
+export const NarrationSettingsSchema = z
+  .strictObject({
+    voiceId: z.enum(["af_sarah", "af_heart", "am_michael"]),
+    speed: z.number().finite().min(0.75).max(1.25),
+  })
+  .refine((value) => value.voiceId !== "am_michael" || value.speed === 1, {
+    path: ["speed"],
+    message: "Michael requires calibrated speed 1.",
+  });
 export type NarrationSettings = z.infer<typeof NarrationSettingsSchema>;
 export const DEFAULT_NARRATION_SETTINGS: Readonly<NarrationSettings> =
   Object.freeze({ voiceId: "af_sarah", speed: 1 });

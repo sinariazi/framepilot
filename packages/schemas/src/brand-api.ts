@@ -6,7 +6,7 @@ import {
   JobDetailResponseSchema,
 } from "./api.ts";
 import { BrandRenderPlanSchema } from "./brand-render-plan.ts";
-import { NarrationSettingsSchema } from "./media.ts";
+import { LegacyNarrationSettingsSchema } from "./media.ts";
 import { IdSchema, TimestampSchema } from "./primitives.ts";
 import { ProjectRevisionSchema } from "./projects.ts";
 
@@ -53,7 +53,7 @@ export const ApplyBrandPresetResponseSchema = z
 const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/);
 export const PrepareBrandMediaRequestSchema = z.strictObject({
   expectedPresetSha256: DigestSchema,
-  narrationSettings: NarrationSettingsSchema.optional(),
+  narrationSettings: LegacyNarrationSettingsSchema.optional(),
 });
 export const SubmitBrandRenderRequestSchema = z.strictObject({
   brandPlanId: IdSchema,

@@ -14,6 +14,7 @@ import {
   CreateNativeVideoRequestSchema,
   AUTHORED_TECHNICAL_STORYBOARD_VERSION,
   AUTHORED_NATIVE_VISUAL_POLICY,
+  MICHAEL_AUTHORED_PACING_PROFILE_ID, MICHAEL_AUTHORED_STORYBOARD_VERSION,
   RevisionDetailResponseSchema,
   NativeThemeListResponseSchema,
   CreatorChannelListResponseSchema,
@@ -636,6 +637,7 @@ async function main() {
       channel: {schemaVersion:1,id:"portable-human-channel",name:"Portable human channel",
         themes:[portableRef],defaultPresetId:portableRef.presetId},
     });
+    const michaelTest = process.env.FP060_TEST_MICHAEL === "1";
     const newIds: string[] = [];
     for (const portrait of [true,false]) {
       const seconds = portrait ? 60 : 600;
@@ -662,6 +664,7 @@ async function main() {
           targetDurationSec:seconds,themeId:ref.presetId,format,
           documentaryVisualPolicy:AUTHORED_NATIVE_VISUAL_POLICY},
         authoredStoryboard:{...importRequest.authoredStoryboard!,themeId:ref.presetId,format,scenes},
+        ...(michaelTest ? {authoredPacingProfileId:MICHAEL_AUTHORED_PACING_PROFILE_ID} : {}),
       });
       await call("projects",400,{title:portable.title,brief:portable.brief,
         theme:portrait ? portableTheme.preset.theme : authoredTheme.preset.theme});
@@ -675,11 +678,21 @@ async function main() {
           authoredStoryboard:{...portable.authoredStoryboard!,themeId:nativeRef.presetId},
         });
       }
+      if (michaelTest) {
+        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "0";
+        await call("creator-native-videos",409,portable);
+        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "1";
+      }
       const saved = CreateNativeVideoResponseSchema.parse(await call("creator-native-videos",201,portable));
       newIds.push(saved.projectId);
       const path = "revisions/"+saved.revisionId;
       const draft = RevisionDetailResponseSchema.parse(await call(path,200));
       assert.equal(draft.authoredStoryboard,true);
+      if (michaelTest) {
+        assert.equal(draft.authoredPacingProfileId,MICHAEL_AUTHORED_PACING_PROFILE_ID);
+        assert.equal(draft.provenance.promptVersion,MICHAEL_AUTHORED_STORYBOARD_VERSION);
+        assert.deepEqual(draft.narrationSettings,{voiceId:"am_michael",speed:1});
+      }
       assert.equal(draft.revision.status,"draft");
       assert.deepEqual(draft.revision.brief,portable.brief);
       assert.deepEqual(draft.revision.storyboard,portable.authoredStoryboard);
@@ -696,7 +709,17 @@ async function main() {
       assert.equal(approvedPortable.revision.status,"approved");
       assert.deepEqual(approvedPortable.revision.storyboard,portable.authoredStoryboard);
       await call(path+"/jobs",409,{kind:"prepare-media",narrationSettings:{voiceId:"af_sarah",speed:1.1}});
-      await call(path+"/jobs",202,{kind:"prepare-media",narrationSettings:{voiceId:"af_sarah",speed:1}});
+      if (michaelTest) {
+        await call(path+"/jobs",409,{kind:"prepare-media",narrationSettings:{voiceId:"af_sarah",speed:1}});
+        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "0";
+        await call(path+"/jobs",409,{kind:"prepare-media"});
+        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "1";
+      }
+      await call(path+"/jobs",202,{kind:"prepare-media",...(michaelTest ? {} : {narrationSettings:{voiceId:"af_sarah",speed:1}})});
+      if (michaelTest) {
+        const queued = await pool.query("SELECT input FROM jobs WHERE project_id=$1",[saved.projectId]);
+        assert.deepEqual(queued.rows[0].input.narrationSettings,{voiceId:"am_michael",speed:1});
+      }
       assert.deepEqual((await pool.query("SELECT kind,status FROM jobs WHERE project_id=$1",[saved.projectId])).rows,
         [{kind:"prepare-media",status:"queued"}]);
       const library = portrait ? "creator-channels/portable-human-channel/projects" : "creator-standalone-projects";
@@ -738,6 +761,7 @@ async function main() {
         authoredEditApproveAndMediaQueue: true,
         authoredNativePortability: {portraitChannelSeconds:60,landscapeStandaloneSeconds:600,distinctThemes:true,
           exactBindings:true,directCreationRejected:true,generationRejected:true,invalidVoiceRejected:true},
+        michaelAuthoredProfile: michaelTest,
         projects: 7,
         jobs: 5,
         workerStarted: false,

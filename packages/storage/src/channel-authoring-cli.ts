@@ -364,10 +364,28 @@ async function exportContext(channelId: string, bootstrap = false) {
     editorialWorlds: channelEditorialWorlds,
     backdrops: cinematicBackdrops,
     cast: CinematicCastSchema.options,
-    narrationVoices: NarrationSettingsSchema.shape.voiceId.options,
+    narrationVoices: NarrationSettingsSchema.shape.voiceId.options.filter(
+      (v) => v !== "am_michael",
+    ),
+    authoredNarrationProfiles: {
+      legacyDefault: "kokoro-af-sarah-en-us-1.0-fp059-v1",
+      michael: {
+        id: "kokoro-am-michael-en-us-1.0-authored-v1",
+        voiceId: "am_michael",
+        speed: 1,
+        language: "en-us",
+        runtimeOptIn: "FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1",
+        status:
+          "versioned source candidate; native and editorial qualification required",
+        trainingWpm: 126.99885006129838,
+        holdoutWpm: (158 * 60) / 82.574,
+        selection:
+          "explicit authoredPacingProfileId on a new complete ordinary native storyboard, channel or standalone; never change previously imported revisions",
+      },
+    },
     defaultNarration: DEFAULT_NARRATION_SETTINGS,
     currentAuthoredImport:
-      "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, calibrated Kokoro af_sarah speed 1. Same per-scene eligibility as authored documentary v2; source and isolated native API qualified at 1ab38905; browser, deployed runtime and actual cross-channel production pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
+      "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, legacy calibrated Kokoro af_sarah speed 1 by default; optional explicit Michael authored profile only after native qualification and opt-in. Same per-scene eligibility as authored documentary v2; source and isolated native API qualified at 1ab38905; browser, deployed runtime and actual cross-channel production pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
     authoredMotionV1: ["highlight", "packet"],
     authoredMotionV2: [
       "highlight",

@@ -528,9 +528,10 @@ export function MediaPanel({
               <legend>Narration settings</legend>
               {state.authoredStoryboard && (
                 <p className="notice small">
-                  Imported calibrated documentary uses Kokoro Sarah at normal
-                  speed. Media preparation uses the saved narration, without
-                  another storyboard generation.
+                  Imported calibrated documentary uses Kokoro{" "}
+                  {settings.voiceId === "am_michael" ? "Michael" : "Sarah"} at
+                  normal speed. Media preparation uses the saved narration,
+                  without another storyboard generation.
                 </p>
               )}
               {!job && state.sourceRevisionId && state.narrationSettings && (
@@ -555,6 +556,11 @@ export function MediaPanel({
                   >
                     <option value="af_sarah">Sarah (American English)</option>
                     <option value="af_heart">Heart (American English)</option>
+                    {state.narrationSettings?.voiceId === "am_michael" && (
+                      <option value="am_michael">
+                        Michael (American English)
+                      </option>
+                    )}
                   </select>
                 </label>
                 <label className="field">

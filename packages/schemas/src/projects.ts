@@ -8,7 +8,10 @@ import {
   isMixedAuthoredVisualPolicy,
 } from "./storyboard.ts";
 import { SceneProposalRequestSchema } from "./scene-proposals.ts";
-import { NarrationSettingsSchema } from "./media.ts";
+import {
+  NarrationSettingsSchema,
+  LegacyNarrationSettingsSchema,
+} from "./media.ts";
 import {
   ActiveHostedGenerationIdentitySchema,
   HistoricalHostedGenerationIdentitySchema,
@@ -79,14 +82,67 @@ export type PacingProfileId = z.infer<typeof PacingProfileIdSchema>;
 // Server-owned import receipt, never an inference job or provider grant.
 export const AUTHORED_TECHNICAL_STORYBOARD_VERSION =
   "authored-technical-storyboard-v1/fp059-pacing-v1";
+export const MICHAEL_AUTHORED_PACING_PROFILE_ID =
+  "kokoro-am-michael-en-us-1.0-authored-v1";
+export const MICHAEL_AUTHORED_STORYBOARD_VERSION =
+  "authored-technical-storyboard-v1/michael-pacing-v1";
+export const AuthoredPacingProfileIdSchema = z.enum([
+  DOCUMENTARY_PACING_PROFILE_ID,
+  MICHAEL_AUTHORED_PACING_PROFILE_ID,
+]);
+export type AuthoredPacingProfileId = z.infer<
+  typeof AuthoredPacingProfileIdSchema
+>;
+export const authoredPacingVersion = (id: AuthoredPacingProfileId) =>
+  id === MICHAEL_AUTHORED_PACING_PROFILE_ID
+    ? MICHAEL_AUTHORED_STORYBOARD_VERSION
+    : AUTHORED_TECHNICAL_STORYBOARD_VERSION;
+export function authoredNarrationSettings(id: AuthoredPacingProfileId) {
+  return NarrationSettingsSchema.parse({
+    voiceId:
+      id === MICHAEL_AUTHORED_PACING_PROFILE_ID ? "am_michael" : "af_sarah",
+    speed: 1,
+  });
+}
 export const AuthoredStoryboardRecordSchema = z.strictObject({
   kind: z.literal("externally-authored-storyboard"),
   version: z.literal(1),
   storyboardSha256: z.string().regex(/^[a-f0-9]{64}$/),
-  pacingProfileId: PacingProfileIdSchema,
+  pacingProfileId: AuthoredPacingProfileIdSchema,
 });
 export const isAuthoredStoryboardRecord = (value: unknown) =>
   AuthoredStoryboardRecordSchema.safeParse(value).success;
+
+// The immutable prompt version survives a fork even when generation_result is null.
+export function resolveAuthoredPacingProfile(source: {
+  promptVersion?: string;
+  generationResult: unknown;
+  sourceRevisionId?: string | null;
+}): AuthoredPacingProfileId | undefined {
+  const marker = source.promptVersion;
+  const receipt = AuthoredStoryboardRecordSchema.safeParse(
+    source.generationResult,
+  );
+  const expected =
+    marker === AUTHORED_TECHNICAL_STORYBOARD_VERSION
+      ? DOCUMENTARY_PACING_PROFILE_ID
+      : marker === MICHAEL_AUTHORED_STORYBOARD_VERSION
+        ? MICHAEL_AUTHORED_PACING_PROFILE_ID
+        : undefined;
+  if (!expected) {
+    if (
+      receipt.success ||
+      marker?.startsWith("authored-technical-storyboard-v1/")
+    )
+      throw Error("Authored storyboard pacing provenance changed.");
+    return undefined;
+  }
+  if (receipt.success && receipt.data.pacingProfileId === expected)
+    return expected;
+  if (source.sourceRevisionId && source.generationResult == null)
+    return expected;
+  throw Error("Missing or invalid authored storyboard pacing receipt.");
+}
 
 export function supportsCalibratedPacing(brief: {
   targetDurationSec: number;
@@ -240,7 +296,7 @@ export const JobInputSchema = z
       presetId: IdSchema,
       presetVersion: z.number().int().min(1).max(2147483647),
       presetSha256: z.string().regex(/^[a-f0-9]{64}$/),
-      narrationSettings: NarrationSettingsSchema,
+      narrationSettings: LegacyNarrationSettingsSchema,
     }),
     z.strictObject({
       ...job,

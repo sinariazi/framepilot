@@ -13,6 +13,8 @@ import {
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
   AUTHORED_CACHE_DIRECTOR_VERSION,
+  resolveAuthoredPacingProfile,
+  MICHAEL_AUTHORED_PACING_PROFILE_ID,
 } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -164,17 +166,33 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const language = revision.brief.language;
         await progress(10);
         if (job.input.mode === "narration") {
-          const calibrated = requiresCalibratedSpeech({
+          const pacingSource = {
             promptVersion: provenance.promptVersion,
             generationResult,
             sourceRevisionId,
-          });
+          };
+          const calibrated = requiresCalibratedSpeech(pacingSource);
+          const authoredProfile = resolveAuthoredPacingProfile(pacingSource);
           const settings = {
             ...job.input.narrationSettings,
             language,
             provider: KOKORO_ID,
           };
-          if (calibrated) await verifyCalibratedSpeech(root, settings, signal);
+          if (
+            settings.voiceId === "am_michael" &&
+            authoredProfile !== MICHAEL_AUTHORED_PACING_PROFILE_ID
+          )
+            throw new WorkflowError(
+              "Michael requires a bound authored narration profile.",
+            );
+          if (calibrated)
+            await verifyCalibratedSpeech(
+              root,
+              settings,
+              signal,
+              undefined,
+              authoredProfile,
+            );
           const modelDir = resolve(root, "models", "kokoro");
           const speech = await synthesizeScene(
             new KokoroSpeechProvider({
@@ -195,7 +213,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
             entry.scene,
             { ...job.input.narrationSettings, language, signal },
           );
-          if (calibrated) await verifyCalibratedSpeech(root, settings, signal);
+          if (calibrated)
+            await verifyCalibratedSpeech(
+              root,
+              settings,
+              signal,
+              undefined,
+              authoredProfile,
+            );
           audio = speech.asset;
         } else {
           const loaded = await store.read(audio.id);
@@ -319,10 +344,36 @@ export function productionHandlers(service: WorkflowService): Handlers {
         timeoutMs: 30000,
       });
       await progress(10);
+      const previewState = await service.get(job.input.revisionId);
+      const previewProfile = previewState.authoredPacingProfileId;
+      if (
+        job.input.narrationSettings.voiceId === "am_michael" &&
+        previewProfile !== MICHAEL_AUTHORED_PACING_PROFILE_ID
+      )
+        throw new WorkflowError(
+          "Michael requires a bound authored narration profile.",
+        );
+      const previewSettings = {
+        ...job.input.narrationSettings,
+        provider: KOKORO_ID,
+        language: previewState.revision.brief.language,
+      };
+      if (previewProfile)
+        await verifyCalibratedSpeech(
+          root,
+          previewSettings,
+          signal,
+          undefined,
+          previewProfile,
+        );
       const key = voicePreviewCacheKey(
         job.input.narrationSettings,
         provider.id,
-        await speechFingerprint(root, signal),
+        await speechFingerprint(
+          root,
+          signal,
+          job.input.narrationSettings.voiceId,
+        ),
       );
       const store = await LocalAssetStore.create(loadRuntimeConfig().dataDir);
       let asset = await checkedVoicePreview(
@@ -354,6 +405,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
           assetId: asset.id,
         }),
       );
+      if (previewProfile)
+        await verifyCalibratedSpeech(
+          root,
+          previewSettings,
+          signal,
+          undefined,
+          previewProfile,
+        );
       return service.voicePreviewCompletion(job, asset, key);
     },
     "generate-storyboard": async ({
@@ -882,11 +941,20 @@ export function productionHandlers(service: WorkflowService): Handlers {
           assertAutomaticLocalInference(config);
         }
         phase = "pacing-profile";
-        const calibrated = requiresCalibratedSpeech({
+        const pacingSource = {
           promptVersion: state.provenance.promptVersion,
           generationResult: run.generation_result,
           sourceRevisionId: run.source_revision_id,
-        });
+        };
+        const calibrated = requiresCalibratedSpeech(pacingSource);
+        const authoredProfile = resolveAuthoredPacingProfile(pacingSource);
+        if (
+          settings.voiceId === "am_michael" &&
+          authoredProfile !== MICHAEL_AUTHORED_PACING_PROFILE_ID
+        )
+          throw new WorkflowError(
+            "Michael requires a bound authored narration profile.",
+          );
         const speechSettings = {
           ...settings,
           language: brief.language,
@@ -897,7 +965,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
             "Technical documentary pacing provenance is missing.",
           );
         if (calibrated)
-          await verifyCalibratedSpeech(root, speechSettings, signal);
+          await verifyCalibratedSpeech(
+            root,
+            speechSettings,
+            signal,
+            undefined,
+            authoredProfile,
+          );
         const store = await LocalAssetStore.create(config.dataDir);
         const speechProvider = new KokoroSpeechProvider({
           pythonPath:
@@ -925,6 +999,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           process.env.WHISPER_PATH ?? "whisper-cli",
           signal,
           studioWhisperModel(root).modelPath,
+          settings.voiceId,
         );
         const inputs: MeasuredCaptionInput[] = [];
         for (const [i, scene] of board.scenes.entries()) {
@@ -1220,7 +1295,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
         }
         phase = "pacing-profile-final";
         if (calibrated)
-          await verifyCalibratedSpeech(root, speechSettings, signal);
+          await verifyCalibratedSpeech(
+            root,
+            speechSettings,
+            signal,
+            undefined,
+            authoredProfile,
+          );
         phase = "publication-setup";
         validateNarratedManifest(resolved, "burned-in");
         if (mixedAuthored) {

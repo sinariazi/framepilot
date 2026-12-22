@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { OllamaProvider } from "@framepilot/ai";
 import { LocalAssetStore, reconcileCaptionRecord, shouldReconcileSceneCaptions, KOKORO_ID } from "@framepilot/media";
-import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, resolveCaptionAnchors, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows, flowWindows } from "@framepilot/schemas";
+import { authoredNarrationSettings, DOCUMENTARY_PACING_PROFILE_ID, authoredPacingVersion, CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, resolveCaptionAnchors, queueBufferingWindows, retryTimingWindows, commitRedeliveryWindows, stateSequenceWindows, comparisonWindows, flowWindows } from "@framepilot/schemas";
 import { compileAudioTimeline, type VerifiedSceneAudio } from "@framepilot/timeline";
 import { COMPONENT_VERSION, validateNarratedManifest, narrationFileName } from "@framepilot/video/contracts";
 import { checkedSpeech, checkedCaption } from "./artifact-cache.ts";
@@ -26,7 +26,7 @@ async function main() {
   assert.ok(board, "Missing authored storyboard.");
   const query = `
     SELECT jsonb_build_object(
-      'status',r.status,'projectId',r.project_id,'brief',r.brief,'storyboard',r.storyboard,
+      'status',r.status,'promptVersion',r.prompt_version,'jobInput',j.input,'projectId',r.project_id,'brief',r.brief,'storyboard',r.storyboard,
       'theme',w.theme,'manifestId',w.manifest_id,'jobStatus',j.status,
       'checkpoints',(SELECT jsonb_agg(jsonb_build_object('id',m.scene_id,'speech',m.speech,'captions',m.captions))
          FROM workflow_scene_media m WHERE m.revision_id=r.id)
@@ -35,6 +35,10 @@ async function main() {
   `;
   const state = JSON.parse(execFileSync("docker",["exec","framepilot-db-1","psql","-X","-U","framepilot","-d","framepilot","-At","-v","ON_ERROR_STOP=1","-c",query],{encoding:"utf8",maxBuffer:16*1024*1024}));
   assert.equal(state.status,"approved");
+  const profile = film.authoredPacingProfileId ?? DOCUMENTARY_PACING_PROFILE_ID;
+  const settings = authoredNarrationSettings(profile);
+  assert.equal(state.promptVersion, authoredPacingVersion(profile));
+  assert.deepEqual(state.jobInput.narrationSettings ?? {voiceId:"af_sarah",speed:1},settings);
   assert.ok(["cancelled","failed"].includes(state.jobStatus));
   assert.equal(state.manifestId,null);
   const old = StoryboardSchema.parse(state.storyboard);
@@ -71,7 +75,7 @@ async function main() {
   for (const [index,scene] of board.scenes.entries()) {
     const row = state.checkpoints.find((item: {id:string}) => item.id === scene.id);
     assert.ok(row, "Missing checkpoint: " + scene.id);
-    const source = await checkedSpeech(row.speech,scene,state.brief.language,KOKORO_ID,"af_sarah",1,store);
+    const source = await checkedSpeech(row.speech,scene,state.brief.language,KOKORO_ID,settings.voiceId,settings.speed,store);
     assert.ok(source,"Speech checkpoint invalid: " + scene.id);
     const raw = checkedCaption(row.captions,source,"whisper-cpp-base.en");
     assert.ok(raw,"Caption checkpoint invalid: " + scene.id);

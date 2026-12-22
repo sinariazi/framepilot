@@ -12,6 +12,7 @@ import {
 } from "@framepilot/schemas";
 import {
   loadCaptionSource,
+  kokoroAdapterForVoice,
   inspectPcmWav,
   validateCaptionRecord,
   type AssetStore,
@@ -58,7 +59,11 @@ async function digests(paths: string[], signal: AbortSignal) {
   for (const file of paths) values.push(await fileDigest(file, signal));
   return values;
 }
-export async function speechFingerprint(root: string, signal: AbortSignal) {
+export async function speechFingerprint(
+  root: string,
+  signal: AbortSignal,
+  voiceId = "af_sarah",
+) {
   const kokoro = resolve(root, "models", "kokoro"),
     media = resolve(root, "packages", "media", "src"),
     python =
@@ -75,7 +80,10 @@ export async function speechFingerprint(root: string, signal: AbortSignal) {
   const speechFiles = [
     resolve(kokoro, "kokoro-v1.0.onnx"),
     resolve(kokoro, "voices-v1.0.bin"),
-    resolve(root, "packages", "media", "python", "kokoro_synthesize.py"),
+    kokoroAdapterForVoice(
+      resolve(root, "packages", "media", "python", "kokoro_synthesize.py"),
+      voiceId,
+    ),
     resolve(media, "kokoro.ts"),
     resolve(media, "scene-speech.ts"),
     resolve(media, "wav.ts"),
@@ -93,6 +101,7 @@ export async function providerFingerprints(
   whisper: string,
   signal: AbortSignal,
   captionModelPath = resolve(root, "models", "whisper", "ggml-base.en.bin"),
+  voiceId = "af_sarah",
 ) {
   const media = resolve(root, "packages", "media", "src");
   const ffmpegPath = await executable(ffmpeg),
@@ -119,7 +128,7 @@ export async function providerFingerprints(
   )
     throw new Error("Whisper Small English fingerprint mismatch.");
   return {
-    speech: await speechFingerprint(root, signal),
+    speech: await speechFingerprint(root, signal, voiceId),
     caption: artifactHash({
       version: 1,
       environment: { platform: process.platform, arch: process.arch },

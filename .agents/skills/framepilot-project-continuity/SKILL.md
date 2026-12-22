@@ -76,7 +76,7 @@ Treat repetitive shot selection as an authoring defect and automatic phase zoom 
 
 ## Narration quality continuity
 
-Read `docs/narration-quality.md` for the pending P0 natural male narration directive. Preserve all existing workflows and use repository evidence, not chat memory. Do not mark the new voice available before local and owner listening qualification.
+Read `docs/narration-quality.md` first for the current P0. Owner selected local Kokoro Michael (`am_michael`, English, speed 1.0); sample listening accepted and separate native candidate calibration recorded (126.99885006129838 WPM, −9.69% aggregate holdout error). Do not repeat model comparison or substitute another voice absent a reproduced listening defect. The candidate is not yet a production profile: verify exact shared adapter, schema, persisted channel/native-theme and authored revision/fork bindings, API/Studio, storage guards, cache, measured audio/caption/choreography and final export. Keep Sarah's original 162.22523884841604 WPM profile and exact fingerprints for historical revisions; never weaken a digest check or silently fall back. Activate Michael for new Systems of Tomorrow productions only after the recorded runtime gate and current context independently confirm it. Preserve all workflows; do not make a channel-specific engine or regenerate old media. Read current repository status before claiming availability.
 
 ## Cross-session repository synchronization
 
@@ -93,3 +93,6 @@ unrelated application source and content remain intact.
 Repository contracts and current source are authoritative;
 conversation memory is supplementary. Record exact commits,
 completed checks, pending work and deployment status at handoff.
+
+
+The separate Michael source profile is opt-in and specific to complete ordinary authored native video. Preserve the earlier failed comparison and exact legacy adapter; only Michael selects the pinned versioned adapter. Read the current narration-quality contract for native/isolated API/actual production gates. Do not turn a source candidate into a default by editing historical channel records. Legacy brand and generated documentary profiles stay unchanged.

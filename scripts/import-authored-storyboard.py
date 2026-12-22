@@ -94,12 +94,18 @@ def create(path):
         reused = False
     state = api("revisions/" + result["revisionId"])
     revision = state["revision"]
+    profile = request.get("authoredPacingProfileId", "kokoro-af-sarah-en-us-1.0-fp059-v1")
+    michael = profile == "kokoro-am-michael-en-us-1.0-authored-v1"
+    marker = "authored-technical-storyboard-v1/" + ("michael-pacing-v1" if michael else "fp059-pacing-v1")
+    if michael and (state.get("authoredPacingProfileId") != profile
+                    or state.get("narrationSettings") != {"voiceId": "am_michael", "speed": 1}):
+        raise RuntimeError("Stored Michael profile differs; no overwrite")
     if (state.get("authoredStoryboard") is not True
             or revision["projectId"] != result["projectId"]
             or revision["storyboard"] != board
             or revision["brief"] != request["brief"]
             or state["generation"] is not None
-            or state["provenance"]["promptVersion"] != "authored-technical-storyboard-v1/fp059-pacing-v1"):
+            or state["provenance"]["promptVersion"] != marker):
         raise RuntimeError("Stored project differs from the import; inspect it in Studio; no overwrite")
     if not reused and (revision["status"] != "draft" or state["media"] or state["render"]):
         raise RuntimeError("New import is not an unprocessed review draft")

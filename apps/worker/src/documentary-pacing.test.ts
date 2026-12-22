@@ -275,3 +275,113 @@ describe("generation pacing preflight", () => {
     expect(digest).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("versioned Michael authored narration", () => {
+  it("binds the profile to the import and forks, not to an arbitrary voice selection", async () => {
+    const {
+      MICHAEL_AUTHORED_PACING_PROFILE_ID: id,
+      MICHAEL_AUTHORED_STORYBOARD_VERSION: marker,
+      PacingProfileIdSchema,
+      NarrationSettingsSchema,
+      LegacyNarrationSettingsSchema,
+      resolveAuthoredPacingProfile,
+    } = await import("@framepilot/schemas");
+    const receipt = {
+      kind: "externally-authored-storyboard",
+      version: 1,
+      storyboardSha256: "a".repeat(64),
+      pacingProfileId: id,
+    };
+    expect(
+      resolveAuthoredPacingProfile({
+        promptVersion: marker,
+        generationResult: receipt,
+      }),
+    ).toBe(id);
+    expect(
+      resolveAuthoredPacingProfile({
+        promptVersion: marker,
+        generationResult: null,
+        sourceRevisionId: "parent",
+      }),
+    ).toBe(id);
+    expect(() =>
+      resolveAuthoredPacingProfile({
+        promptVersion: marker,
+        generationResult: {
+          ...receipt,
+          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+        },
+      }),
+    ).toThrow();
+    expect(() =>
+      resolveAuthoredPacingProfile({
+        promptVersion: marker,
+        generationResult: null,
+      }),
+    ).toThrow();
+    expect(PacingProfileIdSchema.safeParse(id).success).toBe(false);
+    expect(
+      LegacyNarrationSettingsSchema.safeParse({
+        voiceId: "am_michael",
+        speed: 1,
+      }).success,
+    ).toBe(false);
+    expect(
+      NarrationSettingsSchema.safeParse({ voiceId: "am_michael", speed: 1.1 })
+        .success,
+    ).toBe(false);
+  });
+
+  it("requires opt-in and checks only the selected adapter with exact model fingerprints", async () => {
+    const { MICHAEL_AUTHORED_PACING_PROFILE: michael } =
+      await import("@framepilot/ai");
+    const { kokoroAdapterForVoice } = await import("@framepilot/media");
+    const legacy = resolve(root, "packages/media/python/kokoro_synthesize.py");
+    const selected = resolve(
+      root,
+      "packages/media/python/kokoro_synthesize_michael_v1.py",
+    );
+    expect(kokoroAdapterForVoice(legacy, "af_sarah")).toBe(legacy);
+    expect(kokoroAdapterForVoice(legacy, "af_heart")).toBe(legacy);
+    expect(kokoroAdapterForVoice(legacy, "am_michael")).toBe(selected);
+    const digest = vi.fn(async (path: string) => {
+      if (path === selected) return michael.adapterSha256;
+      if (path.endsWith("kokoro-v1.0.onnx")) return michael.modelSha256;
+      if (path.endsWith("voices-v1.0.bin")) return michael.voicesSha256;
+      throw new Error("unexpected asset");
+    });
+    const signal = new AbortController().signal;
+    const input = { ...settings, voiceId: "am_michael" };
+    vi.stubEnv("FRAMEPILOT_ENABLE_MICHAEL_NARRATION", "0");
+    await expect(
+      verifyCalibratedSpeech(root, input, signal, digest, michael.id),
+    ).rejects.toThrow("not enabled");
+    expect(digest).not.toHaveBeenCalled();
+    vi.stubEnv("FRAMEPILOT_ENABLE_MICHAEL_NARRATION", "1");
+    await verifyCalibratedSpeech(root, input, signal, digest, michael.id);
+    expect(digest).toHaveBeenCalledWith(selected, signal);
+    expect(digest).not.toHaveBeenCalledWith(legacy, signal);
+    await expect(
+      verifyCalibratedSpeech(root, input, signal, digest),
+    ).rejects.toThrow();
+    await expect(
+      verifyCalibratedSpeech(
+        root,
+        { ...input, speed: 1.1 },
+        signal,
+        digest,
+        michael.id,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      verifyCalibratedSpeech(
+        root,
+        input,
+        signal,
+        async () => "0".repeat(64),
+        michael.id,
+      ),
+    ).rejects.toThrow("fingerprint changed");
+  });
+});

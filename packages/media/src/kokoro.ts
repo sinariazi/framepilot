@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, dirname, basename } from "node:path";
 import { LIMITS } from "@framepilot/schemas";
 import { MAX_ASSET_BYTES } from "./store.ts";
 import { inspectPcmWav } from "./wav.ts";
@@ -14,7 +14,19 @@ import type {
 } from "./types.ts";
 
 export const KOKORO_ID = "kokoro-onnx-v1.0";
-export const KOKORO_VOICES = ["af_sarah", "af_heart"] as const;
+export const KOKORO_VOICES = ["af_sarah", "af_heart", "am_michael"] as const;
+export function kokoroAdapterForVoice(
+  legacyPath: string,
+  voiceId: string,
+): string {
+  if (voiceId !== "am_michael") return legacyPath;
+  if (basename(legacyPath) !== "kokoro_synthesize.py")
+    throw new SpeechError(
+      "INVALID_REQUEST",
+      "Michael requires the canonical versioned Kokoro adapter.",
+    );
+  return join(dirname(legacyPath), "kokoro_synthesize_michael_v1.py");
+}
 export class SpeechError extends Error {
   constructor(
     readonly code:
@@ -50,7 +62,12 @@ export function validateKokoroRequest(request: SpeechRequest) {
     );
   if (!KOKORO_VOICES.some((voice) => voice === request.voiceId))
     throw new SpeechError("INVALID_REQUEST", "Unsupported Kokoro voice.");
-  if (!Number.isFinite(speed) || speed < 0.75 || speed > 1.25)
+  if (
+    !Number.isFinite(speed) ||
+    speed < 0.75 ||
+    speed > 1.25 ||
+    (request.voiceId === "am_michael" && speed !== 1)
+  )
     throw new SpeechError(
       "INVALID_REQUEST",
       "Speed must be between 0.75 and 1.25.",
@@ -95,11 +112,15 @@ export class KokoroSpeechProvider implements SpeechProvider {
     request: SpeechRequest,
   ): Promise<ProducedMedia<AudioDescription>> {
     const input = validateKokoroRequest(request);
+    const scriptPath = kokoroAdapterForVoice(
+      this.options.scriptPath,
+      input.voiceId,
+    );
     if (request.signal?.aborted)
       throw new SpeechError("ABORTED", "Speech synthesis cancelled.");
     for (const path of [
       this.options.pythonPath,
-      this.options.scriptPath,
+      scriptPath,
       this.options.modelPath,
       this.options.voicesPath,
     ]) {
@@ -124,7 +145,7 @@ export class KokoroSpeechProvider implements SpeechProvider {
         await run(
           this.options.pythonPath,
           [
-            this.options.scriptPath,
+            scriptPath,
             this.options.modelPath,
             this.options.voicesPath,
             inputPath,

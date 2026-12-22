@@ -1,4 +1,7 @@
-import { DOCUMENTARY_PACING_PROFILE_ID } from "@framepilot/schemas";
+import {
+  DOCUMENTARY_PACING_PROFILE_ID,
+  MICHAEL_AUTHORED_PACING_PROFILE_ID,
+} from "@framepilot/schemas";
 
 // Planning heuristics, not measured speech rates. Final audio remains authoritative.
 const wordsPerMinute: Readonly<Record<string, number>> = {
@@ -26,6 +29,35 @@ export const DOCUMENTARY_PACING_PROFILE = Object.freeze({
   evidenceManifestSha256:
     "9288e882d6de6191a33ecfa46e4bf605a9232c6b999d4270988f0fa3f72371c5",
 } as const);
+
+// Exact independent candidate measurement from the retained native report.
+export const MICHAEL_AUTHORED_PACING_PROFILE = Object.freeze({
+  id: MICHAEL_AUTHORED_PACING_PROFILE_ID,
+  provider: "kokoro-onnx-v1.0",
+  voiceId: "am_michael",
+  language: "en-us",
+  speed: 1,
+  wordsPerMinute: 126.99885006129838,
+  modelSha256: DOCUMENTARY_PACING_PROFILE.modelSha256,
+  voicesSha256: DOCUMENTARY_PACING_PROFILE.voicesSha256,
+  adapterSha256:
+    "389d0e85f9ea0743b58798847f9cf65a6b2c9babac5b958335265eaba2c3252a",
+  evidenceManifestSha256:
+    "285d5427d28a776a149b30edcd1326b24ff972e50f03d374d3bbe1d241b99eec",
+  holdoutWordsPerMinute: (158 * 60) / 82.574,
+} as const);
+
+// Conservative planning only; always derive actual timing from measured PCM.
+export function michaelAuthoredWordBudget(seconds: number, sceneCount: number) {
+  return Math.max(
+    0,
+    Math.floor(
+      ((seconds - Math.max(0, sceneCount - 1) * 0.25) *
+        MICHAEL_AUTHORED_PACING_PROFILE.holdoutWordsPerMinute) /
+        60,
+    ),
+  );
+}
 
 // Compact persisted revision provenance; the full identity stays in the result.
 export const DOCUMENTARY_PACING_MARKER = "fp059-pacing-v1";
