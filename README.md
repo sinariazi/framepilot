@@ -16,6 +16,8 @@ Guided visual direction and persistent actor compositions are engineering-qualif
 
 [Capability catalog and current operation](docs/capability-catalog.md) is the authoritative feature inventory: existing UI routes, source owners, qualification scope, opt-in gates and remaining gaps. Read it before proposing a new feature or following historical run instructions.
 
+**Natural narration P0:** selectable natural male voice, local benchmark and compatibility gates specified in [narration quality](docs/narration-quality.md). Implementation and Mac listening qualification pending; existing workflow unchanged.
+
 ## Project status
 
 | Capability | Status |
