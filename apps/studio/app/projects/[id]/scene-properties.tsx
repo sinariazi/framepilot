@@ -330,11 +330,28 @@ export function SceneProperties({
                     if (value === "guided-v1") detail.direction = value;
                     else {
                       delete detail.direction;
-                      if (detail.kind === "flow-v2") delete detail.framing;
+                      if (detail.kind === "flow-v2") {
+                        delete detail.framing;
+                        delete detail.initialActorIds;
+                      }
                     }
                     onChange({ ...scene, conceptualDetail: detail });
                   }}
                 />
+              )}
+            {scene.conceptualDetail?.kind === "flow-v2" &&
+              scene.conceptualDetail.initialActorIds && (
+                <p className="small">
+                  Opening actors:{" "}
+                  {scene.conceptualDetail.initialActorIds
+                    .map(
+                      (id) =>
+                        p.nodes.find((node) => node.id === id)?.label ?? id,
+                    )
+                    .join(", ")}
+                  . Token timing remains independent. Edit the authored
+                  storyboard to change the opening actor selection.
+                </p>
               )}
             {scene.actorArtwork?.version === 2 &&
               scene.conceptualDetail?.kind === "flow-v2" &&

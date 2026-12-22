@@ -156,3 +156,10 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 - [ ] Actual voiced successor review at phone width, all event boundaries, audio/caption sync and final payoff. Keep editorial HOLD until owner approval.
 
 - [ ] Qualify action-only authored motion and topic-led composition on a genuine narrated candidate; inspect all phase transitions and retain editorial HOLD.
+- [x] Reproduced actual Michael Short opening-hold actor omission and 49.267 s measured duration; source candidate for explicit opening actor visibility passed 258 cumulative tests.
+- [ ] Qualify opening actor native renders, fresh context, representative pacing and the corrected ordinary same-project successor; retain actual export HOLD and owner listening review.
+
+- [x] Opening actor native fixture qualification passed: 258 tests,
+  both orientations and exact sampled-frame regression.
+- [ ] Review and produce the corrected same-project Caching vs.
+  Replication narrated successor using Michael and measured pacing.

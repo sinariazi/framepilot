@@ -1,0 +1,301 @@
+[
+  {
+    "scene": {
+      "id": "cache-replica-02",
+      "estimatedDurationSec": 8,
+      "narration": "A cache stores selected results. On a hit, the application returns data without querying the database.",
+      "type": "diagram",
+      "props": {
+        "objectVersion": 1,
+        "title": "Warm cache",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "Read service",
+            "kind": "server"
+          },
+          {
+            "id": "cache",
+            "label": "Cache",
+            "kind": "memory"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "cache",
+            "to": "app"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "cache",
+            "phrase": "A cache stores selected results."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "On a hit, the application returns data without querying the database."
+          }
+        ]
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "intro": "Warm cache: result already stored",
+        "actors": [
+          {
+            "nodeId": "app",
+            "role": "Application",
+            "tone": "accent"
+          },
+          {
+            "nodeId": "cache",
+            "role": "Selected results",
+            "tone": "success"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "hit",
+            "label": "HIT",
+            "nodeId": "cache",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "A cache stores selected results.",
+            "summary": "Selected result stored",
+            "note": "A warm entry already exists"
+          },
+          {
+            "type": "transfer",
+            "phrase": "On a hit, the application returns data without querying the database.",
+            "summary": "Cache hit",
+            "note": "No database query",
+            "from": "cache",
+            "to": "app",
+            "tokenIds": ["hit"]
+          }
+        ]
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "app",
+            "assetId": "contextual:service",
+            "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+          },
+          {
+            "nodeId": "cache",
+            "assetId": "contextual:cache",
+            "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
+          }
+        ]
+      }
+    },
+    "durationInFrames": 228,
+    "captions": [
+      {
+        "id": "cue-1",
+        "startMs": 0,
+        "endMs": 2560,
+        "text": "A cache stores selected results."
+      },
+      {
+        "id": "cue-2",
+        "startMs": 2560,
+        "endMs": 7200,
+        "text": "On a hit, the application returns data without querying the database."
+      }
+    ]
+  },
+  {
+    "scene": {
+      "id": "cache-replica-04",
+      "estimatedDurationSec": 11,
+      "narration": "A nearby read replica already holds a copy of the data. Asynchronous updates may lag. Local reads avoid the distant trip.",
+      "type": "diagram",
+      "props": {
+        "objectVersion": 1,
+        "title": "Read replica near the app",
+        "layout": "vertical",
+        "nodes": [
+          {
+            "id": "primary",
+            "label": "Remote primary",
+            "kind": "database"
+          },
+          {
+            "id": "replica",
+            "label": "Local read replica",
+            "kind": "database"
+          },
+          {
+            "id": "app",
+            "label": "Read service",
+            "kind": "server"
+          }
+        ],
+        "groups": [],
+        "edges": [
+          {
+            "from": "primary",
+            "to": "replica"
+          },
+          {
+            "from": "replica",
+            "to": "app"
+          }
+        ],
+        "animation": "reveal"
+      },
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "replica",
+            "phrase": "A nearby read replica already holds a copy of the data."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "primary",
+            "phrase": "Asynchronous updates may lag."
+          },
+          {
+            "type": "highlight",
+            "nodeId": "app",
+            "phrase": "Local reads avoid the distant trip."
+          }
+        ]
+      },
+      "visualIntent": "conceptual-v1",
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "intro": "Replica is pre-populated before this read",
+        "actors": [
+          {
+            "nodeId": "primary",
+            "role": "Source of truth",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "replica",
+            "role": "Read-only copy",
+            "tone": "success"
+          },
+          {
+            "nodeId": "app",
+            "role": "Application",
+            "tone": "accent"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "copy",
+            "label": "SYNC",
+            "nodeId": "primary",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "local",
+            "label": "DATA",
+            "nodeId": "replica",
+            "introducedInPhase": 3
+          }
+        ],
+        "groups": [
+          {
+            "id": "nearby",
+            "label": "Near application",
+            "nodeIds": ["replica", "app"]
+          }
+        ],
+        "phases": [
+          {
+            "type": "hold",
+            "phrase": "A nearby read replica already holds a copy of the data.",
+            "summary": "Existing copy nearby",
+            "note": "Replica already holds data"
+          },
+          {
+            "type": "transfer",
+            "phrase": "Asynchronous updates may lag.",
+            "summary": "Async replication",
+            "note": "Updates may arrive later",
+            "from": "primary",
+            "to": "replica",
+            "tokenIds": ["copy"]
+          },
+          {
+            "type": "transfer",
+            "phrase": "Local reads avoid the distant trip.",
+            "summary": "Local replica response",
+            "note": "Read stays in the nearby region",
+            "from": "replica",
+            "to": "app",
+            "tokenIds": ["local"]
+          }
+        ]
+      },
+      "actorArtwork": {
+        "version": 2,
+        "nodes": [
+          {
+            "nodeId": "primary",
+            "assetId": "contextual:database",
+            "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+          },
+          {
+            "nodeId": "replica",
+            "assetId": "contextual:database",
+            "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+          },
+          {
+            "nodeId": "app",
+            "assetId": "contextual:service",
+            "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+          }
+        ]
+      }
+    },
+    "durationInFrames": 274,
+    "captions": [
+      {
+        "id": "cue-1",
+        "startMs": 0,
+        "endMs": 3880,
+        "text": "A nearby read replica already holds a copy of the data."
+      },
+      {
+        "id": "cue-2",
+        "startMs": 3880,
+        "endMs": 6320,
+        "text": "Asynchronous updates may lag."
+      },
+      {
+        "id": "cue-3",
+        "startMs": 6320,
+        "endMs": 8720,
+        "text": "Local reads avoid the distant trip."
+      }
+    ]
+  }
+]

@@ -69,6 +69,8 @@ export const RoutedFlowDetailSchema = z.strictObject({
   direction: z.literal("guided-v1").optional(),
   motion: z.literal("action-only-v1").optional(),
   framing: z.literal("foreground-v1").optional(),
+  // Actor existence is independent of traffic. Omit for historical reveal.
+  initialActorIds: z.array(IdSchema).min(1).max(4).optional(),
   ...shared,
   // Omitted = inventory already present before narration. A positive, one-based
   // phase selects the exact existing measured spoken event that introduces it.
@@ -171,6 +173,14 @@ export function flowIssue(
   if (detail.kind === "flow-v2") {
     if (detail.framing && detail.direction !== "guided-v1")
       return "Foreground framing requires guided flow direction.";
+    if (
+      detail.initialActorIds &&
+      (detail.direction !== "guided-v1" ||
+        new Set(detail.initialActorIds).size !==
+          detail.initialActorIds.length ||
+        detail.initialActorIds.some((id) => !ids.includes(id)))
+    )
+      return "Opening actors require guided flow and distinct existing graph actor IDs.";
     try {
       routedFlowLayoutInput(detail, diagram);
     } catch {
@@ -196,13 +206,14 @@ export function flowIssue(
   );
   if (detail.kind === "flow-v2" && detail.direction === "guided-v1") {
     const reached = new Set([
+      ...(detail.initialActorIds ?? []),
       ...detail.tokens.map((t) => t.nodeId),
       ...detail.phases.flatMap((p) =>
         flowTransfers(p).flatMap((t) => [t.from, t.to]),
       ),
     ]);
     if (detail.actors.some((a) => !reached.has(a.nodeId)))
-      return "Guided flow requires each actor to participate in an authored token or transfer.";
+      return "Guided flow requires each actor to be initially visible or participate in an authored token or transfer.";
   }
   if (!detail.phases.some((p) => p.type !== "hold"))
     return "Flow requires at least one explicit transfer.";

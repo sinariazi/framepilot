@@ -27,6 +27,7 @@ import instructionalSource from "../../../examples/instructional-artwork-qualifi
 import integratedSource from "../../../examples/integrated-artwork-qualification.json" with { type: "json" };
 import connectedSource from "../../../examples/connected-mechanism-qualification.json" with { type: "json" };
 import baseTheme from "../../../examples/theme.json" with { type: "json" };
+import openingActorEvidence from "../../../examples/opening-actor-measured.fixture.json" with { type: "json" };
 
 export const composedFixture = (
   portrait = false,
@@ -209,7 +210,7 @@ export async function buildComposedFixture(
   contextualArtwork = false,
   foregroundFraming = false,
 ) {
-  const board = composedFixture(
+  const baseBoard = composedFixture(
     portrait,
     layered,
     persistent,
@@ -222,17 +223,38 @@ export async function buildComposedFixture(
     contextualArtwork,
     foregroundFraming,
   );
+  // Include the two reproduced opening-hold shapes alongside—not instead
+  // of—the existing cumulative fixture. Audio remains synthetic here.
+  const board = foregroundFraming
+    ? StoryboardSchema.parse({
+        ...baseBoard,
+        scenes: [
+          ...baseBoard.scenes,
+          ...openingActorEvidence.map(({ scene }) => ({
+            ...scene,
+            conceptualDetail: {
+              ...scene.conceptualDetail,
+              initialActorIds: scene.conceptualDetail.actors.map(
+                (a) => a.nodeId,
+              ),
+            },
+          })),
+        ],
+      })
+    : baseBoard;
   const brief = {
     ...composedBrief,
-    targetDurationSec: connected
-      ? 81
-      : integrated
-        ? 61
-        : instructional
-          ? 46
-          : persistent || guided
-            ? 31
-            : 23,
+    targetDurationSec: foregroundFraming
+      ? 100
+      : connected
+        ? 81
+        : integrated
+          ? 61
+          : instructional
+            ? 46
+            : persistent || guided
+              ? 31
+              : 23,
   };
   const theme = ThemeSchema.parse(
     portrait

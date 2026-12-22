@@ -24,6 +24,10 @@ Automatic, brand, illustrated, psychology, and historical unmarked technical pro
 ## Contract
 
 - `flow-v2` + `direction: "guided-v1"` + `framing: "foreground-v1"` requires exact actorArtwork v2. Same obstacle-aware graph, groups, measured reached actors, token conservation, arrival and captions. Open actor rows (portrait) or stacked subjects (landscape) use reserved artwork, role/label and inventory regions. Artwork size reserves maximal pulse scale. Moving tokens still use the existing safe corridor and clearance; do not make route tokens artificially larger than obstacles permit. Avoid duplicate active-transfer text; initial reached actors are visible rather than faded.
+
+Opening actor existence: optional `initialActorIds` on guided flow-v2 selects 1–4 distinct existing graph actors visible from frame zero, including opening holds. Other actors follow the existing participation reveal; token introduction, motion windows and arrival remain unchanged. An actor can be initially visible as context without a token/transfer. Omission retains historical behavior; the Studio guided-direction toggle clears dependent fields when disabled. A fresh channel wire export and source/runtime qualification are required before new use.
+
+Actual Caching vs. Replication production (49.267 s, SHA-256 `6b4f8f6e6b7530dc4ae7a979795638b79dc2a896628d818f9caca874b18cce41`): sampled frames at 6–8 s and 24–27 s show headers/captions but no diagram actors during the opening holds. `reachedFlowActors` originally derived existence solely from token introductions/transfers. The shared opt-in fixes that independently of action, not by inserting fake traffic or changing phase timing. Two captured measured scene shapes exercise both themes/orientations and all frame token states; cumulative synthetic native fixture includes both hold shapes (12 scenes, 2625 frames per orientation). Source gate 258 tests passed; native pixels and actual successor editorial review pending. Preserve the old film and its HOLD.
 - `comparison-v2` + `presentation: "integrated-v1"` + `framing: "foreground-v1"` uses the existing two-actor directed edge and explicit phase focus with stable code/statement region. Larger subject envelope, closer portrait evidence, no executable code. Prior open-focus-v1 remains unchanged.
 - Unmarked, standard, guided-v1 without framing, and open-focus-v1 use their original layout rules. Connected adaptive-open remains the preferred state-only layout; no arbitrary camera/free coordinates or new animation grammar. Select the most specific treatment, not foreground everywhere.
 - Studio selection is explicit; turning guided direction off clears its dependent foreground framing. Channel export describes source support, not runtime activation. A changed schema export is required before authoring newly opted-in content.
@@ -52,3 +56,19 @@ Source gate passed 243/243 tests in assembled source (Node 24.24.0, versus suppo
 - Actual narrated foreground production and editorial acceptance pending.
 - Zero inference requests or production mutations during qualification.
 - All four repository-linked global Codex skills verified.
+
+### Native opening actor qualification — 2026-12-22
+
+- 258 regression tests across 16 files passed.
+- Workspace and E2E typecheck passed.
+- 151-frame exact FFmpeg selection regression passed.
+- Both orientations: 12 scenes, 2625 frames, 87.5 seconds.
+- Full decoding and frame extraction passed.
+- Evidence: `tmp/composed-artwork-review-I1OZgM3e`
+- Landscape SHA-256: `df84c3bfa3ec2cf72a5ba9d7848e8ebcc01e1b6b0271f56cb759e5aa9b577b50`
+- Portrait SHA-256: `e7fcc3d6a533332c24a1428b88acdda7c011eecaf466e70a1ef3333288cb68c9`
+- FFmpeg expression-depth failure corrected through balanced selection.
+- Interrupted review resumed without regenerating completed media.
+- No new inference or production mutation.
+- Native engineering qualification passed.
+- Actual narrated editorial acceptance remains pending.

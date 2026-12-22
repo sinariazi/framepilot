@@ -422,6 +422,28 @@ describe("foreground composition survives measured production", () => {
         );
         expect(flows.length).toBeGreaterThan(0);
         expect(integrated.length).toBeGreaterThan(0);
+        const openingHolds = flows.filter(
+          (entry) =>
+            entry.scene.type === "diagram" &&
+            entry.scene.conceptualDetail?.kind === "flow-v2" &&
+            entry.scene.conceptualDetail.initialActorIds?.length,
+        );
+        expect(openingHolds).toHaveLength(2);
+        for (const entry of openingHolds) {
+          if (
+            entry.scene.type !== "diagram" ||
+            entry.scene.conceptualDetail?.kind !== "flow-v2"
+          )
+            throw Error();
+          const detail = entry.scene.conceptualDetail;
+          expect(detail.initialActorIds).toEqual(
+            detail.actors.map((a) => a.nodeId),
+          );
+          expect(detail.phases[0]?.type).toBe("hold");
+          expect(
+            detail.tokens.every((token) => (token.introducedInPhase ?? 0) > 1),
+          ).toBe(true);
+        }
         for (const e of [...flows, ...integrated]) {
           if (e.scene.type !== "diagram") throw Error();
           expect(e.scene.conceptualDetail).toMatchObject({

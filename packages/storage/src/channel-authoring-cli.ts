@@ -379,6 +379,13 @@ async function exportContext(channelId: string, bootstrap = false) {
           "versioned source candidate; native and editorial qualification required",
         trainingWpm: 126.99885006129838,
         holdoutWpm: (158 * 60) / 82.574,
+        realShortPacingEvidence: {
+          words: 111,
+          measuredAudioSeconds: 47.997,
+          renderedSeconds: 49.266666666666666,
+          plannedSeconds: 60,
+          note: "One actual six-scene Short; not a new qualified universal rate. For similar scripts, approximately 135 words is a provisional 60-second planning estimate; measure speech before final render. Never change voice speed, add empty padding or alter the immutable calibration profile to force the target.",
+        },
         selection:
           "explicit authoredPacingProfileId on a new complete ordinary native storyboard, channel or standalone; never change previously imported revisions",
       },
@@ -429,7 +436,7 @@ async function exportContext(channelId: string, bootstrap = false) {
       layeredActorStatesV1:
         "Opt-in state-sequence-v1 presentation layered-actors-v1; pinned actor artwork v2, stable illustrated actors, only current and actually changed prior states, reached step labels. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       guidedDirectionV1:
-        "Opt-in direction guided-v1 on flow-v2 or mechanism-board-v1 with pinned artwork v2. Flow reveals actors on authored participation (all actors must participate), widens routing corridors and safely reframes the entire stage; boards pulse changed actors in persistent slots. Continued boards must use identical direction. No arbitrary camera coordinates or unspoken events. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
+        "Opt-in direction guided-v1 on flow-v2 or mechanism-board-v1 with pinned artwork v2. Flow reveals actors on authored participation; optional initialActorIds lists distinct existing actors already present at scene entry (use it for explanatory opening holds; never introduce a token early to reveal an actor). Every actor must be initially visible or participate in a token/transfer. Omission preserves historical reveal. Guided flow widens routing corridors and safely reframes the entire stage; boards pulse changed actors in persistent slots. Continued boards must use identical direction. No arbitrary camera coordinates or unspoken events. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       mechanismBoardV1:
         "Opt-in state-sequence-v1 presentation mechanism-board-v1: pinned artwork v2, large actors in stable slots, reached state only, change emphasis. Optional continuity: previousSceneId and ordered opening [{nodeId,cell:{text,tone}}] exactly match the immediately preceding mechanism board final cells, identity, artwork and relationships. See retainedEngineeringQualification for fixture evidence; actual runtime and real authored acceptance remain separate.",
       unitStackV1:

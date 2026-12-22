@@ -74,6 +74,8 @@ For foreground composition or a reproduced composition inconsistency, read docs/
 
 Treat repetitive shot selection as an authoring defect and automatic phase zoom as a separate renderer defect. Preserve historical manifests; use the shared action-only motion opt-in once qualified, and require explicit topic-led shot and camera rationale in new packages. Verify actual motion and stable bounds across phases, not merely static frame readability.
 
+Guided opening holds require explicit already-existing actor identities (`initialActorIds`, when supported), independent of future token and phase timing. Reproduce opening visibility on the actual measured manifest and both orientations; cumulative foreground qualification includes the two observed hold shapes. Preserve omitted-field historical reveal. Compare planned duration against actual per-scene WAV and rendered durations before export; document relevant production pace separately from immutable voice calibration. Do not fix duration with empty padding, accelerated speech, or arbitrary caption timestamps.
+
 ## Narration quality continuity
 
 Read `docs/narration-quality.md` first for the current P0. Owner selected local Kokoro Michael (`am_michael`, English, speed 1.0); sample listening accepted and separate native candidate calibration recorded (126.99885006129838 WPM, −9.69% aggregate holdout error). Do not repeat model comparison or substitute another voice absent a reproduced listening defect. The candidate is not yet a production profile: verify exact shared adapter, schema, persisted channel/native-theme and authored revision/fork bindings, API/Studio, storage guards, cache, measured audio/caption/choreography and final export. Keep Sarah's original 162.22523884841604 WPM profile and exact fingerprints for historical revisions; never weaken a digest check or silently fall back. Activate Michael for new Systems of Tomorrow productions only after the recorded runtime gate and current context independently confirm it. Preserve all workflows; do not make a channel-specific engine or regenerate old media. Read current repository status before claiming availability.
@@ -96,3 +98,12 @@ completed checks, pending work and deployment status at handoff.
 
 
 The separate Michael source profile is opt-in and specific to complete ordinary authored native video. Preserve the earlier failed comparison and exact legacy adapter; only Michael selects the pinned versioned adapter. Read the current narration-quality contract for native/isolated API/actual production gates. Do not turn a source candidate into a default by editing historical channel records. Legacy brand and generated documentary profiles stay unchanged.
+
+When composed-artwork review frame extraction fails, distinguish
+FFmpeg expression parsing failures from physical memory exhaustion.
+Use the balanced measured-frame selector and its regression test.
+Resume interrupted media qualification with FP_ARTWORK_RESUME_REVIEW
+only when original renderer source and measured props are unchanged.
+Preserve existing MP4s and source evidence; do not repeat completed
+qualification unnecessarily. Sample extraction success is not
+editorial approval.

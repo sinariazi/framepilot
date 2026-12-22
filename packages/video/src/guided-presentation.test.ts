@@ -30,6 +30,7 @@ import {
 import fixture from "../../../examples/persistent-artwork-qualification.json";
 import cache from "../../../content/systems-of-tomorrow/cache-stale-data-short/storyboard.json";
 import baseTheme from "../../../examples/theme.json";
+import openingActorEvidence from "../../../examples/opening-actor-measured.fixture.json";
 vi.mock("remotion", async (importOriginal) => {
   const actual = await importOriginal<typeof import("remotion")>();
   return {
@@ -358,4 +359,126 @@ describe("directed native presentation", () => {
           expect(next).toContain('data-board-current="Pending"');
         },
       );
+});
+
+describe("explicit opening actor existence", () => {
+  for (const entry of openingActorEvidence)
+    for (const portrait of [true, false])
+      for (const dark of [true, false])
+        it(
+          "preserves measured opening holds without premature tokens: " +
+            entry.scene.id +
+            "/" +
+            portrait +
+            "/" +
+            dark,
+          () => {
+            const legacy = SceneSchema.parse(entry.scene);
+            if (
+              legacy.type !== "diagram" ||
+              legacy.conceptualDetail?.kind !== "flow-v2"
+            )
+              throw Error("missing recorded flow");
+            const original = legacy.conceptualDetail;
+            expect(reachedFlowActors(original, 0).size).toBe(0);
+            const initialActorIds = original.actors.map((a) => a.nodeId);
+            const scene = SceneSchema.parse({
+              ...legacy,
+              conceptualDetail: { ...original, initialActorIds },
+            });
+            if (
+              scene.type !== "diagram" ||
+              scene.conceptualDetail?.kind !== "flow-v2"
+            )
+              throw Error("missing opening actor flow");
+            const detail = scene.conceptualDetail;
+            const format = FormatSchema.parse({
+              width: portrait ? 1080 : 1920,
+              height: portrait ? 1920 : 1080,
+              fps: 30,
+            });
+            const theme = ThemeSchema.parse(
+              dark
+                ? {
+                    ...baseTheme,
+                    background: "#111e2c",
+                    foreground: "#e9f4f8",
+                    accent: "#73c9d2",
+                  }
+                : baseTheme,
+            );
+            const windows = flowWindows(
+              detail,
+              entry.captions,
+              30,
+              entry.durationInFrames,
+            );
+            expect(windows).toEqual(
+              flowWindows(original, entry.captions, 30, entry.durationInFrames),
+            );
+            const render = (frame: number) =>
+              renderToStaticMarkup(
+                createElement(DiagramVisual, {
+                  scene,
+                  theme,
+                  format,
+                  frame,
+                  seed: 42,
+                  durationInFrames: entry.durationInFrames,
+                  captions: entry.captions,
+                  contentViewport: authoredContentViewport(scene, format),
+                }),
+              );
+            for (const frame of [0, windows[0]!.endFrame - 1]) {
+              expect([...reachedFlowActors(detail, 0)]).toEqual(
+                initialActorIds,
+              );
+              const html = render(frame);
+              for (const actor of initialActorIds)
+                expect(html).toContain('data-flow-actor="' + actor + '"');
+              expect(html).not.toContain("data-flow-token=");
+              expect(flowFrame(detail, windows, frame)).toEqual(
+                flowFrame(original, windows, frame),
+              );
+            }
+            for (let frame = 0; frame < entry.durationInFrames; frame++)
+              expect(flowFrame(detail, windows, frame)).toEqual(
+                flowFrame(original, windows, frame),
+              );
+            const finalHtml = render(entry.durationInFrames - 1);
+            for (const token of detail.tokens)
+              expect(finalHtml).toContain('data-flow-token="' + token.id + '"');
+          },
+        );
+
+  it("validates existing distinct actor IDs and preserves unselected later actors", () => {
+    const scene = guided(openingActorEvidence[1]!.scene);
+    const detail = scene.conceptualDetail;
+    if (detail?.kind !== "flow-v2") throw Error("missing recorded flow");
+    const first = detail.actors[0]!.nodeId;
+    for (const initialActorIds of [[], [first, first], ["not-a-graph-actor"]])
+      expect(
+        SceneSchema.safeParse({
+          ...scene,
+          conceptualDetail: { ...detail, initialActorIds },
+        }).success,
+      ).toBe(false);
+    expect(
+      SceneSchema.safeParse({
+        ...scene,
+        conceptualDetail: {
+          ...detail,
+          direction: undefined,
+          framing: undefined,
+          initialActorIds: [first],
+        },
+      }).success,
+    ).toBe(false);
+    const selective = { ...detail, initialActorIds: [first] };
+    expect(
+      SceneSchema.safeParse({ ...scene, conceptualDetail: selective }).success,
+    ).toBe(true);
+    expect([...reachedFlowActors(selective, 0)]).toEqual([first]);
+    expect(reachedFlowActors(selective, 2).size).toBe(detail.actors.length);
+  });
 });

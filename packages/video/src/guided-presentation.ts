@@ -10,11 +10,12 @@ import type { DiagramRect } from "./object-diagram-layout.ts";
 // from the author, no wall clock, and no new semantic events.
 export function reachedFlowActors(detail: RoutedFlowDetail, active: number) {
   active = Math.max(-1, active);
-  const reached = new Set(
-    detail.tokens
+  const reached = new Set([
+    ...(detail.initialActorIds ?? []),
+    ...detail.tokens
       .filter((t) => (flowTokenIntroductionPhase(t) ?? 0) <= active + 1)
       .map((t) => t.nodeId),
-  );
+  ]);
   for (const phase of detail.phases.slice(0, active + 1))
     for (const transfer of flowTransfers(phase)) {
       reached.add(transfer.from);
