@@ -73,3 +73,7 @@ For a new contextual artwork family, preserve historical catalog identities and 
 For foreground composition or a reproduced composition inconsistency, read docs/foreground-composition.md and the whole boundary audit in docs/visual-authoring-workflow.md. Use the cumulative --foreground-composition gate, verify both orientations, exact persisted framing, old defaults and measured timing/route safety. Preserve actual prior review hashes. Treat source/manifest, native render, actual narrated editorial and publication gates independently. Only use the new opt-in after native runtime is verified; do not retroactively alter approved revisions or treat a failed cloud browser as a passing render.
 
 Treat repetitive shot selection as an authoring defect and automatic phase zoom as a separate renderer defect. Preserve historical manifests; use the shared action-only motion opt-in once qualified, and require explicit topic-led shot and camera rationale in new packages. Verify actual motion and stable bounds across phases, not merely static frame readability.
+
+## Narration quality continuity
+
+Read `docs/narration-quality.md` for the pending P0 natural male narration directive. Preserve all existing workflows and use repository evidence, not chat memory. Do not mark the new voice available before local and owner listening qualification.

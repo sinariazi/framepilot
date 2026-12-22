@@ -171,3 +171,7 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 - Foreground composition v1: explicit shared opt-in on guided routed flow and integrated instructional v2-artwork scenes. Larger open actors, protected artwork/inventory regions and closer portrait evidence, unchanged semantic routes and measured windows. 243 cumulative source tests and both measured manifest orientations passed; native rendering qualified; actual narrated editorial gate pending. See [boundary audit](foreground-composition.md).
 
 Action-only motion candidate: additive optional policy for authored flow-v2, state-sequence-v1 and comparison-v2; freezes automatic camera/art scaling while preserving semantic changes. Historical defaults unchanged. Native playback qualification pending.
+
+## Natural narration improvement (pending)
+
+Existing shared narration remains unchanged. See [qualification contract](narration-quality.md) for selectable natural male voice, local benchmarking, provenance and compatibility gates. Not implemented or deployed.
