@@ -1,18 +1,18 @@
 {
-  "status": "Revised topic-led candidate, pending native action-only runtime, fresh authoring export and actual editorial review",
+  "status": "Revised five-scene candidate saved in Studio",
   "channelId": "systems-of-tomorrow",
   "channelEditVersion": 2,
   "editorialStyleVersion": 3,
   "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
-  "contextExportedAt": "2026-12-21T09:18:39.282Z",
+  "contextExportedAt": "2026-12-21T09:49:06.082Z",
   "artworkInventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
-  "storyboardWireSha256": "3eb9cfe5cd48357260af0d124318fdf4580b61fc59fe604fb9e7e94b2eed84e0",
+  "storyboardWireSha256": "bce8169c336e7177baf8f148bd325b48cb75956e4c78d3d115f5e54ff5cef61b",
   "themeReference": {
     "presetId": "systems-of-tomorrow-architecture",
     "presetVersion": 1,
     "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
   },
-  "exportedSourceRevision": "85a1fa9c759c1bdf6fe20819811a53e6e58a0fa0",
+  "exportedSourceRevision": "b41d7e3fa09fa9785625af4a2cce9adc425be4c1",
   "activeImagesAtExport": {
     "studio": {
       "tag": "framepilot-studio:main-100bdd56a558",
@@ -27,15 +27,15 @@
       "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
     }
   },
-  "contextSha256": "0aaa8397023c3690e0f119e359b8d4573f256b86f13d58c080fd4b2908f7d9f7",
-  "runtimeEvidence": "Mac owner reported 85a1fa9c, restarted native Studio/Worker, host ready, 0 active jobs, Studio ready; CLI does not independently attest process source. Stopped Docker images are not native runtime.",
+  "contextSha256": "0c250db4b8326e02bcc465fb3dc898174c91b076531a0e733da7b69568177c96",
+  "runtimeEvidence": "Studio returned the exact revised storyboard",
   "validation": {
     "verifiedEligibleInventory": 43,
     "verifiedArtworkBindings": 12,
     "plannedSeconds": 60,
-    "remaining": "Fresh runtime and wire/schema reconciliation; normal Studio successor/draft readback and actual measured playback.",
+    "remaining": "Actual narrated preview, export and editorial review",
     "strictCreateNativeVideoRequestSchema": "PASS on Mac with action-only motion implementation",
-    "exportedStoryboardWireSchema": "PENDING: original context predates action-only motion; reconcile fresh wire on Mac before import",
+    "exportedStoryboardWireSchema": "Current source contract verified",
     "totalWords": 133,
     "sceneWordCounts": [
       27,
@@ -45,7 +45,8 @@
       20
     ],
     "sidecarConsistency": "PASS (regenerated from exact scene data)",
-    "illustrativeOccupancy": "PASS (2,4,4,3,4; blocked insertion does not increase occupancy)"
+    "illustrativeOccupancy": "PASS (2,4,4,3,4; blocked insertion does not increase occupancy)",
+    "storedStoryboardReadback": "PASS"
   },
   "visualAudit": {
     "families": [
@@ -60,7 +61,7 @@
     ]
   },
   "newInferenceRequests": 0,
-  "productionMutation": false,
+  "productionMutation": true,
   "editorialApproval": false,
   "payloadSha256": {
     "artwork-selection.json": "b8117514dfc654a3bb9a77ce1b2034d473796e3e4baaa5f07725d0a48e5d9c07",
@@ -70,5 +71,8 @@
     "narration.md": "027d91a2339965281caef600b411ca9cf940403137d36adc012727485a2747ac",
     "animation-direction.json": "cb3450115f040423aed2209c69722bf4727e7d8cb57d42b8505a2915bbb33223"
   },
-  "previousContextOnly": true
+  "projectId": "d0f24325-163e-4e17-afe0-7d0829fb9317",
+  "revisionId": "601896de-dcc9-4d6a-aa51-12f76fff2590",
+  "previousRevisionId": "af9b7f69-9a32-4f3e-8576-a15943172684",
+  "productionMutationScope": "Editable draft revision only"
 }
