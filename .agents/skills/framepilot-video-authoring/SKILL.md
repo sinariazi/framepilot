@@ -222,3 +222,7 @@ Use the original FramePilot contextual illustration family when supported by the
 ## Foreground framing and actual production feedback
 
 For a guided flow whose recognizable artwork should dominate, select `framing: "foreground-v1"` only with guided-v1 and exact actorArtwork v2 in the fresh wire schema and verified runtime. For integrated-v1 code/statement scenes the same explicit foreground framing provides larger actor subjects and a closer evidence region. Keep connected adaptive-open for state-only changes. Preserve measured phases, route clearance, actor IDs, artwork and stable inventory; do not impose new movements or coordinates. Review actual phone-sized opening, motion, code, captions and final payoff and listen to the mastered narration. An asset existing in the catalog or a correct storyboard is not evidence that it is prominent. Read [foreground composition](../../../docs/foreground-composition.md) and [visual workflow](../../../docs/visual-authoring-workflow.md). If a creative defect is in the script/selection, revise only data; if a shared layout defect is reproduced, route it to continuity.
+
+## Narration quality
+
+Follow `docs/narration-quality.md`: write natural spoken phrasing, preserve canonical authored text and existing package contract, and use only qualified voice settings from current context. Natural male narration is a pending shared capability, not a reason to bypass normal media preparation.
