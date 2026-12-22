@@ -21,24 +21,24 @@
         {
           "type": "highlight",
           "nodeId": "cache",
-          "phrase": "A cache stores selected results."
+          "phrase": "A cache stores selected results near the application."
         },
         {
           "type": "highlight",
           "nodeId": "app",
-          "phrase": "On a hit, the application returns data without querying the database."
+          "phrase": "When the requested entry is present, the cache returns it without touching the database."
         }
       ],
       "phases": [
         {
           "type": "hold",
-          "phrase": "A cache stores selected results.",
+          "phrase": "A cache stores selected results near the application.",
           "summary": "Selected result stored",
           "note": "A warm entry already exists"
         },
         {
           "type": "transfer",
-          "phrase": "On a hit, the application returns data without querying the database.",
+          "phrase": "When the requested entry is present, the cache returns it without touching the database.",
           "summary": "Cache hit",
           "note": "No database query",
           "from": "cache",
@@ -49,7 +49,11 @@
         }
       ],
       "nonAnchoredSceneEntry": null,
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets.",
+      "initialActorIds": [
+        "app",
+        "cache"
+      ]
     },
     {
       "sceneId": "cache-replica-03",
@@ -60,23 +64,23 @@
         {
           "type": "highlight",
           "nodeId": "cache",
-          "phrase": "The same lookup now misses the cache."
+          "phrase": "Now the requested entry is missing."
         },
         {
           "type": "highlight",
           "nodeId": "primary",
-          "phrase": "The application queries a distant primary."
+          "phrase": "The application queries a distant primary database."
         },
         {
           "type": "highlight",
           "nodeId": "app",
-          "phrase": "The response completes that longer network round trip."
+          "phrase": "The result must travel all the way back across regions."
         }
       ],
       "phases": [
         {
           "type": "transfer",
-          "phrase": "The same lookup now misses the cache.",
+          "phrase": "Now the requested entry is missing.",
           "summary": "Cache miss",
           "note": "Entry absent",
           "from": "cache",
@@ -87,7 +91,7 @@
         },
         {
           "type": "transfer",
-          "phrase": "The application queries a distant primary.",
+          "phrase": "The application queries a distant primary database.",
           "summary": "Query remote primary",
           "note": "Application fetches from source",
           "from": "app",
@@ -98,7 +102,7 @@
         },
         {
           "type": "transfer",
-          "phrase": "The response completes that longer network round trip.",
+          "phrase": "The result must travel all the way back across regions.",
           "summary": "Remote response",
           "note": "The network round trip costs time",
           "from": "primary",
@@ -109,7 +113,12 @@
         }
       ],
       "nonAnchoredSceneEntry": null,
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets.",
+      "initialActorIds": [
+        "cache",
+        "app",
+        "primary"
+      ]
     },
     {
       "sceneId": "cache-replica-04",
@@ -120,31 +129,31 @@
         {
           "type": "highlight",
           "nodeId": "replica",
-          "phrase": "A nearby read replica already holds a copy of the data."
+          "phrase": "A nearby read replica already holds the record."
         },
         {
           "type": "highlight",
           "nodeId": "primary",
-          "phrase": "Asynchronous updates may lag."
+          "phrase": "New writes arrive asynchronously, so it may lag."
         },
         {
           "type": "highlight",
           "nodeId": "app",
-          "phrase": "Local reads avoid the distant trip."
+          "phrase": "The application reads that local copy instead."
         }
       ],
       "phases": [
         {
           "type": "hold",
-          "phrase": "A nearby read replica already holds a copy of the data.",
+          "phrase": "A nearby read replica already holds the record.",
           "summary": "Existing copy nearby",
           "note": "Replica already holds data"
         },
         {
           "type": "transfer",
-          "phrase": "Asynchronous updates may lag.",
+          "phrase": "New writes arrive asynchronously, so it may lag.",
           "summary": "Async replication",
-          "note": "Updates may arrive later",
+          "note": "Copy can lag behind primary",
           "from": "primary",
           "to": "replica",
           "tokenIds": [
@@ -153,7 +162,7 @@
         },
         {
           "type": "transfer",
-          "phrase": "Local reads avoid the distant trip.",
+          "phrase": "The application reads that local copy instead.",
           "summary": "Local replica response",
           "note": "Read stays in the nearby region",
           "from": "replica",
@@ -164,7 +173,12 @@
         }
       ],
       "nonAnchoredSceneEntry": null,
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets.",
+      "initialActorIds": [
+        "primary",
+        "replica",
+        "app"
+      ]
     },
     {
       "sceneId": "cache-replica-05",
@@ -185,17 +199,17 @@
         {
           "type": "highlight",
           "nodeId": "cache",
-          "phrase": "A warm cache can still win."
+          "phrase": "A warm cache may beat both paths."
         },
         {
           "type": "highlight",
           "nodeId": "replica",
-          "phrase": "Choose based on hit rate, distance and freshness, not the technique’s name."
+          "phrase": "Compare hit rate, network distance and freshness requirements."
         }
       ],
       "phases": [
         {
-          "phrase": "A warm cache can still win.",
+          "phrase": "A warm cache may beat both paths.",
           "summary": "A hit can still be faster",
           "note": "No universal ranking",
           "panels": [
@@ -208,15 +222,15 @@
           ]
         },
         {
-          "phrase": "Choose based on hit rate, distance and freshness, not the technique’s name.",
+          "phrase": "Compare hit rate, network distance and freshness requirements.",
           "summary": "Choose by workload",
-          "note": "Both approaches can serve stale data",
+          "note": "Cache and replica can coexist",
           "panels": [
             {
               "type": "statement",
               "title": "Three decision factors",
               "tone": "accent",
-              "body": "Hit rate • Network distance • Required freshness"
+              "body": "Hit rate • Distance • Freshness"
             }
           ]
         }

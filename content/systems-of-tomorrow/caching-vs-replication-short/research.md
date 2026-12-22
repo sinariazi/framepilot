@@ -11,3 +11,7 @@ Checked 22 December 2026. Scenario: a read-only key lookup from the same applica
 Assume one end-to-end remote cache miss takes 100 ms, including the remote round trip, while one read from a pre-populated nearby replica takes 1 ms. This gives a 100/1 = 100× latency ratio, or 99% lower latency in this hypothetical example. Neither value is asserted as typical or measured. A cache hit is not the same operation as a cold miss. Caching and replication can coexist; a replica does not eliminate consistency tradeoffs. Network distance, processing, concurrency, workload, cache policy and replication lag affect actual outcomes.
 
 The title is conditional. No synthetic measurements, branding or product-specific latency guarantees are used. The remote query/response and replication arrows represent logical events, not quantitative travel speed. Actual rendered narration, chart labeling, captions and user review remain required.
+
+## Successor review
+
+Same assumptions and sources as the original. The title is conditional, and the example explicitly says hypothetical. No new measured benchmark or product claims. The already-populated replica may be stale; cache and replica are complementary, not mutually exclusive.
