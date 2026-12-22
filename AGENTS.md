@@ -78,3 +78,19 @@ The owner directed a single main-app deployment and retirement of obsolete appli
 ## Approved visual baseline
 
 Preserve the owner-approved visual baseline recorded in `docs/approved-visual-baseline.md`. Reference clips are approved; automatic production qualification and activation remain separate gates.
+
+## Cross-session repository synchronization
+
+Before modifying repository files, fetch origin/main and inspect
+local/remote divergence and working-tree status. Preserve existing
+uncommitted changes and qualification evidence. Never overwrite
+another session's implementation or force-push shared main.
+
+Push completed, verified changes before handing work to another
+agent or session. Avoid concurrent repository writers. If branches
+diverge, reconcile both sets of changes explicitly and verify
+unrelated application source and content remain intact.
+
+Repository contracts and current source are authoritative;
+conversation memory is supplementary. Record exact commits,
+completed checks, pending work and deployment status at handoff.

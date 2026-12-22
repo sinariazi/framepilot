@@ -77,3 +77,19 @@ Treat repetitive shot selection as an authoring defect and automatic phase zoom 
 ## Narration quality continuity
 
 Read `docs/narration-quality.md` for the pending P0 natural male narration directive. Preserve all existing workflows and use repository evidence, not chat memory. Do not mark the new voice available before local and owner listening qualification.
+
+## Cross-session repository synchronization
+
+Before modifying repository files, fetch origin/main and inspect
+local/remote divergence and working-tree status. Preserve existing
+uncommitted changes and qualification evidence. Never overwrite
+another session's implementation or force-push shared main.
+
+Push completed, verified changes before handing work to another
+agent or session. Avoid concurrent repository writers. If branches
+diverge, reconcile both sets of changes explicitly and verify
+unrelated application source and content remain intact.
+
+Repository contracts and current source are authoritative;
+conversation memory is supplementary. Record exact commits,
+completed checks, pending work and deployment status at handoff.
