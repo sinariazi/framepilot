@@ -1,0 +1,613 @@
+{
+  "title": "Caching vs. Replication: When Replication Is 100× Faster",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Caching versus geographically local read replication for cold and warm reads",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Illustrative 100 ms remote cache miss versus 1 ms local replica, not a benchmark. Mechanism-led compositions, locked camera, event-only changes. No legacy fallback. Explicit Michael pacing; measured audio and editorial review required."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Caching vs. Replication: When Replication Is 100× Faster",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "cache-replica-01",
+        "type": "typography",
+        "estimatedDurationSec": 8,
+        "narration": "Caching sounds faster than replication. But on a cold read, the opposite can happen.",
+        "props": {
+          "headline": "Can replication beat caching?",
+          "subheadline": "A cold read changes the answer.",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "cache-replica-02",
+        "type": "diagram",
+        "estimatedDurationSec": 8,
+        "narration": "A cache stores selected results. On a hit, the application returns data without querying the database.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Warm cache",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Read service",
+              "kind": "server"
+            },
+            {
+              "id": "cache",
+              "label": "Cache",
+              "kind": "memory"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "cache",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "cache",
+              "assetId": "contextual:cache",
+              "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "A cache stores selected results."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "On a hit, the application returns data without querying the database."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "intro": "Warm cache: result already stored",
+          "groups": [],
+          "actors": [
+            {
+              "nodeId": "app",
+              "role": "Application",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "cache",
+              "role": "Selected results",
+              "tone": "success"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "hit",
+              "label": "HIT",
+              "nodeId": "cache",
+              "introducedInPhase": 2
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "A cache stores selected results.",
+              "summary": "Selected result stored",
+              "note": "A warm entry already exists"
+            },
+            {
+              "type": "transfer",
+              "phrase": "On a hit, the application returns data without querying the database.",
+              "summary": "Cache hit",
+              "note": "No database query",
+              "from": "cache",
+              "to": "app",
+              "tokenIds": [
+                "hit"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cache-replica-03",
+        "type": "diagram",
+        "estimatedDurationSec": 11,
+        "narration": "The same lookup now misses the cache. The application queries a distant primary. The response completes that longer network round trip.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Cold cache miss",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "cache",
+              "label": "Cache",
+              "kind": "memory"
+            },
+            {
+              "id": "app",
+              "label": "Read service",
+              "kind": "server"
+            },
+            {
+              "id": "primary",
+              "label": "Remote primary",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "cache",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "primary"
+            },
+            {
+              "from": "primary",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "cache",
+              "assetId": "contextual:cache",
+              "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "primary",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "The same lookup now misses the cache."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "primary",
+              "phrase": "The application queries a distant primary."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "The response completes that longer network round trip."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "intro": "Cold cache: entry absent",
+          "groups": [],
+          "actors": [
+            {
+              "nodeId": "cache",
+              "role": "Selected results",
+              "tone": "success"
+            },
+            {
+              "nodeId": "app",
+              "role": "Application",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "primary",
+              "role": "Source of truth",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "miss",
+              "label": "MISS",
+              "nodeId": "cache",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "query",
+              "label": "READ",
+              "nodeId": "app",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "reply",
+              "label": "DATA",
+              "nodeId": "primary",
+              "introducedInPhase": 3
+            }
+          ],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "The same lookup now misses the cache.",
+              "summary": "Cache miss",
+              "note": "Entry absent",
+              "from": "cache",
+              "to": "app",
+              "tokenIds": [
+                "miss"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "The application queries a distant primary.",
+              "summary": "Query remote primary",
+              "note": "Application fetches from source",
+              "from": "app",
+              "to": "primary",
+              "tokenIds": [
+                "query"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "The response completes that longer network round trip.",
+              "summary": "Remote response",
+              "note": "The network round trip costs time",
+              "from": "primary",
+              "to": "app",
+              "tokenIds": [
+                "reply"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cache-replica-04",
+        "type": "diagram",
+        "estimatedDurationSec": 11,
+        "narration": "A nearby read replica already holds a copy of the data. Asynchronous updates may lag. Local reads avoid the distant trip.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Read replica near the app",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "primary",
+              "label": "Remote primary",
+              "kind": "database"
+            },
+            {
+              "id": "replica",
+              "label": "Local read replica",
+              "kind": "database"
+            },
+            {
+              "id": "app",
+              "label": "Read service",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "primary",
+              "to": "replica"
+            },
+            {
+              "from": "replica",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "primary",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "A nearby read replica already holds a copy of the data."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "primary",
+              "phrase": "Asynchronous updates may lag."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Local reads avoid the distant trip."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "intro": "Replica is pre-populated before this read",
+          "groups": [
+            {
+              "id": "nearby",
+              "label": "Near application",
+              "nodeIds": [
+                "replica",
+                "app"
+              ]
+            }
+          ],
+          "actors": [
+            {
+              "nodeId": "primary",
+              "role": "Source of truth",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "replica",
+              "role": "Read-only copy",
+              "tone": "success"
+            },
+            {
+              "nodeId": "app",
+              "role": "Application",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "copy",
+              "label": "SYNC",
+              "nodeId": "primary",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "local",
+              "label": "DATA",
+              "nodeId": "replica",
+              "introducedInPhase": 3
+            }
+          ],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "A nearby read replica already holds a copy of the data.",
+              "summary": "Existing copy nearby",
+              "note": "Replica already holds data"
+            },
+            {
+              "type": "transfer",
+              "phrase": "Asynchronous updates may lag.",
+              "summary": "Async replication",
+              "note": "Updates may arrive later",
+              "from": "primary",
+              "to": "replica",
+              "tokenIds": [
+                "copy"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "Local reads avoid the distant trip.",
+              "summary": "Local replica response",
+              "note": "Read stays in the nearby region",
+              "from": "replica",
+              "to": "app",
+              "tokenIds": [
+                "local"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cache-replica-05",
+        "type": "bar-chart",
+        "estimatedDurationSec": 12,
+        "narration": "Imagine a cache miss taking one hundred milliseconds. A nearby replica takes one. That is a hundredfold difference in this example.",
+        "props": {
+          "provenance": "illustrative",
+          "title": "Illustrative: 100× latency difference",
+          "xLabel": "Read path",
+          "yLabel": "Latency (ms)",
+          "values": [
+            100,
+            1
+          ],
+          "labels": [
+            "Miss: 100 ms",
+            "Replica: 1 ms"
+          ],
+          "animation": "grow-bars"
+        }
+      },
+      {
+        "id": "cache-replica-06",
+        "type": "diagram",
+        "estimatedDurationSec": 10,
+        "narration": "A warm cache can still win. Choose based on hit rate, distance and freshness, not the technique’s name.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Choose the read path",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "cache",
+              "label": "Cache",
+              "kind": "memory"
+            },
+            {
+              "id": "app",
+              "label": "Read service",
+              "kind": "server"
+            },
+            {
+              "id": "replica",
+              "label": "Local read replica",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "cache"
+            },
+            {
+              "from": "app",
+              "to": "replica"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "cache",
+              "assetId": "contextual:cache",
+              "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "A warm cache can still win."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "Choose based on hit rate, distance and freshness, not the technique’s name."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "presentation": "instructional-v1",
+          "motion": "action-only-v1",
+          "intro": "Compare the actual read path",
+          "phases": [
+            {
+              "phrase": "A warm cache can still win.",
+              "summary": "A hit can still be faster",
+              "note": "No universal ranking",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Warm cache",
+                  "tone": "success",
+                  "body": "Avoids the database on a hit."
+                }
+              ]
+            },
+            {
+              "phrase": "Choose based on hit rate, distance and freshness, not the technique’s name.",
+              "summary": "Choose by workload",
+              "note": "Both approaches can serve stale data",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Three decision factors",
+                  "tone": "accent",
+                  "body": "Hit rate • Network distance • Required freshness"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

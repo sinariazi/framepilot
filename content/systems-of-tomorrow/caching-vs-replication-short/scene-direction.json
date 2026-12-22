@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "cache-replica-01",
+      "treatment": "Typography cold open",
+      "initial": "Full-width question; no diagram.",
+      "beats": [
+        "Caching sounds faster than replication.",
+        "But on a cold read, the opposite can happen."
+      ],
+      "final": "Hold question; cut to cache.",
+      "compositionReason": "Curiosity before mechanism; no repeated architecture frame.",
+      "camera": "locked; no decorative zoom",
+      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+    },
+    {
+      "sceneId": "cache-replica-02",
+      "treatment": "Two-actor foreground read path",
+      "initial": "Only app and populated cache are visible. No database actor.",
+      "beats": [
+        {
+          "type": "hold",
+          "phrase": "A cache stores selected results.",
+          "summary": "Selected result stored",
+          "note": "A warm entry already exists"
+        },
+        {
+          "type": "transfer",
+          "phrase": "On a hit, the application returns data without querying the database.",
+          "summary": "Cache hit",
+          "note": "No database query",
+          "from": "cache",
+          "to": "app",
+          "tokenIds": [
+            "hit"
+          ]
+        }
+      ],
+      "final": "HIT reaches app.",
+      "compositionReason": "Show the shortest possible successful read; no irrelevant actor.",
+      "camera": "locked; no decorative zoom",
+      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+    },
+    {
+      "sceneId": "cache-replica-03",
+      "treatment": "Three-actor remote round trip",
+      "initial": "Cache entry absent; separate cold-read scenario. Cache returns MISS; no hit emitted.",
+      "beats": [
+        {
+          "type": "transfer",
+          "phrase": "The same lookup now misses the cache.",
+          "summary": "Cache miss",
+          "note": "Entry absent",
+          "from": "cache",
+          "to": "app",
+          "tokenIds": [
+            "miss"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The application queries a distant primary.",
+          "summary": "Query remote primary",
+          "note": "Application fetches from source",
+          "from": "app",
+          "to": "primary",
+          "tokenIds": [
+            "query"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The response completes that longer network round trip.",
+          "summary": "Remote response",
+          "note": "The network round trip costs time",
+          "from": "primary",
+          "to": "app",
+          "tokenIds": [
+            "reply"
+          ]
+        }
+      ],
+      "final": "Remote data returns to app.",
+      "compositionReason": "Contrast added dependency with previous two-actor path.",
+      "camera": "locked; no decorative zoom",
+      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+    },
+    {
+      "sceneId": "cache-replica-04",
+      "treatment": "Locality topology with asynchronous copy",
+      "initial": "Remote primary separated from nearby group. Replica is already populated.",
+      "beats": [
+        {
+          "type": "hold",
+          "phrase": "A nearby read replica already holds a copy of the data.",
+          "summary": "Existing copy nearby",
+          "note": "Replica already holds data"
+        },
+        {
+          "type": "transfer",
+          "phrase": "Asynchronous updates may lag.",
+          "summary": "Async replication",
+          "note": "Updates may arrive later",
+          "from": "primary",
+          "to": "replica",
+          "tokenIds": [
+            "copy"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "Local reads avoid the distant trip.",
+          "summary": "Local replica response",
+          "note": "Read stays in the nearby region",
+          "from": "replica",
+          "to": "app",
+          "tokenIds": [
+            "local"
+          ]
+        }
+      ],
+      "final": "DATA arrives locally; no remote query for this read.",
+      "compositionReason": "Separate replication traffic from user-read traffic rather than reusing the cache diagram.",
+      "camera": "locked; no decorative zoom",
+      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+    },
+    {
+      "sceneId": "cache-replica-05",
+      "treatment": "Native quantitative chart",
+      "initial": "Zero-based illustrative comparison, explicit milliseconds; both numbers are assumptions, not telemetry.",
+      "beats": [
+        "Imagine a cache miss taking one hundred milliseconds.",
+        "A nearby replica takes one.",
+        "That is a hundredfold difference in this example."
+      ],
+      "final": "Hold 100 ms versus 1 ms; 100÷1 = 100.",
+      "compositionReason": "A numerical chart, not another diagram. Native chart entrance is not phrase-synchronised; numbers are not a measured benchmark.",
+      "camera": "locked; no decorative zoom",
+      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+    },
+    {
+      "sceneId": "cache-replica-06",
+      "treatment": "Full-width instructional decision evidence",
+      "initial": "Single warm-cache statement, then three-factor decision checklist.",
+      "beats": [
+        {
+          "phrase": "A warm cache can still win.",
+          "summary": "A hit can still be faster",
+          "note": "No universal ranking",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Warm cache",
+              "tone": "success",
+              "body": "Avoids the database on a hit."
+            }
+          ]
+        },
+        {
+          "phrase": "Choose based on hit rate, distance and freshness, not the technique’s name.",
+          "summary": "Choose by workload",
+          "note": "Both approaches can serve stale data",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Three decision factors",
+              "tone": "accent",
+              "body": "Hit rate • Network distance • Required freshness"
+            }
+          ]
+        }
+      ],
+      "final": "Hold decision criteria and stale-data qualifier.",
+      "compositionReason": "End with actionable tradeoffs; no decorative traffic or camera movements.",
+      "camera": "locked; no decorative zoom",
+      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+    }
+  ]
+}

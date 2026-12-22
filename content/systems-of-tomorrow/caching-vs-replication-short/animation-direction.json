@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "policy": "action-only-v1; fixed camera",
+  "scenes": [
+    {
+      "sceneId": "cache-replica-01",
+      "contract": "typography",
+      "actionOnly": true,
+      "camera": "locked",
+      "anchors": [],
+      "phases": [],
+      "nonAnchoredSceneEntry": "fade-up",
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+    },
+    {
+      "sceneId": "cache-replica-02",
+      "contract": "flow-v2",
+      "actionOnly": true,
+      "camera": "locked",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "cache",
+          "phrase": "A cache stores selected results."
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "On a hit, the application returns data without querying the database."
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "A cache stores selected results.",
+          "summary": "Selected result stored",
+          "note": "A warm entry already exists"
+        },
+        {
+          "type": "transfer",
+          "phrase": "On a hit, the application returns data without querying the database.",
+          "summary": "Cache hit",
+          "note": "No database query",
+          "from": "cache",
+          "to": "app",
+          "tokenIds": [
+            "hit"
+          ]
+        }
+      ],
+      "nonAnchoredSceneEntry": null,
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+    },
+    {
+      "sceneId": "cache-replica-03",
+      "contract": "flow-v2",
+      "actionOnly": true,
+      "camera": "locked",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "cache",
+          "phrase": "The same lookup now misses the cache."
+        },
+        {
+          "type": "highlight",
+          "nodeId": "primary",
+          "phrase": "The application queries a distant primary."
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "The response completes that longer network round trip."
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "The same lookup now misses the cache.",
+          "summary": "Cache miss",
+          "note": "Entry absent",
+          "from": "cache",
+          "to": "app",
+          "tokenIds": [
+            "miss"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The application queries a distant primary.",
+          "summary": "Query remote primary",
+          "note": "Application fetches from source",
+          "from": "app",
+          "to": "primary",
+          "tokenIds": [
+            "query"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The response completes that longer network round trip.",
+          "summary": "Remote response",
+          "note": "The network round trip costs time",
+          "from": "primary",
+          "to": "app",
+          "tokenIds": [
+            "reply"
+          ]
+        }
+      ],
+      "nonAnchoredSceneEntry": null,
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+    },
+    {
+      "sceneId": "cache-replica-04",
+      "contract": "flow-v2",
+      "actionOnly": true,
+      "camera": "locked",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "replica",
+          "phrase": "A nearby read replica already holds a copy of the data."
+        },
+        {
+          "type": "highlight",
+          "nodeId": "primary",
+          "phrase": "Asynchronous updates may lag."
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "Local reads avoid the distant trip."
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "A nearby read replica already holds a copy of the data.",
+          "summary": "Existing copy nearby",
+          "note": "Replica already holds data"
+        },
+        {
+          "type": "transfer",
+          "phrase": "Asynchronous updates may lag.",
+          "summary": "Async replication",
+          "note": "Updates may arrive later",
+          "from": "primary",
+          "to": "replica",
+          "tokenIds": [
+            "copy"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "Local reads avoid the distant trip.",
+          "summary": "Local replica response",
+          "note": "Read stays in the nearby region",
+          "from": "replica",
+          "to": "app",
+          "tokenIds": [
+            "local"
+          ]
+        }
+      ],
+      "nonAnchoredSceneEntry": null,
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+    },
+    {
+      "sceneId": "cache-replica-05",
+      "contract": "bar-chart",
+      "actionOnly": true,
+      "camera": "locked",
+      "anchors": [],
+      "phases": [],
+      "nonAnchoredSceneEntry": "grow-bars",
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+    },
+    {
+      "sceneId": "cache-replica-06",
+      "contract": "comparison-v2",
+      "actionOnly": true,
+      "camera": "locked",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "cache",
+          "phrase": "A warm cache can still win."
+        },
+        {
+          "type": "highlight",
+          "nodeId": "replica",
+          "phrase": "Choose based on hit rate, distance and freshness, not the technique’s name."
+        }
+      ],
+      "phases": [
+        {
+          "phrase": "A warm cache can still win.",
+          "summary": "A hit can still be faster",
+          "note": "No universal ranking",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Warm cache",
+              "tone": "success",
+              "body": "Avoids the database on a hit."
+            }
+          ]
+        },
+        {
+          "phrase": "Choose based on hit rate, distance and freshness, not the technique’s name.",
+          "summary": "Choose by workload",
+          "note": "Both approaches can serve stale data",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Three decision factors",
+              "tone": "accent",
+              "body": "Hit rate • Network distance • Required freshness"
+            }
+          ]
+        }
+      ],
+      "nonAnchoredSceneEntry": null,
+      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+    }
+  ]
+}

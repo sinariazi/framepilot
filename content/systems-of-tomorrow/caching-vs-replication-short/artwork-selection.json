@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "inventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "selectionPolicy": "One illustration family per scene; only exact role-eligible, source-verified IDs and digests. Source verification is not deployment or rights approval.",
+  "scenes": [
+    {
+      "sceneId": "cache-replica-01",
+      "treatment": "Typography cold open",
+      "assets": [],
+      "nativeArtwork": true,
+      "reason": "Curiosity before mechanism; no repeated architecture frame."
+    },
+    {
+      "sceneId": "cache-replica-02",
+      "treatment": "Two-actor foreground read path",
+      "assets": [
+        {
+          "nodeId": "app",
+          "nodeKind": "server",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        {
+          "nodeId": "cache",
+          "nodeKind": "memory",
+          "assetId": "contextual:cache",
+          "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+          "concept": "Cache memory board with entries",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "memory"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        }
+      ],
+      "nativeArtwork": false,
+      "reason": "Show the shortest possible successful read; no irrelevant actor."
+    },
+    {
+      "sceneId": "cache-replica-03",
+      "treatment": "Three-actor remote round trip",
+      "assets": [
+        {
+          "nodeId": "cache",
+          "nodeKind": "memory",
+          "assetId": "contextual:cache",
+          "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+          "concept": "Cache memory board with entries",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "memory"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        {
+          "nodeId": "app",
+          "nodeKind": "server",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        {
+          "nodeId": "primary",
+          "nodeKind": "database",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "concept": "Persistent database with storage tiers",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "database"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        }
+      ],
+      "nativeArtwork": false,
+      "reason": "Contrast added dependency with previous two-actor path."
+    },
+    {
+      "sceneId": "cache-replica-04",
+      "treatment": "Locality topology with asynchronous copy",
+      "assets": [
+        {
+          "nodeId": "primary",
+          "nodeKind": "database",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "concept": "Persistent database with storage tiers",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "database"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        {
+          "nodeId": "replica",
+          "nodeKind": "database",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "concept": "Persistent database with storage tiers",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "database"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        {
+          "nodeId": "app",
+          "nodeKind": "server",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        }
+      ],
+      "nativeArtwork": false,
+      "reason": "Separate replication traffic from user-read traffic rather than reusing the cache diagram."
+    },
+    {
+      "sceneId": "cache-replica-05",
+      "treatment": "Native quantitative chart",
+      "assets": [],
+      "nativeArtwork": true,
+      "reason": "A numerical chart, not another diagram. Native chart entrance is not phrase-synchronised; numbers are not a measured benchmark."
+    },
+    {
+      "sceneId": "cache-replica-06",
+      "treatment": "Full-width instructional decision evidence",
+      "assets": [
+        {
+          "nodeId": "cache",
+          "nodeKind": "memory",
+          "assetId": "contextual:cache",
+          "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+          "concept": "Cache memory board with entries",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "memory"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        {
+          "nodeId": "app",
+          "nodeKind": "server",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        {
+          "nodeId": "replica",
+          "nodeKind": "database",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "concept": "Persistent database with storage tiers",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "database"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        }
+      ],
+      "nativeArtwork": false,
+      "reason": "End with actionable tradeoffs; no decorative traffic or camera movements."
+    }
+  ]
+}

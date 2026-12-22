@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "83c277c162ed3bd030950c9d75a0e136ec31ad18",
+  "contextExportedAt": "2026-12-22T11:27:18.665Z",
+  "contextSha256": "2e2133146692f3cad24b5ed1eea4a6ccea0a026775b3443dec0c5c59afed3961",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 3,
+  "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "editorialStyleStatus": "approved",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "inventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "wireSchemaSha256": "bce8169c336e7177baf8f148bd325b48cb75956e4c78d3d115f5e54ff5cef61b",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "narrationVoice": "am_michael",
+  "speed": 1,
+  "plannedDurationSec": 60,
+  "wordCount": 111,
+  "runtimeVerification": {
+    "nativeStudioAndWorker": "not verified by this CLI",
+    "dockerImages": "Inspect running and sourceRevision; stopped containers are not the active runtime.",
+    "note": "A source revision, health check, or Docker image tag alone does not establish native worker/Studio revision. Verify idle processes and restart from the exact clean checkout before real production."
+  },
+  "sourceValidation": "PASS: CreateNativeVideoRequestSchema from local source mirror with Michael integration and action-only motion. Exact Mac commit validation is required before import.",
+  "wireValidation": "PASS: exact fresh exported storyboard wire schema; canonical hashes of both companion exports match context.",
+  "editorialApproval": false,
+  "productionMutation": false,
+  "newInferenceRequests": 0,
+  "qualification": "Not rendered; native process and measured audio verification required; no channel default change",
+  "fileDigestConvention": "SHA-256 of exact UTF-8 bytes",
+  "files": {
+    "artwork-selection.json": "4b73d6c640ad2f093f1e9a235d633bcfd189b1e3e66b2d04c3875cf4fd373c41",
+    "research.md": "94dfb6d846e8df9028df083da27a5a88706b114c974b35ae438296881ac64a07",
+    "storyboard.json": "145a088291774ca508987310fc3aba34c520c3e2fef0e715a8435bdfe806135b",
+    "scene-direction.json": "0583878d34ac40d8d2a7525c9edc287a0abe9c9a70c3a7af24bcd415467f0886",
+    "narration.md": "2b1ab3eb4213e3e2c576ef4088563d499167dafcc2206b83b1dbe72e70761c24",
+    "animation-direction.json": "3dfd3003f26976331c7ca3f97cc34a3d9979cc76af4e9cc465d561dccf69c625"
+  }
+}
