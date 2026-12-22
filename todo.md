@@ -4,7 +4,7 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 
 ## P0 — Natural narration (owner directive 2026-12-22)
 
-- [ ] Qualify and integrate selectable natural male narration through the existing shared media pipeline; preserve all workflows and historical revisions. Follow [the narration quality contract](docs/narration-quality.md). Benchmark and owner listening approval pending; no runtime changes yet.
+- [ ] Qualify and integrate selectable natural male narration through the existing shared media pipeline; preserve all workflows and historical revisions. Follow [the narration quality contract](docs/narration-quality.md). Owner accepted Michael at 1x; native training/holdout calibration passed narrowly (126.99885006129838 WPM, −9.691077323730754% holdout error). Shared integration and runtime qualification pending; no runtime changes yet. See the calibration receipt in the narration quality contract.
 
 ## Frozen — do not repeat
 
