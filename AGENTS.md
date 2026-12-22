@@ -46,6 +46,10 @@ Use [the production-line acceptance contract](docs/production-line.md) and its e
 - Preserve historical unmarked behavior, illustrated continuity and V1–V6 measured technical contracts. Keep compatible geometry and inherited states, explicit eligible entrances/exits/draws/disconnections, no unspoken motion from graph differences. Ordinary traffic cannot use blocked/failed/trial endpoints. A probe is attempt evidence, not success.
 - Bind new motion/visual plans to exact scene, revision, narration, WAV fingerprint, caption anchors, theme and timing. Reject stale bindings and replan only affected scenes. No hand-authored fixture claimed as actual generated video. Keep independent brand identity and original visual language without copying a reference creator.
 
+## Natural narration
+
+Follow [the P0 narration quality contract](docs/narration-quality.md) for voice changes. Preserve all existing workflows and legacy media; qualify local male voice candidates before integration and require owner listening acceptance. This is a scoped exception to the no-new-engine rule for narration benchmarking only, not authorization for paid inference or deployment.
+
 ## Runtime and data protection
 
 - Gemma 4 12B only for new authorized local generation; compact bounded planning, Kokoro/Whisper and existing Remotion. Hosted inference requires fresh explicit owner authorization and budget. GPT-5 live structured-output qualification passed; use the existing hosted job, Gateway adapter and reservation journal for the first actual technical film. Do not repeat generic model experiments, build a second authorization/cost system or reopen completed provider qualification without a demonstrated defect. No new dependencies, engine, downloads, infrastructure or publication without authorization.
