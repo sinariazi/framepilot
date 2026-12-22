@@ -1,0 +1,640 @@
+{
+  "title": "Monolith vs. Microservices: Which Should You Choose?",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Deployment boundaries and payment service extraction",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original illustrative example, no benchmark claims. Topic-led portrait composition, visible opening subject, action-only motion, Michael voice at 1.0x. Measure and review before export."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Monolith vs. Microservices: Which Should You Choose?",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "type": "diagram",
+        "narration": "A tiny payment fix can force you to release your entire shop. That is the deployment tradeoff at the heart of monoliths versus microservices.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One fix, whole release",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "A tiny payment fix can force you to release your entire shop."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "That is the deployment tradeoff at the heart of monoliths versus microservices."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "dev",
+            "app"
+          ],
+          "intro": "One fix, whole release",
+          "actors": [
+            {
+              "nodeId": "dev",
+              "role": "Build and deploy",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "app",
+              "role": "One deployable app",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "release",
+              "label": "FIX",
+              "nodeId": "dev",
+              "introducedInPhase": 1
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "A tiny payment fix can force you to release your entire shop.",
+              "summary": "Release the shop",
+              "note": "One application artifact",
+              "from": "dev",
+              "to": "app",
+              "tokenIds": [
+                "release"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "That is the deployment tradeoff at the heart of monoliths versus microservices.",
+              "summary": "One deployment boundary",
+              "note": "A deployment choice"
+            }
+          ]
+        },
+        "id": "monolith-vs-microservices-01",
+        "estimatedDurationSec": 11.2
+      },
+      {
+        "type": "diagram",
+        "narration": "In a modular monolith, orders, payments and inventory can have clean code boundaries. They still ship together as one application, even if you changed only payments.",
+        "props": {
+          "objectVersion": 1,
+          "title": "One artifact, separate modules",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "In a modular monolith, orders, payments and inventory can have clean code boundaries."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "They still ship together as one application, even if you changed only payments."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "One artifact, separate modules",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "In a modular monolith, orders, payments and inventory can have clean code boundaries.",
+              "summary": "Module boundaries",
+              "note": "Illustrative project structure",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Shop source tree",
+                  "tone": "accent",
+                  "language": "text",
+                  "lines": [
+                    "shop/",
+                    "  orders/",
+                    "  payments/",
+                    "  inventory/"
+                  ],
+                  "highlightLines": [
+                    3
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "app"
+              }
+            },
+            {
+              "phrase": "They still ship together as one application, even if you changed only payments.",
+              "summary": "One release artifact",
+              "note": "A payment change ships the app",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Build output",
+                  "tone": "accent",
+                  "language": "text",
+                  "lines": [
+                    "build shop",
+                    "deploy shop"
+                  ],
+                  "highlightLines": [
+                    2
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "dev"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "monolith-vs-microservices-02",
+        "estimatedDurationSec": 12.1
+      },
+      {
+        "type": "diagram",
+        "narration": "With microservices, the payment service can be released independently. Orders can stay on their existing version, provided the service contracts remain compatible.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Independent payment release",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            },
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "pay"
+            },
+            {
+              "from": "pay",
+              "to": "order"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "With microservices, the payment service can be released independently."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "Orders can stay on their existing version, provided the service contracts remain compatible."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "dev",
+            "pay",
+            "order"
+          ],
+          "intro": "Independent payment release",
+          "actors": [
+            {
+              "nodeId": "dev",
+              "role": "Build and deploy",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "pay",
+              "role": "Payment service",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "order",
+              "role": "Order service",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "new",
+              "label": "v2",
+              "nodeId": "dev",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "old",
+              "label": "v1",
+              "nodeId": "order"
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "With microservices, the payment service can be released independently.",
+              "summary": "Payment release",
+              "note": "Release goes only to payments",
+              "from": "dev",
+              "to": "pay",
+              "tokenIds": [
+                "new"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "Orders can stay on their existing version, provided the service contracts remain compatible.",
+              "summary": "Orders unchanged",
+              "note": "Compatible contract required"
+            }
+          ]
+        },
+        "id": "monolith-vs-microservices-03",
+        "estimatedDurationSec": 10.3
+      },
+      {
+        "type": "diagram",
+        "narration": "But a local function call can become a network request. The payment call might time out, and now the order service needs to handle that failure safely.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A new failure boundary",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "But a local function call can become a network request."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "The payment call might time out, and now the order service needs to handle that failure safely."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "A new failure boundary",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "But a local function call can become a network request.",
+              "summary": "Local call vs network",
+              "note": "Illustrative pseudo-code",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Before split",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "result = pay(order)"
+                  ],
+                  "highlightLines": [
+                    1
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "order"
+              }
+            },
+            {
+              "phrase": "The payment call might time out, and now the order service needs to handle that failure safely.",
+              "summary": "Timeout is a real outcome",
+              "note": "Do not retry blindly",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Across the network",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "result = payment.request(order)",
+                    "if result.timed_out:",
+                    "  reconcile_payment(order)"
+                  ],
+                  "highlightLines": [
+                    2,
+                    3
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "pay"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "monolith-vs-microservices-04",
+        "estimatedDurationSec": 12.6
+      },
+      {
+        "type": "diagram",
+        "narration": "If one team can ship the whole shop comfortably, a modular monolith may be simpler. Split services when independent releases or scaling justify the cost. Which would you start with?",
+        "props": {
+          "objectVersion": 1,
+          "title": "Which would you start with?",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "If one team can ship the whole shop comfortably, a modular monolith may be simpler."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Split services when independent releases or scaling justify the cost."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Which would you start with?"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Which would you start with?",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "If one team can ship the whole shop comfortably, a modular monolith may be simpler.",
+              "summary": "Start simple",
+              "note": "One team, one release",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Modular monolith",
+                  "tone": "accent",
+                  "body": "One deployment; clear modules"
+                }
+              ]
+            },
+            {
+              "phrase": "Split services when independent releases or scaling justify the cost.",
+              "summary": "Extract when justified",
+              "note": "Independent release or scale",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Microservices",
+                  "tone": "accent",
+                  "body": "Independent deployments; distributed costs"
+                }
+              ]
+            },
+            {
+              "phrase": "Which would you start with?",
+              "summary": "Your architecture?",
+              "note": "Choose for your team",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Monolith or microservices?",
+                  "tone": "accent",
+                  "body": "Which would you start with?"
+                }
+              ]
+            }
+          ],
+          "presentation": "instructional-v1"
+        },
+        "id": "monolith-vs-microservices-05",
+        "estimatedDurationSec": 13.8
+      }
+    ]
+  }
+}

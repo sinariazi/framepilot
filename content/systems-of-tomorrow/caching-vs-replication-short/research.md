@@ -15,3 +15,6 @@ The title is conditional. No synthetic measurements, branding or product-specifi
 ## Successor review
 
 Same assumptions and sources as the original. The title is conditional, and the example explicitly says hypothetical. No new measured benchmark or product claims. The already-populated replica may be stale; cache and replica are complementary, not mutually exclusive.
+
+
+2026-12-22: Opening and ending revised; numerical example and its hypothetical qualification unchanged.

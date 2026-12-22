@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "sql-vs-nosql-01",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "shop",
+        "db"
+      ],
+      "tokens": [
+        {
+          "id": "read",
+          "label": "READ",
+          "nodeId": "shop",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "result",
+          "label": "DATA",
+          "nodeId": "db",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "Your shop needs to open a customer profile with their orders.",
+          "summary": "Fetch profile",
+          "note": "Request includes related orders",
+          "from": "shop",
+          "to": "db",
+          "tokenIds": [
+            "read"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "A relational database and a document database can return the same information using different data models.",
+          "summary": "Same information",
+          "note": "Different storage models",
+          "from": "db",
+          "to": "shop",
+          "tokenIds": [
+            "result"
+          ]
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "sql-vs-nosql-02",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "In a relational design, customers and orders can live in separate tables.",
+          "summary": "Customers table",
+          "note": "Illustrative shop rows",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Customers",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "id",
+                "name"
+              ],
+              "rows": [
+                [
+                  "42",
+                  "Alex"
+                ],
+                [
+                  "57",
+                  "Sam"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "An order stores the customer's identifier, and a foreign key can enforce that the customer exists.",
+          "summary": "Orders reference customer",
+          "note": "Foreign key references customers.id",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Orders",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "id",
+                "customer_id"
+              ],
+              "rows": [
+                [
+                  "701",
+                  "42"
+                ],
+                [
+                  "702",
+                  "42"
+                ],
+                [
+                  "703",
+                  "57"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "sql-vs-nosql-03",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "A query can join those tables by matching the identifier.",
+          "summary": "Join matches keys",
+          "note": "Example SQL query",
+          "panels": [
+            {
+              "type": "code",
+              "title": "SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "SELECT o.id",
+                "FROM orders o",
+                "JOIN customers c",
+                "  ON o.customer_id = c.id",
+                "WHERE c.id = 42;"
+              ],
+              "highlightLines": [
+                3,
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "db"
+          }
+        },
+        {
+          "phrase": "The database returns the related orders without requiring the application to store them inside every customer record.",
+          "summary": "Result rows",
+          "note": "Illustrative result: 701 and 702",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Matching order IDs",
+              "tone": "success",
+              "body": "701  •  702"
+            }
+          ],
+          "focus": {
+            "actorId": "db"
+          }
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "sql-vs-nosql-04",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "A document design can embed the orders inside the customer document instead.",
+          "summary": "One customer document",
+          "note": "Example JSON data",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Customer document",
+              "tone": "accent",
+              "language": "json",
+              "lines": [
+                "{",
+                "  \"id\": 42,",
+                "  \"orders\": [",
+                "    {\"id\": 701}, {\"id\": 702}",
+                "  ]",
+                "}"
+              ],
+              "highlightLines": [
+                3,
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "record"
+          }
+        },
+        {
+          "phrase": "One document read can retrieve them together, but duplication or growing arrays can become costly.",
+          "summary": "Read together",
+          "note": "Keep growing records bounded",
+          "panels": [
+            {
+              "type": "code",
+              "title": "MongoDB example",
+              "tone": "accent",
+              "language": "js",
+              "lines": [
+                "db.customers.findOne({id: 42})"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "record"
+          }
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "sql-vs-nosql-05",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Choose around access patterns, relationships and update rules, not a universal speed ranking.",
+          "summary": "Choose access patterns",
+          "note": "Neither model is universally faster",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Decision criteria",
+              "tone": "accent",
+              "body": "Reads • relationships • updates"
+            }
+          ]
+        },
+        {
+          "phrase": "Relational databases and document databases both have tradeoffs.",
+          "summary": "Different tradeoffs",
+          "note": "Model for the workload",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Relational or document",
+              "tone": "accent",
+              "body": "Constraints and joins vs embedded reads"
+            }
+          ]
+        },
+        {
+          "phrase": "For a shop with frequent order updates, which would you choose?",
+          "summary": "Design your shop",
+          "note": "Consider frequent updates",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Your choice?",
+              "tone": "accent",
+              "body": "How would you model orders?"
+            }
+          ]
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    }
+  ]
+}

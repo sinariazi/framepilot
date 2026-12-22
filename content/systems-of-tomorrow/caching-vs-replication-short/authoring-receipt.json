@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "1ee999dbba6b47ad84f4230757ebc4ff83adfbee",
-  "contextExportedAt": "2026-12-22T12:18:37.139Z",
-  "contextSha256": "b1d09af45281f5fee93e341e52a3ab4257133ef85a28550cb1728da460c8d070",
+  "sourceRevision": "1c055fab30670cbcd666bd9243d197fa0c4cb0ac",
+  "contextExportedAt": "2026-12-22T14:28:59.145Z",
+  "contextSha256": "cc10e15e6f316cdd74a585032a8fc540e9ce671e10730ea29cb2af5fc032faca",
   "channelId": "systems-of-tomorrow",
   "channelEditVersion": 2,
   "editorialStyleVersion": 3,
@@ -19,32 +19,39 @@
   "narrationVoice": "am_michael",
   "speed": 1,
   "plannedDurationSec": 60,
-  "wordCount": 134,
+  "wordCount": 135,
   "runtimeVerification": {
     "nativeStudioAndWorker": "not verified by this CLI",
     "dockerImages": "Inspect running and sourceRevision; stopped containers are not the active runtime.",
     "note": "A source revision, health check, or Docker image tag alone does not establish native worker/Studio revision. Verify idle processes and restart from the exact clean checkout before real production."
   },
-  "sourceValidation": "PASS: strict CreateNativeVideoRequestSchema in assembled source mirror; exact Mac source validation required before revision mutation.",
+  "sourceValidation": "PASS CreateNativeVideoRequestSchema from exact GitHub source 1c055fab30670cbcd666bd9243d197fa0c4cb0ac (cloud Node 24; Mac validation before import)",
   "wireValidation": "PASS: exact fresh exported wire schema and canonical companion digests; role-eligible artwork verified.",
   "editorialApproval": false,
   "productionMutation": false,
   "newInferenceRequests": 0,
-  "qualification": "Data-only same-project successor; engineering qualification passed on Mac, actual new narrated playback pending.",
+  "qualification": "Same-project successor only. Opening and closing corrected; four middle scenes unchanged. No new project creation. Actual playback pending.",
   "fileDigestConvention": "SHA-256 of exact UTF-8 bytes",
   "files": {
-    "artwork-selection.json": "4b73d6c640ad2f093f1e9a235d633bcfd189b1e3e66b2d04c3875cf4fd373c41",
-    "research.md": "684c6489ff955e8b94acd939122f883e28da46b1a9a36b7b95be1080685a9d51",
-    "storyboard.json": "a48e4943e9ff26f8392244849749f30f67465bab52c505de16ea7224e0fd0977",
-    "scene-direction.json": "bd6b839e2f78b5a25098d3ac9d876f8f75259528b193e7880d43ffdd5ae7c3da",
-    "narration.md": "54df794b6977546c86c6d99c6ca30d5dc61cd9683ce823a42ca7c1d3fc26bcd2",
-    "animation-direction.json": "63a5be2765b974d183eb6961f2f7a4dd152d0a736b12563b25c2cbb676dad596"
+    "animation-direction.json": "b68d43d13fccdbdf629dec6466b4dbaf6a3e27809a9af71d6eec1102a4592961",
+    "artwork-selection.json": "5706937bc99be6fea05b6b2f9312fee6a413cc57d5da72a1a945621b899a4210",
+    "narration.md": "5ad4d68f96733d571ea06f52a37925ee17b9273ab3a26d4922c3e630941e63b6",
+    "research.md": "23037d59c7329a01f2d671b761173a13769993073f84e9b8525d82ac8adc3c24",
+    "scene-direction.json": "33c625e281b8c4d2136ae6873883cb9ba9e1c3b9652192047ed365c976d77994",
+    "storyboard.json": "c72b3b14110fdac226fec6c62121af2692a4bda2144265acc8d57396a76738cd"
   },
   "supersedes": {
     "projectId": "28b6f0ba-f078-4811-badb-3830a19d0014",
-    "revisionId": "8db5c7bc-aa95-4c55-a91f-d85c4fe386e8",
-    "renderedSeconds": 49.266666666666666,
-    "voiceId": "am_michael",
-    "words": 111
-  }
+    "revisionId": "1f372027-dc7f-4a4a-8295-7def43c3536f",
+    "priorExportSeconds": 60.1333333333,
+    "voiceId": "am_michael"
+  },
+  "sceneWordCounts": [
+    20,
+    22,
+    23,
+    23,
+    23,
+    24
+  ]
 }

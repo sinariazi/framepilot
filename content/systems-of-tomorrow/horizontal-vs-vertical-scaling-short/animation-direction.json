@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-01",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "router",
+        "server"
+      ],
+      "tokens": [
+        {
+          "id": "req",
+          "label": "REQ",
+          "nodeId": "router",
+          "introducedInPhase": 1
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "Your server is overloaded, so you can make it bigger or add another one.",
+          "summary": "Traffic reaches the server",
+          "note": "Compute can saturate",
+          "from": "router",
+          "to": "server",
+          "tokenIds": [
+            "req"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "But those choices only help if they address the resource that is saturated.",
+          "summary": "Locate the constraint",
+          "note": "Capacity is resource-specific"
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-02",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Vertical scaling adds resources to the same machine.",
+          "summary": "Same machine",
+          "note": "Illustrative CPU allocation",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Allocated processor cores",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "core",
+              "rows": [
+                {
+                  "label": "Before",
+                  "count": 2,
+                  "tone": "neutral"
+                },
+                {
+                  "label": "After",
+                  "count": 2,
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "For example, upgrading from two processor cores to four may help a compute bound service, within its machine limits.",
+          "summary": "More compute capacity",
+          "note": "Two to four cores; not a benchmark",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Allocated processor cores",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "core",
+              "rows": [
+                {
+                  "label": "Before",
+                  "count": 2,
+                  "tone": "neutral"
+                },
+                {
+                  "label": "After",
+                  "count": 4,
+                  "tone": "accent"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-03",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "router",
+        "a",
+        "b"
+      ],
+      "tokens": [
+        {
+          "id": "aReq",
+          "label": "A",
+          "nodeId": "router",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "bReq",
+          "label": "B",
+          "nodeId": "router",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "Horizontal scaling runs more instances instead.",
+          "summary": "Two instances",
+          "note": "Identical request capability"
+        },
+        {
+          "type": "parallel",
+          "phrase": "A load balancer can spread incoming requests across both application servers, if either server can handle the same request.",
+          "summary": "Distribute requests",
+          "note": "Either instance can serve",
+          "transfers": [
+            {
+              "from": "router",
+              "to": "a",
+              "tokenIds": [
+                "aReq"
+              ]
+            },
+            {
+              "from": "router",
+              "to": "b",
+              "tokenIds": [
+                "bReq"
+              ]
+            }
+          ]
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-04",
+      "mode": "grow-bars",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [],
+      "execution": "Native scene animation only; no invented spoken timing",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-05",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Measure the bottleneck before scaling.",
+          "summary": "Measure first",
+          "note": "Trace resource saturation",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Find the bottleneck",
+              "tone": "accent",
+              "body": "Compute, memory, or database?"
+            }
+          ],
+          "focus": {
+            "actorId": "server"
+          }
+        },
+        {
+          "phrase": "For a busy processor, add compute; for a saturated database, address the database first.",
+          "summary": "Target the limit",
+          "note": "Shared downstream capacity matters",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Scale the constrained resource",
+              "tone": "accent",
+              "body": "Extra servers cannot fix every bottleneck"
+            }
+          ],
+          "focus": {
+            "actorId": "db"
+          }
+        },
+        {
+          "phrase": "Would you scale up or scale out your own application?",
+          "summary": "Your application?",
+          "note": "Pick a scaling strategy",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Up or out?",
+              "tone": "accent",
+              "body": "Where is your actual bottleneck?"
+            }
+          ],
+          "focus": {
+            "actorId": "server"
+          }
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    }
+  ]
+}

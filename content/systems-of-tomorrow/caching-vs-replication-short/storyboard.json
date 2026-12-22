@@ -34,15 +34,137 @@
     "themeId": "systems-of-tomorrow-architecture",
     "scenes": [
       {
-        "id": "cache-replica-01",
-        "type": "typography",
-        "estimatedDurationSec": 9,
+        "type": "diagram",
         "narration": "Could a read replica beat a cache by a hundred times? Yes, if you compare two very different read paths.",
         "props": {
-          "headline": "Can replication be 100× faster?",
-          "subheadline": "Cold miss vs. nearby replica",
-          "animation": "fade-up"
-        }
+          "objectVersion": 1,
+          "title": "Cold miss vs. nearby replica",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Read service",
+              "kind": "server"
+            },
+            {
+              "id": "cache",
+              "label": "Cold cache",
+              "kind": "memory"
+            },
+            {
+              "id": "replica",
+              "label": "Nearby read replica",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "cache"
+            },
+            {
+              "from": "replica",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "cache",
+              "assetId": "contextual:cache",
+              "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Could a read replica beat a cache by a hundred times?"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Yes, if you compare two very different read paths."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "app",
+            "cache",
+            "replica"
+          ],
+          "intro": "Cold miss vs. nearby replica",
+          "actors": [
+            {
+              "nodeId": "app",
+              "role": "Application",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "cache",
+              "role": "Entry missing",
+              "tone": "pending"
+            },
+            {
+              "nodeId": "replica",
+              "role": "Read-only copy",
+              "tone": "success"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "data",
+              "label": "DATA",
+              "nodeId": "replica",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Could a read replica beat a cache by a hundred times?",
+              "summary": "Which read path wins?",
+              "note": "Cold cache vs existing copy"
+            },
+            {
+              "type": "transfer",
+              "phrase": "Yes, if you compare two very different read paths.",
+              "summary": "Local copy returns data",
+              "note": "Illustrative alternative path",
+              "from": "replica",
+              "to": "app",
+              "tokenIds": [
+                "data"
+              ]
+            }
+          ]
+        },
+        "id": "cache-replica-01",
+        "estimatedDurationSec": 9
       },
       {
         "id": "cache-replica-02",
@@ -513,18 +635,16 @@
         }
       },
       {
-        "id": "cache-replica-06",
         "type": "diagram",
-        "estimatedDurationSec": 10,
-        "narration": "A warm cache may beat both paths. Compare hit rate, network distance and freshness requirements. Often, a cache and a replica work together.",
+        "narration": "A warm cache may beat both paths. Compare hit rate, distance and freshness. Would you cache this read or route it to a replica?",
         "props": {
           "objectVersion": 1,
-          "title": "Choose the read path",
+          "title": "Which read path would you pick?",
           "layout": "vertical",
           "nodes": [
             {
               "id": "cache",
-              "label": "Cache",
+              "label": "Cold cache",
               "kind": "memory"
             },
             {
@@ -534,7 +654,7 @@
             },
             {
               "id": "replica",
-              "label": "Local read replica",
+              "label": "Nearby read replica",
               "kind": "database"
             }
           ],
@@ -582,45 +702,65 @@
             },
             {
               "type": "highlight",
-              "nodeId": "replica",
-              "phrase": "Compare hit rate, network distance and freshness requirements."
+              "nodeId": "cache",
+              "phrase": "Compare hit rate, distance and freshness."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "cache",
+              "phrase": "Would you cache this read or route it to a replica?"
             }
           ]
         },
         "conceptualDetail": {
           "kind": "comparison-v2",
-          "presentation": "instructional-v1",
+          "intro": "Which read path would you pick?",
           "motion": "action-only-v1",
-          "intro": "Compare the actual read path",
           "phases": [
             {
               "phrase": "A warm cache may beat both paths.",
-              "summary": "A hit can still be faster",
-              "note": "No universal ranking",
+              "summary": "Warm hit",
+              "note": "A cache can avoid the database",
               "panels": [
                 {
                   "type": "statement",
                   "title": "Warm cache",
                   "tone": "success",
-                  "body": "Avoids the database on a hit."
+                  "body": "Avoids database access on a hit"
                 }
               ]
             },
             {
-              "phrase": "Compare hit rate, network distance and freshness requirements.",
+              "phrase": "Compare hit rate, distance and freshness.",
               "summary": "Choose by workload",
-              "note": "Cache and replica can coexist",
+              "note": "No universal speed ranking",
               "panels": [
                 {
                   "type": "statement",
-                  "title": "Three decision factors",
+                  "title": "Decision factors",
                   "tone": "accent",
-                  "body": "Hit rate • Distance • Freshness"
+                  "body": "Hit rate • distance • freshness"
+                }
+              ]
+            },
+            {
+              "phrase": "Would you cache this read or route it to a replica?",
+              "summary": "Your design?",
+              "note": "Both can coexist",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Cache or replica?",
+                  "tone": "accent",
+                  "body": "Which would you choose for this read?"
                 }
               ]
             }
-          ]
-        }
+          ],
+          "presentation": "instructional-v1"
+        },
+        "id": "cache-replica-06",
+        "estimatedDurationSec": 10
       }
     ]
   }

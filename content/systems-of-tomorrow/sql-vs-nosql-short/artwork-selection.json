@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "sql-vs-nosql-01",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "semanticRole": "browser",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Online storefront in a browser"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "sql-vs-nosql-02",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "customers",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        },
+        {
+          "nodeId": "orders",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "sql-vs-nosql-03",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "semanticRole": "browser",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Online storefront in a browser"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "sql-vs-nosql-04",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "semanticRole": "browser",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Online storefront in a browser"
+        },
+        {
+          "nodeId": "record",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "semanticRole": "document",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Structured record or request document"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "sql-vs-nosql-05",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        },
+        {
+          "nodeId": "record",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "semanticRole": "document",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Structured record or request document"
+        }
+      ],
+      "alternative": null
+    }
+  ]
+}

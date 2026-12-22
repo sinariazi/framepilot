@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "monolith-vs-microservices-01",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "monolith-vs-microservices-02",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "monolith-vs-microservices-03",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "monolith-vs-microservices-04",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null
+    },
+    {
+      "sceneId": "monolith-vs-microservices-05",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null
+    }
+  ]
+}

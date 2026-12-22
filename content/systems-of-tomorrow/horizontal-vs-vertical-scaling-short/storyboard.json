@@ -1,0 +1,573 @@
+{
+  "title": "Horizontal vs. Vertical Scaling: Which Solves Your Bottleneck?",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Scale up versus scale out and a shared downstream limit",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original illustrative example, no benchmark claims. Topic-led portrait composition, visible opening subject, action-only motion, Michael voice at 1.0x. Measure and review before export."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Horizontal vs. Vertical Scaling: Which Solves Your Bottleneck?",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "type": "diagram",
+        "narration": "Your server is overloaded, so you can make it bigger or add another one. But those choices only help if they address the resource that is saturated.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The overloaded server",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "router",
+              "label": "Load balancer",
+              "kind": "api"
+            },
+            {
+              "id": "server",
+              "label": "Application server",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "server"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "router",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "server",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "Your server is overloaded, so you can make it bigger or add another one."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "But those choices only help if they address the resource that is saturated."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "router",
+            "server"
+          ],
+          "intro": "The overloaded server",
+          "actors": [
+            {
+              "nodeId": "router",
+              "role": "Routes requests",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "server",
+              "role": "Compute capacity",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "req",
+              "label": "REQ",
+              "nodeId": "router",
+              "introducedInPhase": 1
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "Your server is overloaded, so you can make it bigger or add another one.",
+              "summary": "Traffic reaches the server",
+              "note": "Compute can saturate",
+              "from": "router",
+              "to": "server",
+              "tokenIds": [
+                "req"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "But those choices only help if they address the resource that is saturated.",
+              "summary": "Locate the constraint",
+              "note": "Capacity is resource-specific"
+            }
+          ]
+        },
+        "id": "horizontal-vs-vertical-scaling-01",
+        "estimatedDurationSec": 12.1
+      },
+      {
+        "type": "diagram",
+        "narration": "Vertical scaling adds resources to the same machine. For example, upgrading from two processor cores to four may help a compute bound service, within its machine limits.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Scale up: more cores",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "server",
+              "label": "Application server",
+              "kind": "server"
+            },
+            {
+              "id": "host",
+              "label": "Machine capacity",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "server",
+              "to": "host"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "server",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "host",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "server",
+              "phrase": "Vertical scaling adds resources to the same machine."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "server",
+              "phrase": "For example, upgrading from two processor cores to four may help a compute bound service, within its machine limits."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Scale up: more cores",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Vertical scaling adds resources to the same machine.",
+              "summary": "Same machine",
+              "note": "Illustrative CPU allocation",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Allocated processor cores",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "core",
+                  "rows": [
+                    {
+                      "label": "Before",
+                      "count": 2,
+                      "tone": "neutral"
+                    },
+                    {
+                      "label": "After",
+                      "count": 2,
+                      "tone": "neutral"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "For example, upgrading from two processor cores to four may help a compute bound service, within its machine limits.",
+              "summary": "More compute capacity",
+              "note": "Two to four cores; not a benchmark",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Allocated processor cores",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "core",
+                  "rows": [
+                    {
+                      "label": "Before",
+                      "count": 2,
+                      "tone": "neutral"
+                    },
+                    {
+                      "label": "After",
+                      "count": 4,
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "id": "horizontal-vs-vertical-scaling-02",
+        "estimatedDurationSec": 12.1
+      },
+      {
+        "type": "diagram",
+        "narration": "Horizontal scaling runs more instances instead. A load balancer can spread incoming requests across both application servers, if either server can handle the same request.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Scale out: two instances",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "router",
+              "label": "Load balancer",
+              "kind": "api"
+            },
+            {
+              "id": "a",
+              "label": "App instance A",
+              "kind": "server"
+            },
+            {
+              "id": "b",
+              "label": "App instance B",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "a"
+            },
+            {
+              "from": "router",
+              "to": "b"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "router",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "a",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "b",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "Horizontal scaling runs more instances instead."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "A load balancer can spread incoming requests across both application servers, if either server can handle the same request."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "router",
+            "a",
+            "b"
+          ],
+          "intro": "Scale out: two instances",
+          "actors": [
+            {
+              "nodeId": "router",
+              "role": "Routes requests",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "a",
+              "role": "Request handler",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "b",
+              "role": "Request handler",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "aReq",
+              "label": "A",
+              "nodeId": "router",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "bReq",
+              "label": "B",
+              "nodeId": "router",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Horizontal scaling runs more instances instead.",
+              "summary": "Two instances",
+              "note": "Identical request capability"
+            },
+            {
+              "type": "parallel",
+              "phrase": "A load balancer can spread incoming requests across both application servers, if either server can handle the same request.",
+              "summary": "Distribute requests",
+              "note": "Either instance can serve",
+              "transfers": [
+                {
+                  "from": "router",
+                  "to": "a",
+                  "tokenIds": [
+                    "aReq"
+                  ]
+                },
+                {
+                  "from": "router",
+                  "to": "b",
+                  "tokenIds": [
+                    "bReq"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "id": "horizontal-vs-vertical-scaling-03",
+        "estimatedDurationSec": 11.2
+      },
+      {
+        "type": "bar-chart",
+        "narration": "Suppose each server can process a hundred requests per second, but their shared database can handle only a hundred and fifty. Two servers cannot remove that limit.",
+        "props": {
+          "title": "Shared database caps throughput",
+          "xLabel": "Configuration",
+          "yLabel": "Illustrative capacity (req/s)",
+          "labels": [
+            "One app",
+            "Two apps",
+            "DB limit"
+          ],
+          "values": [
+            100,
+            200,
+            150
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        },
+        "id": "horizontal-vs-vertical-scaling-04",
+        "estimatedDurationSec": 12.1
+      },
+      {
+        "type": "diagram",
+        "narration": "Measure the bottleneck before scaling. For a busy processor, add compute; for a saturated database, address the database first. Would you scale up or scale out your own application?",
+        "props": {
+          "objectVersion": 1,
+          "title": "What is saturated?",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "server",
+              "label": "Application server",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "label": "Shared data store",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "server",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "server",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "server",
+              "phrase": "Measure the bottleneck before scaling."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "server",
+              "phrase": "For a busy processor, add compute; for a saturated database, address the database first."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "server",
+              "phrase": "Would you scale up or scale out your own application?"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "What is saturated?",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Measure the bottleneck before scaling.",
+              "summary": "Measure first",
+              "note": "Trace resource saturation",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Find the bottleneck",
+                  "tone": "accent",
+                  "body": "Compute, memory, or database?"
+                }
+              ],
+              "focus": {
+                "actorId": "server"
+              }
+            },
+            {
+              "phrase": "For a busy processor, add compute; for a saturated database, address the database first.",
+              "summary": "Target the limit",
+              "note": "Shared downstream capacity matters",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Scale the constrained resource",
+                  "tone": "accent",
+                  "body": "Extra servers cannot fix every bottleneck"
+                }
+              ],
+              "focus": {
+                "actorId": "db"
+              }
+            },
+            {
+              "phrase": "Would you scale up or scale out your own application?",
+              "summary": "Your application?",
+              "note": "Pick a scaling strategy",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Up or out?",
+                  "tone": "accent",
+                  "body": "Where is your actual bottleneck?"
+                }
+              ],
+              "focus": {
+                "actorId": "server"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "horizontal-vs-vertical-scaling-05",
+        "estimatedDurationSec": 12.5
+      }
+    ]
+  }
+}

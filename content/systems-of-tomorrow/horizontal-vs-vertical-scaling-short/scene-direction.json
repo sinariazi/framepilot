@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-01",
+      "treatment": "flow-v2",
+      "title": "The overloaded server",
+      "focalSubject": [
+        {
+          "id": "router",
+          "label": "Load balancer",
+          "kind": "api"
+        },
+        {
+          "id": "server",
+          "label": "Application server",
+          "kind": "server"
+        }
+      ],
+      "initialState": "Opening actors visible; no future token before introduced phase.",
+      "beats": [
+        {
+          "phrase": "Your server is overloaded, so you can make it bigger or add another one.",
+          "summary": "Traffic reaches the server",
+          "note": "Compute can saturate",
+          "evidence": []
+        },
+        {
+          "phrase": "But those choices only help if they address the resource that is saturated.",
+          "summary": "Locate the constraint",
+          "note": "Capacity is resource-specific",
+          "evidence": []
+        }
+      ],
+      "visualPayoff": "Locate the constraint",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-02",
+      "treatment": "comparison-v2",
+      "title": "Scale up: more cores",
+      "focalSubject": [
+        {
+          "id": "server",
+          "label": "Application server",
+          "kind": "server"
+        },
+        {
+          "id": "host",
+          "label": "Machine capacity",
+          "kind": "server"
+        }
+      ],
+      "initialState": "Render the declared evidence panel or comparison using the native layout.",
+      "beats": [
+        {
+          "phrase": "Vertical scaling adds resources to the same machine.",
+          "summary": "Same machine",
+          "note": "Illustrative CPU allocation",
+          "evidence": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Allocated processor cores",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "core",
+              "rows": [
+                {
+                  "label": "Before",
+                  "count": 2,
+                  "tone": "neutral"
+                },
+                {
+                  "label": "After",
+                  "count": 2,
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "For example, upgrading from two processor cores to four may help a compute bound service, within its machine limits.",
+          "summary": "More compute capacity",
+          "note": "Two to four cores; not a benchmark",
+          "evidence": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Allocated processor cores",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "core",
+              "rows": [
+                {
+                  "label": "Before",
+                  "count": 2,
+                  "tone": "neutral"
+                },
+                {
+                  "label": "After",
+                  "count": 4,
+                  "tone": "accent"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "visualPayoff": "More compute capacity",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-03",
+      "treatment": "flow-v2",
+      "title": "Scale out: two instances",
+      "focalSubject": [
+        {
+          "id": "router",
+          "label": "Load balancer",
+          "kind": "api"
+        },
+        {
+          "id": "a",
+          "label": "App instance A",
+          "kind": "server"
+        },
+        {
+          "id": "b",
+          "label": "App instance B",
+          "kind": "server"
+        }
+      ],
+      "initialState": "Opening actors visible; no future token before introduced phase.",
+      "beats": [
+        {
+          "phrase": "Horizontal scaling runs more instances instead.",
+          "summary": "Two instances",
+          "note": "Identical request capability",
+          "evidence": []
+        },
+        {
+          "phrase": "A load balancer can spread incoming requests across both application servers, if either server can handle the same request.",
+          "summary": "Distribute requests",
+          "note": "Either instance can serve",
+          "evidence": []
+        }
+      ],
+      "visualPayoff": "Distribute requests",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-04",
+      "treatment": "bar-chart",
+      "title": "Shared database caps throughput",
+      "focalSubject": [
+        "One app",
+        "Two apps",
+        "DB limit"
+      ],
+      "initialState": "Render the declared evidence panel or comparison using the native layout.",
+      "beats": [],
+      "visualPayoff": "Shared database caps throughput",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "horizontal-vs-vertical-scaling-05",
+      "treatment": "comparison-v2",
+      "title": "What is saturated?",
+      "focalSubject": [
+        {
+          "id": "server",
+          "label": "Application server",
+          "kind": "server"
+        },
+        {
+          "id": "db",
+          "label": "Shared data store",
+          "kind": "database"
+        }
+      ],
+      "initialState": "Render the declared evidence panel or comparison using the native layout.",
+      "beats": [
+        {
+          "phrase": "Measure the bottleneck before scaling.",
+          "summary": "Measure first",
+          "note": "Trace resource saturation",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Find the bottleneck",
+              "tone": "accent",
+              "body": "Compute, memory, or database?"
+            }
+          ]
+        },
+        {
+          "phrase": "For a busy processor, add compute; for a saturated database, address the database first.",
+          "summary": "Target the limit",
+          "note": "Shared downstream capacity matters",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Scale the constrained resource",
+              "tone": "accent",
+              "body": "Extra servers cannot fix every bottleneck"
+            }
+          ]
+        },
+        {
+          "phrase": "Would you scale up or scale out your own application?",
+          "summary": "Your application?",
+          "note": "Pick a scaling strategy",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Up or out?",
+              "tone": "accent",
+              "body": "Where is your actual bottleneck?"
+            }
+          ]
+        }
+      ],
+      "visualPayoff": "Your application?",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    }
+  ]
+}

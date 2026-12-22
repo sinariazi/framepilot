@@ -1,32 +1,57 @@
 {
   "schemaVersion": 1,
-  "policy": "action-only-v1; fixed camera",
   "scenes": [
     {
       "sceneId": "cache-replica-01",
-      "contract": "typography",
-      "actionOnly": true,
-      "camera": "locked",
-      "anchors": [],
-      "phases": [],
-      "nonAnchoredSceneEntry": "fade-up",
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "app",
+        "cache",
+        "replica"
+      ],
+      "tokens": [
+        {
+          "id": "data",
+          "label": "DATA",
+          "nodeId": "replica",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "Could a read replica beat a cache by a hundred times?",
+          "summary": "Which read path wins?",
+          "note": "Cold cache vs existing copy"
+        },
+        {
+          "type": "transfer",
+          "phrase": "Yes, if you compare two very different read paths.",
+          "summary": "Local copy returns data",
+          "note": "Illustrative alternative path",
+          "from": "replica",
+          "to": "app",
+          "tokenIds": [
+            "data"
+          ]
+        }
+      ],
+      "camera": "Stable; no decorative zoom",
+      "execution": "Measured phase anchors"
     },
     {
       "sceneId": "cache-replica-02",
-      "contract": "flow-v2",
-      "actionOnly": true,
-      "camera": "locked",
-      "anchors": [
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "app",
+        "cache"
+      ],
+      "tokens": [
         {
-          "type": "highlight",
+          "id": "hit",
+          "label": "HIT",
           "nodeId": "cache",
-          "phrase": "A cache stores selected results near the application."
-        },
-        {
-          "type": "highlight",
-          "nodeId": "app",
-          "phrase": "When the requested entry is present, the cache returns it without touching the database."
+          "introducedInPhase": 2
         }
       ],
       "phases": [
@@ -48,33 +73,35 @@
           ]
         }
       ],
-      "nonAnchoredSceneEntry": null,
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets.",
-      "initialActorIds": [
-        "app",
-        "cache"
-      ]
+      "camera": "Stable; no decorative zoom",
+      "execution": "Measured phase anchors"
     },
     {
       "sceneId": "cache-replica-03",
-      "contract": "flow-v2",
-      "actionOnly": true,
-      "camera": "locked",
-      "anchors": [
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "cache",
+        "app",
+        "primary"
+      ],
+      "tokens": [
         {
-          "type": "highlight",
+          "id": "miss",
+          "label": "MISS",
           "nodeId": "cache",
-          "phrase": "Now the requested entry is missing."
+          "introducedInPhase": 1
         },
         {
-          "type": "highlight",
-          "nodeId": "primary",
-          "phrase": "The application queries a distant primary database."
-        },
-        {
-          "type": "highlight",
+          "id": "query",
+          "label": "READ",
           "nodeId": "app",
-          "phrase": "The result must travel all the way back across regions."
+          "introducedInPhase": 2
+        },
+        {
+          "id": "reply",
+          "label": "DATA",
+          "nodeId": "primary",
+          "introducedInPhase": 3
         }
       ],
       "phases": [
@@ -112,34 +139,29 @@
           ]
         }
       ],
-      "nonAnchoredSceneEntry": null,
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets.",
-      "initialActorIds": [
-        "cache",
-        "app",
-        "primary"
-      ]
+      "camera": "Stable; no decorative zoom",
+      "execution": "Measured phase anchors"
     },
     {
       "sceneId": "cache-replica-04",
-      "contract": "flow-v2",
-      "actionOnly": true,
-      "camera": "locked",
-      "anchors": [
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "primary",
+        "replica",
+        "app"
+      ],
+      "tokens": [
         {
-          "type": "highlight",
-          "nodeId": "replica",
-          "phrase": "A nearby read replica already holds the record."
-        },
-        {
-          "type": "highlight",
+          "id": "copy",
+          "label": "SYNC",
           "nodeId": "primary",
-          "phrase": "New writes arrive asynchronously, so it may lag."
+          "introducedInPhase": 2
         },
         {
-          "type": "highlight",
-          "nodeId": "app",
-          "phrase": "The application reads that local copy instead."
+          "id": "local",
+          "label": "DATA",
+          "nodeId": "replica",
+          "introducedInPhase": 3
         }
       ],
       "phases": [
@@ -172,71 +194,66 @@
           ]
         }
       ],
-      "nonAnchoredSceneEntry": null,
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets.",
-      "initialActorIds": [
-        "primary",
-        "replica",
-        "app"
-      ]
+      "camera": "Stable; no decorative zoom",
+      "execution": "Measured phase anchors"
     },
     {
       "sceneId": "cache-replica-05",
-      "contract": "bar-chart",
-      "actionOnly": true,
-      "camera": "locked",
-      "anchors": [],
+      "mode": "grow-bars",
+      "initialActorIds": [],
+      "tokens": [],
       "phases": [],
-      "nonAnchoredSceneEntry": "grow-bars",
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+      "camera": "Stable; no decorative zoom",
+      "execution": "Native scene animation only"
     },
     {
       "sceneId": "cache-replica-06",
-      "contract": "comparison-v2",
-      "actionOnly": true,
-      "camera": "locked",
-      "anchors": [
-        {
-          "type": "highlight",
-          "nodeId": "cache",
-          "phrase": "A warm cache may beat both paths."
-        },
-        {
-          "type": "highlight",
-          "nodeId": "replica",
-          "phrase": "Compare hit rate, network distance and freshness requirements."
-        }
-      ],
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
       "phases": [
         {
           "phrase": "A warm cache may beat both paths.",
-          "summary": "A hit can still be faster",
-          "note": "No universal ranking",
+          "summary": "Warm hit",
+          "note": "A cache can avoid the database",
           "panels": [
             {
               "type": "statement",
               "title": "Warm cache",
               "tone": "success",
-              "body": "Avoids the database on a hit."
+              "body": "Avoids database access on a hit"
             }
           ]
         },
         {
-          "phrase": "Compare hit rate, network distance and freshness requirements.",
+          "phrase": "Compare hit rate, distance and freshness.",
           "summary": "Choose by workload",
-          "note": "Cache and replica can coexist",
+          "note": "No universal speed ranking",
           "panels": [
             {
               "type": "statement",
-              "title": "Three decision factors",
+              "title": "Decision factors",
               "tone": "accent",
-              "body": "Hit rate • Distance • Freshness"
+              "body": "Hit rate • distance • freshness"
+            }
+          ]
+        },
+        {
+          "phrase": "Would you cache this read or route it to a replica?",
+          "summary": "Your design?",
+          "note": "Both can coexist",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Cache or replica?",
+              "tone": "accent",
+              "body": "Which would you choose for this read?"
             }
           ]
         }
       ],
-      "nonAnchoredSceneEntry": null,
-      "timing": "Measured speech for authored phases; native scene-entry effect otherwise. No estimated frame offsets."
+      "camera": "Stable; no decorative zoom",
+      "execution": "Measured phase anchors"
     }
   ]
 }

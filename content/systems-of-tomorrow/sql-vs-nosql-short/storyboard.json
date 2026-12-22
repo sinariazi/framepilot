@@ -1,0 +1,653 @@
+{
+  "title": "SQL vs. NoSQL: Which Data Model Fits Your Application?",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Relational tables and joins versus embedded document access",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original illustrative example, no benchmark claims. Topic-led portrait composition, visible opening subject, action-only motion, Michael voice at 1.0x. Measure and review before export."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "SQL vs. NoSQL: Which Data Model Fits Your Application?",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "type": "diagram",
+        "narration": "Your shop needs to open a customer profile with their orders. A relational database and a document database can return the same information using different data models.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Read a customer profile",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "shop",
+              "label": "Shop checkout",
+              "kind": "browser"
+            },
+            {
+              "id": "db",
+              "label": "Shared data store",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "shop",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "shop"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "Your shop needs to open a customer profile with their orders."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "A relational database and a document database can return the same information using different data models."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "shop",
+            "db"
+          ],
+          "intro": "Read a customer profile",
+          "actors": [
+            {
+              "nodeId": "shop",
+              "role": "Customer checkout",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Persistent storage",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "read",
+              "label": "READ",
+              "nodeId": "shop",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "result",
+              "label": "DATA",
+              "nodeId": "db",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "Your shop needs to open a customer profile with their orders.",
+              "summary": "Fetch profile",
+              "note": "Request includes related orders",
+              "from": "shop",
+              "to": "db",
+              "tokenIds": [
+                "read"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "A relational database and a document database can return the same information using different data models.",
+              "summary": "Same information",
+              "note": "Different storage models",
+              "from": "db",
+              "to": "shop",
+              "tokenIds": [
+                "result"
+              ]
+            }
+          ]
+        },
+        "id": "sql-vs-nosql-01",
+        "estimatedDurationSec": 11.5
+      },
+      {
+        "type": "diagram",
+        "narration": "In a relational design, customers and orders can live in separate tables. An order stores the customer's identifier, and a foreign key can enforce that the customer exists.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Relational rows",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "customers",
+              "label": "Customers",
+              "kind": "database"
+            },
+            {
+              "id": "orders",
+              "label": "Orders",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "orders",
+              "to": "customers"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "customers",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "orders",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "customers",
+              "phrase": "In a relational design, customers and orders can live in separate tables."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "customers",
+              "phrase": "An order stores the customer's identifier, and a foreign key can enforce that the customer exists."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Relational rows",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "In a relational design, customers and orders can live in separate tables.",
+              "summary": "Customers table",
+              "note": "Illustrative shop rows",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Customers",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "id",
+                    "name"
+                  ],
+                  "rows": [
+                    [
+                      "42",
+                      "Alex"
+                    ],
+                    [
+                      "57",
+                      "Sam"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "An order stores the customer's identifier, and a foreign key can enforce that the customer exists.",
+              "summary": "Orders reference customer",
+              "note": "Foreign key references customers.id",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Orders",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "id",
+                    "customer_id"
+                  ],
+                  "rows": [
+                    [
+                      "701",
+                      "42"
+                    ],
+                    [
+                      "702",
+                      "42"
+                    ],
+                    [
+                      "703",
+                      "57"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "id": "sql-vs-nosql-02",
+        "estimatedDurationSec": 12.0
+      },
+      {
+        "type": "diagram",
+        "narration": "A query can join those tables by matching the identifier. The database returns the related orders without requiring the application to store them inside every customer record.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Join by customer identifier",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "shop",
+              "label": "Shop checkout",
+              "kind": "browser"
+            },
+            {
+              "id": "db",
+              "label": "Shared data store",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "shop",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "A query can join those tables by matching the identifier."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "The database returns the related orders without requiring the application to store them inside every customer record."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Join by customer identifier",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "A query can join those tables by matching the identifier.",
+              "summary": "Join matches keys",
+              "note": "Example SQL query",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "SQL",
+                  "tone": "accent",
+                  "language": "sql",
+                  "lines": [
+                    "SELECT o.id",
+                    "FROM orders o",
+                    "JOIN customers c",
+                    "  ON o.customer_id = c.id",
+                    "WHERE c.id = 42;"
+                  ],
+                  "highlightLines": [
+                    3,
+                    4
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "db"
+              }
+            },
+            {
+              "phrase": "The database returns the related orders without requiring the application to store them inside every customer record.",
+              "summary": "Result rows",
+              "note": "Illustrative result: 701 and 702",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Matching order IDs",
+                  "tone": "success",
+                  "body": "701  •  702"
+                }
+              ],
+              "focus": {
+                "actorId": "db"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "sql-vs-nosql-03",
+        "estimatedDurationSec": 11.5
+      },
+      {
+        "type": "diagram",
+        "narration": "A document design can embed the orders inside the customer document instead. One document read can retrieve them together, but duplication or growing arrays can become costly.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Embed related records",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "shop",
+              "label": "Shop checkout",
+              "kind": "browser"
+            },
+            {
+              "id": "record",
+              "label": "Customer document",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "shop",
+              "to": "record"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "record",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "A document design can embed the orders inside the customer document instead."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "One document read can retrieve them together, but duplication or growing arrays can become costly."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Embed related records",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "A document design can embed the orders inside the customer document instead.",
+              "summary": "One customer document",
+              "note": "Example JSON data",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Customer document",
+                  "tone": "accent",
+                  "language": "json",
+                  "lines": [
+                    "{",
+                    "  \"id\": 42,",
+                    "  \"orders\": [",
+                    "    {\"id\": 701}, {\"id\": 702}",
+                    "  ]",
+                    "}"
+                  ],
+                  "highlightLines": [
+                    3,
+                    4
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "record"
+              }
+            },
+            {
+              "phrase": "One document read can retrieve them together, but duplication or growing arrays can become costly.",
+              "summary": "Read together",
+              "note": "Keep growing records bounded",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "MongoDB example",
+                  "tone": "accent",
+                  "language": "js",
+                  "lines": [
+                    "db.customers.findOne({id: 42})"
+                  ],
+                  "highlightLines": [
+                    1
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "record"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "sql-vs-nosql-04",
+        "estimatedDurationSec": 11.5
+      },
+      {
+        "type": "diagram",
+        "narration": "Choose around access patterns, relationships and update rules, not a universal speed ranking. Relational databases and document databases both have tradeoffs. For a shop with frequent order updates, which would you choose?",
+        "props": {
+          "objectVersion": 1,
+          "title": "Which model fits your shop?",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "label": "Shared data store",
+              "kind": "database"
+            },
+            {
+              "id": "record",
+              "label": "Customer document",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "db",
+              "to": "record"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "record",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "Choose around access patterns, relationships and update rules, not a universal speed ranking."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "Relational databases and document databases both have tradeoffs."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "For a shop with frequent order updates, which would you choose?"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Which model fits your shop?",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Choose around access patterns, relationships and update rules, not a universal speed ranking.",
+              "summary": "Choose access patterns",
+              "note": "Neither model is universally faster",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Decision criteria",
+                  "tone": "accent",
+                  "body": "Reads • relationships • updates"
+                }
+              ]
+            },
+            {
+              "phrase": "Relational databases and document databases both have tradeoffs.",
+              "summary": "Different tradeoffs",
+              "note": "Model for the workload",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Relational or document",
+                  "tone": "accent",
+                  "body": "Constraints and joins vs embedded reads"
+                }
+              ]
+            },
+            {
+              "phrase": "For a shop with frequent order updates, which would you choose?",
+              "summary": "Design your shop",
+              "note": "Consider frequent updates",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Your choice?",
+                  "tone": "accent",
+                  "body": "How would you model orders?"
+                }
+              ]
+            }
+          ],
+          "presentation": "instructional-v1"
+        },
+        "id": "sql-vs-nosql-05",
+        "estimatedDurationSec": 13.5
+      }
+    ]
+  }
+}

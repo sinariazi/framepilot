@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "1c055fab30670cbcd666bd9243d197fa0c4cb0ac",
+  "contextExportedAt": "2026-12-22T14:28:59.145Z",
+  "contextSha256": "cc10e15e6f316cdd74a585032a8fc540e9ce671e10730ea29cb2af5fc032faca",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 3,
+  "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "editorialStyleStatus": "approved",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "inventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "wireSchemaSha256": "3f56aaa5310a0dc923bd5596936b27ed18db5e35540197cc537b31d0fa33e30a",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "narrationVoice": "am_michael",
+  "speed": 1,
+  "plannedDurationSec": 60,
+  "wordCount": 129,
+  "runtimeVerification": {
+    "nativeStudioAndWorker": "not verified by this CLI",
+    "dockerImages": "Inspect running and sourceRevision; stopped containers are not the active runtime.",
+    "note": "A source revision, health check, or Docker image tag alone does not establish native worker/Studio revision. Verify idle processes and restart from the exact clean checkout before real production."
+  },
+  "wireValidation": "PASS exact owner-exported storyboard wire schema and canonical companion digests; source role eligibility verified",
+  "sourceValidation": "PASS CreateNativeVideoRequestSchema from exact GitHub source 1c055fab30670cbcd666bd9243d197fa0c4cb0ac (cloud Node 24; Mac validation before import)",
+  "editorialApproval": false,
+  "productionMutation": false,
+  "newInferenceRequests": 0,
+  "fileDigestConvention": "SHA-256 of exact UTF-8 bytes",
+  "files": {
+    "animation-direction.json": "3e61379aad7fc727d6c6fc65edcd6fb55046f3cd8b54905bf30ebd092244732c",
+    "artwork-selection.json": "2486b90836f6f33edd0290ac6a7e34ecef40183d16ce9a31b22bbca3a3c17646",
+    "narration.md": "384e409b094f1db82cef518e8e585f007464b09d0100521e0148d3ad81de306b",
+    "research.md": "c3c4ec0bafb6cf97761f1f79862f4cf0d7f5d46d9d67086de0427f8fb002813b",
+    "scene-direction.json": "53210249d2a198fa02dd98a368b935fe45a22f29fd8580eb3f440dfda0b35f71",
+    "storyboard.json": "b0087eb6878e58531cea6402a7493cb07b36bc435b6c38f6aeb9473cdb031e8b"
+  },
+  "sceneWordCounts": [
+    24,
+    26,
+    22,
+    27,
+    30
+  ]
+}

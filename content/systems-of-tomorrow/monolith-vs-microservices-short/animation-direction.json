@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "monolith-vs-microservices-01",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "dev",
+        "app"
+      ],
+      "tokens": [
+        {
+          "id": "release",
+          "label": "FIX",
+          "nodeId": "dev",
+          "introducedInPhase": 1
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "A tiny payment fix can force you to release your entire shop.",
+          "summary": "Release the shop",
+          "note": "One application artifact",
+          "from": "dev",
+          "to": "app",
+          "tokenIds": [
+            "release"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "That is the deployment tradeoff at the heart of monoliths versus microservices.",
+          "summary": "One deployment boundary",
+          "note": "A deployment choice"
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "monolith-vs-microservices-02",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "In a modular monolith, orders, payments and inventory can have clean code boundaries.",
+          "summary": "Module boundaries",
+          "note": "Illustrative project structure",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Shop source tree",
+              "tone": "accent",
+              "language": "text",
+              "lines": [
+                "shop/",
+                "  orders/",
+                "  payments/",
+                "  inventory/"
+              ],
+              "highlightLines": [
+                3
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "app"
+          }
+        },
+        {
+          "phrase": "They still ship together as one application, even if you changed only payments.",
+          "summary": "One release artifact",
+          "note": "A payment change ships the app",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Build output",
+              "tone": "accent",
+              "language": "text",
+              "lines": [
+                "build shop",
+                "deploy shop"
+              ],
+              "highlightLines": [
+                2
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "dev"
+          }
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "monolith-vs-microservices-03",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "dev",
+        "pay",
+        "order"
+      ],
+      "tokens": [
+        {
+          "id": "new",
+          "label": "v2",
+          "nodeId": "dev",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "old",
+          "label": "v1",
+          "nodeId": "order"
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "With microservices, the payment service can be released independently.",
+          "summary": "Payment release",
+          "note": "Release goes only to payments",
+          "from": "dev",
+          "to": "pay",
+          "tokenIds": [
+            "new"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "Orders can stay on their existing version, provided the service contracts remain compatible.",
+          "summary": "Orders unchanged",
+          "note": "Compatible contract required"
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "monolith-vs-microservices-04",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "But a local function call can become a network request.",
+          "summary": "Local call vs network",
+          "note": "Illustrative pseudo-code",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Before split",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "result = pay(order)"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        },
+        {
+          "phrase": "The payment call might time out, and now the order service needs to handle that failure safely.",
+          "summary": "Timeout is a real outcome",
+          "note": "Do not retry blindly",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Across the network",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "result = payment.request(order)",
+                "if result.timed_out:",
+                "  reconcile_payment(order)"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "pay"
+          }
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    },
+    {
+      "sceneId": "monolith-vs-microservices-05",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "If one team can ship the whole shop comfortably, a modular monolith may be simpler.",
+          "summary": "Start simple",
+          "note": "One team, one release",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Modular monolith",
+              "tone": "accent",
+              "body": "One deployment; clear modules"
+            }
+          ]
+        },
+        {
+          "phrase": "Split services when independent releases or scaling justify the cost.",
+          "summary": "Extract when justified",
+          "note": "Independent release or scale",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Microservices",
+              "tone": "accent",
+              "body": "Independent deployments; distributed costs"
+            }
+          ]
+        },
+        {
+          "phrase": "Which would you start with?",
+          "summary": "Your architecture?",
+          "note": "Choose for your team",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Monolith or microservices?",
+              "tone": "accent",
+              "body": "Which would you start with?"
+            }
+          ]
+        }
+      ],
+      "execution": "Native measured phrase-bound detail",
+      "camera": "No continuous zoom; stable framing."
+    }
+  ]
+}

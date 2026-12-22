@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "sql-vs-nosql-01",
+      "treatment": "flow-v2",
+      "title": "Read a customer profile",
+      "focalSubject": [
+        {
+          "id": "shop",
+          "label": "Shop checkout",
+          "kind": "browser"
+        },
+        {
+          "id": "db",
+          "label": "Shared data store",
+          "kind": "database"
+        }
+      ],
+      "initialState": "Opening actors visible; no future token before introduced phase.",
+      "beats": [
+        {
+          "phrase": "Your shop needs to open a customer profile with their orders.",
+          "summary": "Fetch profile",
+          "note": "Request includes related orders",
+          "evidence": []
+        },
+        {
+          "phrase": "A relational database and a document database can return the same information using different data models.",
+          "summary": "Same information",
+          "note": "Different storage models",
+          "evidence": []
+        }
+      ],
+      "visualPayoff": "Same information",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "sql-vs-nosql-02",
+      "treatment": "comparison-v2",
+      "title": "Relational rows",
+      "focalSubject": [
+        {
+          "id": "customers",
+          "label": "Customers",
+          "kind": "database"
+        },
+        {
+          "id": "orders",
+          "label": "Orders",
+          "kind": "database"
+        }
+      ],
+      "initialState": "Render the declared evidence panel or comparison using the native layout.",
+      "beats": [
+        {
+          "phrase": "In a relational design, customers and orders can live in separate tables.",
+          "summary": "Customers table",
+          "note": "Illustrative shop rows",
+          "evidence": [
+            {
+              "type": "records",
+              "title": "Customers",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "id",
+                "name"
+              ],
+              "rows": [
+                [
+                  "42",
+                  "Alex"
+                ],
+                [
+                  "57",
+                  "Sam"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "An order stores the customer's identifier, and a foreign key can enforce that the customer exists.",
+          "summary": "Orders reference customer",
+          "note": "Foreign key references customers.id",
+          "evidence": [
+            {
+              "type": "records",
+              "title": "Orders",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "id",
+                "customer_id"
+              ],
+              "rows": [
+                [
+                  "701",
+                  "42"
+                ],
+                [
+                  "702",
+                  "42"
+                ],
+                [
+                  "703",
+                  "57"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "visualPayoff": "Orders reference customer",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "sql-vs-nosql-03",
+      "treatment": "comparison-v2",
+      "title": "Join by customer identifier",
+      "focalSubject": [
+        {
+          "id": "shop",
+          "label": "Shop checkout",
+          "kind": "browser"
+        },
+        {
+          "id": "db",
+          "label": "Shared data store",
+          "kind": "database"
+        }
+      ],
+      "initialState": "Render the declared evidence panel or comparison using the native layout.",
+      "beats": [
+        {
+          "phrase": "A query can join those tables by matching the identifier.",
+          "summary": "Join matches keys",
+          "note": "Example SQL query",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "SELECT o.id",
+                "FROM orders o",
+                "JOIN customers c",
+                "  ON o.customer_id = c.id",
+                "WHERE c.id = 42;"
+              ],
+              "highlightLines": [
+                3,
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "The database returns the related orders without requiring the application to store them inside every customer record.",
+          "summary": "Result rows",
+          "note": "Illustrative result: 701 and 702",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Matching order IDs",
+              "tone": "success",
+              "body": "701  •  702"
+            }
+          ]
+        }
+      ],
+      "visualPayoff": "Result rows",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "sql-vs-nosql-04",
+      "treatment": "comparison-v2",
+      "title": "Embed related records",
+      "focalSubject": [
+        {
+          "id": "shop",
+          "label": "Shop checkout",
+          "kind": "browser"
+        },
+        {
+          "id": "record",
+          "label": "Customer document",
+          "kind": "document"
+        }
+      ],
+      "initialState": "Render the declared evidence panel or comparison using the native layout.",
+      "beats": [
+        {
+          "phrase": "A document design can embed the orders inside the customer document instead.",
+          "summary": "One customer document",
+          "note": "Example JSON data",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Customer document",
+              "tone": "accent",
+              "language": "json",
+              "lines": [
+                "{",
+                "  \"id\": 42,",
+                "  \"orders\": [",
+                "    {\"id\": 701}, {\"id\": 702}",
+                "  ]",
+                "}"
+              ],
+              "highlightLines": [
+                3,
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "One document read can retrieve them together, but duplication or growing arrays can become costly.",
+          "summary": "Read together",
+          "note": "Keep growing records bounded",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "MongoDB example",
+              "tone": "accent",
+              "language": "js",
+              "lines": [
+                "db.customers.findOne({id: 42})"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "visualPayoff": "Read together",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    },
+    {
+      "sceneId": "sql-vs-nosql-05",
+      "treatment": "comparison-v2",
+      "title": "Which model fits your shop?",
+      "focalSubject": [
+        {
+          "id": "db",
+          "label": "Shared data store",
+          "kind": "database"
+        },
+        {
+          "id": "record",
+          "label": "Customer document",
+          "kind": "document"
+        }
+      ],
+      "initialState": "Render the declared evidence panel or comparison using the native layout.",
+      "beats": [
+        {
+          "phrase": "Choose around access patterns, relationships and update rules, not a universal speed ranking.",
+          "summary": "Choose access patterns",
+          "note": "Neither model is universally faster",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Decision criteria",
+              "tone": "accent",
+              "body": "Reads • relationships • updates"
+            }
+          ]
+        },
+        {
+          "phrase": "Relational databases and document databases both have tradeoffs.",
+          "summary": "Different tradeoffs",
+          "note": "Model for the workload",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Relational or document",
+              "tone": "accent",
+              "body": "Constraints and joins vs embedded reads"
+            }
+          ]
+        },
+        {
+          "phrase": "For a shop with frequent order updates, which would you choose?",
+          "summary": "Design your shop",
+          "note": "Consider frequent updates",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Your choice?",
+              "tone": "accent",
+              "body": "How would you model orders?"
+            }
+          ]
+        }
+      ],
+      "visualPayoff": "Design your shop",
+      "composition": "Portrait-native, safe caption area, stable camera, readable labels; retain semantic identity in this shot.",
+      "review": "Inspect start, each measured action boundary, final hold and phone-width legibility."
+    }
+  ]
+}

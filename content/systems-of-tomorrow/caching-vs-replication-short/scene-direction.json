@@ -3,21 +3,65 @@
   "scenes": [
     {
       "sceneId": "cache-replica-01",
-      "treatment": "Typography cold open",
-      "initial": "Full-width conditional question, cold miss versus nearby replica.",
-      "beats": [
-        "Could a read replica beat a cache by a hundred times?",
-        "Yes, if you compare two very different read paths."
+      "treatment": "flow-v2",
+      "title": "Cold miss vs. nearby replica",
+      "focalSubject": [
+        {
+          "id": "app",
+          "label": "Read service",
+          "kind": "server"
+        },
+        {
+          "id": "cache",
+          "label": "Cold cache",
+          "kind": "memory"
+        },
+        {
+          "id": "replica",
+          "label": "Nearby read replica",
+          "kind": "database"
+        }
       ],
-      "final": "Hold comparison question before showing a warm hit.",
-      "compositionReason": "Curiosity before mechanism; no repeated architecture frame.",
-      "camera": "locked; no decorative zoom",
-      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+      "initialState": "Declared opening actors visible; future tokens only introduced at their spoken event.",
+      "beats": [
+        {
+          "type": "hold",
+          "phrase": "Could a read replica beat a cache by a hundred times?",
+          "summary": "Which read path wins?",
+          "note": "Cold cache vs existing copy"
+        },
+        {
+          "type": "transfer",
+          "phrase": "Yes, if you compare two very different read paths.",
+          "summary": "Local copy returns data",
+          "note": "Illustrative alternative path",
+          "from": "replica",
+          "to": "app",
+          "tokenIds": [
+            "data"
+          ]
+        }
+      ],
+      "visualPayoff": "Local copy returns data",
+      "composition": "Portrait-native safe caption region, stable framing and read holds."
     },
     {
       "sceneId": "cache-replica-02",
-      "treatment": "Two-actor foreground read path",
-      "initial": "Already-existing actors visible from frame zero: app, cache. No early moving tokens.",
+      "treatment": "flow-v2",
+      "title": "Warm cache",
+      "focalSubject": [
+        {
+          "id": "app",
+          "label": "Read service",
+          "kind": "server"
+        },
+        {
+          "id": "cache",
+          "label": "Cache",
+          "kind": "memory"
+        }
+      ],
+      "initialState": "Declared opening actors visible; future tokens only introduced at their spoken event.",
       "beats": [
         {
           "type": "hold",
@@ -37,15 +81,31 @@
           ]
         }
       ],
-      "final": "HIT reaches app.",
-      "compositionReason": "Show the shortest possible successful read; no irrelevant actor.",
-      "camera": "locked; no decorative zoom",
-      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+      "visualPayoff": "Cache hit",
+      "composition": "Portrait-native safe caption region, stable framing and read holds."
     },
     {
       "sceneId": "cache-replica-03",
-      "treatment": "Three-actor remote round trip",
-      "initial": "Already-existing actors visible from frame zero: cache, app, primary. No early moving tokens.",
+      "treatment": "flow-v2",
+      "title": "Cold cache miss",
+      "focalSubject": [
+        {
+          "id": "cache",
+          "label": "Cache",
+          "kind": "memory"
+        },
+        {
+          "id": "app",
+          "label": "Read service",
+          "kind": "server"
+        },
+        {
+          "id": "primary",
+          "label": "Remote primary",
+          "kind": "database"
+        }
+      ],
+      "initialState": "Declared opening actors visible; future tokens only introduced at their spoken event.",
       "beats": [
         {
           "type": "transfer",
@@ -81,15 +141,31 @@
           ]
         }
       ],
-      "final": "Remote data returns to app.",
-      "compositionReason": "Contrast added dependency with previous two-actor path.",
-      "camera": "locked; no decorative zoom",
-      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+      "visualPayoff": "Remote response",
+      "composition": "Portrait-native safe caption region, stable framing and read holds."
     },
     {
       "sceneId": "cache-replica-04",
-      "treatment": "Locality topology with asynchronous copy",
-      "initial": "Already-existing actors visible from frame zero: primary, replica, app. No early moving tokens.",
+      "treatment": "flow-v2",
+      "title": "Read replica near the app",
+      "focalSubject": [
+        {
+          "id": "primary",
+          "label": "Remote primary",
+          "kind": "database"
+        },
+        {
+          "id": "replica",
+          "label": "Local read replica",
+          "kind": "database"
+        },
+        {
+          "id": "app",
+          "label": "Read service",
+          "kind": "server"
+        }
+      ],
+      "initialState": "Declared opening actors visible; future tokens only introduced at their spoken event.",
       "beats": [
         {
           "type": "hold",
@@ -120,61 +196,87 @@
           ]
         }
       ],
-      "final": "DATA arrives locally; no remote query for this read.",
-      "compositionReason": "Separate replication traffic from user-read traffic rather than reusing the cache diagram.",
-      "camera": "locked; no decorative zoom",
-      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+      "visualPayoff": "Local replica response",
+      "composition": "Portrait-native safe caption region, stable framing and read holds."
     },
     {
       "sceneId": "cache-replica-05",
-      "treatment": "Native quantitative chart",
-      "initial": "Clearly labeled hypothetical comparison; no benchmark claim.",
-      "beats": [
-        "Suppose the remote miss takes one hundred milliseconds.",
-        "The local replica takes one millisecond.",
-        "That's a hundredfold latency difference in this hypothetical example."
+      "treatment": "bar-chart",
+      "title": "Hypothetical latency: 100× difference",
+      "focalSubject": [
+        "Miss: 100 ms",
+        "Replica: 1 ms"
       ],
-      "final": "Hold 100 ms versus 1 ms; 100÷1 = 100.",
-      "compositionReason": "A numerical chart, not another diagram. Native chart entrance is not phrase-synchronised; numbers are not a measured benchmark.",
-      "camera": "locked; no decorative zoom",
-      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+      "initialState": "Native evidence composition",
+      "beats": [],
+      "visualPayoff": "Hypothetical latency: 100× difference",
+      "composition": "Portrait-native safe caption region, stable framing and read holds."
     },
     {
       "sceneId": "cache-replica-06",
-      "treatment": "Full-width instructional decision evidence",
-      "initial": "Single warm-cache statement, then three-factor decision checklist.",
+      "treatment": "comparison-v2",
+      "title": "Which read path would you pick?",
+      "focalSubject": [
+        {
+          "id": "cache",
+          "label": "Cold cache",
+          "kind": "memory"
+        },
+        {
+          "id": "app",
+          "label": "Read service",
+          "kind": "server"
+        },
+        {
+          "id": "replica",
+          "label": "Nearby read replica",
+          "kind": "database"
+        }
+      ],
+      "initialState": "Native evidence composition",
       "beats": [
         {
           "phrase": "A warm cache may beat both paths.",
-          "summary": "A hit can still be faster",
-          "note": "No universal ranking",
+          "summary": "Warm hit",
+          "note": "A cache can avoid the database",
           "panels": [
             {
               "type": "statement",
               "title": "Warm cache",
               "tone": "success",
-              "body": "Avoids the database on a hit."
+              "body": "Avoids database access on a hit"
             }
           ]
         },
         {
-          "phrase": "Compare hit rate, network distance and freshness requirements.",
+          "phrase": "Compare hit rate, distance and freshness.",
           "summary": "Choose by workload",
-          "note": "Cache and replica can coexist",
+          "note": "No universal speed ranking",
           "panels": [
             {
               "type": "statement",
-              "title": "Three decision factors",
+              "title": "Decision factors",
               "tone": "accent",
-              "body": "Hit rate • Distance • Freshness"
+              "body": "Hit rate • distance • freshness"
+            }
+          ]
+        },
+        {
+          "phrase": "Would you cache this read or route it to a replica?",
+          "summary": "Your design?",
+          "note": "Both can coexist",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Cache or replica?",
+              "tone": "accent",
+              "body": "Which would you choose for this read?"
             }
           ]
         }
       ],
-      "final": "Hold the three decision factors through the final sentence; cache and replica can coexist.",
-      "compositionReason": "End with actionable tradeoffs; no decorative traffic or camera movements.",
-      "camera": "locked; no decorative zoom",
-      "safeAreas": "Preserve caption region and all actor labels. Review at phone size."
+      "visualPayoff": "Your design?",
+      "composition": "Portrait-native safe caption region, stable framing and read holds."
     }
   ]
 }
