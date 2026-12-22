@@ -71,3 +71,7 @@ For editorial presentation polish use the cumulative --adaptive-composition gate
 For a new contextual artwork family, preserve historical catalog identities and rendering, verify exact original SVG bytes and semantic role eligibility independently, and run the cumulative --contextual-artwork gate (docs/contextual-artwork.md). Confirm the fresh authoring export exposes only verified eligible candidates, the same binding survives measurement and mastering, and actual render review covers visibility, state-neutral art and phone-width legibility. Source support is not native activation or editorial approval.
 
 For foreground composition or a reproduced composition inconsistency, read docs/foreground-composition.md and the whole boundary audit in docs/visual-authoring-workflow.md. Use the cumulative --foreground-composition gate, verify both orientations, exact persisted framing, old defaults and measured timing/route safety. Preserve actual prior review hashes. Treat source/manifest, native render, actual narrated editorial and publication gates independently. Only use the new opt-in after native runtime is verified; do not retroactively alter approved revisions or treat a failed cloud browser as a passing render.
+
+## Narration quality continuity
+
+Read `docs/narration-quality.md` for the pending P0 natural male narration directive. Preserve all existing workflows and use repository evidence, not chat memory. Do not mark the new voice available before local and owner listening qualification.
