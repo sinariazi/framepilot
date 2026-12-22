@@ -59,6 +59,55 @@ describe.skipIf(!supported)("render watchdog", () => {
     });
     expect(code).toBe(2);
   });
+  it("publishes measured progress during execution and flushes before success", async () => {
+    const updates: number[] = [];
+    let finished = false;
+    const running = runSupervised(
+      process.execPath,
+      [
+        "-e",
+        'console.log("Rendered 10/100"); setTimeout(() => console.log("Rendered 80/100"), 1250); setTimeout(() => process.exit(0), 2400)',
+      ],
+      {
+        ...config(undefined, 6000),
+        measuredProgress: {
+          readLine: (line) =>
+            Number(/^Rendered (\d+)\/100$/.exec(line)?.[1]) || undefined,
+          publish: async (value) => {
+            updates.push(value);
+          },
+        },
+      },
+    ).then(() => {
+      finished = true;
+    });
+    try {
+      for (let i = 0; i < 80 && updates.length === 0; i++) await sleep(25);
+      expect(updates[0]).toBe(10);
+      expect(finished).toBe(false);
+      await running;
+      expect(updates).toEqual([10, 80]);
+    } finally {
+      await running;
+    }
+  }, 8000);
+  it("rejects a failed progress write and stops the supervised renderer", async () => {
+    await expect(
+      runSupervised(
+        process.execPath,
+        ["-e", 'console.log("progress"); setInterval(() => {}, 1000)'],
+        {
+          ...config(undefined, 6000),
+          measuredProgress: {
+            readLine: () => 40,
+            publish: async () => {
+              throw new Error("lease lost");
+            },
+          },
+        },
+      ),
+    ).rejects.toThrow("lease lost");
+  }, 8000);
   it("bounds execution time", async () => {
     await expect(
       runSupervised(process.execPath, ["-e", script], config(undefined, 100)),

@@ -27,6 +27,7 @@ import {
   verifyBrandExport,
 } from "./export-artifacts.ts";
 import { runSupervised } from "./process-supervisor.ts";
+import { renderProgressReader } from "./render-progress.ts";
 
 const run = promisify(execFile);
 const digest = (text: string) =>
@@ -41,6 +42,7 @@ export type BrandAttemptOptions = {
   ffprobePath: string;
   renderConcurrency: number;
   signal: AbortSignal;
+  progress?: (value: number) => Promise<void>;
 };
 
 // Trusted caller supplies a fresh, unpublished attempt path. This function
@@ -167,8 +169,21 @@ export async function prepareBrandExport(
           ? ["--browser-executable=" + process.env.REMOTION_BROWSER_EXECUTABLE]
           : []),
       ],
-      { cwd: root, signal, timeoutMs: deadlines.renderMs },
+      {
+        cwd: root,
+        signal,
+        timeoutMs: deadlines.renderMs,
+        ...(options.progress
+          ? {
+              measuredProgress: {
+                readLine: renderProgressReader([plan.durationInFrames]),
+                publish: options.progress,
+              },
+            }
+          : {}),
+      },
     );
+    await options.progress?.(90);
     const renderElapsedMs = Math.round(performance.now() - started);
     const probe = await run(
       options.ffprobePath,

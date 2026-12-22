@@ -25,6 +25,8 @@ import {
   AutomaticChoreographyError,
 } from "./measured-choreography.ts";
 import { runSupervised } from "./process-supervisor.ts";
+import { renderProgressReader } from "./render-progress.ts";
+import { partitionModularManifest } from "../../cli/src/modular-render.ts";
 import { prepareAutomaticNarration } from "./automatic-narration-preparation.ts";
 import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
 import {
@@ -1450,9 +1452,20 @@ export function productionHandlers(service: WorkflowService): Handlers {
             cwd: resolve(root, "apps", "worker"),
             signal,
             timeoutMs: masteredRenderSupervisionMs(manifest.durationInFrames),
+            measuredProgress: {
+              readLine: renderProgressReader(
+                mode === "modular"
+                  ? partitionModularManifest(manifest).episodes.map(
+                      ({ manifest: episode }) => episode.durationInFrames,
+                    )
+                  : [manifest.durationInFrames],
+              ),
+              publish: progress,
+            },
           },
         );
         signal.throwIfAborted();
+        await progress(90);
         const output = resolve(
           directory,
           "narrated-exports",

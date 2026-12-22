@@ -57,7 +57,8 @@ process.stdin.resume();
 try {
   child = spawn(executable, args, {
     detached: true,
-    stdio: "ignore",
+    // The parent opts into a stdout pipe only for measured progress.
+    stdio: ["ignore", process.stdout, "ignore"],
     shell: false,
   });
   child.once("error", () => void finish(1));

@@ -448,6 +448,75 @@ describe("shared semantic comparison across mixed numbers and words", () => {
   });
 });
 
+describe("protected fold multiplier equivalence", () => {
+  it("reconciles the observed Michael cache versus replica transcript", () => {
+    const script =
+      "Suppose the remote miss takes one hundred milliseconds. The local replica takes one millisecond. That's a hundredfold latency difference in this hypothetical example.";
+    // The production transcript is known; cue boundaries here are reconstructed.
+    const { source, record } = fixture(
+      script,
+      [
+        "Suppose the remote miss takes 100 milliseconds.",
+        "The local replica takes one millisecond.",
+        "That's a 100-fold latency difference in this hypothetical example.",
+      ],
+      [0, 4000, 8000, 14000],
+    );
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.corrected.cues.map((cue) => cue.text).join(" ")).toBe(script);
+    expect(
+      result.corrected.cues.map(({ id, startMs, endMs }) => ({
+        id,
+        startMs,
+        endMs,
+      })),
+    ).toEqual(
+      before.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+    );
+    expect(result.raw).toEqual(before);
+    expect(record).toEqual(before);
+    expect(result.editDistance).toBe(0);
+    expect(result.timingChanged).toBe(false);
+    expect(result.reviewRequired).toBe(true);
+  });
+
+  it.each([
+    ["hundredfold", "100-fold"],
+    ["hundred-fold", "100fold"],
+    ["100-fold", "hundredfold"],
+    ["twofold", "2-fold"],
+    ["tenfold", "10fold"],
+    ["thousandfold", "1000-fold"],
+  ])("aligns exact multiplier spelling %s / %s", (approved, recognized) => {
+    const script = `That is a ${approved} latency difference.`;
+    const { source, record } = fixture(script, [
+      `That is a ${recognized} latency difference.`,
+    ]);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.corrected.cues[0]?.text).toBe(script);
+    expect(result.editDistance).toBe(0);
+  });
+
+  it.each([
+    "10-fold",
+    "1000-fold",
+    "hundred",
+    "hundredth",
+    "100",
+    "100%",
+    "-100-fold",
+    "100.0-fold",
+    "not hundredfold",
+  ])("holds a changed or unsupported multiplier: %s", (recognized) => {
+    const { source, record } = fixture(
+      "That is a hundredfold latency difference.",
+      [`That is a ${recognized} latency difference.`],
+    );
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+  });
+});
+
 describe("directional networking homophone equivalence", () => {
   it.each([
     "A typical layer four balancer picks a destination.",

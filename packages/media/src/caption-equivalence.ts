@@ -143,6 +143,27 @@ export function captionEquivalence(text: string) {
     const word = words[i]!;
     if (word === "http" && /^[23]\.0$/.test(words[i + 1] ?? ""))
       words[i + 1] = words[i + 1]!.charAt(0);
+    // A multiplicative factor is not a bare number or a percentage.
+    // Accept only exact positive integer compounds and common spelled forms.
+    const fold = /^(.+?)-?fold$/.exec(word);
+    if (fold) {
+      const stem = fold[1]!;
+      const named = small.indexOf(stem);
+      const magnitude = /^[1-9]\d{0,8}$/.test(stem)
+        ? Number(stem)
+        : named > 0
+          ? named
+          : stem === "hundred"
+            ? 100
+            : scale(stem) ||
+              (tens.indexOf(stem) >= 2 ? tens.indexOf(stem) * 10 : 0);
+      if (magnitude > 0) {
+        protectedToken("fold:" + magnitude);
+        numberTokens++;
+        i++;
+        continue;
+      }
+    }
     const decimal = /^(0|[1-9]\d{0,8})\.(\d{1,6})$/.exec(word);
     if (decimal) {
       protectedToken("decimal:" + decimal[1] + "." + decimal[2]);

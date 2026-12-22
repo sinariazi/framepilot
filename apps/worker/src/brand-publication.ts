@@ -101,6 +101,7 @@ export function brandRenderHandler(
       ...options,
       directory: paths.pending,
       signal,
+      progress,
     });
     signal.throwIfAborted();
     await progress(95);
