@@ -169,3 +169,7 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 - Original contextual artwork v1: additive pinned, role-eligible original actor illustrations for existing v2 authored treatments; historical catalogs unchanged. See [contextual artwork](contextual-artwork.md). Native fixture renders qualified in both orientations; 228/228 tests passed. Real-film editorial acceptance remains pending.
 
 - Foreground composition v1: explicit shared opt-in on guided routed flow and integrated instructional v2-artwork scenes. Larger open actors, protected artwork/inventory regions and closer portrait evidence, unchanged semantic routes and measured windows. 243 cumulative source tests and both measured manifest orientations passed; native rendering qualified; actual narrated editorial gate pending. See [boundary audit](foreground-composition.md).
+
+## Natural narration improvement (pending)
+
+Existing shared narration remains unchanged. See [qualification contract](narration-quality.md) for selectable natural male voice, local benchmarking, provenance and compatibility gates. Not implemented or deployed.
