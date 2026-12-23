@@ -20,7 +20,7 @@ Apply with the approved immutable editorial style when available, the fresh chan
 ## Timing, sound and delivery
 
 - Long essays: landscape 1920×1080 at 30 fps, roughly 10–15 minutes as a plan; Shorts: portrait 1080×1920 at 30 fps, approximately 45–60 seconds. Duration is measured after natural speech, not forced by tempo or padding. Compose portrait independently for phone-scale viewing.
-- Proposed narrator Michael at 1.0x, subject to owner listening and illustrated-policy qualification. No cloning, silent fallback or inheritance from another channel. Preserve the approved transcript, raw recognition, measured cue IDs/timestamps, protected meaning and motion anchors through shared caption reconciliation.
+- Owner selected narrator Michael at 1.0x; actual listening and illustrated-policy qualification remain pending. No cloning, silent fallback or inheritance from another channel. Preserve the approved transcript, raw recognition, measured cue IDs/timestamps, protected meaning and motion anchors through shared caption reconciliation.
 - Keep dialogue/speech hypothetical when characters are fictional; no unsupported lip sync, sound effects or background music. Use an approved cleared asset only when a compatible mix is supported. Preserve clean voice and legible high-contrast captions in the safe area.
 - Review actual full export with sound and phone-size view: hook, actor continuity, visible causal beats, comedic timing, factual precision, captions, scene variety, final payoff, no clipping or unreadable labels. Fixture success is not editorial approval.
 

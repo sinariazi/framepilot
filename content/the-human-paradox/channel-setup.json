@@ -1,5 +1,5 @@
 {
-  "status": "registered-style-review-pending",
+  "status": "editorial-style-approved-save-pending",
   "channelId": "the-human-paradox",
   "displayName": "The Human Paradox",
   "themeRequests": [
@@ -14,7 +14,7 @@
   "voice": {
     "preferredCandidate": "am_michael",
     "speed": 1,
-    "status": "listening and compatible authored illustrated profile qualification pending; no inheritance from another channel"
+    "status": "Owner selected 2026-12-23; actual illustrated workflow compatibility and listening pending; no inheritance or fallback"
   },
   "provenance": {
     "bootstrapExportedAt": "2026-12-23T14:00:55.465Z",
@@ -31,7 +31,17 @@
       "reportedReadbackSource": "13a1b4c135adfb34b0935dddb663d61cdaef14a7",
       "readbackStatus": "VERIFIED",
       "exportStatus": "missing style; export succeeded with absent supplemental guide warning",
-      "freshContextReview": "pending uploaded export"
+      "freshContextReview": "verified exact channel/theme and canonical artwork/wire/authoring guidance; editorial style missing before approval"
+    },
+    "postRegistrationContext": {
+      "exportedAt": "2026-12-23T14:16:10.137Z",
+      "sourceRevision": "ff56b94fc2bd79c5de4f56feddde3401d5cffc87",
+      "artworkCanonicalSha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+      "wireCanonicalSha256": "3f56aaa5310a0dc923bd5596936b27ed18db5e35540197cc537b31d0fa33e30a",
+      "videoPackageCanonicalSha256": "657f0e5a9ea4200583e5097901957fcbe4440b1ffd05ff0a7be907ab5a570aaf",
+      "visualStandardCanonicalSha256": "d59308ec9c7b3763b6d6c5ce6ce92a8ecbc7254f95933debc55e51e5a70e87a1",
+      "editorialStyleStatus": "missing",
+      "activeNativeSource": "not verified by export"
     }
   },
   "persistedChannel": {
@@ -69,5 +79,13 @@
     "sha256": "5796878000d09f395783333429256ebd85728301a97ee998a7649496949eff65",
     "createdAt": "2026-12-23T14:08:22.505Z"
   },
-  "approvedStyle": null
+  "approvedStyle": null,
+  "approvedStyleSource": {
+    "path": "style/channel-style-v1.json",
+    "version": 1,
+    "channelEditVersion": 1,
+    "reviewStatus": "approved",
+    "decisionDate": "2026-12-23",
+    "nativeSave": "pending; expected style head 0"
+  }
 }
