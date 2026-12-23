@@ -1,5 +1,5 @@
 {
-  "status": "proposed",
+  "status": "registered-style-review-pending",
   "channelId": "the-human-paradox",
   "displayName": "The Human Paradox",
   "themeRequests": [
@@ -26,9 +26,48 @@
     ],
     "editorialStyleSchemaInstalled": true,
     "ledgerHead": 28,
-    "activeNativeSource": "not verified by bootstrap"
+    "activeNativeSource": "not verified by bootstrap",
+    "registration": {
+      "reportedReadbackSource": "13a1b4c135adfb34b0935dddb663d61cdaef14a7",
+      "readbackStatus": "VERIFIED",
+      "exportStatus": "missing style; export succeeded with absent supplemental guide warning",
+      "freshContextReview": "pending uploaded export"
+    }
   },
-  "persistedChannel": null,
-  "persistedTheme": null,
+  "persistedChannel": {
+    "channel": {
+      "schemaVersion": 1,
+      "id": "the-human-paradox",
+      "name": "The Human Paradox",
+      "themes": [
+        {
+          "presetId": "the-human-paradox-editorial",
+          "presetVersion": 1,
+          "sha256": "5796878000d09f395783333429256ebd85728301a97ee998a7649496949eff65"
+        }
+      ],
+      "defaultPresetId": "the-human-paradox-editorial"
+    },
+    "editVersion": 1
+  },
+  "persistedTheme": {
+    "preset": {
+      "schemaVersion": 1,
+      "nativeWorkflow": 1,
+      "revision": 1,
+      "theme": {
+        "schemaVersion": 1,
+        "id": "the-human-paradox-editorial",
+        "name": "The Human Paradox — Editorial Storybook",
+        "background": "#F3E9D7",
+        "foreground": "#292D32",
+        "accent": "#BB6750",
+        "font": "sans",
+        "visualStyle": "psychology-cartoon-v1"
+      }
+    },
+    "sha256": "5796878000d09f395783333429256ebd85728301a97ee998a7649496949eff65",
+    "createdAt": "2026-12-23T14:08:22.505Z"
+  },
   "approvedStyle": null
 }
