@@ -38,7 +38,7 @@ The default externally authored workflow does not ask Ollama to rewrite creative
 - Match treatments to meaning: routed/guided flow for transport and arrival; layered/persistent/adaptive connected mechanism for state, blocking and continuity; unit stack/chart/comparison for evidence; readable statements and inert code for definitions and implementation; integrated diagram plus code when mutually explanatory. Foreground framing is an explicit opt-in on compatible guided flow and integrated instructional contracts, not a universal camera. See docs/foreground-composition.md, docs/connected-mechanism.md and the current wire schema.
 - Art-direct in executable scene data: subject hierarchy, native layout, protected paths, distinct causal beats, stable actor IDs, meaningful movement, matched phrase anchors, readable code/labels, sufficient complete-code reading time, caption space and final payoff. Never invent measured timings or arbitrary coordinates. Keep adjacent continuous actor identity, actual state and layout.
 - Use seven files: research.md, narration.md, scene-direction.json, artwork-selection.json, animation-direction.json, storyboard.json, authoring-receipt.json. Storyboard and persisted approved revision control rendering; reconcile all sidecars after edits. Record exact style/theme, source, inventory/wire digests, payload hashes, plan and validation limits. Publishing text stays in chat.
-- The canonical worker owns Kokoro speech, Whisper alignment and reconciliation, measured phase choreography, final manifest, layout, preview, export and standard/modular mastering. Use actual measured output for timing and conclusions. For Systems of Tomorrow, owner-selected Michael at 1.0× is the prospective narrator; read docs/narration-quality.md for the source-bound calibration and integration gate. Do not import a new production using an unsupported voice or reuse Sarah's calibration. Preserve prior approved revisions, audit voice/profile identity on the saved revision, and listen to the actual mastered export before publication.
+- The canonical worker owns Kokoro speech, Whisper alignment and reconciliation, measured phase choreography, final manifest, layout, preview, export and standard/modular mastering. Use actual measured output for timing and conclusions. For Systems of Tomorrow, the owner-selected narrator for new ordinary authored English videos is Kokoro Michael (`am_michael`, 1.0×), using explicit `authoredPacingProfileId: "kokoro-am-michael-en-us-1.0-authored-v1"` and verified opt-in. The native adapter/API integration has passed and a real Short has been measured; read docs/narration-quality.md for exact evidence and limitations. Do not assume the saved channel default has changed, reuse Sarah's calibration, or extend Michael to legacy brand/automatic generation. Other channels select their own voice. Preserve prior approved revisions, audit voice/profile identity on the saved revision, and listen to the actual mastered export before publication.
 
 ## 4. Native production and successor procedure
 
@@ -65,3 +65,93 @@ Classify defects by root cause: story/claims/wording/asset choice/shot direction
 An editorial acceptance record identifies exact project/revision/export, source/runtime, reviewed playback scope, facts/rights/audio status, observed defects with timecodes and owner's decision. No guarantee of perfect quality, retention or freedom from future defects. Record the actionable next step in existing todo/scoped docs with evidence rather than adding redundant task lists.
 
 Before authoring, review recent packages for repetitive composition and use the topic-led selection and motivated-camera audit in docs/visual-authoring-workflow.md. Prefer action-only motion if verified by fresh wire/runtime; preserve old manifests and avoid automatic phase zoom. Do not confuse a consistent channel visual identity with repeated shot templates.
+
+## 6. Reproducible operator checklist (new channel to final delivery)
+
+Start at the first missing gate, not necessarily step 1. Never presume access to the owner's Mac from the cloud. Use connector readback or ask for one consolidated terminal result when a Mac-only fact is required.
+
+### A. Channel onboarding and context
+
+1. Ask only for the missing creative brief: channel identity, audience/language, content promise, intended short/long formats, references and voice preference. Research original direction, not a reconstruction of another creator. If the owner requests channel setup only, do not invent a video.
+2. On clean current source, use `pnpm --filter @framepilot/storage channel:authoring bootstrap NEW_CHANNEL_ID` for a new ID, or `pnpm --filter @framepilot/storage channel:authoring export CHANNEL_ID` for an existing channel. Bootstrap is read-only. Check slug uniqueness and existing channel/theme roster. Follow the style consultant's current canonical API create/style-save workflow; persist and read back actual channel, theme and immutable reviewed style. No fabricated IDs, no direct SQL, no overwriting previous styles. Save channel-specific onboarding/style and video-package rules under `content/<channel-id>/` as specified by that skill.
+3. Require the exact three exported files: context.json, artwork-inventory.json, storyboard-wire-schema.json. Verify canonical digests using the current exporter/receipt contract, role eligibility, theme reference, channel ID, approved style version, accepted capability and source identity. A style approval is not proof every treatment is rendered or that active processes are current. Do not import an unapproved style or unsupported essential treatment.
+4. Choose the most suitable qualified native capability for that channel. Technical comparisons, traces, state boards, charts, records, code and text are available only in the supported wire modes; human narrative may require original character, environment, event, continuity and sound direction instead. Do not transplant Systems of Tomorrow's visual templates, narrator, theme or editorial assumptions into another channel. If an essential treatment is unsupported, report the gap; either redesign within supported contracts with owner agreement or qualify a reusable shared capability once. Do not start a parallel production engine.
+
+### B. Native runtime preflight
+
+On the Mac, in a clean/current checkout for an ordinary supported video, collect:
+```bash
+cd ~/Projects/framepilot
+git status --short
+git log -1 --oneline
+docker compose ps
+docker exec framepilot-db-1 psql -X -U framepilot -d framepilot -Atc \
+  "SELECT count(*) FROM jobs WHERE status IN ('queued','running');"
+python3 -B scripts/host-resource-manager.py --check
+ollama ps
+ps -ax -o pid,etime,command | grep -E '[t]sx src/index.ts|[n]ext dev|[n]ext-server' || true
+curl -fsS http://127.0.0.1:3000/api/health | python3 -m json.tool
+```
+Respect the host readiness result, disk/memory/swap and one-heavy-job limit. A degraded memory reading is an advisory to investigate; neither free disk nor a healthy endpoint guarantees capacity. If native processes are stale and jobs are idle, stop the old terminals normally; keep PostgreSQL running. Verify port 3000 and one native Studio/Worker pair; never start both Docker app services and native apps against the same DB. Use actual current settings from docs/local-operation.md; the following is the qualified local authored Michael launch shape, not a universal non-Michael configuration:
+```bash
+# Studio terminal
+cd ~/Projects/framepilot
+FRAMEPILOT_ENABLE_CREATOR_WORKFLOW=1 \
+FRAMEPILOT_ENABLE_CALIBRATED_PACING=1 \
+FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 \
+FRAMEPILOT_ENABLE_HOSTED_GENERATION=0 \
+FRAMEPILOT_ENABLE_HOSTED_RECOVERY=0 \
+FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0 \
+caffeinate -i pnpm dev
+```
+```bash
+# Worker terminal
+cd ~/Projects/framepilot
+FRAMEPILOT_ENABLE_CREATOR_WORKFLOW=1 \
+FRAMEPILOT_ENABLE_CALIBRATED_PACING=1 \
+FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 \
+FRAMEPILOT_ENABLE_HOSTED_GENERATION=0 \
+FRAMEPILOT_ENABLE_HOSTED_RECOVERY=0 \
+FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0 \
+FRAMEPILOT_HOST_RESOURCES=1 \
+REMOTION_BROWSER_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+KOKORO_PYTHON_PATH="$PWD/models/kokoro/.venv/bin/python" \
+caffeinate -i pnpm dev:worker
+```
+Verify readiness, exact source and feature flags; clean context export with the same opt-in when applicable: `FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 pnpm --filter @framepilot/storage channel:authoring export CHANNEL_ID`. A CLI flag alone does not establish active Studio/Worker parity. No paid/hosted generation or recovery.
+
+### C. Author and seal the seven-file package
+
+- Establish topic, truthful hook, question, decision/payoff and intended audience/format. Research primary evidence, date, limits and citations; mark constructed examples, numbers and fictional cases as illustrative. Never use an unsupported benchmark as a title claim. For long-form plan chapters with distinct learning goals, bridges and one coherent narrative, not concatenated repetitive Shorts. For Shorts, prioritize immediate readable subject and one question resolved. Use a relevant end question when it helps discussion, not mandatory filler.
+- Native complete ordinary English authored path: prefer exact `authored-native-artwork-v2` where the fresh wire/context supports it, including 5–1200-second mixed-visual channel/standalone imports. Historical automatic duration ranges and legacy documentary/brand policies are not a restriction to impose on a supported native authored video, nor can native support be extrapolated to other policies. Read schema limits each time.
+- Select varied topic-specific compositions and compatible exact artwork, semantic state and actions. Use action-only and initial actor context when supported; deliberate focus only to reveal a specific detail. No repetitive cross-video storyboard/template or gratuitous repeated zoom. Keep stable actors across cuts, reveal tokens only on measured causal beat, clear routes and unobstructed labels, purposeful foreground, readable evidence/code with sufficient hold, caption-safe hierarchy. Use native types/props and phrase anchors, not sidecar-only wishes, invented artwork IDs or timecodes. Use static holds when action is unnecessary. Preserve historical modes.
+- Use current `packages/ai/src/pacing.ts` profile and `Intl.Segmenter("en",{granularity:"word"})` word-like count. Plan meaningful scene speech against measured voice rate, allowing current canonical inter-scene pauses (0.25 s nonfinal in current contract). Michael's 158-word independent holdout took 82.574 s; the first real 111-word six-scene Short exported at 49.267 s, so roughly 135 words is a planning estimate for a comparable 60 s Short, not a guaranteed universal rate. Long-form use representative passages and chapter budgets, then measure; do not force arbitrary speech speed, silence or fixed duration. Maintain exact on-screen notation separately from pronounceable narration; test difficult numeric/technical phrases. Retain protected quantities, units, negations and meaning.
+- Build the seven named files only. Exact storyboard is the executable truth; narration copy, per-scene direction, selected relevant artwork, executable motion and research must agree with it. Validate every scene: unique IDs, actual graph/actor/token relationships, ordered nonoverlapping spoken anchors, continuity, required/allowed fields, all scene budgets and exact planned total, correct orientation, profile, approved theme/style, visual variety and factual provenance. Receipt records exact current source and exported context/style/theme identifiers and digests, exact six other file byte hashes (as specified by existing receipt contract), checks actually executed and pending gates. Do not claim a cloud JSON check is native TypeScript schema validation.
+- Format intended files before computing hashes; ensure exactly one terminal newline, especially Markdown. Inspect new files as well as tracked diffs: stage only the intended package, run `git diff --cached --check` (which includes new files), and check Prettier when applicable. Recompute receipt hashes after any formatting or narration/scene edit; verify hashes again before delivery. No blank line at EOF. Never commit generated media, temporary evidence, Next dev's generated types, credentials, or unrelated changes.
+- Exact local schema gate (replace package path with the actual one):
+```bash
+node --experimental-strip-types --input-type=module <<'JS'
+import {readFileSync} from "node:fs";
+import {CreateNativeVideoRequestSchema} from "./packages/schemas/src/creator-native-theme.ts";
+const request = CreateNativeVideoRequestSchema.parse(
+  JSON.parse(readFileSync("content/CHANNEL/VIDEO/storyboard.json", "utf8"))
+);
+console.log("Storyboard validation: PASSED");
+JS
+```
+Additionally assert requested duration sum, exact selected profile, voice binding and board/brief consistency. Deliver an actual path/commit or validated package and single safe Mac command. Commit content separately from engineering, directly on main, verify remote readback; use the owner's current push authorization. Do not overwrite or reset dirty source; on a failed check, repair precisely and revalidate. No duplicate package/import if state already exists.
+
+### D. Import, prepare, review and render
+
+- For a new video, `python3 -B scripts/import-authored-storyboard.py content/CHANNEL/VIDEO/storyboard.json --create`. The helper checks existing title/identity and exact readback, not unconditional replacement. Use returned URL and verify correct project/revision, draft, scene count, planned duration, no generation job, no paid inference, saved native theme and profile. For an approved existing revision, preserve it and use fork/edit/readback, never import a duplicate.
+- For a successor API operation, read `GET /api/v1/revisions/{id}`; envelope carries sourceRevisionId/editVersion/narrationSettings/authoredPacingProfileId, nested revision carries id/projectId/status/brief/storyboard (inspect actual schema/response; never guess). Use canonical `POST /api/v1/revisions/{parent}/fork` and `PATCH /api/v1/revisions/{draft}` with expectedVersion and storyboard. Check exact saved board, intended parent/project, draft state and voice/profile. Do not fork repeatedly on an assertion failure; inspect what already persisted.
+- In ordinary Studio the owner reviews Script, checks narration/visual properties/facts, approves saved version; then clicks Media preparation. Kokoro synthesizes, Whisper aligns/reconciles; worker freezes measured timeline/manifest and measured phrase choreography. Verify selected voice and actual audio/cues and measured duration. On HOLD compare approved narration to raw captions and listen to saved scene audio. For equivalent written/spoken multiplier (hundredfold/100-fold) use qualified shared normalization; wrong magnitude/units/negation or insufficient alignment remains HOLD. Preserve raw evidence, retry same revision with valid checkpoints after a shared fix; fork only when script/creative data changes. Never bypass or auto-approve.
+- Preview actual measured timeline, then normal Export. Render progress reports measured supervised progress, not invented percentages; if stuck inspect actual worker logs, job status/phase, failure, resource pressure and source identity before retrying. Do not rerun an already completed job or kill active processes. Reuse normal standard/modular render/mastering; no separate video engine or manually concatenating sections outside canonical contract. Long-form actual render capability, disk/memory and editorial acceptance still need evidence for that cut.
+- Review exact downloaded final MP4: `python3 -B scripts/review-authored-export.py "/actual/path/video.mp4"`. It probes H.264/AAC, resolution, decode, duration, SHA-256 and one-per-second phone-width frames; it is not editorial approval. Watch the entire clip and listen to actual audio. Inspect opening, scene boundaries, motion start/mid/end, response/actor visibility, code/graph hierarchy, captions, sound, silence/pauses, factual relevance, rights, final payoff. Compare actual manifest against approved script and output orientation. If any element fails, route via section 5, preserve original, only correct affected shared boundary or data successor. Reuse actual reviewed evidence for unchanged cut, never approve a different hash based on prior fixtures.
+- Record exact source/runtime, channel/project/revision, export hash, actual duration/resolution, reviewed scope, audio/caption/factual/rights status, any timecoded defect, and owner decision. No false promise of perfection or guarantee of future retention. After a successful render, return actual evidence and the next required owner action; do not requalify unchanged engine or repeat every test on each video.
+
+### E. Delivery, scheduling and next channel
+
+Use the publishing skill for every requested video. In chat deliver truthful title and alternatives, description, relevant keywords/tags/hashtags, pinned question/comment, playlist, upload settings and proposed scheduling (timezone explicit, actual existing queue checked). Chapter timestamps only from actual measured cut; no fabricated metrics or claims. Draft packaging is provisional. No thumbnails or eighth production file. Publication/scheduling requires explicit owner authorization and the exact reviewed cut/metadata/settings; verify actual scheduled or published state, not just an API submission. Review actual analytics at comparable time windows (engaged views, retention/first seconds, swiped away, comments and subscribers where available); treat small sample comparison as a hypothesis. Carry durable channel-specific findings into the style/video-package conventions only when justified, without rewriting historical approvals.
+
+For the next channel, read these same four skills, the current repo and fresh channel bootstrap; decide the channel's own identity/voice and capability fit. Do not assume a prior technical video acceptance proves another genre is supported. Preserve previous content/media, use the same runtime and review gates, and continue at the first missing gate. Do not require old chat, stored memory, or recurring engineering batches for supported content.
