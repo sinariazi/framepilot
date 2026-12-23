@@ -141,3 +141,39 @@ audio and raw-caption checkpoints where available.
 Michael remains the selected narration voice for the
 authored production profile. Do not switch voices to
 work around caption reconciliation defects.
+
+## Measured cross-cue lexical compounds (script-reconcile-v5)
+
+Actual 12-minute Monolith vs. Microservices production (revision
+`3ba569d6-0713-401c-a8ee-020f1b836460`, scene `mono-long-20`) stopped
+after all 29 raw media checkpoints were stored. Whisper split the approved
+word “follow-up” at 4620 ms into “follow” / “up actions.”, and also joined
+“A saga” and misrecognized “a compensating”. The old whole-word alignment
+could not allocate the approved word to two fixed cues.
+
+The shared reconciler tries its existing path first. Only if no full
+alignment exists may it try a bounded alternate tokenization for an
+approved alphabetic hyphenated compound with an exact matching adjacent
+raw cue boundary. It retains the hyphen on the first cue and preserves
+the second fragment in the next cue. Raw recognition, measured cue IDs
+and times, narration and WAV identity, uniqueness, protected semantic
+tokens, edit limits and phrase-anchor gates remain intact. No general
+word-splitting, relaxed similarity, numeric/negation exceptions, invented
+word timings or channel/topic/voice-specific override. Existing ordinary
+alignment versions and historical rendered artifacts remain unchanged.
+The v5 path is shared by eligible English reconciliation in authored
+shorts, documentaries and other channels; it does not change eligibility
+or claim multilingual or arbitrary provider support.
+
+Source evidence: exact nine reported raw cues (0–23880 ms, 24135 ms
+audio duration), narration hash, actual record identity, shared batch
+review and anchor checks; unrelated lexical compound and protected
+semantic HOLD regressions. 128 caption reconciliation/phrasing tests
+passed in the isolated source workspace, as did media typecheck. The
+actual WAV was not available for listening or checksum verification.
+Native Mac qualification and the real 29-scene retry/export remain
+pending. Retry the existing approved revision through normal media
+preparation; preserve checkpoints and verify their identity, then inspect
+the actual output. Never edit stored raw caption rows or regenerate a
+film to work around this false HOLD. Genuine recognition mismatches
+remain reviewable HOLDs.

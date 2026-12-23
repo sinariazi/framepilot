@@ -101,3 +101,7 @@ audio and raw-caption checkpoints where available.
 Michael remains the selected narration voice for the
 authored production profile. Do not switch voices to
 work around caption reconciliation defects.
+
+## Cross-cue reconciliation
+
+The shared English caption reconciler now has a bounded v5 lexical compound boundary path for exact raw cue splits. See [caption alignment](caption-alignment.md#measured-cross-cue-lexical-compounds-script-reconcile-v5) for the actual long-form failure, source evidence, safeguards and pending native retry. No narration model, speed, profile, stored audio or timing change is involved. Keep the existing approved revision and retain the original measured checkpoints.

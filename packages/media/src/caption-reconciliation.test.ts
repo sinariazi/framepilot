@@ -743,3 +743,191 @@ it("reconciles an authored takeaway without changing raw cache-short cue timings
   );
   expect(record).toEqual(before);
 });
+
+describe("measured lexical compound boundaries", () => {
+  it("reconciles all nine actual monolith long scene 20 cues without changing their timing", () => {
+    const script =
+      "A saga organizes a workflow into local transactions and follow-up actions. An orchestrator can record which step has completed and decide what to do next. Another design lets services react to events, with no central workflow coordinator. Neither is a magic rollback: a compensating action has its own business meaning and failure behavior.";
+    const { source, record } = fixture(
+      script,
+      [
+        "Asaga organizes a workflow into local transactions and follow",
+        "up actions.",
+        "An orchestrator can record which step has completed and decide",
+        "what to do next.",
+        "Another design lets services react to events with no central",
+        "workflow coordinator.",
+        "Neither is a magic rollback.",
+        "Accompensating action has its own business meaning and failure",
+        "behavior.",
+      ],
+      [0, 4620, 5680, 9570, 11120, 15110, 17120, 19520, 23190, 23880],
+    );
+    // Exact reported record identity; no WAV was available in this test.
+    source.sceneId = record.sceneId = "mono-long-20";
+    source.asset.id = record.audioAssetId =
+      "0032d3b5-b036-43bd-a4a3-445714fc17e1";
+    source.asset.sha256 = record.audioSha256 =
+      "f5c1f40891299bbe41afd2c188eb4786485d57112ab4bf2cb3fb47214ce358ec";
+    source.asset.durationMs = 24135;
+    record.audioDurationMs = 24135;
+    source.language = record.language = "en";
+    expect(source.narrationHash).toBe(
+      "b6c5b228f4d3d4641e5984999ebadadd6349047382677cfabf708e88dabe5dfb",
+    );
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.version).toBe("script-reconcile-v5");
+    expect(result.raw).toEqual(before);
+    expect(record).toEqual(before);
+    expect(
+      result.corrected.cues.map(({ id, startMs, endMs }) => ({
+        id,
+        startMs,
+        endMs,
+      })),
+    ).toEqual(
+      before.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+    );
+    expect(result.corrected.cues[0]?.text).toBe(
+      "A saga organizes a workflow into local transactions and follow-",
+    );
+    expect(result.corrected.cues[1]?.text).toBe("up actions.");
+    expect(
+      result.corrected.cues
+        .map((c) => c.text)
+        .join(" ")
+        .replace("follow- up", "follow-up"),
+    ).toBe(script);
+    expect(result.timingChanged).toBe(false);
+    expect(result.reviewRequired).toBe(true);
+    const reviewed = reviewMeasuredCaptionBatch(
+      [
+        {
+          scene: {
+            id: source.sceneId,
+            type: "quote",
+            narration: script,
+          } as Scene,
+          sceneIndex: 20,
+          source,
+          record,
+        },
+      ],
+      true,
+    )[0]!.result;
+    expect(reviewed.status).toBe("ready");
+    if (reviewed.status !== "ready") throw Error(reviewed.issue.reason);
+    expect(reviewed.reconciliation?.corrected.cues).toEqual(
+      result.corrected.cues,
+    );
+    expect(record).toEqual(before);
+    expect(
+      resolveCaptionAnchors(result.corrected.cues, [
+        {
+          type: "highlight",
+          nodeId: "order",
+          phrase:
+            "An orchestrator can record which step has completed and decide what to do next.",
+        },
+        {
+          type: "highlight",
+          nodeId: "order",
+          phrase:
+            "Another design lets services react to events, with no central workflow coordinator.",
+        },
+      ]),
+    ).toEqual([
+      {
+        type: "highlight",
+        nodeId: "order",
+        startCaptionId: "cue-3",
+        endCaptionId: "cue-4",
+      },
+      {
+        type: "highlight",
+        nodeId: "order",
+        startCaptionId: "cue-5",
+        endCaptionId: "cue-6",
+      },
+    ]);
+  });
+});
+
+describe("shared cross-cue compound safety", () => {
+  it.each([
+    [
+      "A long-term plan builds trust.",
+      ["A long", "term plan builds trust."],
+      ["A long-", "term plan builds trust."],
+    ],
+    [
+      "Practice real-time feedback today.",
+      ["Practice real", "time feedback today."],
+      ["Practice real-", "time feedback today."],
+    ],
+    [
+      "Build a long-term plan for twenty people.",
+      ["Build a long", "term plan for 20 people."],
+      ["Build a long-", "term plan for twenty people."],
+    ],
+    [
+      "Make a follow-up visit and a long-term plan.",
+      ["Make a follow", "up visit and a long", "term plan."],
+      ["Make a follow-", "up visit and a long-", "term plan."],
+    ],
+  ] as const)(
+    "reconciles an exact lexical split independently of topic: %s",
+    (script, raw, expected) => {
+      const { source, record } = fixture(script, [...raw]);
+      const before = structuredClone(record);
+      const result = reconcileCaptionRecord(record, source);
+      expect(result.version).toBe("script-reconcile-v5");
+      expect(result.corrected.cues.map((c) => c.text)).toEqual([...expected]);
+      expect(result.raw).toEqual(before);
+      expect(
+        result.corrected.cues.map((c) => [c.id, c.startMs, c.endMs]),
+      ).toEqual(before.cues.map((c) => [c.id, c.startMs, c.endMs]));
+      expect(
+        resolveCaptionAnchors(result.corrected.cues, [
+          { type: "highlight", nodeId: "subject", phrase: script },
+        ]),
+      ).toEqual([
+        {
+          type: "highlight",
+          nodeId: "subject",
+          startCaptionId: "cue-1",
+          endCaptionId: "cue-" + raw.length,
+        },
+      ]);
+    },
+  );
+  it("preserves the original version for an unsplit compound", () => {
+    const { source, record } = fixture("A long-term plan builds trust.", [
+      "A long term plan builds trust.",
+    ]);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.version).toBe("script-reconcile-v1");
+    expect(result.corrected.cues[0]?.text).toBe(source.transcript);
+  });
+  it.each([
+    ["A long-term plan builds trust.", ["A long", "range plan builds trust."]],
+    ["A long-term plan is not safe.", ["A long", "term plan is safe."]],
+    [
+      "Build a long-term plan for twenty people.",
+      ["Build a long", "term plan for 21 people."],
+    ],
+    ["Wait twenty-five seconds.", ["Wait twenty", "five seconds."]],
+    ["The not-ready system waits.", ["The not", "ready system waits."]],
+    ["Use a 100-fold increase.", ["Use a 100", "fold increase."]],
+    ["A long-term plan builds trust.", ["A long.", "term plan builds trust."]],
+  ] as const)(
+    "retains holds for unsupported or conflicting splits: %s",
+    (script, raw) => {
+      const { source, record } = fixture(script, [...raw]);
+      const before = structuredClone(record);
+      expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+      expect(record).toEqual(before);
+    },
+  );
+});
