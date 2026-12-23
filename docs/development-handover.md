@@ -59,3 +59,29 @@ Audit actual source contracts before modifying application logic.
 Do not bypass cartoon restrictions using a technical theme.
 Do not invent unsupported renderer assets, actions or timestamps.
 Do not start production until the shared import gate is qualified.
+
+## Illustrated integration checkpoint — 2026-12-23
+
+Verified:
+- Native Studio and Worker; Docker PostgreSQL only.
+- Protected Systems of Tomorrow source baseline.
+- Existing TypeScript suite: 2670 passed, 2 skipped.
+- Python suite: 26 passed.
+- Full application typecheck and lint passed before safety patches.
+- Targeted motion regression after safety patches: 54 passed.
+- Existing 48-scene technical documentary compiler passed.
+- Python regression repair committed as 0333e734.
+
+Pending:
+- Illustrated-specific import and duration tests.
+- Deterministic measured character-action compiler.
+- Caption anchor integrity and tamper rejection.
+- Native renderer and Worker integration.
+- Michael narration compatibility and listening review.
+- Existing technical audiovisual equivalence.
+- First actual Human Paradox documentary.
+
+The five illustrated application files remain uncommitted.
+Their local binary patch has been preserved and checksummed.
+Do not deploy the incomplete illustrated production path.
+No additional paid inference authorized.
