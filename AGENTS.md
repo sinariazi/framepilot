@@ -94,3 +94,24 @@ unrelated application source and content remain intact.
 Repository contracts and current source are authoritative;
 conversation memory is supplementary. Record exact commits,
 completed checks, pending work and deployment status at handoff.
+
+## Mandatory development checkpoints
+
+- GitHub main is the durable source of truth for verified implementation.
+- Start every session by checking the branch, source revision,
+  working tree, and existing development handover.
+- Preserve all previously qualified shared production capabilities.
+- Do not introduce channel-specific renderer forks or experimental
+  bypasses for routine production.
+- Commit and push each independently verified milestone before
+  starting the next substantial implementation task.
+- Update docs/development-handover.md at every milestone.
+- Record modified files, test commands, actual results, blockers,
+  remaining tasks, and exact continuation instructions.
+- Distinguish source qualification, native runtime qualification,
+  actual authored production, and editorial/publication approval.
+- Never describe unverified or uncommitted implementation as
+  completed production functionality.
+- Never use paid inference without explicit owner authorization.
+- Preserve historical projects, exports, and immutable revisions.
+- Do not automatically publish or generate thumbnails.

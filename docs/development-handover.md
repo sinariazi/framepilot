@@ -1,0 +1,61 @@
+# FramePilot development handover
+
+## Recovery baseline
+
+- Source revision: 93ec0ca1d3bf5e87eb785e4c9061e0d7f51e93c5
+- Branch: main
+- Local and remote repositories synchronized.
+- Previous Strategy 29 execution workspace unavailable.
+- Reported 177 regression tests cannot currently be reproduced
+  from recovered source.
+- No recovered illustrated implementation is assumed complete.
+
+## Active channel
+
+- Channel: The Human Paradox
+- Theme: the-human-paradox-editorial
+- Visual style: psychology-cartoon-v1
+- Editorial style version: 1
+- Editorial style status: approved
+- Narrator: am_michael
+- Speed: 1.0
+- Actual voice listening approval: pending
+
+## Active production target
+
+Why Smart People Overthink Everything — Even When They Know Better
+
+- Landscape: 1920x1080
+- Frame rate: 30 fps
+- Planned duration: 10–15 minutes
+- Original illustrated storytelling
+- Research-grounded psychological claims
+- Natural narration and measured character reactions
+- No new paid inference
+
+## Remaining implementation
+
+- [ ] Audit existing illustrated composition contracts.
+- [ ] Integrate shared authored illustrated import policy.
+- [ ] Support compatible short and long durations.
+- [ ] Qualify portrait and landscape compositions.
+- [ ] Integrate measured character-action bindings.
+- [ ] Reject invalid or tampered motion bindings.
+- [ ] Preserve character identity and scene continuity.
+- [ ] Qualify explicit Michael narration compatibility.
+- [ ] Verify shared Studio and Worker integration.
+- [ ] Run existing and new regression tests.
+- [ ] Qualify native Mac runtime.
+- [ ] Export updated channel context, artwork and wire schema.
+- [ ] Author the complete seven-file documentary package.
+- [ ] Render actual narrated documentary.
+- [ ] Review complete audiovisual output.
+- [ ] Obtain explicit editorial approval.
+
+## Next action
+
+Audit actual source contracts before modifying application logic.
+
+Do not bypass cartoon restrictions using a technical theme.
+Do not invent unsupported renderer assets, actions or timestamps.
+Do not start production until the shared import gate is qualified.
