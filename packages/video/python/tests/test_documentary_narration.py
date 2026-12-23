@@ -1,14 +1,13 @@
-"""Domain-neutral speech timing and authored psychology cue contract."""
+"""Domain-neutral speech timing and measured narration cue contracts."""
 import json
 from pathlib import Path
-import runpy
 import sys
 import tempfile
 import unittest
 import wave
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from framepilot_video import narration, runtime
+from framepilot_video import narration
 
 
 def wav(path, samples):
@@ -52,16 +51,63 @@ class DocumentaryNarrationTests(unittest.TestCase):
             _,_,cues=narration.assemble_timed_cues(beats,[path],root)
             self.assertEqual(cues[0]["edge"],"route")
 
-    def test_psychology_plan_and_exact_cue_roster(self):
-        module=runpy.run_path(str(runtime.ROOT/"scripts/fp060-psychology-atelier.py"))
-        plan=module["story"]()
-        captions=[c for scene in plan["scenes"] for c in scene["captions"]]
-        self.assertEqual(len(captions),16)
-        cues=[{"beat":i,"caption":caption,"startFrame":i*135,"endFrame":(i+1)*135,
-               "speechStartSample":i*135*800+4800,"speechSamples":94000,
-               "speechEndSample":i*135*800+4800+94000}
-              for i,caption in enumerate(captions)]
-        self.assertEqual(module["validate_cues"](cues,plan),2160)
-        cues[1]["startFrame"]+=1
-        with self.assertRaises(RuntimeError):
-            module["validate_cues"](cues,plan)
+    def test_shared_multi_scene_exact_cue_roster(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            beats = [
+                {"caption": f"Measured narration sentence {i + 1}."}
+                for i in range(16)
+            ]
+            sources = []
+            sample_counts = []
+
+            for i in range(16):
+                source = root / f"speech-{i}.wav"
+                samples = 24000 + i * 800
+                wav(source, samples)
+                sources.append(source)
+                sample_counts.append(samples)
+
+            original = [dict(beat) for beat in beats]
+
+            measured, output, cues = narration.assemble_timed_cues(
+                beats, sources, root
+            )
+
+            self.assertEqual(beats, original)
+            self.assertEqual(len(measured), 16)
+            self.assertEqual(len(cues), 16)
+            self.assertEqual(
+                [cue["caption"] for cue in cues],
+                [beat["caption"] for beat in beats],
+            )
+
+            for i, cue in enumerate(cues):
+                self.assertEqual(
+                    cue["speechEndSample"] - cue["speechStartSample"],
+                    sample_counts[i],
+                )
+                self.assertGreater(
+                    cue["endFrame"], cue["startFrame"]
+                )
+                if i:
+                    self.assertEqual(
+                        cue["startFrame"], cues[i - 1]["endFrame"]
+                    )
+
+            with wave.open(str(output), "rb") as stream:
+                self.assertEqual(stream.getframerate(), 24000)
+                self.assertEqual(stream.getnchannels(), 1)
+                self.assertEqual(stream.getsampwidth(), 2)
+                self.assertEqual(
+                    stream.getnframes(),
+                    cues[-1]["endFrame"] * 800,
+                )
+            self.assertEqual(
+                json.loads((root / "timing.json").read_text()),
+                cues,
+            )
+            self.assertIn(
+                beats[-1]["caption"],
+                (root / "captions.srt").read_text(),
+            )
