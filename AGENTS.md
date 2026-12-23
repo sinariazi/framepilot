@@ -125,8 +125,9 @@ completed checks, pending work and deployment status at handoff.
 - Preserve existing theme versions, artwork, character identities,
   narration profiles, motion bindings and rendering semantics.
 - Do not silently migrate historical projects or frozen manifests.
-- Preserve previous qualified Docker images before deployment.
-- Do not prune protected images, volumes or historical media.
+- Preserve previous qualified native source revisions, dependency
+  lockfiles, runtime configuration and production artifacts.
+- Preserve PostgreSQL volumes, database backups and historical media.
 - Existing technical documentary regression tests must pass before
   integrating new illustrated production functionality.
 - Compare protected production fixtures against the previous
@@ -137,3 +138,17 @@ completed checks, pending work and deployment status at handoff.
   configuration or a separate application fork.
 - Existing publication-ready videos must remain reproducible
   from their frozen production artifacts.
+
+## Native production deployment
+
+- Studio and Worker run natively on macOS.
+- Docker is required only for PostgreSQL.
+- Do not build Studio or Worker Docker images for native production.
+- Obsolete application Docker images are not required rollback artifacts.
+- Preserve qualified source revisions through Git tags.
+- Preserve dependency lockfiles and native runtime compatibility.
+- Preserve database contents, frozen manifests, assets, narration,
+  captions and historical rendered outputs.
+- Do not introduce channel-specific application forks.
+- Qualify all existing channels before deploying shared changes.
+- Do not run destructive database or volume cleanup.
