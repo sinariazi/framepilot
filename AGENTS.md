@@ -115,3 +115,25 @@ completed checks, pending work and deployment status at handoff.
 - Never use paid inference without explicit owner authorization.
 - Preserve historical projects, exports, and immutable revisions.
 - Do not automatically publish or generate thumbnails.
+
+## Mandatory backward compatibility
+
+- Systems of Tomorrow is a protected production channel.
+- New channel capabilities must be additive and explicitly selected
+  through versioned production contracts.
+- Existing technical visual policies must retain their behavior.
+- Preserve existing theme versions, artwork, character identities,
+  narration profiles, motion bindings and rendering semantics.
+- Do not silently migrate historical projects or frozen manifests.
+- Preserve previous qualified Docker images before deployment.
+- Do not prune protected images, volumes or historical media.
+- Existing technical documentary regression tests must pass before
+  integrating new illustrated production functionality.
+- Compare protected production fixtures against the previous
+  source baseline before approving deployment.
+- Source qualification alone does not establish audiovisual
+  equivalence.
+- A new channel must not require changes to existing channel
+  configuration or a separate application fork.
+- Existing publication-ready videos must remain reproducible
+  from their frozen production artifacts.
