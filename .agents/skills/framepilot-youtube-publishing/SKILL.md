@@ -5,6 +5,8 @@ description: Mandatory chat-delivered YouTube upload and discovery package for e
 
 # FramePilot YouTube publishing package
 
+
+**End-to-end authority:** Read `docs/production-handoff.md` sections 1–6, especially the new operator checklist covering channel bootstrap, exact runtime/context, authoring, preflight, import/fork, measured media, export review, delivery and next-channel transition. Use the current repo contracts, not old conversation memory or historical status paragraphs. The global continuity skill includes a bundled copy at `references/production-handoff.md` if repository access is unavailable; retrieve it by name. When available the latest verified repository copy takes precedence. Do not use any other channel’s style/voice by default.
 ## Fresh-conversation recovery
 
 Use `docs/production-handoff.md` for the final evidence and acceptance gates. A draft/silent fixture is not the final cut; reuse the current approved channel and actual narrated export identity. For a successor, refresh existing chat-only packaging against the new measured cut, never duplicate the existing project or upload. Preserve editorial HOLD until the exact export has been reviewed and the owner makes the publication decision. If audio or rights are unverified, state the limitation.
