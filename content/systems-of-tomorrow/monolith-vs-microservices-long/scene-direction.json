@@ -1,0 +1,2213 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "mono-long-01",
+      "chapter": "01 | The release that stops the shop",
+      "treatment": "flow-v2",
+      "title": "One payment fix, one shop release",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "shop",
+            "label": "Shop checkout",
+            "kind": "browser"
+          },
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          },
+          {
+            "id": "dev",
+            "label": "Release pipeline",
+            "kind": "tool"
+          }
+        ],
+        "initialActorIds": [
+          "shop",
+          "app",
+          "dev"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "transfer",
+          "phrase": "A customer is trying to buy a jacket from our fictional online shop.",
+          "summary": "Customer checks out",
+          "note": "Illustrative shop",
+          "from": "shop",
+          "to": "app",
+          "tokenIds": [
+            "buy"
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "A customer is trying to buy a jacket from our fictional online shop.",
+          "summary": "Customer checks out",
+          "note": "Illustrative shop",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "At the same moment, the engineering team has a small payment fix ready to release.",
+          "summary": "Payment change arrives",
+          "note": "One shared release",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "Do we really need to rebuild and release all of that just to fix payments?",
+          "summary": "Where is the boundary?",
+          "note": "One release for all modules",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Where is the boundary?",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-02",
+      "chapter": "01 | The release that stops the shop",
+      "treatment": "typography",
+      "title": "ONE RELEASE OR MANY?",
+      "whyThisComposition": "A brief full-stage typographic cut isolates the decision question rather than creating a redundant diagram.",
+      "initialState": {
+        "actors": [],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "headline": "ONE RELEASE OR MANY?",
+          "subheadline": "Deployment autonomy versus distributed complexity",
+          "animation": "fade-up"
+        }
+      },
+      "beats": [],
+      "visualPayoff": "ONE RELEASE OR MANY?",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-03",
+      "chapter": "02 | What a monolith actually is",
+      "treatment": "flow-v2",
+      "title": "Checkout inside one application",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "shop",
+            "label": "Shop checkout",
+            "kind": "browser"
+          },
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          },
+          {
+            "id": "db",
+            "label": "Shop database",
+            "kind": "database"
+          }
+        ],
+        "initialActorIds": [
+          "shop",
+          "app",
+          "db"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "hold",
+          "phrase": "Start with the shop before the split.",
+          "summary": "One deployable shop",
+          "note": "All core modules within the app"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Start with the shop before the split.",
+          "summary": "One deployable shop",
+          "note": "All core modules within the app",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "A browser sends an order request to the application, which runs the order and inventory logic in its own process.",
+          "summary": "Receive order",
+          "note": "Local module logic inside application",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "The application writes the relevant data to its database.",
+          "summary": "Persist changes",
+          "note": "Database operation",
+          "evidence": [],
+          "action": "transfer"
+        }
+      ],
+      "visualPayoff": "Persist changes",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-04",
+      "chapter": "02 | What a monolith actually is",
+      "treatment": "comparison-v2",
+      "title": "Inside the modular monolith",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "dev",
+            "label": "Release pipeline",
+            "kind": "tool"
+          },
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "A single deployable does not have to mean one giant source file.",
+          "summary": "Source boundaries",
+          "note": "Three modules in one codebase",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Illustrative source tree",
+              "tone": "accent",
+              "language": "text",
+              "lines": [
+                "shop/",
+                "  orders/",
+                "  inventory/",
+                "  payments/"
+              ],
+              "highlightLines": [
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "dev"
+          }
+        }
+      },
+      "beats": [
+        {
+          "phrase": "A single deployable does not have to mean one giant source file.",
+          "summary": "Source boundaries",
+          "note": "Three modules in one codebase",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Illustrative source tree",
+              "tone": "accent",
+              "language": "text",
+              "lines": [
+                "shop/",
+                "  orders/",
+                "  inventory/",
+                "  payments/"
+              ],
+              "highlightLines": [
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "Give each module a clear public interface and restrict access to its implementation.",
+          "summary": "Public interface",
+          "note": "Keep implementation details private",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Order module",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "import inventory.reserve",
+                "import payments.authorize",
+                "def checkout(order):",
+                "  inventory.reserve(order)",
+                "  payments.authorize(order)"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Public interface",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-05",
+      "chapter": "02 | What a monolith actually is",
+      "treatment": "comparison-v2",
+      "title": "A local transaction",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          },
+          {
+            "id": "db",
+            "label": "Shop database",
+            "kind": "database"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "Consider an order and an inventory reservation that both use the same transactional database.",
+          "summary": "One transaction",
+          "note": "Illustrative local database operations",
+          "panels": [
+            {
+              "type": "code",
+              "title": "SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "UPDATE inventory ...;",
+                "COMMIT;"
+              ],
+              "highlightLines": [
+                1,
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "app"
+          }
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Consider an order and an inventory reservation that both use the same transactional database.",
+          "summary": "One transaction",
+          "note": "Illustrative local database operations",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "UPDATE inventory ...;",
+                "COMMIT;"
+              ],
+              "highlightLines": [
+                1,
+                4
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "If the stock update fails, the local transaction can roll back the order insert too.",
+          "summary": "Rollback on failure",
+          "note": "Only local transactional effects",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Failure path",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "-- stock update fails",
+                "ROLLBACK;"
+              ],
+              "highlightLines": [
+                3,
+                4
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Rollback on failure",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-06",
+      "chapter": "02 | What a monolith actually is",
+      "treatment": "flow-v2",
+      "title": "Release the entire artifact",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "dev",
+            "label": "Release pipeline",
+            "kind": "tool"
+          },
+          {
+            "id": "package",
+            "label": "Shop release",
+            "kind": "document"
+          },
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [
+          "dev",
+          "package",
+          "app"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "hold",
+          "phrase": "Now imagine that the payment team fixes a validation bug.",
+          "summary": "Payment bug fixed",
+          "note": "Other modules unchanged"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Now imagine that the payment team fixes a validation bug.",
+          "summary": "Payment bug fixed",
+          "note": "Other modules unchanged",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "The pipeline runs tests, builds the shop artifact and rolls out a new version of the application.",
+          "summary": "Build new artifact",
+          "note": "One application release",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "Even the unchanged catalog code appears in that artifact.",
+          "summary": "Ship application version",
+          "note": "Catalog code ships with payments",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "This does not necessarily mean downtime, because a rolling deployment can replace instances gradually.",
+          "summary": "Rolling rollout",
+          "note": "Downtime is not inherent",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Rolling rollout",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-07",
+      "chapter": "03 | Scaling and the extraction trigger",
+      "treatment": "flow-v2",
+      "title": "Replicate the complete app",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "gateway",
+            "label": "Request router",
+            "kind": "api"
+          },
+          {
+            "id": "instA",
+            "label": "Shop instance A",
+            "kind": "server"
+          },
+          {
+            "id": "instB",
+            "label": "Shop instance B",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [
+          "gateway",
+          "instA",
+          "instB"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "hold",
+          "phrase": "A monolith can scale horizontally.",
+          "summary": "Scale the deployable",
+          "note": "Both instances contain every module"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "A monolith can scale horizontally.",
+          "summary": "Scale the deployable",
+          "note": "Both instances contain every module",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "Put two copies behind a load balancer and send each request to an available instance.",
+          "summary": "Route to two copies",
+          "note": "Either instance can serve compatible requests",
+          "evidence": [],
+          "action": "parallel"
+        },
+        {
+          "phrase": "This increases application capacity under the right workload, but does not remove a shared database bottleneck.",
+          "summary": "Check downstream limits",
+          "note": "Shared storage can still saturate",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Check downstream limits",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-08",
+      "chapter": "03 | Scaling and the extraction trigger",
+      "treatment": "bar-chart",
+      "title": "Six complete shop replicas",
+      "whyThisComposition": "A full-stage bar comparison makes the assumed replica counts directly comparable, with units and explicitly illustrative provenance.",
+      "initialState": {
+        "actors": [],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "title": "Six complete shop replicas",
+          "xLabel": "Configuration",
+          "yLabel": "Module instances (assumed)",
+          "labels": [
+            "Catalog",
+            "Orders",
+            "Payments"
+          ],
+          "values": [
+            6,
+            6,
+            6
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      "beats": [],
+      "visualPayoff": "Six complete shop replicas",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-09",
+      "chapter": "03 | Scaling and the extraction trigger",
+      "treatment": "bar-chart",
+      "title": "Independent service replicas",
+      "whyThisComposition": "A full-stage bar comparison makes the assumed replica counts directly comparable, with units and explicitly illustrative provenance.",
+      "initialState": {
+        "actors": [],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "title": "Independent service replicas",
+          "xLabel": "Configuration",
+          "yLabel": "Service replicas (assumed)",
+          "labels": [
+            "Catalog",
+            "Orders",
+            "Payments"
+          ],
+          "values": [
+            6,
+            2,
+            2
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        }
+      },
+      "beats": [],
+      "visualPayoff": "Independent service replicas",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-10",
+      "chapter": "04 | Extracting the first service",
+      "treatment": "comparison-v2",
+      "title": "Boundaries follow capabilities",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "catalog",
+            "label": "Catalog",
+            "kind": "server"
+          },
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "A service boundary should reflect a business capability.",
+          "summary": "Catalog ownership",
+          "note": "Business capability",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Catalog data",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Field",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "description",
+                  "Catalog"
+                ],
+                [
+                  "product price",
+                  "Catalog"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "A service boundary should reflect a business capability.",
+          "summary": "Catalog ownership",
+          "note": "Business capability",
+          "evidence": [
+            {
+              "type": "records",
+              "title": "Catalog data",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Field",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "description",
+                  "Catalog"
+                ],
+                [
+                  "product price",
+                  "Catalog"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "Orders owns the purchase lifecycle, and inventory owns the available quantity.",
+          "summary": "Order ownership",
+          "note": "Different lifecycle",
+          "evidence": [
+            {
+              "type": "records",
+              "title": "Order data",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Field",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "order status",
+                  "Orders"
+                ],
+                [
+                  "purchase total",
+                  "Orders"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Order ownership",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-11",
+      "chapter": "04 | Extracting the first service",
+      "treatment": "flow-v2",
+      "title": "Route one capability separately",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "gateway",
+            "label": "Request router",
+            "kind": "api"
+          },
+          {
+            "id": "catalog",
+            "label": "Catalog",
+            "kind": "server"
+          },
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [
+          "gateway",
+          "catalog",
+          "app"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "hold",
+          "phrase": "Extract the catalog read path first, because it is already relatively independent.",
+          "summary": "Selective extraction",
+          "note": "Catalog is first"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Extract the catalog read path first, because it is already relatively independent.",
+          "summary": "Selective extraction",
+          "note": "Catalog is first",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "A request router can direct product browsing to the new catalog service while checkout stays in the original application.",
+          "summary": "Split by request purpose",
+          "note": "Browsing to catalog; checkout to shop",
+          "evidence": [],
+          "action": "parallel"
+        },
+        {
+          "phrase": "Keep an explicit rollback and measure the result before moving another capability.",
+          "summary": "Retain rollback",
+          "note": "Validate traffic and errors",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Retain rollback",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-12",
+      "chapter": "04 | Extracting the first service",
+      "treatment": "flow-v2",
+      "title": "Catalog release in isolation",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "dev",
+            "label": "Release pipeline",
+            "kind": "tool"
+          },
+          {
+            "id": "catalog",
+            "label": "Catalog",
+            "kind": "server"
+          },
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [
+          "dev",
+          "catalog",
+          "order"
+        ],
+        "initialInventory": [
+          {
+            "id": "ordersV",
+            "label": "v1",
+            "nodeId": "order"
+          }
+        ],
+        "firstEvidence": {
+          "type": "hold",
+          "phrase": "A new deployment boundary changes what can be released independently.",
+          "summary": "Separate deployment units",
+          "note": "Catalog and orders have distinct releases"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "A new deployment boundary changes what can be released independently.",
+          "summary": "Separate deployment units",
+          "note": "Catalog and orders have distinct releases",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "The catalog team can publish a compatible update without rebuilding the order application.",
+          "summary": "Catalog update",
+          "note": "Orders remains on its current version",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "The contract still matters: consumers may depend on response fields or behavior.",
+          "summary": "Compatible interface",
+          "note": "Contract tests protect consumers",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "If every change requires multiple teams to release in lockstep, the deployment diagram is distributed, but the release process remains tightly coupled.",
+          "summary": "Watch release coupling",
+          "note": "Independent deployment is the goal",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Watch release coupling",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-13",
+      "chapter": "04 | Extracting the first service",
+      "treatment": "comparison-v2",
+      "title": "Evolve a service contract",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "catalog",
+            "label": "Catalog",
+            "kind": "server"
+          },
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "Version changes need a migration strategy.",
+          "summary": "Existing response",
+          "note": "Original illustrative JSON",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Product response v1",
+              "tone": "accent",
+              "language": "json",
+              "lines": [
+                "{",
+                "  \"name\": \"Jacket\",",
+                "  \"price\": 80",
+                "}"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "catalog"
+          }
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Version changes need a migration strategy.",
+          "summary": "Existing response",
+          "note": "Original illustrative JSON",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Product response v1",
+              "tone": "accent",
+              "language": "json",
+              "lines": [
+                "{",
+                "  \"name\": \"Jacket\",",
+                "  \"price\": 80",
+                "}"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "For example, add an optional response field while keeping the existing field available to old consumers.",
+          "summary": "Add a compatible field",
+          "note": "Keep existing semantics",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Product response v2",
+              "tone": "accent",
+              "language": "json",
+              "lines": [
+                "{",
+                "  \"name\": \"Jacket\",",
+                "  \"price\": 80,",
+                "  \"currency\": \"EUR\"",
+                "}"
+              ],
+              "highlightLines": [
+                4
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Add a compatible field",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-14",
+      "chapter": "05 | The network changes failure",
+      "treatment": "comparison-v2",
+      "title": "Local call versus remote request",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "Inside a modular monolith, calling the payment module may be an ordinary function call.",
+          "summary": "Local function",
+          "note": "Illustrative in-process call",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Before extraction",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "result = payments.authorize(order)"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Inside a modular monolith, calling the payment module may be an ordinary function call.",
+          "summary": "Local function",
+          "note": "Illustrative in-process call",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Before extraction",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "result = payments.authorize(order)"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "After extraction, asking the payment service to authorize an order may require a network request.",
+          "summary": "Remote boundary",
+          "note": "Handle uncertainty explicitly",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "After extraction",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "result = paymentClient.send(order)",
+                "if result.timed_out:",
+                "  mark_payment_unknown(order)"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Remote boundary",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-15",
+      "chapter": "05 | The network changes failure",
+      "treatment": "state-sequence-v1",
+      "title": "A timeout is not a failed payment",
+      "whyThisComposition": "A state board keeps actor position stable while the result, failure or recovery changes; avoids inventing transport for local state.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "label": "Request",
+          "phrase": "Suppose the order service sends a payment authorization request.",
+          "summary": "Authorization sent",
+          "note": "Illustrative attempt"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Suppose the order service sends a payment authorization request.",
+          "summary": "Authorization sent",
+          "note": "Illustrative attempt",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "The payment service may finish the operation, but the response can be lost before the order service receives it.",
+          "summary": "Payment may be committed",
+          "note": "Caller receives no answer",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "From the caller's point of view, the outcome is unknown.",
+          "summary": "Order cannot infer outcome",
+          "note": "Reconcile before retry",
+          "evidence": [],
+          "action": "state-change"
+        }
+      ],
+      "visualPayoff": "Order cannot infer outcome",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-16",
+      "chapter": "05 | The network changes failure",
+      "treatment": "comparison-v2",
+      "title": "Preserve operation identity",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "Use an operation identifier that remains stable for the intended payment.",
+          "summary": "Stable operation key",
+          "note": "Sample pseudocode",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Original attempt",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "key = order.payment_operation",
+                "authorize(order, key)"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Use an operation identifier that remains stable for the intended payment.",
+          "summary": "Stable operation key",
+          "note": "Sample pseudocode",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Original attempt",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "key = order.payment_operation",
+                "authorize(order, key)"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "When the outcome is uncertain, query or reconcile it.",
+          "summary": "Retry same identity",
+          "note": "Only with supported semantics",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Recovery",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "status = lookup(key)",
+                "if status == \"retryable\":",
+                "  authorize(order, key)"
+              ],
+              "highlightLines": [
+                1,
+                3
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Retry same identity",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-17",
+      "chapter": "05 | The network changes failure",
+      "treatment": "flow-v2",
+      "title": "Serial dependency path",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "stock",
+            "label": "Inventory",
+            "kind": "server"
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [
+          "order",
+          "stock",
+          "pay"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "transfer",
+          "phrase": "Look at the order path as a sequence of remote calls.",
+          "summary": "Start dependency chain",
+          "note": "Order asks inventory",
+          "from": "order",
+          "to": "stock",
+          "tokenIds": [
+            "work"
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Look at the order path as a sequence of remote calls.",
+          "summary": "Start dependency chain",
+          "note": "Order asks inventory",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "Suppose orders calls inventory, which in turn calls payments. Each remote call adds a delay and a possible failure.",
+          "summary": "Next dependency",
+          "note": "Illustrative serial chain",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "Some operations can be parallelized or moved out of the immediate response path, but only when business rules allow it.",
+          "summary": "Break needless waiting",
+          "note": "Business constraints determine safe parallelism",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Break needless waiting",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-18",
+      "chapter": "06 | Data ownership and consistency",
+      "treatment": "comparison-v2",
+      "title": "Protect data ownership",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "paydb",
+            "label": "Payment records",
+            "kind": "database"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "Separating code but keeping direct access to every service's tables can recreate the coupling in the database.",
+          "summary": "Avoid cross-service writes",
+          "note": "Coupling through payment schema",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Avoid direct access",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "UPDATE payments SET ...",
+                "WHERE order_id = ...;"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Separating code but keeping direct access to every service's tables can recreate the coupling in the database.",
+          "summary": "Avoid cross-service writes",
+          "note": "Coupling through payment schema",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Avoid direct access",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "UPDATE payments SET ...",
+                "WHERE order_id = ...;"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "Orders and payments should have clear ownership over their persistent state.",
+          "summary": "Use an owned interface",
+          "note": "Service contract instead of table access",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Illustrative boundary",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "paymentClient.authorize(order)",
+                "paymentClient.status(order)"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Use an owned interface",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-19",
+      "chapter": "06 | Data ownership and consistency",
+      "treatment": "state-sequence-v1",
+      "title": "A distributed business workflow",
+      "whyThisComposition": "A state board keeps actor position stable while the result, failure or recovery changes; avoids inventing transport for local state.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "stock",
+            "label": "Inventory",
+            "kind": "server"
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "label": "Reserve",
+          "phrase": "Now the order service cannot use its own database transaction to roll back a payment service's separate commit.",
+          "summary": "Local transactions",
+          "note": "Separate owners"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Now the order service cannot use its own database transaction to roll back a payment service's separate commit.",
+          "summary": "Local transactions",
+          "note": "Separate owners",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "Consider an order that is reserved locally but whose payment is rejected.",
+          "summary": "Payment rejected",
+          "note": "Illustrative failure",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "The system needs a business-level recovery, such as releasing the reservation and marking the order canceled.",
+          "summary": "Release reservation",
+          "note": "Recovery needs durable tracking",
+          "evidence": [],
+          "action": "state-change"
+        }
+      ],
+      "visualPayoff": "Release reservation",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-20",
+      "chapter": "06 | Data ownership and consistency",
+      "treatment": "comparison-v2",
+      "title": "Two saga coordination models",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "queue",
+            "label": "Event broker",
+            "kind": "queue"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "An orchestrator can record which step has completed and decide what to do next.",
+          "summary": "Orchestration",
+          "note": "Coordinator makes next-step decisions",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Explicit workflow",
+              "tone": "accent",
+              "body": "Reserve → Authorize → Confirm"
+            }
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "An orchestrator can record which step has completed and decide what to do next.",
+          "summary": "Orchestration",
+          "note": "Coordinator makes next-step decisions",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Explicit workflow",
+              "tone": "accent",
+              "body": "Reserve → Authorize → Confirm"
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "Another design lets services react to events, with no central workflow coordinator.",
+          "summary": "Choreography",
+          "note": "Participants react to events",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Event-driven workflow",
+              "tone": "accent",
+              "body": "Order placed → Stock reserved → Payment result"
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Choreography",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-21",
+      "chapter": "06 | Data ownership and consistency",
+      "treatment": "state-sequence-v1",
+      "title": "The dual-write failure",
+      "whyThisComposition": "A state board keeps actor position stable while the result, failure or recovery changes; avoids inventing transport for local state.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "db",
+            "label": "Shop database",
+            "kind": "database"
+          },
+          {
+            "id": "queue",
+            "label": "Event broker",
+            "kind": "queue"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "label": "Write",
+          "phrase": "There is another problem when a service writes to its database and separately publishes an event.",
+          "summary": "Two independent effects",
+          "note": "Database and broker are separate"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "There is another problem when a service writes to its database and separately publishes an event.",
+          "summary": "Two independent effects",
+          "note": "Database and broker are separate",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "If the write succeeds and the process crashes before publishing, the other services never see the order event through that attempt.",
+          "summary": "Database committed",
+          "note": "Publish not completed",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "We need to connect durable intent to the database transaction.",
+          "summary": "Event missing",
+          "note": "Persist event intent locally",
+          "evidence": [],
+          "action": "state-change"
+        }
+      ],
+      "visualPayoff": "Event missing",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-22",
+      "chapter": "06 | Data ownership and consistency",
+      "treatment": "comparison-v2",
+      "title": "Persist the outbox atomically",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "db",
+            "label": "Shop database",
+            "kind": "database"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "The transactional outbox stores the business update and an event record in the same local transaction.",
+          "summary": "Local transaction",
+          "note": "Both rows commit or roll back",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Illustrative SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "INSERT INTO outbox ...;",
+                "COMMIT;"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "The transactional outbox stores the business update and an event record in the same local transaction.",
+          "summary": "Local transaction",
+          "note": "Both rows commit or roll back",
+          "evidence": [
+            {
+              "type": "code",
+              "title": "Illustrative SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "INSERT INTO outbox ...;",
+                "COMMIT;"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "A separate relay reads committed event records and publishes them to the broker.",
+          "summary": "Durable event intent",
+          "note": "Pending relay publication",
+          "evidence": [
+            {
+              "type": "records",
+              "title": "Outbox record",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "event",
+                "status"
+              ],
+              "rows": [
+                [
+                  "OrderPlaced",
+                  "Pending"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Durable event intent",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-23",
+      "chapter": "06 | Data ownership and consistency",
+      "treatment": "flow-v2",
+      "title": "Deliver the committed event",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "db",
+            "label": "Shop database",
+            "kind": "database"
+          },
+          {
+            "id": "worker",
+            "label": "Outbox relay",
+            "kind": "server"
+          },
+          {
+            "id": "queue",
+            "label": "Event broker",
+            "kind": "queue"
+          },
+          {
+            "id": "stock",
+            "label": "Inventory",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [
+          "db",
+          "worker",
+          "queue",
+          "stock"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "transfer",
+          "phrase": "The relay now reads an unpublished event from the outbox.",
+          "summary": "Read committed intent",
+          "note": "Outbox contains pending event",
+          "from": "db",
+          "to": "worker",
+          "tokenIds": [
+            "evt"
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "The relay now reads an unpublished event from the outbox.",
+          "summary": "Read committed intent",
+          "note": "Outbox contains pending event",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "It sends the event to the broker",
+          "summary": "Publish",
+          "note": "Message enters broker",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "which can deliver it to an interested consumer",
+          "summary": "Deliver event",
+          "note": "Inventory consumes event",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "If delivery occurs twice, the consumer can use an event identifier and a durable record of processed effects.",
+          "summary": "Handle repeated identities",
+          "note": "Durable deduplication at consumer",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Handle repeated identities",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-24",
+      "chapter": "07 | What the operational cost looks like",
+      "treatment": "flow-v2",
+      "title": "Trace a request across boundaries",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "gateway",
+            "label": "Request router",
+            "kind": "api"
+          },
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [
+          "gateway",
+          "order",
+          "pay"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "hold",
+          "phrase": "A checkout problem used to be investigated inside one application process.",
+          "summary": "One diagnostic question",
+          "note": "Where is checkout waiting?"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "A checkout problem used to be investigated inside one application process.",
+          "summary": "One diagnostic question",
+          "note": "Where is checkout waiting?",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "After extraction, a request may cross several services before it completes.",
+          "summary": "Trace enters orders",
+          "note": "Correlation identity accompanies request",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "Propagate a trace identifier and collect correlated logs, metrics and traces across the path.",
+          "summary": "Trace follows payment",
+          "note": "Correlate downstream spans",
+          "evidence": [],
+          "action": "transfer"
+        }
+      ],
+      "visualPayoff": "Trace follows payment",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-25",
+      "chapter": "07 | What the operational cost looks like",
+      "treatment": "state-sequence-v1",
+      "title": "Isolation needs explicit limits",
+      "whyThisComposition": "A state board keeps actor position stable while the result, failure or recovery changes; avoids inventing transport for local state.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "order",
+            "label": "Orders",
+            "kind": "server"
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "label": "Normal",
+          "phrase": "Do not mistake service separation for automatic fault isolation.",
+          "summary": "Normal service path",
+          "note": "Illustrative states"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Do not mistake service separation for automatic fault isolation.",
+          "summary": "Normal service path",
+          "note": "Illustrative states",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "If an unavailable payment service consumes all the order service's workers, unrelated requests may also suffer.",
+          "summary": "Remote failure",
+          "note": "Waiting can spread",
+          "evidence": [],
+          "action": "state-change"
+        },
+        {
+          "phrase": "Set suitable deadlines, bound concurrent work and use circuit breakers where justified.",
+          "summary": "Protect caller capacity",
+          "note": "Bound retries and concurrency",
+          "evidence": [],
+          "action": "state-change"
+        }
+      ],
+      "visualPayoff": "Protect caller capacity",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-26",
+      "chapter": "07 | What the operational cost looks like",
+      "treatment": "comparison-v2",
+      "title": "The ownership checklist",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "dev",
+            "label": "Release pipeline",
+            "kind": "tool"
+          },
+          {
+            "id": "catalog",
+            "label": "Catalog",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "More deployments also mean more operational responsibilities.",
+          "summary": "Release responsibilities",
+          "note": "Per deployable service",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Delivery",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Responsibility",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "Build and deploy",
+                  "Service team"
+                ],
+                [
+                  "Rollback",
+                  "Service team"
+                ],
+                [
+                  "Contract tests",
+                  "Service team"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "More deployments also mean more operational responsibilities.",
+          "summary": "Release responsibilities",
+          "note": "Per deployable service",
+          "evidence": [
+            {
+              "type": "records",
+              "title": "Delivery",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Responsibility",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "Build and deploy",
+                  "Service team"
+                ],
+                [
+                  "Rollback",
+                  "Service team"
+                ],
+                [
+                  "Contract tests",
+                  "Service team"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "Shared platform tooling can reduce repetitive work, but it does not eliminate service ownership.",
+          "summary": "Runtime responsibilities",
+          "note": "Platform tooling helps",
+          "evidence": [
+            {
+              "type": "records",
+              "title": "Operations",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Responsibility",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "Monitoring",
+                  "Service team"
+                ],
+                [
+                  "Access control",
+                  "Service team"
+                ],
+                [
+                  "Recovery",
+                  "Service team"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Runtime responsibilities",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-27",
+      "chapter": "08 | Decide with evidence",
+      "treatment": "comparison-v2",
+      "title": "Measure a specific constraint",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "dev",
+            "label": "Release pipeline",
+            "kind": "tool"
+          },
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "Before splitting another module, measure the problem you are trying to solve.",
+          "summary": "Before extraction",
+          "note": "Define the baseline",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Release constraint",
+              "tone": "accent",
+              "body": "Lead time, coordination and deployment frequency"
+            }
+          ]
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Before splitting another module, measure the problem you are trying to solve.",
+          "summary": "Before extraction",
+          "note": "Define the baseline",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Release constraint",
+              "tone": "accent",
+              "body": "Lead time, coordination and deployment frequency"
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "Compare latency, failure recovery and operational effort before and after a limited extraction.",
+          "summary": "After extraction",
+          "note": "Compare like for like",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Operational constraint",
+              "tone": "accent",
+              "body": "Latency, recovery, resource cost"
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "After extraction",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-28",
+      "chapter": "08 | Decide with evidence",
+      "treatment": "comparison-v2",
+      "title": "Select the smallest useful boundary",
+      "whyThisComposition": "A focused evidence composition makes the record or code legible and distinct from a network-flow shot; panel changes follow spoken anchors.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          },
+          {
+            "id": "catalog",
+            "label": "Catalog",
+            "kind": "server"
+          }
+        ],
+        "initialActorIds": [],
+        "initialInventory": [],
+        "firstEvidence": {
+          "phrase": "For an early shop run by a small team, start by considering a modular monolith.",
+          "summary": "Small team and clear modules",
+          "note": "One release can be enough",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Modular monolith",
+              "tone": "accent",
+              "body": "Internal boundaries; shared deployable"
+            }
+          ],
+          "focus": {
+            "actorId": "app"
+          }
+        }
+      },
+      "beats": [
+        {
+          "phrase": "For an early shop run by a small team, start by considering a modular monolith.",
+          "summary": "Small team and clear modules",
+          "note": "One release can be enough",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Modular monolith",
+              "tone": "accent",
+              "body": "Internal boundaries; shared deployable"
+            }
+          ],
+          "action": "evidence-reveal"
+        },
+        {
+          "phrase": "When the catalog has a proven scaling problem or independent team ownership, extract that capability if the benefit justifies the new network and data costs.",
+          "summary": "Independent need is proven",
+          "note": "Extract one capability",
+          "evidence": [
+            {
+              "type": "statement",
+              "title": "Selective microservice",
+              "tone": "accent",
+              "body": "Own contract, workload and lifecycle"
+            }
+          ],
+          "action": "evidence-reveal"
+        }
+      ],
+      "visualPayoff": "Independent need is proven",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    },
+    {
+      "sceneId": "mono-long-29",
+      "chapter": "08 | Decide with evidence",
+      "treatment": "flow-v2",
+      "title": "Back to the customer",
+      "whyThisComposition": "Directed transfer and arrival communicate the causal path better than a static architecture diagram. Actors present at entry; tokens introduced only in declared phases.",
+      "initialState": {
+        "actors": [
+          {
+            "id": "app",
+            "label": "Shop application",
+            "kind": "server"
+          },
+          {
+            "id": "shop",
+            "label": "Shop checkout",
+            "kind": "browser"
+          }
+        ],
+        "initialActorIds": [
+          "app",
+          "shop"
+        ],
+        "initialInventory": [],
+        "firstEvidence": {
+          "type": "hold",
+          "phrase": "Return to the customer buying the jacket.",
+          "summary": "The jacket purchase",
+          "note": "Same customer goal as the opening"
+        }
+      },
+      "beats": [
+        {
+          "phrase": "Return to the customer buying the jacket.",
+          "summary": "The jacket purchase",
+          "note": "Same customer goal as the opening",
+          "evidence": [],
+          "action": "hold"
+        },
+        {
+          "phrase": "The architecture is successful when the customer receives a correct, timely answer, and the engineering team can change the system without avoidable risk.",
+          "summary": "Return the outcome",
+          "note": "Illustrative correct response",
+          "evidence": [],
+          "action": "transfer"
+        },
+        {
+          "phrase": "For your own application, which boundary would you split first, and what evidence would justify it?",
+          "summary": "Your architecture decision",
+          "note": "What evidence justifies a split?",
+          "evidence": [],
+          "action": "hold"
+        }
+      ],
+      "visualPayoff": "Your architecture decision",
+      "composition": "Landscape native layout, stable framing and caption protection. Use actor-sized foreground where the executable treatment supports it. Read full code/evidence panel during declared measured phase; no automatic phase zoom.",
+      "continuity": "Same fictional shop; consistent actor labels and identity when reused. Separate explanatory cuts are not claimed as runtime state continuations.",
+      "review": "Inspect start, boundaries, mid-action, arrival, end hold, phone-width code and captions."
+    }
+  ]
+}

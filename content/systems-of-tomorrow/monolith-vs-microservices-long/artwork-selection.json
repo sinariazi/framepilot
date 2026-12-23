@@ -1,0 +1,810 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "mono-long-01",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "semanticRole": "browser",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Online storefront in a browser"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-02",
+      "family": null,
+      "bindings": [],
+      "alternative": "Native chart/typography; no additional artwork",
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-03",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "semanticRole": "browser",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Online storefront in a browser"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-04",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-05",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-06",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "package",
+          "assetId": "contextual:package",
+          "sha256": "811a9798d38abf1972f85909953b35aac2a44a17fd5018d11673643fbc2dafc8",
+          "semanticRole": "document",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Payload package"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-07",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "gateway",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+          "semanticRole": "api",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "API gateway with routed ports"
+        },
+        {
+          "nodeId": "instA",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "instB",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-08",
+      "family": null,
+      "bindings": [],
+      "alternative": "Native chart/typography; no additional artwork",
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-09",
+      "family": null,
+      "bindings": [],
+      "alternative": "Native chart/typography; no additional artwork",
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-10",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "catalog",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-11",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "gateway",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+          "semanticRole": "api",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "API gateway with routed ports"
+        },
+        {
+          "nodeId": "catalog",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-12",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "catalog",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-13",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "catalog",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-14",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-15",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-16",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-17",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "stock",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-18",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "paydb",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-19",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "stock",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-20",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "queue",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "semanticRole": "queue",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Message broker housing, no depicted occupancy"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-21",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        },
+        {
+          "nodeId": "queue",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "semanticRole": "queue",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Message broker housing, no depicted occupancy"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-22",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-23",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "db",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "semanticRole": "database",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Persistent database with storage tiers"
+        },
+        {
+          "nodeId": "worker",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Worker processing module with task and output ports"
+        },
+        {
+          "nodeId": "queue",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "semanticRole": "queue",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Message broker housing, no depicted occupancy"
+        },
+        {
+          "nodeId": "stock",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-24",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "gateway",
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+          "semanticRole": "api",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "API gateway with routed ports"
+        },
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-25",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "order",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "pay",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-26",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "catalog",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-27",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "dev",
+          "assetId": "contextual:terminal",
+          "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9",
+          "semanticRole": "tool",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Developer terminal with code and console"
+        },
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-28",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "catalog",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    },
+    {
+      "sceneId": "mono-long-29",
+      "family": "framepilot-contextual-v1",
+      "bindings": [
+        {
+          "nodeId": "app",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "semanticRole": "server",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Application compute server rack"
+        },
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "semanticRole": "browser",
+          "license": "MIT",
+          "sourceVerified": true,
+          "reason": "Online storefront in a browser"
+        }
+      ],
+      "alternative": null,
+      "rightsReview": "Original source inventory verified; final export and commercial rights review remain owner gates."
+    }
+  ]
+}

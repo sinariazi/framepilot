@@ -1,0 +1,3732 @@
+{
+  "title": "Monolith vs. Microservices: When Should You Split Your Application?",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Architecture decision: modular monolith, selective service extraction, network failures, data ownership, and operations in a fictional shop",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 720,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original hypothetical shop; no measured benchmark. Landscape, visible opening subject, topic-led composition and action-only motion. Michael 1.0x; measure audio and review before export."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Monolith vs. Microservices: When Should You Split Your Application?",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "type": "diagram",
+        "narration": "A customer is trying to buy a jacket from our fictional online shop. At the same moment, the engineering team has a small payment fix ready to release. The catalog, inventory and checkout live in the same deployable application. Do we really need to rebuild and release all of that just to fix payments?",
+        "props": {
+          "objectVersion": 1,
+          "title": "One payment fix, one shop release",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "shop",
+              "label": "Shop checkout",
+              "kind": "browser"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            },
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "shop",
+              "to": "app"
+            },
+            {
+              "from": "dev",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "A customer is trying to buy a jacket from our fictional online shop."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "At the same moment, the engineering team has a small payment fix ready to release."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "Do we really need to rebuild and release all of that just to fix payments?"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "shop",
+            "app",
+            "dev"
+          ],
+          "intro": "One payment fix, one shop release",
+          "actors": [
+            {
+              "nodeId": "shop",
+              "role": "Customer entry point",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "app",
+              "role": "Single deployment",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "dev",
+              "role": "Build and deployment",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "buy",
+              "label": "BUY",
+              "nodeId": "shop",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "fix",
+              "label": "FIX",
+              "nodeId": "dev",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "A customer is trying to buy a jacket from our fictional online shop.",
+              "summary": "Customer checks out",
+              "note": "Illustrative shop",
+              "from": "shop",
+              "to": "app",
+              "tokenIds": [
+                "buy"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "At the same moment, the engineering team has a small payment fix ready to release.",
+              "summary": "Payment change arrives",
+              "note": "One shared release",
+              "from": "dev",
+              "to": "app",
+              "tokenIds": [
+                "fix"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "Do we really need to rebuild and release all of that just to fix payments?",
+              "summary": "Where is the boundary?",
+              "note": "One release for all modules"
+            }
+          ]
+        },
+        "id": "mono-long-01",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "typography",
+        "narration": "That question is the heart of this architecture decision. A monolith offers a simple unit of deployment, while services can make separate deployments possible. Neither option is automatically faster or more reliable. We will follow the same shop through both designs and see precisely which costs move when we split it.",
+        "props": {
+          "headline": "ONE RELEASE OR MANY?",
+          "subheadline": "Deployment autonomy versus distributed complexity",
+          "animation": "fade-up"
+        },
+        "id": "mono-long-02",
+        "estimatedDurationSec": 23.3
+      },
+      {
+        "type": "diagram",
+        "narration": "Start with the shop before the split. A browser sends an order request to the application, which runs the order and inventory logic in its own process. The application writes the relevant data to its database. A monolith can have many source files and internal modules, even though its business logic ships together.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Checkout inside one application",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "shop",
+              "label": "Shop checkout",
+              "kind": "browser"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "label": "Shop database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "shop",
+              "to": "app"
+            },
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "Start with the shop before the split."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "A browser sends an order request to the application, which runs the order and inventory logic in its own process."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "The application writes the relevant data to its database."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "shop",
+            "app",
+            "db"
+          ],
+          "intro": "Checkout inside one application",
+          "actors": [
+            {
+              "nodeId": "shop",
+              "role": "Customer entry point",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "app",
+              "role": "Single deployment",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "db",
+              "role": "Local persistence",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "orderReq",
+              "label": "ORDER",
+              "nodeId": "shop",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "rows",
+              "label": "WRITE",
+              "nodeId": "app",
+              "introducedInPhase": 3
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Start with the shop before the split.",
+              "summary": "One deployable shop",
+              "note": "All core modules within the app"
+            },
+            {
+              "type": "transfer",
+              "phrase": "A browser sends an order request to the application, which runs the order and inventory logic in its own process.",
+              "summary": "Receive order",
+              "note": "Local module logic inside application",
+              "from": "shop",
+              "to": "app",
+              "tokenIds": [
+                "orderReq"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "The application writes the relevant data to its database.",
+              "summary": "Persist changes",
+              "note": "Database operation",
+              "from": "app",
+              "to": "db",
+              "tokenIds": [
+                "rows"
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-03",
+        "estimatedDurationSec": 24.2
+      },
+      {
+        "type": "diagram",
+        "narration": "A single deployable does not have to mean one giant source file. Here the order module owns order rules, inventory owns stock rules, and payments owns payment logic. Give each module a clear public interface and restrict access to its implementation. You can test these modules separately while still packaging them together.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Inside the modular monolith",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "A single deployable does not have to mean one giant source file."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "Give each module a clear public interface and restrict access to its implementation."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Inside the modular monolith",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "A single deployable does not have to mean one giant source file.",
+              "summary": "Source boundaries",
+              "note": "Three modules in one codebase",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Illustrative source tree",
+                  "tone": "accent",
+                  "language": "text",
+                  "lines": [
+                    "shop/",
+                    "  orders/",
+                    "  inventory/",
+                    "  payments/"
+                  ],
+                  "highlightLines": [
+                    2,
+                    3,
+                    4
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "dev"
+              }
+            },
+            {
+              "phrase": "Give each module a clear public interface and restrict access to its implementation.",
+              "summary": "Public interface",
+              "note": "Keep implementation details private",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Order module",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "import inventory.reserve",
+                    "import payments.authorize",
+                    "def checkout(order):",
+                    "  inventory.reserve(order)",
+                    "  payments.authorize(order)"
+                  ],
+                  "highlightLines": [
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "app"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "mono-long-04",
+        "estimatedDurationSec": 23.7
+      },
+      {
+        "type": "diagram",
+        "narration": "Consider an order and an inventory reservation that both use the same transactional database. If the stock update fails, the local transaction can roll back the order insert too. That guarantee applies to operations inside the transaction, not to an external payment provider. Keeping related database work together can be a real architectural advantage.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A local transaction",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "label": "Shop database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Consider an order and an inventory reservation that both use the same transactional database."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "If the stock update fails, the local transaction can roll back the order insert too."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "A local transaction",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Consider an order and an inventory reservation that both use the same transactional database.",
+              "summary": "One transaction",
+              "note": "Illustrative local database operations",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "SQL",
+                  "tone": "accent",
+                  "language": "sql",
+                  "lines": [
+                    "BEGIN;",
+                    "INSERT INTO orders ...;",
+                    "UPDATE inventory ...;",
+                    "COMMIT;"
+                  ],
+                  "highlightLines": [
+                    1,
+                    4
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "app"
+              }
+            },
+            {
+              "phrase": "If the stock update fails, the local transaction can roll back the order insert too.",
+              "summary": "Rollback on failure",
+              "note": "Only local transactional effects",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Failure path",
+                  "tone": "accent",
+                  "language": "sql",
+                  "lines": [
+                    "BEGIN;",
+                    "INSERT INTO orders ...;",
+                    "-- stock update fails",
+                    "ROLLBACK;"
+                  ],
+                  "highlightLines": [
+                    3,
+                    4
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "db"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "mono-long-05",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "Now imagine that the payment team fixes a validation bug. The pipeline runs tests, builds the shop artifact and rolls out a new version of the application. Even the unchanged catalog code appears in that artifact. This does not necessarily mean downtime, because a rolling deployment can replace instances gradually.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Release the entire artifact",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "package",
+              "label": "Shop release",
+              "kind": "document"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "package"
+            },
+            {
+              "from": "package",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "package",
+              "assetId": "contextual:package",
+              "sha256": "811a9798d38abf1972f85909953b35aac2a44a17fd5018d11673643fbc2dafc8"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "Now imagine that the payment team fixes a validation bug."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "The pipeline runs tests, builds the shop artifact and rolls out a new version of the application."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "Even the unchanged catalog code appears in that artifact."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "This does not necessarily mean downtime, because a rolling deployment can replace instances gradually."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "dev",
+            "package",
+            "app"
+          ],
+          "intro": "Release the entire artifact",
+          "actors": [
+            {
+              "nodeId": "dev",
+              "role": "Build and deployment",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "package",
+              "role": "Versioned artifact",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "app",
+              "role": "Single deployment",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "build",
+              "label": "v2",
+              "nodeId": "dev",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Now imagine that the payment team fixes a validation bug.",
+              "summary": "Payment bug fixed",
+              "note": "Other modules unchanged"
+            },
+            {
+              "type": "transfer",
+              "phrase": "The pipeline runs tests, builds the shop artifact and rolls out a new version of the application.",
+              "summary": "Build new artifact",
+              "note": "One application release",
+              "from": "dev",
+              "to": "package",
+              "tokenIds": [
+                "build"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "Even the unchanged catalog code appears in that artifact.",
+              "summary": "Ship application version",
+              "note": "Catalog code ships with payments",
+              "from": "package",
+              "to": "app",
+              "tokenIds": [
+                "build"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "This does not necessarily mean downtime, because a rolling deployment can replace instances gradually.",
+              "summary": "Rolling rollout",
+              "note": "Downtime is not inherent"
+            }
+          ]
+        },
+        "id": "mono-long-06",
+        "estimatedDurationSec": 22.8
+      },
+      {
+        "type": "diagram",
+        "narration": "A monolith can scale horizontally. Put two copies behind a load balancer and send each request to an available instance. If sessions and durable state are handled appropriately, either copy can serve the same customer. This increases application capacity under the right workload, but does not remove a shared database bottleneck.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Replicate the complete app",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "gateway",
+              "label": "Request router",
+              "kind": "api"
+            },
+            {
+              "id": "instA",
+              "label": "Shop instance A",
+              "kind": "server"
+            },
+            {
+              "id": "instB",
+              "label": "Shop instance B",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "gateway",
+              "to": "instA"
+            },
+            {
+              "from": "gateway",
+              "to": "instB"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "gateway",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "instA",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "instB",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "A monolith can scale horizontally."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "Put two copies behind a load balancer and send each request to an available instance."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "This increases application capacity under the right workload, but does not remove a shared database bottleneck."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "gateway",
+            "instA",
+            "instB"
+          ],
+          "intro": "Replicate the complete app",
+          "actors": [
+            {
+              "nodeId": "gateway",
+              "role": "Directs requests",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "instA",
+              "role": "Complete shop",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "instB",
+              "role": "Complete shop",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "req1",
+              "label": "REQ A",
+              "nodeId": "gateway",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "req2",
+              "label": "REQ B",
+              "nodeId": "gateway",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "A monolith can scale horizontally.",
+              "summary": "Scale the deployable",
+              "note": "Both instances contain every module"
+            },
+            {
+              "type": "parallel",
+              "phrase": "Put two copies behind a load balancer and send each request to an available instance.",
+              "summary": "Route to two copies",
+              "note": "Either instance can serve compatible requests",
+              "transfers": [
+                {
+                  "from": "gateway",
+                  "to": "instA",
+                  "tokenIds": [
+                    "req1"
+                  ]
+                },
+                {
+                  "from": "gateway",
+                  "to": "instB",
+                  "tokenIds": [
+                    "req2"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "This increases application capacity under the right workload, but does not remove a shared database bottleneck.",
+              "summary": "Check downstream limits",
+              "note": "Shared storage can still saturate"
+            }
+          ]
+        },
+        "id": "mono-long-07",
+        "estimatedDurationSec": 23.3
+      },
+      {
+        "type": "bar-chart",
+        "narration": "Suppose a load test in our hypothetical shop identifies catalog browsing as the only compute bottleneck. Two complete shop replicas are already running. We need six catalog workers but only two workers for each of the other modules. With identical full replicas, six copies also carry six instances of the other modules. These are illustrative counts, not a real benchmark.",
+        "props": {
+          "title": "Six complete shop replicas",
+          "xLabel": "Configuration",
+          "yLabel": "Module instances (assumed)",
+          "labels": [
+            "Catalog",
+            "Orders",
+            "Payments"
+          ],
+          "values": [
+            6,
+            6,
+            6
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        },
+        "id": "mono-long-08",
+        "estimatedDurationSec": 27.4
+      },
+      {
+        "type": "bar-chart",
+        "narration": "If catalog becomes an independent service, we can give it six replicas. Orders and payments can remain at two each, assuming no additional constraint changes. The potential advantage is narrower resource allocation, not an automatic cost saving. Extra network calls, infrastructure and deployment tooling still consume resources, so measure before and after the extraction.",
+        "props": {
+          "title": "Independent service replicas",
+          "xLabel": "Configuration",
+          "yLabel": "Service replicas (assumed)",
+          "labels": [
+            "Catalog",
+            "Orders",
+            "Payments"
+          ],
+          "values": [
+            6,
+            2,
+            2
+          ],
+          "provenance": "illustrative",
+          "animation": "grow-bars"
+        },
+        "id": "mono-long-09",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "A service boundary should reflect a business capability. For the shop, catalog owns product descriptions and searchable product information. Orders owns the purchase lifecycle, and inventory owns the available quantity. Do not create a service for every database table or source class. A capability should expose a meaningful contract and have a clear owner.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Boundaries follow capabilities",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "catalog",
+              "label": "Catalog",
+              "kind": "server"
+            },
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "catalog"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "catalog",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "catalog",
+              "phrase": "A service boundary should reflect a business capability."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "catalog",
+              "phrase": "Orders owns the purchase lifecycle, and inventory owns the available quantity."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Boundaries follow capabilities",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "A service boundary should reflect a business capability.",
+              "summary": "Catalog ownership",
+              "note": "Business capability",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Catalog data",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Field",
+                    "Owner"
+                  ],
+                  "rows": [
+                    [
+                      "description",
+                      "Catalog"
+                    ],
+                    [
+                      "product price",
+                      "Catalog"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Orders owns the purchase lifecycle, and inventory owns the available quantity.",
+              "summary": "Order ownership",
+              "note": "Different lifecycle",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Order data",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Field",
+                    "Owner"
+                  ],
+                  "rows": [
+                    [
+                      "order status",
+                      "Orders"
+                    ],
+                    [
+                      "purchase total",
+                      "Orders"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-10",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "Extract the catalog read path first, because it is already relatively independent. A request router can direct product browsing to the new catalog service while checkout stays in the original application. This is a gradual replacement, rather than a full rewrite. Keep an explicit rollback and measure the result before moving another capability.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Route one capability separately",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "gateway",
+              "label": "Request router",
+              "kind": "api"
+            },
+            {
+              "id": "catalog",
+              "label": "Catalog",
+              "kind": "server"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "gateway",
+              "to": "catalog"
+            },
+            {
+              "from": "gateway",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "gateway",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "catalog",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "Extract the catalog read path first, because it is already relatively independent."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "A request router can direct product browsing to the new catalog service while checkout stays in the original application."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "Keep an explicit rollback and measure the result before moving another capability."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "gateway",
+            "catalog",
+            "app"
+          ],
+          "intro": "Route one capability separately",
+          "actors": [
+            {
+              "nodeId": "gateway",
+              "role": "Directs requests",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "catalog",
+              "role": "Product reads",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "app",
+              "role": "Single deployment",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "browse",
+              "label": "BROWSE",
+              "nodeId": "gateway",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "buy",
+              "label": "BUY",
+              "nodeId": "gateway",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Extract the catalog read path first, because it is already relatively independent.",
+              "summary": "Selective extraction",
+              "note": "Catalog is first"
+            },
+            {
+              "type": "parallel",
+              "phrase": "A request router can direct product browsing to the new catalog service while checkout stays in the original application.",
+              "summary": "Split by request purpose",
+              "note": "Browsing to catalog; checkout to shop",
+              "transfers": [
+                {
+                  "from": "gateway",
+                  "to": "catalog",
+                  "tokenIds": [
+                    "browse"
+                  ]
+                },
+                {
+                  "from": "gateway",
+                  "to": "app",
+                  "tokenIds": [
+                    "buy"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "Keep an explicit rollback and measure the result before moving another capability.",
+              "summary": "Retain rollback",
+              "note": "Validate traffic and errors"
+            }
+          ]
+        },
+        "id": "mono-long-11",
+        "estimatedDurationSec": 24.2
+      },
+      {
+        "type": "diagram",
+        "narration": "A new deployment boundary changes what can be released independently. The catalog team can publish a compatible update without rebuilding the order application. The contract still matters: consumers may depend on response fields or behavior. If every change requires multiple teams to release in lockstep, the deployment diagram is distributed, but the release process remains tightly coupled.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Catalog release in isolation",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "catalog",
+              "label": "Catalog",
+              "kind": "server"
+            },
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "catalog"
+            },
+            {
+              "from": "catalog",
+              "to": "order"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "catalog",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "A new deployment boundary changes what can be released independently."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "The catalog team can publish a compatible update without rebuilding the order application."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "The contract still matters: consumers may depend on response fields or behavior."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "If every change requires multiple teams to release in lockstep, the deployment diagram is distributed, but the release process remains tightly coupled."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "dev",
+            "catalog",
+            "order"
+          ],
+          "intro": "Catalog release in isolation",
+          "actors": [
+            {
+              "nodeId": "dev",
+              "role": "Build and deployment",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "catalog",
+              "role": "Product reads",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "order",
+              "role": "Order ownership",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "release",
+              "label": "v2",
+              "nodeId": "dev",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "ordersV",
+              "label": "v1",
+              "nodeId": "order"
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "A new deployment boundary changes what can be released independently.",
+              "summary": "Separate deployment units",
+              "note": "Catalog and orders have distinct releases"
+            },
+            {
+              "type": "transfer",
+              "phrase": "The catalog team can publish a compatible update without rebuilding the order application.",
+              "summary": "Catalog update",
+              "note": "Orders remains on its current version",
+              "from": "dev",
+              "to": "catalog",
+              "tokenIds": [
+                "release"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "The contract still matters: consumers may depend on response fields or behavior.",
+              "summary": "Compatible interface",
+              "note": "Contract tests protect consumers"
+            },
+            {
+              "type": "hold",
+              "phrase": "If every change requires multiple teams to release in lockstep, the deployment diagram is distributed, but the release process remains tightly coupled.",
+              "summary": "Watch release coupling",
+              "note": "Independent deployment is the goal"
+            }
+          ]
+        },
+        "id": "mono-long-12",
+        "estimatedDurationSec": 26.0
+      },
+      {
+        "type": "diagram",
+        "narration": "Version changes need a migration strategy. For example, add an optional response field while keeping the existing field available to old consumers. Deploy and verify the consumers before removing a field they still require. An interface is not independent just because it uses a web protocol. Compatibility is a property of the contract over time.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Evolve a service contract",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "catalog",
+              "label": "Catalog",
+              "kind": "server"
+            },
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "catalog",
+              "to": "order"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "catalog",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "catalog",
+              "phrase": "Version changes need a migration strategy."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "catalog",
+              "phrase": "For example, add an optional response field while keeping the existing field available to old consumers."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Evolve a service contract",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Version changes need a migration strategy.",
+              "summary": "Existing response",
+              "note": "Original illustrative JSON",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Product response v1",
+                  "tone": "accent",
+                  "language": "json",
+                  "lines": [
+                    "{",
+                    "  \"name\": \"Jacket\",",
+                    "  \"price\": 80",
+                    "}"
+                  ],
+                  "highlightLines": [
+                    2,
+                    3
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "catalog"
+              }
+            },
+            {
+              "phrase": "For example, add an optional response field while keeping the existing field available to old consumers.",
+              "summary": "Add a compatible field",
+              "note": "Keep existing semantics",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Product response v2",
+                  "tone": "accent",
+                  "language": "json",
+                  "lines": [
+                    "{",
+                    "  \"name\": \"Jacket\",",
+                    "  \"price\": 80,",
+                    "  \"currency\": \"EUR\"",
+                    "}"
+                  ],
+                  "highlightLines": [
+                    4
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "order"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "mono-long-13",
+        "estimatedDurationSec": 25.1
+      },
+      {
+        "type": "diagram",
+        "narration": "Inside a modular monolith, calling the payment module may be an ordinary function call. After extraction, asking the payment service to authorize an order may require a network request. Now there is serialization, connection management and a remote response to consider. A remote timeout does not tell the caller whether the operation completed.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Local call versus remote request",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Inside a modular monolith, calling the payment module may be an ordinary function call."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "After extraction, asking the payment service to authorize an order may require a network request."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Local call versus remote request",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Inside a modular monolith, calling the payment module may be an ordinary function call.",
+              "summary": "Local function",
+              "note": "Illustrative in-process call",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Before extraction",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "result = payments.authorize(order)"
+                  ],
+                  "highlightLines": [
+                    1
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "order"
+              }
+            },
+            {
+              "phrase": "After extraction, asking the payment service to authorize an order may require a network request.",
+              "summary": "Remote boundary",
+              "note": "Handle uncertainty explicitly",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "After extraction",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "result = paymentClient.send(order)",
+                    "if result.timed_out:",
+                    "  mark_payment_unknown(order)"
+                  ],
+                  "highlightLines": [
+                    2,
+                    3
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "pay"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "mono-long-14",
+        "estimatedDurationSec": 24.2
+      },
+      {
+        "type": "diagram",
+        "narration": "Suppose the order service sends a payment authorization request. The payment service may finish the operation, but the response can be lost before the order service receives it. From the caller's point of view, the outcome is unknown. Repeating a charge as if the first request never happened can produce a serious business error.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A timeout is not a failed payment",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Suppose the order service sends a payment authorization request."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "The payment service may finish the operation, but the response can be lost before the order service receives it."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "From the caller's point of view, the outcome is unknown."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "intro": "A timeout is not a failed payment",
+          "steps": [
+            {
+              "label": "Request",
+              "phrase": "Suppose the order service sends a payment authorization request.",
+              "summary": "Authorization sent",
+              "note": "Illustrative attempt"
+            },
+            {
+              "label": "Response lost",
+              "phrase": "The payment service may finish the operation, but the response can be lost before the order service receives it.",
+              "summary": "Payment may be committed",
+              "note": "Caller receives no answer"
+            },
+            {
+              "label": "Unknown",
+              "phrase": "From the caller's point of view, the outcome is unknown.",
+              "summary": "Order cannot infer outcome",
+              "note": "Reconcile before retry"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "order",
+              "cells": [
+                {
+                  "text": "Waiting",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Timed out",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Unknown",
+                  "tone": "pending"
+                }
+              ]
+            },
+            {
+              "nodeId": "pay",
+              "cells": [
+                {
+                  "text": "Processing",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Authorized",
+                  "tone": "success"
+                },
+                {
+                  "text": "Authorized",
+                  "tone": "success"
+                }
+              ]
+            }
+          ],
+          "mechanism": {
+            "version": 1,
+            "composition": {
+              "version": 1,
+              "layout": "adaptive-open",
+              "focus": [
+                "order",
+                "pay",
+                "order"
+              ],
+              "camera": [
+                null,
+                null,
+                null
+              ]
+            },
+            "links": [
+              {
+                "from": "order",
+                "to": "pay",
+                "phases": [
+                  {
+                    "mode": "pass",
+                    "packets": 1
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  }
+                ]
+              }
+            ],
+            "occupancy": []
+          }
+        },
+        "id": "mono-long-15",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "Use an operation identifier that remains stable for the intended payment. If the payment service or provider supports idempotency, it can recognize a repeated attempt and return its existing result under the relevant rules. When the outcome is uncertain, query or reconcile it. A retry policy must preserve the identity of the original operation.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Preserve operation identity",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Use an operation identifier that remains stable for the intended payment."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "When the outcome is uncertain, query or reconcile it."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Preserve operation identity",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Use an operation identifier that remains stable for the intended payment.",
+              "summary": "Stable operation key",
+              "note": "Sample pseudocode",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Original attempt",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "key = order.payment_operation",
+                    "authorize(order, key)"
+                  ],
+                  "highlightLines": [
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "order"
+              }
+            },
+            {
+              "phrase": "When the outcome is uncertain, query or reconcile it.",
+              "summary": "Retry same identity",
+              "note": "Only with supported semantics",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Recovery",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "status = lookup(key)",
+                    "if status == \"retryable\":",
+                    "  authorize(order, key)"
+                  ],
+                  "highlightLines": [
+                    1,
+                    3
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "pay"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "mono-long-16",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "Look at the order path as a sequence of remote calls. Suppose orders calls inventory, which in turn calls payments. Each remote call adds a delay and a possible failure. Some operations can be parallelized or moved out of the immediate response path, but only when business rules allow it. A very chatty service boundary deserves another look.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Serial dependency path",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "stock",
+              "label": "Inventory",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "stock"
+            },
+            {
+              "from": "stock",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "stock",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Look at the order path as a sequence of remote calls."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Suppose orders calls inventory, which in turn calls payments. Each remote call adds a delay and a possible failure."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Some operations can be parallelized or moved out of the immediate response path, but only when business rules allow it."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "order",
+            "stock",
+            "pay"
+          ],
+          "intro": "Serial dependency path",
+          "actors": [
+            {
+              "nodeId": "order",
+              "role": "Order ownership",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "stock",
+              "role": "Stock ownership",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "pay",
+              "role": "Payment ownership",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "work",
+              "label": "REQ",
+              "nodeId": "order",
+              "introducedInPhase": 1
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "Look at the order path as a sequence of remote calls.",
+              "summary": "Start dependency chain",
+              "note": "Order asks inventory",
+              "from": "order",
+              "to": "stock",
+              "tokenIds": [
+                "work"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "Suppose orders calls inventory, which in turn calls payments. Each remote call adds a delay and a possible failure.",
+              "summary": "Next dependency",
+              "note": "Illustrative serial chain",
+              "from": "stock",
+              "to": "pay",
+              "tokenIds": [
+                "work"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "Some operations can be parallelized or moved out of the immediate response path, but only when business rules allow it.",
+              "summary": "Break needless waiting",
+              "note": "Business constraints determine safe parallelism"
+            }
+          ]
+        },
+        "id": "mono-long-17",
+        "estimatedDurationSec": 26.5
+      },
+      {
+        "type": "diagram",
+        "narration": "Separating code but keeping direct access to every service's tables can recreate the coupling in the database. Orders and payments should have clear ownership over their persistent state. That does not necessarily mean separate physical database servers. Separate schemas or databases with controlled access can establish ownership without forcing a different technology everywhere.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Protect data ownership",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "paydb",
+              "label": "Payment records",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "paydb"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "paydb",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Separating code but keeping direct access to every service's tables can recreate the coupling in the database."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Orders and payments should have clear ownership over their persistent state."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Protect data ownership",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Separating code but keeping direct access to every service's tables can recreate the coupling in the database.",
+              "summary": "Avoid cross-service writes",
+              "note": "Coupling through payment schema",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Avoid direct access",
+                  "tone": "accent",
+                  "language": "sql",
+                  "lines": [
+                    "UPDATE payments SET ...",
+                    "WHERE order_id = ...;"
+                  ],
+                  "highlightLines": [
+                    1
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "order"
+              }
+            },
+            {
+              "phrase": "Orders and payments should have clear ownership over their persistent state.",
+              "summary": "Use an owned interface",
+              "note": "Service contract instead of table access",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Illustrative boundary",
+                  "tone": "accent",
+                  "language": "pseudo",
+                  "lines": [
+                    "paymentClient.authorize(order)",
+                    "paymentClient.status(order)"
+                  ],
+                  "highlightLines": [
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "focus": {
+                "actorId": "paydb"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "mono-long-18",
+        "estimatedDurationSec": 24.2
+      },
+      {
+        "type": "diagram",
+        "narration": "Now the order service cannot use its own database transaction to roll back a payment service's separate commit. Consider an order that is reserved locally but whose payment is rejected. The system needs a business-level recovery, such as releasing the reservation and marking the order canceled. That recovery itself can fail and must be designed to resume safely.",
+        "props": {
+          "objectVersion": 1,
+          "title": "A distributed business workflow",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "stock",
+              "label": "Inventory",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "stock"
+            },
+            {
+              "from": "stock",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "stock",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Now the order service cannot use its own database transaction to roll back a payment service's separate commit."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Consider an order that is reserved locally but whose payment is rejected."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "The system needs a business-level recovery, such as releasing the reservation and marking the order canceled."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "intro": "A distributed business workflow",
+          "steps": [
+            {
+              "label": "Reserve",
+              "phrase": "Now the order service cannot use its own database transaction to roll back a payment service's separate commit.",
+              "summary": "Local transactions",
+              "note": "Separate owners"
+            },
+            {
+              "label": "Rejected",
+              "phrase": "Consider an order that is reserved locally but whose payment is rejected.",
+              "summary": "Payment rejected",
+              "note": "Illustrative failure"
+            },
+            {
+              "label": "Compensate",
+              "phrase": "The system needs a business-level recovery, such as releasing the reservation and marking the order canceled.",
+              "summary": "Release reservation",
+              "note": "Recovery needs durable tracking"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "order",
+              "cells": [
+                {
+                  "text": "Pending",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Pending",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Canceled",
+                  "tone": "failure"
+                }
+              ]
+            },
+            {
+              "nodeId": "stock",
+              "cells": [
+                {
+                  "text": "Reserved",
+                  "tone": "success"
+                },
+                {
+                  "text": "Reserved",
+                  "tone": "success"
+                },
+                {
+                  "text": "Released",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "pay",
+              "cells": [
+                {
+                  "text": "Not attempted",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Rejected",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Rejected",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-19",
+        "estimatedDurationSec": 26.9
+      },
+      {
+        "type": "diagram",
+        "narration": "A saga organizes a workflow into local transactions and follow-up actions. An orchestrator can record which step has completed and decide what to do next. Another design lets services react to events, with no central workflow coordinator. Neither is a magic rollback: a compensating action has its own business meaning and failure behavior.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Two saga coordination models",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "queue",
+              "label": "Event broker",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "An orchestrator can record which step has completed and decide what to do next."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Another design lets services react to events, with no central workflow coordinator."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Two saga coordination models",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "An orchestrator can record which step has completed and decide what to do next.",
+              "summary": "Orchestration",
+              "note": "Coordinator makes next-step decisions",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Explicit workflow",
+                  "tone": "accent",
+                  "body": "Reserve → Authorize → Confirm"
+                }
+              ]
+            },
+            {
+              "phrase": "Another design lets services react to events, with no central workflow coordinator.",
+              "summary": "Choreography",
+              "note": "Participants react to events",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Event-driven workflow",
+                  "tone": "accent",
+                  "body": "Order placed → Stock reserved → Payment result"
+                }
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-20",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "There is another problem when a service writes to its database and separately publishes an event. If the write succeeds and the process crashes before publishing, the other services never see the order event through that attempt. Publishing before committing creates the opposite danger. We need to connect durable intent to the database transaction.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The dual-write failure",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "label": "Shop database",
+              "kind": "database"
+            },
+            {
+              "id": "queue",
+              "label": "Event broker",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "queue"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "There is another problem when a service writes to its database and separately publishes an event."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "If the write succeeds and the process crashes before publishing, the other services never see the order event through that attempt."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "We need to connect durable intent to the database transaction."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "intro": "The dual-write failure",
+          "steps": [
+            {
+              "label": "Write",
+              "phrase": "There is another problem when a service writes to its database and separately publishes an event.",
+              "summary": "Two independent effects",
+              "note": "Database and broker are separate"
+            },
+            {
+              "label": "Crash",
+              "phrase": "If the write succeeds and the process crashes before publishing, the other services never see the order event through that attempt.",
+              "summary": "Database committed",
+              "note": "Publish not completed"
+            },
+            {
+              "label": "Gap",
+              "phrase": "We need to connect durable intent to the database transaction.",
+              "summary": "Event missing",
+              "note": "Persist event intent locally"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "order",
+              "cells": [
+                {
+                  "text": "Writing",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Stopped",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Stopped",
+                  "tone": "failure"
+                }
+              ]
+            },
+            {
+              "nodeId": "db",
+              "cells": [
+                {
+                  "text": "Pending",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Committed",
+                  "tone": "success"
+                },
+                {
+                  "text": "Committed",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "queue",
+              "cells": [
+                {
+                  "text": "No event",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "No event",
+                  "tone": "failure"
+                },
+                {
+                  "text": "No event",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-21",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "The transactional outbox stores the business update and an event record in the same local transaction. A separate relay reads committed event records and publishes them to the broker. The publish and the relay's checkpoint are still separate operations, so duplicates remain possible. Consumers must handle repeated event identities safely.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Persist the outbox atomically",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "label": "Shop database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "db"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "The transactional outbox stores the business update and an event record in the same local transaction."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "A separate relay reads committed event records and publishes them to the broker."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Persist the outbox atomically",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "The transactional outbox stores the business update and an event record in the same local transaction.",
+              "summary": "Local transaction",
+              "note": "Both rows commit or roll back",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Illustrative SQL",
+                  "tone": "accent",
+                  "language": "sql",
+                  "lines": [
+                    "BEGIN;",
+                    "INSERT INTO orders ...;",
+                    "INSERT INTO outbox ...;",
+                    "COMMIT;"
+                  ],
+                  "highlightLines": [
+                    2,
+                    3
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "A separate relay reads committed event records and publishes them to the broker.",
+              "summary": "Durable event intent",
+              "note": "Pending relay publication",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Outbox record",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "event",
+                    "status"
+                  ],
+                  "rows": [
+                    [
+                      "OrderPlaced",
+                      "Pending"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-22",
+        "estimatedDurationSec": 22.8
+      },
+      {
+        "type": "diagram",
+        "narration": "The relay now reads an unpublished event from the outbox. It sends the event to the broker, which can deliver it to an interested consumer. If delivery occurs twice, the consumer can use an event identifier and a durable record of processed effects. Exactly once business behavior depends on the entire design, not just the broker label.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Deliver the committed event",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "db",
+              "label": "Shop database",
+              "kind": "database"
+            },
+            {
+              "id": "worker",
+              "label": "Outbox relay",
+              "kind": "server"
+            },
+            {
+              "id": "queue",
+              "label": "Event broker",
+              "kind": "queue"
+            },
+            {
+              "id": "stock",
+              "label": "Inventory",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "db",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "stock"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "worker",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "queue",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "stock",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "The relay now reads an unpublished event from the outbox."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "It sends the event to the broker"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "which can deliver it to an interested consumer"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "db",
+              "phrase": "If delivery occurs twice, the consumer can use an event identifier and a durable record of processed effects."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "db",
+            "worker",
+            "queue",
+            "stock"
+          ],
+          "intro": "Deliver the committed event",
+          "actors": [
+            {
+              "nodeId": "db",
+              "role": "Local persistence",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "worker",
+              "role": "Publishes pending events",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "queue",
+              "role": "Asynchronous delivery",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "stock",
+              "role": "Stock ownership",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "evt",
+              "label": "EVENT",
+              "nodeId": "db",
+              "introducedInPhase": 1
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "transfer",
+              "phrase": "The relay now reads an unpublished event from the outbox.",
+              "summary": "Read committed intent",
+              "note": "Outbox contains pending event",
+              "from": "db",
+              "to": "worker",
+              "tokenIds": [
+                "evt"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "It sends the event to the broker",
+              "summary": "Publish",
+              "note": "Message enters broker",
+              "from": "worker",
+              "to": "queue",
+              "tokenIds": [
+                "evt"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "which can deliver it to an interested consumer",
+              "summary": "Deliver event",
+              "note": "Inventory consumes event",
+              "from": "queue",
+              "to": "stock",
+              "tokenIds": [
+                "evt"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "If delivery occurs twice, the consumer can use an event identifier and a durable record of processed effects.",
+              "summary": "Handle repeated identities",
+              "note": "Durable deduplication at consumer"
+            }
+          ]
+        },
+        "id": "mono-long-23",
+        "estimatedDurationSec": 26.0
+      },
+      {
+        "type": "diagram",
+        "narration": "A checkout problem used to be investigated inside one application process. After extraction, a request may cross several services before it completes. Propagate a trace identifier and collect correlated logs, metrics and traces across the path. That makes it possible to connect a customer-facing delay with the specific dependency that caused it.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Trace a request across boundaries",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "gateway",
+              "label": "Request router",
+              "kind": "api"
+            },
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "gateway",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "gateway",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "A checkout problem used to be investigated inside one application process."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "After extraction, a request may cross several services before it completes."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "gateway",
+              "phrase": "Propagate a trace identifier and collect correlated logs, metrics and traces across the path."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "gateway",
+            "order",
+            "pay"
+          ],
+          "intro": "Trace a request across boundaries",
+          "actors": [
+            {
+              "nodeId": "gateway",
+              "role": "Directs requests",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "order",
+              "role": "Order ownership",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "pay",
+              "role": "Payment ownership",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "trace",
+              "label": "TRACE",
+              "nodeId": "gateway",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "A checkout problem used to be investigated inside one application process.",
+              "summary": "One diagnostic question",
+              "note": "Where is checkout waiting?"
+            },
+            {
+              "type": "transfer",
+              "phrase": "After extraction, a request may cross several services before it completes.",
+              "summary": "Trace enters orders",
+              "note": "Correlation identity accompanies request",
+              "from": "gateway",
+              "to": "order",
+              "tokenIds": [
+                "trace"
+              ]
+            },
+            {
+              "type": "transfer",
+              "phrase": "Propagate a trace identifier and collect correlated logs, metrics and traces across the path.",
+              "summary": "Trace follows payment",
+              "note": "Correlate downstream spans",
+              "from": "order",
+              "to": "pay",
+              "tokenIds": [
+                "trace"
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-24",
+        "estimatedDurationSec": 24.2
+      },
+      {
+        "type": "diagram",
+        "narration": "Do not mistake service separation for automatic fault isolation. If an unavailable payment service consumes all the order service's workers, unrelated requests may also suffer. Set suitable deadlines, bound concurrent work and use circuit breakers where justified. Then test the real failure path, including recovery, rather than assuming the new boxes make the system resilient.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Isolation needs explicit limits",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "label": "Orders",
+              "kind": "server"
+            },
+            {
+              "id": "pay",
+              "label": "Payments",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "pay"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "order",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pay",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Do not mistake service separation for automatic fault isolation."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "If an unavailable payment service consumes all the order service's workers, unrelated requests may also suffer."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "order",
+              "phrase": "Set suitable deadlines, bound concurrent work and use circuit breakers where justified."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "mechanism-board-v1",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "intro": "Isolation needs explicit limits",
+          "steps": [
+            {
+              "label": "Normal",
+              "phrase": "Do not mistake service separation for automatic fault isolation.",
+              "summary": "Normal service path",
+              "note": "Illustrative states"
+            },
+            {
+              "label": "Dependency down",
+              "phrase": "If an unavailable payment service consumes all the order service's workers, unrelated requests may also suffer.",
+              "summary": "Remote failure",
+              "note": "Waiting can spread"
+            },
+            {
+              "label": "Limit work",
+              "phrase": "Set suitable deadlines, bound concurrent work and use circuit breakers where justified.",
+              "summary": "Protect caller capacity",
+              "note": "Bound retries and concurrency"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "order",
+              "cells": [
+                {
+                  "text": "Serving",
+                  "tone": "success"
+                },
+                {
+                  "text": "Workers waiting",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Work bounded",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "pay",
+              "cells": [
+                {
+                  "text": "Available",
+                  "tone": "success"
+                },
+                {
+                  "text": "Unavailable",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Unavailable",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ],
+          "mechanism": {
+            "version": 1,
+            "composition": {
+              "version": 1,
+              "layout": "adaptive-open",
+              "focus": [
+                "pay",
+                "order",
+                "order"
+              ],
+              "camera": [
+                null,
+                null,
+                null
+              ]
+            },
+            "links": [
+              {
+                "from": "order",
+                "to": "pay",
+                "phases": [
+                  {
+                    "mode": "pass",
+                    "packets": 1
+                  },
+                  {
+                    "mode": "idle",
+                    "packets": 0
+                  },
+                  {
+                    "mode": "blocked",
+                    "packets": 0
+                  }
+                ]
+              }
+            ],
+            "occupancy": []
+          }
+        },
+        "id": "mono-long-25",
+        "estimatedDurationSec": 25.1
+      },
+      {
+        "type": "diagram",
+        "narration": "More deployments also mean more operational responsibilities. Each independent service needs a build and release process, monitoring, configuration, access control and a recovery plan. Shared platform tooling can reduce repetitive work, but it does not eliminate service ownership. A small team may spend more time maintaining that infrastructure than it saves through separate releases.",
+        "props": {
+          "objectVersion": 1,
+          "title": "The ownership checklist",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "catalog",
+              "label": "Catalog",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "catalog"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "catalog",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "More deployments also mean more operational responsibilities."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "Shared platform tooling can reduce repetitive work, but it does not eliminate service ownership."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "The ownership checklist",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "More deployments also mean more operational responsibilities.",
+              "summary": "Release responsibilities",
+              "note": "Per deployable service",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Delivery",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Responsibility",
+                    "Owner"
+                  ],
+                  "rows": [
+                    [
+                      "Build and deploy",
+                      "Service team"
+                    ],
+                    [
+                      "Rollback",
+                      "Service team"
+                    ],
+                    [
+                      "Contract tests",
+                      "Service team"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2,
+                    3
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Shared platform tooling can reduce repetitive work, but it does not eliminate service ownership.",
+              "summary": "Runtime responsibilities",
+              "note": "Platform tooling helps",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Operations",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Responsibility",
+                    "Owner"
+                  ],
+                  "rows": [
+                    [
+                      "Monitoring",
+                      "Service team"
+                    ],
+                    [
+                      "Access control",
+                      "Service team"
+                    ],
+                    [
+                      "Recovery",
+                      "Service team"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1,
+                    2,
+                    3
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-26",
+        "estimatedDurationSec": 24.6
+      },
+      {
+        "type": "diagram",
+        "narration": "Before splitting another module, measure the problem you are trying to solve. Track how long releases take, how often coordinated releases block a team, and which resources are saturated. Compare latency, failure recovery and operational effort before and after a limited extraction. If the change does not improve the identified constraint, the new boundary may not be worth keeping.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Measure a specific constraint",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "dev",
+              "label": "Release pipeline",
+              "kind": "tool"
+            },
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dev",
+              "to": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "dev",
+              "assetId": "contextual:terminal",
+              "sha256": "1c4ab9b8ebb54e0a00d2adea7da987a03ce09965277a500e356f56afad305aa9"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "Before splitting another module, measure the problem you are trying to solve."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "dev",
+              "phrase": "Compare latency, failure recovery and operational effort before and after a limited extraction."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Measure a specific constraint",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "Before splitting another module, measure the problem you are trying to solve.",
+              "summary": "Before extraction",
+              "note": "Define the baseline",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Release constraint",
+                  "tone": "accent",
+                  "body": "Lead time, coordination and deployment frequency"
+                }
+              ]
+            },
+            {
+              "phrase": "Compare latency, failure recovery and operational effort before and after a limited extraction.",
+              "summary": "After extraction",
+              "note": "Compare like for like",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Operational constraint",
+                  "tone": "accent",
+                  "body": "Latency, recovery, resource cost"
+                }
+              ]
+            }
+          ]
+        },
+        "id": "mono-long-27",
+        "estimatedDurationSec": 26.9
+      },
+      {
+        "type": "diagram",
+        "narration": "For an early shop run by a small team, start by considering a modular monolith. Keep the boundaries clean, keep database ownership understandable and automate the release. When the catalog has a proven scaling problem or independent team ownership, extract that capability if the benefit justifies the new network and data costs. The two approaches can coexist.",
+        "props": {
+          "objectVersion": 1,
+          "title": "Select the smallest useful boundary",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            },
+            {
+              "id": "catalog",
+              "label": "Catalog",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "catalog"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "catalog",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "For an early shop run by a small team, start by considering a modular monolith."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "When the catalog has a proven scaling problem or independent team ownership, extract that capability if the benefit justifies the new network and data costs."
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Select the smallest useful boundary",
+          "motion": "action-only-v1",
+          "phases": [
+            {
+              "phrase": "For an early shop run by a small team, start by considering a modular monolith.",
+              "summary": "Small team and clear modules",
+              "note": "One release can be enough",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Modular monolith",
+                  "tone": "accent",
+                  "body": "Internal boundaries; shared deployable"
+                }
+              ],
+              "focus": {
+                "actorId": "app"
+              }
+            },
+            {
+              "phrase": "When the catalog has a proven scaling problem or independent team ownership, extract that capability if the benefit justifies the new network and data costs.",
+              "summary": "Independent need is proven",
+              "note": "Extract one capability",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Selective microservice",
+                  "tone": "accent",
+                  "body": "Own contract, workload and lifecycle"
+                }
+              ],
+              "focus": {
+                "actorId": "catalog"
+              }
+            }
+          ],
+          "presentation": "integrated-v1",
+          "framing": "foreground-v1"
+        },
+        "id": "mono-long-28",
+        "estimatedDurationSec": 26.0
+      },
+      {
+        "type": "diagram",
+        "narration": "Return to the customer buying the jacket. The architecture is successful when the customer receives a correct, timely answer, and the engineering team can change the system without avoidable risk. A service split is one tool for achieving that outcome. For your own application, which boundary would you split first, and what evidence would justify it?",
+        "props": {
+          "objectVersion": 1,
+          "title": "Back to the customer",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Shop application",
+              "kind": "server"
+            },
+            {
+              "id": "shop",
+              "label": "Shop checkout",
+              "kind": "browser"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "app",
+              "to": "shop"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Return to the customer buying the jacket."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "The architecture is successful when the customer receives a correct, timely answer, and the engineering team can change the system without avoidable risk."
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "For your own application, which boundary would you split first, and what evidence would justify it?"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "app",
+            "shop"
+          ],
+          "intro": "Back to the customer",
+          "actors": [
+            {
+              "nodeId": "app",
+              "role": "Single deployment",
+              "tone": "accent"
+            },
+            {
+              "nodeId": "shop",
+              "role": "Customer entry point",
+              "tone": "accent"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "result",
+              "label": "RESULT",
+              "nodeId": "app",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "hold",
+              "phrase": "Return to the customer buying the jacket.",
+              "summary": "The jacket purchase",
+              "note": "Same customer goal as the opening"
+            },
+            {
+              "type": "transfer",
+              "phrase": "The architecture is successful when the customer receives a correct, timely answer, and the engineering team can change the system without avoidable risk.",
+              "summary": "Return the outcome",
+              "note": "Illustrative correct response",
+              "from": "app",
+              "to": "shop",
+              "tokenIds": [
+                "result"
+              ]
+            },
+            {
+              "type": "hold",
+              "phrase": "For your own application, which boundary would you split first, and what evidence would justify it?",
+              "summary": "Your architecture decision",
+              "note": "What evidence justifies a split?"
+            }
+          ]
+        },
+        "id": "mono-long-29",
+        "estimatedDurationSec": 25.8
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "31ea2334b86228060dcf399c1998bb8b2aea0de7",
+  "schemaSourceRevision": "1c055fab30670cbcd666bd9243d197fa0c4cb0ac",
+  "schemaSourceEquivalence": "GitHub compare: exactly one intervening commit, only 28 content files changed; fresh wire and inventory digests verified.",
+  "contextExportedAt": "2026-12-22T15:41:55.047Z",
+  "contextSha256": "68e23af377b6c55d34abb463cd4820cbf2facb21f75105e1cfc7e61b6b266b9e",
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "editorialStyleVersion": 3,
+  "editorialStyleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "editorialStyleStatus": "approved",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "inventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "wireSchemaSha256": "3f56aaa5310a0dc923bd5596936b27ed18db5e35540197cc537b31d0fa33e30a",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "narrationVoice": "am_michael",
+  "speed": 1,
+  "plannedDurationSec": 720,
+  "wordCount": 1578,
+  "sceneCount": 29,
+  "chapterCount": 8,
+  "pacingBasis": "Provisional 132.79 WPM planning including 7 seconds planned interscene allowance; previous short actual output ~135 words/60 sec, independent holdout slower. No universal recalibration.",
+  "runtimeVerification": {
+    "nativeStudioAndWorker": "not verified by this CLI",
+    "dockerImages": "Inspect running and sourceRevision; stopped containers are not the active runtime.",
+    "note": "A source revision, health check, or Docker image tag alone does not establish native worker/Studio revision. Verify idle processes and restart from the exact clean checkout before real production."
+  },
+  "wireValidation": "PASS exact owner-exported storyboard wire schema and canonical companion digests; source role eligibility verified",
+  "sourceValidation": "PASS exact CreateNativeVideoRequestSchema at schema-equivalent source 1c055fab, Node 24 type stripping; Mac validation, import and render pending.",
+  "editorialApproval": false,
+  "productionMutation": false,
+  "newPaidInferenceRequests": 0,
+  "fileDigestConvention": "SHA-256 of exact UTF-8 bytes",
+  "files": {
+    "animation-direction.json": "b28ad0fefddcdca201c3ec9d5e664c9d6bcacbbce7d7880b641744393e11507b",
+    "artwork-selection.json": "a8d4bd2608cf5d6aaf0197650cca7bab594ddc80ca2865a8eaa92814ff44e1b4",
+    "narration.md": "cbf9c93ef512046cf3f1d05af7def0fd1c6198a63aeaa80923d3d6f05672a1d1",
+    "research.md": "5ab594cc13eec15eb721d53c5fabdcb0631902e9a8058d7168870a6091691672",
+    "scene-direction.json": "5422f9d8da9667ff92eb583ed36c943d811af510ead162174f10287d13ca2634",
+    "storyboard.json": "bc037188874ba09ced54c585625450475a0b613d42858f47d589bde961b2fa91"
+  }
+}

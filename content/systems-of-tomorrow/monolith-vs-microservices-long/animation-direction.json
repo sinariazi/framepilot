@@ -1,0 +1,1692 @@
+{
+  "schemaVersion": 1,
+  "scenes": [
+    {
+      "sceneId": "mono-long-01",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "shop",
+        "app",
+        "dev"
+      ],
+      "tokens": [
+        {
+          "id": "buy",
+          "label": "BUY",
+          "nodeId": "shop",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "fix",
+          "label": "FIX",
+          "nodeId": "dev",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "A customer is trying to buy a jacket from our fictional online shop.",
+          "summary": "Customer checks out",
+          "note": "Illustrative shop",
+          "from": "shop",
+          "to": "app",
+          "tokenIds": [
+            "buy"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "At the same moment, the engineering team has a small payment fix ready to release.",
+          "summary": "Payment change arrives",
+          "note": "One shared release",
+          "from": "dev",
+          "to": "app",
+          "tokenIds": [
+            "fix"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "Do we really need to rebuild and release all of that just to fix payments?",
+          "summary": "Where is the boundary?",
+          "note": "One release for all modules"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-02",
+      "mode": "fade-up",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native scene animation only; no invented spoken timing",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-03",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "shop",
+        "app",
+        "db"
+      ],
+      "tokens": [
+        {
+          "id": "orderReq",
+          "label": "ORDER",
+          "nodeId": "shop",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "rows",
+          "label": "WRITE",
+          "nodeId": "app",
+          "introducedInPhase": 3
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "Start with the shop before the split.",
+          "summary": "One deployable shop",
+          "note": "All core modules within the app"
+        },
+        {
+          "type": "transfer",
+          "phrase": "A browser sends an order request to the application, which runs the order and inventory logic in its own process.",
+          "summary": "Receive order",
+          "note": "Local module logic inside application",
+          "from": "shop",
+          "to": "app",
+          "tokenIds": [
+            "orderReq"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The application writes the relevant data to its database.",
+          "summary": "Persist changes",
+          "note": "Database operation",
+          "from": "app",
+          "to": "db",
+          "tokenIds": [
+            "rows"
+          ]
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-04",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "A single deployable does not have to mean one giant source file.",
+          "summary": "Source boundaries",
+          "note": "Three modules in one codebase",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Illustrative source tree",
+              "tone": "accent",
+              "language": "text",
+              "lines": [
+                "shop/",
+                "  orders/",
+                "  inventory/",
+                "  payments/"
+              ],
+              "highlightLines": [
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "dev"
+          }
+        },
+        {
+          "phrase": "Give each module a clear public interface and restrict access to its implementation.",
+          "summary": "Public interface",
+          "note": "Keep implementation details private",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Order module",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "import inventory.reserve",
+                "import payments.authorize",
+                "def checkout(order):",
+                "  inventory.reserve(order)",
+                "  payments.authorize(order)"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "app"
+          }
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-05",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Consider an order and an inventory reservation that both use the same transactional database.",
+          "summary": "One transaction",
+          "note": "Illustrative local database operations",
+          "panels": [
+            {
+              "type": "code",
+              "title": "SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "UPDATE inventory ...;",
+                "COMMIT;"
+              ],
+              "highlightLines": [
+                1,
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "app"
+          }
+        },
+        {
+          "phrase": "If the stock update fails, the local transaction can roll back the order insert too.",
+          "summary": "Rollback on failure",
+          "note": "Only local transactional effects",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Failure path",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "-- stock update fails",
+                "ROLLBACK;"
+              ],
+              "highlightLines": [
+                3,
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "db"
+          }
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-06",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "dev",
+        "package",
+        "app"
+      ],
+      "tokens": [
+        {
+          "id": "build",
+          "label": "v2",
+          "nodeId": "dev",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "Now imagine that the payment team fixes a validation bug.",
+          "summary": "Payment bug fixed",
+          "note": "Other modules unchanged"
+        },
+        {
+          "type": "transfer",
+          "phrase": "The pipeline runs tests, builds the shop artifact and rolls out a new version of the application.",
+          "summary": "Build new artifact",
+          "note": "One application release",
+          "from": "dev",
+          "to": "package",
+          "tokenIds": [
+            "build"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "Even the unchanged catalog code appears in that artifact.",
+          "summary": "Ship application version",
+          "note": "Catalog code ships with payments",
+          "from": "package",
+          "to": "app",
+          "tokenIds": [
+            "build"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "This does not necessarily mean downtime, because a rolling deployment can replace instances gradually.",
+          "summary": "Rolling rollout",
+          "note": "Downtime is not inherent"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-07",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "gateway",
+        "instA",
+        "instB"
+      ],
+      "tokens": [
+        {
+          "id": "req1",
+          "label": "REQ A",
+          "nodeId": "gateway",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "req2",
+          "label": "REQ B",
+          "nodeId": "gateway",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "A monolith can scale horizontally.",
+          "summary": "Scale the deployable",
+          "note": "Both instances contain every module"
+        },
+        {
+          "type": "parallel",
+          "phrase": "Put two copies behind a load balancer and send each request to an available instance.",
+          "summary": "Route to two copies",
+          "note": "Either instance can serve compatible requests",
+          "transfers": [
+            {
+              "from": "gateway",
+              "to": "instA",
+              "tokenIds": [
+                "req1"
+              ]
+            },
+            {
+              "from": "gateway",
+              "to": "instB",
+              "tokenIds": [
+                "req2"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "This increases application capacity under the right workload, but does not remove a shared database bottleneck.",
+          "summary": "Check downstream limits",
+          "note": "Shared storage can still saturate"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-08",
+      "mode": "grow-bars",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native scene animation only; no invented spoken timing",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-09",
+      "mode": "grow-bars",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native scene animation only; no invented spoken timing",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-10",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "A service boundary should reflect a business capability.",
+          "summary": "Catalog ownership",
+          "note": "Business capability",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Catalog data",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Field",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "description",
+                  "Catalog"
+                ],
+                [
+                  "product price",
+                  "Catalog"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Orders owns the purchase lifecycle, and inventory owns the available quantity.",
+          "summary": "Order ownership",
+          "note": "Different lifecycle",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Order data",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Field",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "order status",
+                  "Orders"
+                ],
+                [
+                  "purchase total",
+                  "Orders"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-11",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "gateway",
+        "catalog",
+        "app"
+      ],
+      "tokens": [
+        {
+          "id": "browse",
+          "label": "BROWSE",
+          "nodeId": "gateway",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "buy",
+          "label": "BUY",
+          "nodeId": "gateway",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "Extract the catalog read path first, because it is already relatively independent.",
+          "summary": "Selective extraction",
+          "note": "Catalog is first"
+        },
+        {
+          "type": "parallel",
+          "phrase": "A request router can direct product browsing to the new catalog service while checkout stays in the original application.",
+          "summary": "Split by request purpose",
+          "note": "Browsing to catalog; checkout to shop",
+          "transfers": [
+            {
+              "from": "gateway",
+              "to": "catalog",
+              "tokenIds": [
+                "browse"
+              ]
+            },
+            {
+              "from": "gateway",
+              "to": "app",
+              "tokenIds": [
+                "buy"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "Keep an explicit rollback and measure the result before moving another capability.",
+          "summary": "Retain rollback",
+          "note": "Validate traffic and errors"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-12",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "dev",
+        "catalog",
+        "order"
+      ],
+      "tokens": [
+        {
+          "id": "release",
+          "label": "v2",
+          "nodeId": "dev",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "ordersV",
+          "label": "v1",
+          "nodeId": "order"
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "A new deployment boundary changes what can be released independently.",
+          "summary": "Separate deployment units",
+          "note": "Catalog and orders have distinct releases"
+        },
+        {
+          "type": "transfer",
+          "phrase": "The catalog team can publish a compatible update without rebuilding the order application.",
+          "summary": "Catalog update",
+          "note": "Orders remains on its current version",
+          "from": "dev",
+          "to": "catalog",
+          "tokenIds": [
+            "release"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "The contract still matters: consumers may depend on response fields or behavior.",
+          "summary": "Compatible interface",
+          "note": "Contract tests protect consumers"
+        },
+        {
+          "type": "hold",
+          "phrase": "If every change requires multiple teams to release in lockstep, the deployment diagram is distributed, but the release process remains tightly coupled.",
+          "summary": "Watch release coupling",
+          "note": "Independent deployment is the goal"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-13",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Version changes need a migration strategy.",
+          "summary": "Existing response",
+          "note": "Original illustrative JSON",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Product response v1",
+              "tone": "accent",
+              "language": "json",
+              "lines": [
+                "{",
+                "  \"name\": \"Jacket\",",
+                "  \"price\": 80",
+                "}"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "catalog"
+          }
+        },
+        {
+          "phrase": "For example, add an optional response field while keeping the existing field available to old consumers.",
+          "summary": "Add a compatible field",
+          "note": "Keep existing semantics",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Product response v2",
+              "tone": "accent",
+              "language": "json",
+              "lines": [
+                "{",
+                "  \"name\": \"Jacket\",",
+                "  \"price\": 80,",
+                "  \"currency\": \"EUR\"",
+                "}"
+              ],
+              "highlightLines": [
+                4
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-14",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Inside a modular monolith, calling the payment module may be an ordinary function call.",
+          "summary": "Local function",
+          "note": "Illustrative in-process call",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Before extraction",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "result = payments.authorize(order)"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        },
+        {
+          "phrase": "After extraction, asking the payment service to authorize an order may require a network request.",
+          "summary": "Remote boundary",
+          "note": "Handle uncertainty explicitly",
+          "panels": [
+            {
+              "type": "code",
+              "title": "After extraction",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "result = paymentClient.send(order)",
+                "if result.timed_out:",
+                "  mark_payment_unknown(order)"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "pay"
+          }
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-15",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "label": "Request",
+          "phrase": "Suppose the order service sends a payment authorization request.",
+          "summary": "Authorization sent",
+          "note": "Illustrative attempt"
+        },
+        {
+          "label": "Response lost",
+          "phrase": "The payment service may finish the operation, but the response can be lost before the order service receives it.",
+          "summary": "Payment may be committed",
+          "note": "Caller receives no answer"
+        },
+        {
+          "label": "Unknown",
+          "phrase": "From the caller's point of view, the outcome is unknown.",
+          "summary": "Order cannot infer outcome",
+          "note": "Reconcile before retry"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "order",
+          "cells": [
+            {
+              "text": "Waiting",
+              "tone": "pending"
+            },
+            {
+              "text": "Timed out",
+              "tone": "failure"
+            },
+            {
+              "text": "Unknown",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "pay",
+          "cells": [
+            {
+              "text": "Processing",
+              "tone": "pending"
+            },
+            {
+              "text": "Authorized",
+              "tone": "success"
+            },
+            {
+              "text": "Authorized",
+              "tone": "success"
+            }
+          ]
+        }
+      ],
+      "mechanism": {
+        "version": 1,
+        "composition": {
+          "version": 1,
+          "layout": "adaptive-open",
+          "focus": [
+            "order",
+            "pay",
+            "order"
+          ],
+          "camera": [
+            null,
+            null,
+            null
+          ]
+        },
+        "links": [
+          {
+            "from": "order",
+            "to": "pay",
+            "phases": [
+              {
+                "mode": "pass",
+                "packets": 1
+              },
+              {
+                "mode": "idle",
+                "packets": 0
+              },
+              {
+                "mode": "idle",
+                "packets": 0
+              }
+            ]
+          }
+        ],
+        "occupancy": []
+      },
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-16",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Use an operation identifier that remains stable for the intended payment.",
+          "summary": "Stable operation key",
+          "note": "Sample pseudocode",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Original attempt",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "key = order.payment_operation",
+                "authorize(order, key)"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        },
+        {
+          "phrase": "When the outcome is uncertain, query or reconcile it.",
+          "summary": "Retry same identity",
+          "note": "Only with supported semantics",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Recovery",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "status = lookup(key)",
+                "if status == \"retryable\":",
+                "  authorize(order, key)"
+              ],
+              "highlightLines": [
+                1,
+                3
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "pay"
+          }
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-17",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "order",
+        "stock",
+        "pay"
+      ],
+      "tokens": [
+        {
+          "id": "work",
+          "label": "REQ",
+          "nodeId": "order",
+          "introducedInPhase": 1
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "Look at the order path as a sequence of remote calls.",
+          "summary": "Start dependency chain",
+          "note": "Order asks inventory",
+          "from": "order",
+          "to": "stock",
+          "tokenIds": [
+            "work"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "Suppose orders calls inventory, which in turn calls payments. Each remote call adds a delay and a possible failure.",
+          "summary": "Next dependency",
+          "note": "Illustrative serial chain",
+          "from": "stock",
+          "to": "pay",
+          "tokenIds": [
+            "work"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "Some operations can be parallelized or moved out of the immediate response path, but only when business rules allow it.",
+          "summary": "Break needless waiting",
+          "note": "Business constraints determine safe parallelism"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-18",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Separating code but keeping direct access to every service's tables can recreate the coupling in the database.",
+          "summary": "Avoid cross-service writes",
+          "note": "Coupling through payment schema",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Avoid direct access",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "UPDATE payments SET ...",
+                "WHERE order_id = ...;"
+              ],
+              "highlightLines": [
+                1
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "order"
+          }
+        },
+        {
+          "phrase": "Orders and payments should have clear ownership over their persistent state.",
+          "summary": "Use an owned interface",
+          "note": "Service contract instead of table access",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Illustrative boundary",
+              "tone": "accent",
+              "language": "pseudo",
+              "lines": [
+                "paymentClient.authorize(order)",
+                "paymentClient.status(order)"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ],
+          "focus": {
+            "actorId": "paydb"
+          }
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-19",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "label": "Reserve",
+          "phrase": "Now the order service cannot use its own database transaction to roll back a payment service's separate commit.",
+          "summary": "Local transactions",
+          "note": "Separate owners"
+        },
+        {
+          "label": "Rejected",
+          "phrase": "Consider an order that is reserved locally but whose payment is rejected.",
+          "summary": "Payment rejected",
+          "note": "Illustrative failure"
+        },
+        {
+          "label": "Compensate",
+          "phrase": "The system needs a business-level recovery, such as releasing the reservation and marking the order canceled.",
+          "summary": "Release reservation",
+          "note": "Recovery needs durable tracking"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "order",
+          "cells": [
+            {
+              "text": "Pending",
+              "tone": "pending"
+            },
+            {
+              "text": "Pending",
+              "tone": "pending"
+            },
+            {
+              "text": "Canceled",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "nodeId": "stock",
+          "cells": [
+            {
+              "text": "Reserved",
+              "tone": "success"
+            },
+            {
+              "text": "Reserved",
+              "tone": "success"
+            },
+            {
+              "text": "Released",
+              "tone": "neutral"
+            }
+          ]
+        },
+        {
+          "nodeId": "pay",
+          "cells": [
+            {
+              "text": "Not attempted",
+              "tone": "neutral"
+            },
+            {
+              "text": "Rejected",
+              "tone": "failure"
+            },
+            {
+              "text": "Rejected",
+              "tone": "failure"
+            }
+          ]
+        }
+      ],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-20",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "An orchestrator can record which step has completed and decide what to do next.",
+          "summary": "Orchestration",
+          "note": "Coordinator makes next-step decisions",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Explicit workflow",
+              "tone": "accent",
+              "body": "Reserve → Authorize → Confirm"
+            }
+          ]
+        },
+        {
+          "phrase": "Another design lets services react to events, with no central workflow coordinator.",
+          "summary": "Choreography",
+          "note": "Participants react to events",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Event-driven workflow",
+              "tone": "accent",
+              "body": "Order placed → Stock reserved → Payment result"
+            }
+          ]
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-21",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "label": "Write",
+          "phrase": "There is another problem when a service writes to its database and separately publishes an event.",
+          "summary": "Two independent effects",
+          "note": "Database and broker are separate"
+        },
+        {
+          "label": "Crash",
+          "phrase": "If the write succeeds and the process crashes before publishing, the other services never see the order event through that attempt.",
+          "summary": "Database committed",
+          "note": "Publish not completed"
+        },
+        {
+          "label": "Gap",
+          "phrase": "We need to connect durable intent to the database transaction.",
+          "summary": "Event missing",
+          "note": "Persist event intent locally"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "order",
+          "cells": [
+            {
+              "text": "Writing",
+              "tone": "pending"
+            },
+            {
+              "text": "Stopped",
+              "tone": "failure"
+            },
+            {
+              "text": "Stopped",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "nodeId": "db",
+          "cells": [
+            {
+              "text": "Pending",
+              "tone": "pending"
+            },
+            {
+              "text": "Committed",
+              "tone": "success"
+            },
+            {
+              "text": "Committed",
+              "tone": "success"
+            }
+          ]
+        },
+        {
+          "nodeId": "queue",
+          "cells": [
+            {
+              "text": "No event",
+              "tone": "neutral"
+            },
+            {
+              "text": "No event",
+              "tone": "failure"
+            },
+            {
+              "text": "No event",
+              "tone": "failure"
+            }
+          ]
+        }
+      ],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-22",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "The transactional outbox stores the business update and an event record in the same local transaction.",
+          "summary": "Local transaction",
+          "note": "Both rows commit or roll back",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Illustrative SQL",
+              "tone": "accent",
+              "language": "sql",
+              "lines": [
+                "BEGIN;",
+                "INSERT INTO orders ...;",
+                "INSERT INTO outbox ...;",
+                "COMMIT;"
+              ],
+              "highlightLines": [
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "A separate relay reads committed event records and publishes them to the broker.",
+          "summary": "Durable event intent",
+          "note": "Pending relay publication",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Outbox record",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "event",
+                "status"
+              ],
+              "rows": [
+                [
+                  "OrderPlaced",
+                  "Pending"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-23",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "db",
+        "worker",
+        "queue",
+        "stock"
+      ],
+      "tokens": [
+        {
+          "id": "evt",
+          "label": "EVENT",
+          "nodeId": "db",
+          "introducedInPhase": 1
+        }
+      ],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "The relay now reads an unpublished event from the outbox.",
+          "summary": "Read committed intent",
+          "note": "Outbox contains pending event",
+          "from": "db",
+          "to": "worker",
+          "tokenIds": [
+            "evt"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "It sends the event to the broker",
+          "summary": "Publish",
+          "note": "Message enters broker",
+          "from": "worker",
+          "to": "queue",
+          "tokenIds": [
+            "evt"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "which can deliver it to an interested consumer",
+          "summary": "Deliver event",
+          "note": "Inventory consumes event",
+          "from": "queue",
+          "to": "stock",
+          "tokenIds": [
+            "evt"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "If delivery occurs twice, the consumer can use an event identifier and a durable record of processed effects.",
+          "summary": "Handle repeated identities",
+          "note": "Durable deduplication at consumer"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-24",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "gateway",
+        "order",
+        "pay"
+      ],
+      "tokens": [
+        {
+          "id": "trace",
+          "label": "TRACE",
+          "nodeId": "gateway",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "A checkout problem used to be investigated inside one application process.",
+          "summary": "One diagnostic question",
+          "note": "Where is checkout waiting?"
+        },
+        {
+          "type": "transfer",
+          "phrase": "After extraction, a request may cross several services before it completes.",
+          "summary": "Trace enters orders",
+          "note": "Correlation identity accompanies request",
+          "from": "gateway",
+          "to": "order",
+          "tokenIds": [
+            "trace"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "Propagate a trace identifier and collect correlated logs, metrics and traces across the path.",
+          "summary": "Trace follows payment",
+          "note": "Correlate downstream spans",
+          "from": "order",
+          "to": "pay",
+          "tokenIds": [
+            "trace"
+          ]
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-25",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "label": "Normal",
+          "phrase": "Do not mistake service separation for automatic fault isolation.",
+          "summary": "Normal service path",
+          "note": "Illustrative states"
+        },
+        {
+          "label": "Dependency down",
+          "phrase": "If an unavailable payment service consumes all the order service's workers, unrelated requests may also suffer.",
+          "summary": "Remote failure",
+          "note": "Waiting can spread"
+        },
+        {
+          "label": "Limit work",
+          "phrase": "Set suitable deadlines, bound concurrent work and use circuit breakers where justified.",
+          "summary": "Protect caller capacity",
+          "note": "Bound retries and concurrency"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "order",
+          "cells": [
+            {
+              "text": "Serving",
+              "tone": "success"
+            },
+            {
+              "text": "Workers waiting",
+              "tone": "pending"
+            },
+            {
+              "text": "Work bounded",
+              "tone": "success"
+            }
+          ]
+        },
+        {
+          "nodeId": "pay",
+          "cells": [
+            {
+              "text": "Available",
+              "tone": "success"
+            },
+            {
+              "text": "Unavailable",
+              "tone": "failure"
+            },
+            {
+              "text": "Unavailable",
+              "tone": "failure"
+            }
+          ]
+        }
+      ],
+      "mechanism": {
+        "version": 1,
+        "composition": {
+          "version": 1,
+          "layout": "adaptive-open",
+          "focus": [
+            "pay",
+            "order",
+            "order"
+          ],
+          "camera": [
+            null,
+            null,
+            null
+          ]
+        },
+        "links": [
+          {
+            "from": "order",
+            "to": "pay",
+            "phases": [
+              {
+                "mode": "pass",
+                "packets": 1
+              },
+              {
+                "mode": "idle",
+                "packets": 0
+              },
+              {
+                "mode": "blocked",
+                "packets": 0
+              }
+            ]
+          }
+        ],
+        "occupancy": []
+      },
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-26",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "More deployments also mean more operational responsibilities.",
+          "summary": "Release responsibilities",
+          "note": "Per deployable service",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Delivery",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Responsibility",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "Build and deploy",
+                  "Service team"
+                ],
+                [
+                  "Rollback",
+                  "Service team"
+                ],
+                [
+                  "Contract tests",
+                  "Service team"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Shared platform tooling can reduce repetitive work, but it does not eliminate service ownership.",
+          "summary": "Runtime responsibilities",
+          "note": "Platform tooling helps",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Operations",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Responsibility",
+                "Owner"
+              ],
+              "rows": [
+                [
+                  "Monitoring",
+                  "Service team"
+                ],
+                [
+                  "Access control",
+                  "Service team"
+                ],
+                [
+                  "Recovery",
+                  "Service team"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-27",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "Before splitting another module, measure the problem you are trying to solve.",
+          "summary": "Before extraction",
+          "note": "Define the baseline",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Release constraint",
+              "tone": "accent",
+              "body": "Lead time, coordination and deployment frequency"
+            }
+          ]
+        },
+        {
+          "phrase": "Compare latency, failure recovery and operational effort before and after a limited extraction.",
+          "summary": "After extraction",
+          "note": "Compare like for like",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Operational constraint",
+              "tone": "accent",
+              "body": "Latency, recovery, resource cost"
+            }
+          ]
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-28",
+      "mode": "action-only-v1",
+      "initialActorIds": [],
+      "tokens": [],
+      "phases": [
+        {
+          "phrase": "For an early shop run by a small team, start by considering a modular monolith.",
+          "summary": "Small team and clear modules",
+          "note": "One release can be enough",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Modular monolith",
+              "tone": "accent",
+              "body": "Internal boundaries; shared deployable"
+            }
+          ],
+          "focus": {
+            "actorId": "app"
+          }
+        },
+        {
+          "phrase": "When the catalog has a proven scaling problem or independent team ownership, extract that capability if the benefit justifies the new network and data costs.",
+          "summary": "Independent need is proven",
+          "note": "Extract one capability",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Selective microservice",
+              "tone": "accent",
+              "body": "Own contract, workload and lifecycle"
+            }
+          ],
+          "focus": {
+            "actorId": "catalog"
+          }
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    },
+    {
+      "sceneId": "mono-long-29",
+      "mode": "action-only-v1",
+      "initialActorIds": [
+        "app",
+        "shop"
+      ],
+      "tokens": [
+        {
+          "id": "result",
+          "label": "RESULT",
+          "nodeId": "app",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "Return to the customer buying the jacket.",
+          "summary": "The jacket purchase",
+          "note": "Same customer goal as the opening"
+        },
+        {
+          "type": "transfer",
+          "phrase": "The architecture is successful when the customer receives a correct, timely answer, and the engineering team can change the system without avoidable risk.",
+          "summary": "Return the outcome",
+          "note": "Illustrative correct response",
+          "from": "app",
+          "to": "shop",
+          "tokenIds": [
+            "result"
+          ]
+        },
+        {
+          "type": "hold",
+          "phrase": "For your own application, which boundary would you split first, and what evidence would justify it?",
+          "summary": "Your architecture decision",
+          "note": "What evidence justifies a split?"
+        }
+      ],
+      "rows": [],
+      "mechanism": null,
+      "execution": "Native measured phrase-bound detail",
+      "camera": "Locked semantic composition, no continuous zoom."
+    }
+  ]
+}
