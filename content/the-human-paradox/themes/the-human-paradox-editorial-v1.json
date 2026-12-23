@@ -1,0 +1,17 @@
+{
+  "preset": {
+    "schemaVersion": 1,
+    "nativeWorkflow": 1,
+    "revision": 1,
+    "theme": {
+      "schemaVersion": 1,
+      "id": "the-human-paradox-editorial",
+      "name": "The Human Paradox — Editorial Storybook",
+      "background": "#F3E9D7",
+      "foreground": "#292D32",
+      "accent": "#BB6750",
+      "font": "sans",
+      "visualStyle": "psychology-cartoon-v1"
+    }
+  }
+}
