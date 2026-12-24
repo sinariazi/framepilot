@@ -12,6 +12,8 @@ import {
   bindArchitectureArtwork,
   standardTechnicalArtworkIssue,
   authoredDocumentaryVisualIssue,
+  authoredIllustratedCues,
+  IllustratedMotionBindingSchema,
   bindChoreography,
   resolveCaptionAnchors,
   executionEligibilityIssue,
@@ -102,7 +104,16 @@ export async function planMeasuredChoreography(
   if (options.authoredMixedCompositions) {
     if (!options.authoredOnly)
       throw Error("Mixed authored compositions require the no-inference path.");
-    const issue = authoredDocumentaryVisualIssue(manifest.scenes);
+    const illustrated = manifest.scenes.every(
+      ({ scene }) =>
+        scene.type === "illustrated-composition" &&
+        scene.props.storybook !== undefined &&
+        scene.props.authoredCharacterActions !== undefined,
+    );
+
+    const issue = illustrated
+      ? undefined
+      : authoredDocumentaryVisualIssue(manifest.scenes);
     if (issue) throw Error(issue);
   } else if (
     options.authoredOnly &&
@@ -131,6 +142,71 @@ export async function planMeasuredChoreography(
       continue;
     const scene = entry.scene;
     if (scene.type === "illustrated-composition") {
+      if (options.authoredOnly) {
+        options.onScene?.({
+          sceneId: scene.id,
+          status: "started",
+        });
+
+        const started = performance.now();
+
+        const candidate = next.scenes.find(
+          (item) => item.scene.id === scene.id,
+        );
+
+        const audio = next.assets.find(
+          (asset) => asset.id === candidate?.audioAssetId,
+        );
+
+        if (
+          !candidate ||
+          !candidate.captions.length ||
+          audio?.kind !== "audio" ||
+          audio.mimeType !== "audio/wav"
+        )
+          throw new Error("Measured authored illustrated narration required.");
+
+        const cues = authoredIllustratedCues(scene.props, candidate.captions);
+
+        const binding = IllustratedMotionBindingSchema.parse({
+          origin: "creator",
+          promptVersion: "authored-character-actions-v1",
+          timingPrecision: "caption-segment",
+          narration: scene.narration,
+          source: {
+            version: 1,
+            revisionId: next.revisionId,
+            sceneId: scene.id,
+            audioAssetId: audio.id,
+            audioSha256: audio.sha256,
+            audioDurationMs: audio.durationMs,
+            captions: candidate.captions,
+            fps: next.format.fps,
+            durationInFrames: candidate.durationInFrames,
+            composition: scene.props,
+            cues,
+          },
+        });
+
+        next = VideoManifestSchema.parse({
+          ...next,
+          scenes: next.scenes.map((item) =>
+            item.scene.id === scene.id
+              ? { ...item, illustratedMotion: binding }
+              : item,
+          ),
+        });
+
+        options.onScene?.({
+          sceneId: scene.id,
+          status: "completed",
+          attempts: 0,
+          elapsedMs: Math.round(performance.now() - started),
+        });
+
+        await options.onSceneCompleted?.();
+        continue;
+      }
       options.onScene?.({ sceneId: scene.id, status: "started" });
       const started = performance.now();
       const result = await planIllustratedMotion(

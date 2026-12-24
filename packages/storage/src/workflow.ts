@@ -43,6 +43,7 @@ import {
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   isMixedAuthoredVisualPolicy,
   isAuthoredNativeVisualPolicy,
+  AUTHORED_ILLUSTRATED_VISUAL_POLICY,
   GPT5_DIRECTOR_MODEL,
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
@@ -528,7 +529,9 @@ export class WorkflowService {
     const brief = productionVisualBrief(CreativeBriefSchema.parse(briefInput)),
       theme = ThemeSchema.parse(themeInput);
     if (isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy))
-      throw new WorkflowError("Authored video requires native storyboard import.");
+      throw new WorkflowError(
+        "Authored video requires native storyboard import.",
+      );
     if (theme.brandPresentation)
       throw new WorkflowError(
         "Brand presentation requires a saved native theme.",
@@ -600,9 +603,22 @@ export class WorkflowService {
           request.channelId,
           request.reference,
         );
-      if (isAuthoredNativeVisualPolicy(request.brief.documentaryVisualPolicy) &&
-          (stored.preset.theme.brandPresentation || stored.preset.theme.visualStyle))
-        throw new WorkflowError("Authored native video requires an ordinary native theme.");
+      if (isAuthoredNativeVisualPolicy(request.brief.documentaryVisualPolicy)) {
+        const illustrated =
+          request.brief.documentaryVisualPolicy ===
+          AUTHORED_ILLUSTRATED_VISUAL_POLICY;
+        const theme = stored.preset.theme;
+
+        if (
+          theme.brandPresentation ||
+          (illustrated
+            ? theme.visualStyle !== "psychology-cartoon-v1"
+            : theme.visualStyle !== undefined)
+        )
+          throw new WorkflowError(
+            "Authored native video requires the exact compatible native theme.",
+          );
+      }
       const validated = CreateProjectRequestSchema.parse({
         title: request.title,
         brief: request.brief,
@@ -1130,7 +1146,9 @@ export class WorkflowService {
       };
       if (kind === "generate-storyboard") {
         if (isMixedAuthoredVisualPolicy(revision.brief.documentaryVisualPolicy))
-          throw new WorkflowError("Authored video requires an imported storyboard.");
+          throw new WorkflowError(
+            "Authored video requires an imported storyboard.",
+          );
         // A claimed recovery lineage cannot be replaced by normal generation
         // with a fresh budget. This shares the existing workflow row lock.
         if (
@@ -1595,7 +1613,11 @@ export class WorkflowService {
       const approved = required(await repo.revisions.get(run.revision_id));
       matchApprovedManifest(manifest, approved);
       if (isMixedAuthoredVisualPolicy(approved.brief.documentaryVisualPolicy)) {
-        const issue = productionVisualIssue(approved.brief, manifest.scenes, true);
+        const issue = productionVisualIssue(
+          approved.brief,
+          manifest.scenes,
+          true,
+        );
         if (issue) throw new WorkflowError(issue);
       }
       for (const asset of manifest.assets) {
@@ -1884,7 +1906,9 @@ export class WorkflowService {
       const repo = repositories(client);
       const revision = required(await repo.revisions.get(revisionId));
       if (isMixedAuthoredVisualPolicy(revision.brief.documentaryVisualPolicy))
-        throw new WorkflowError("Edit the authored storyboard directly; AI scene proposals are not enabled for this policy.");
+        throw new WorkflowError(
+          "Edit the authored storyboard directly; AI scene proposals are not enabled for this policy.",
+        );
       if (
         !run.source_revision_id &&
         !(
@@ -2147,7 +2171,8 @@ export class WorkflowService {
         "Review a completed narrated storyboard before approval.",
       );
     if (
-      run.revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY ||
+      run.revision.brief.documentaryVisualPolicy ===
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY ||
       isMixedAuthoredVisualPolicy(run.revision.brief.documentaryVisualPolicy)
     ) {
       const issue = productionVisualIssue(
@@ -3032,7 +3057,11 @@ export class WorkflowService {
       const approved = required(await repo.revisions.get(run.revision_id));
       matchApprovedManifest(manifest, approved);
       if (isMixedAuthoredVisualPolicy(approved.brief.documentaryVisualPolicy)) {
-        const issue = productionVisualIssue(approved.brief, manifest.scenes, true);
+        const issue = productionVisualIssue(
+          approved.brief,
+          manifest.scenes,
+          true,
+        );
         if (issue) throw new WorkflowError(issue);
       }
       if (

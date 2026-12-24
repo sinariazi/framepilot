@@ -79,11 +79,15 @@ export const AUTHORED_NATIVE_VISUAL_POLICY = "authored-native-video-v1";
 export const AUTHORED_ARTWORK_VISUAL_POLICY = "authored-native-artwork-v1";
 export const AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY =
   "authored-native-artwork-v2";
+export const AUTHORED_ILLUSTRATED_VISUAL_POLICY =
+  "authored-native-illustrated-v1";
+
 export function isAuthoredNativeVisualPolicy(policy: unknown): boolean {
   return (
     policy === AUTHORED_NATIVE_VISUAL_POLICY ||
     policy === AUTHORED_ARTWORK_VISUAL_POLICY ||
-    policy === AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY
+    policy === AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY ||
+    policy === AUTHORED_ILLUSTRATED_VISUAL_POLICY
   );
 }
 export function isMixedAuthoredVisualPolicy(policy: unknown): boolean {
@@ -123,6 +127,7 @@ export const CreativeBriefSchema = z
         AUTHORED_NATIVE_VISUAL_POLICY,
         AUTHORED_ARTWORK_VISUAL_POLICY,
         AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY,
+        AUTHORED_ILLUSTRATED_VISUAL_POLICY,
       ])
       .optional(),
   })
@@ -132,7 +137,9 @@ export const CreativeBriefSchema = z
       (!(isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
         ? supportsAuthoredNativeDuration(brief.targetDurationSec)
         : isDocumentaryDuration(brief.targetDurationSec)) ||
-        brief.visualStyle ||
+        (brief.documentaryVisualPolicy === AUTHORED_ILLUSTRATED_VISUAL_POLICY
+          ? brief.visualStyle !== "psychology-cartoon-v1"
+          : brief.visualStyle !== undefined) ||
         brief.visualSources ||
         !["en", "en-us"].includes(brief.language.toLowerCase()))
     )
@@ -140,12 +147,13 @@ export const CreativeBriefSchema = z
         code: "custom",
         path: ["documentaryVisualPolicy"],
         message: isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
-          ? "Authored native video requires a 5–1200 second English ordinary-theme brief without a short visual-source allowlist."
+          ? "Authored native video requires a 5–1200 second English brief with the matching visual policy and no short visual-source allowlist."
           : "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist.",
       });
     if (
       brief.visualStyle === "psychology-cartoon-v1" &&
-      (brief.targetDurationSec > 120 ||
+      ((brief.targetDurationSec > 120 &&
+        brief.documentaryVisualPolicy !== AUTHORED_ILLUSTRATED_VISUAL_POLICY) ||
         softwareArchitectureTopic(brief.topic) ||
         (brief.visualSources !== undefined &&
           (brief.visualSources.length !== 1 ||
@@ -498,9 +506,32 @@ export function productionVisualIssue(
     architectureArtwork?: ArchitectureArtworkBinding;
     choreography?: { origin: "ai" | "creator" };
     executionBinding?: unknown;
+    illustratedMotion?: { origin: "ai" | "creator" };
   }[],
   requireBinding = false,
 ): string | undefined {
+  if (brief.documentaryVisualPolicy === AUTHORED_ILLUSTRATED_VISUAL_POLICY) {
+    if (brief.visualStyle !== "psychology-cartoon-v1")
+      return "Authored illustrated production requires the psychology cartoon theme.";
+
+    if (
+      entries.some(
+        ({ scene }) =>
+          scene.type !== "illustrated-composition" ||
+          scene.props.storybook === undefined ||
+          scene.props.authoredCharacterActions === undefined,
+      )
+    )
+      return "Authored illustrated production requires supported storybook compositions with authored character actions.";
+
+    if (
+      requireBinding &&
+      entries.some((entry) => entry.illustratedMotion?.origin !== "creator")
+    )
+      return "Authored illustrated production requires creator-authored measured character-action bindings.";
+
+    return undefined;
+  }
   if (
     brief.documentaryVisualPolicy === AUTHORED_COMPOSED_ARTWORK_VISUAL_POLICY
   ) {

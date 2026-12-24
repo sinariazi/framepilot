@@ -516,6 +516,151 @@ describe("automatic compact motion integration", () => {
 });
 
 describe("measured reusable illustration motion", () => {
+  describe("creator-authored illustrated motion", () => {
+    function authoredFixture() {
+      const manifest = illustratedFixture();
+      const entry = manifest.scenes[0]!;
+
+      if (entry.scene.type !== "illustrated-composition")
+        throw new Error("Expected illustrated fixture.");
+
+      const character = {
+        id: "alex",
+        kind: "person" as const,
+        label: "Alex",
+        appearance: {
+          kind: "person" as const,
+          expression: "neutral" as const,
+          pose: "neutral" as const,
+        },
+      };
+
+      const caption = entry.captions[0]!;
+
+      return VideoManifestSchema.parse({
+        ...manifest,
+        durationInFrames: entry.durationInFrames,
+        scenes: [
+          {
+            ...entry,
+            illustratedMotion: undefined,
+            scene: {
+              ...entry.scene,
+              props: {
+                version: 1,
+                packVersion: 1,
+                title: "Thinking",
+                layout: "character-story",
+                objects: [character],
+                relationships: [],
+                storybook: {
+                  version: 1,
+                  setting: "paper",
+                  composition: "solo",
+                },
+                authoredCharacterActions: {
+                  version: 1,
+                  actions: [
+                    {
+                      id: "authored-reaction-1",
+                      objectId: character.id,
+                      phrase: caption.text,
+                      expression: "confused",
+                      pose: "thinking",
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      });
+    }
+
+    it("compiles approved reactions without an AI call", async () => {
+      const manifest = authoredFixture();
+      const before = structuredClone(manifest);
+      const { ai, fetchImpl } = illustratedProvider({ cues: [] });
+
+      const result = await planMeasuredChoreography(
+        ai,
+        manifest,
+        new AbortController().signal,
+        undefined,
+        {
+          authoredOnly: true,
+          authoredMixedCompositions: true,
+        },
+      );
+
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(manifest).toEqual(before);
+
+      const binding = result.scenes[0]!.illustratedMotion!;
+
+      expect(binding.origin).toBe("creator");
+      expect(binding.promptVersion).toBe("authored-character-actions-v1");
+      expect(binding).not.toHaveProperty("model");
+      expect(binding.source.cues).toHaveLength(1);
+      expect(result.scenes[0]!.scene).toEqual(before.scenes[0]!.scene);
+
+      expect(
+        compileIllustratedChoreographyV1(binding.source).events,
+      ).toHaveLength(1);
+
+      expect(VideoManifestSchema.safeParse(result).success).toBe(true);
+    });
+
+    it("rejects modified authored cue identities", async () => {
+      const manifest = authoredFixture();
+      const { ai, fetchImpl } = illustratedProvider({ cues: [] });
+
+      const result = await planMeasuredChoreography(
+        ai,
+        manifest,
+        new AbortController().signal,
+        undefined,
+        {
+          authoredOnly: true,
+          authoredMixedCompositions: true,
+        },
+      );
+
+      const changed = structuredClone(result);
+
+      changed.scenes[0]!.illustratedMotion!.source.cues[0]!.id =
+        "modified-reaction";
+
+      expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
+
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it("rejects changed measured captions", async () => {
+      const manifest = authoredFixture();
+      const { ai, fetchImpl } = illustratedProvider({ cues: [] });
+
+      const result = await planMeasuredChoreography(
+        ai,
+        manifest,
+        new AbortController().signal,
+        undefined,
+        {
+          authoredOnly: true,
+          authoredMixedCompositions: true,
+        },
+      );
+
+      const changed = structuredClone(result);
+      changed.scenes[0]!.captions[0]!.text =
+        "Unapproved replacement narration.";
+
+      expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
+
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+  });
+
   function illustratedFixture() {
     const { manifest } = fixture();
     const entry = manifest.scenes[0]!;
@@ -600,6 +745,11 @@ describe("measured reusable illustration motion", () => {
       expect(result.scenes[1]).toEqual(before.scenes[1]);
       expect(manifest).toEqual(before);
       const binding = result.scenes[0]!.illustratedMotion!;
+      expect(binding.origin).toBe("ai");
+
+      if (binding.origin !== "ai")
+        throw new Error("Expected AI-generated illustrated motion.");
+
       expect(binding.model).toBe("gemma4:12b");
       expect(binding.continuity).toBe("adjacent-identical-roster-v1");
       expect(

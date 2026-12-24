@@ -63,6 +63,7 @@ Do not start production until the shared import gate is qualified.
 ## Illustrated integration checkpoint — 2026-12-23
 
 Verified:
+
 - Native Studio and Worker; Docker PostgreSQL only.
 - Protected Systems of Tomorrow source baseline.
 - Existing TypeScript suite: 2670 passed, 2 skipped.
@@ -73,6 +74,7 @@ Verified:
 - Python regression repair committed as 0333e734.
 
 Pending:
+
 - Illustrated-specific import and duration tests.
 - Deterministic measured character-action compiler.
 - Caption anchor integrity and tamper rejection.
@@ -85,3 +87,44 @@ The five illustrated application files remain uncommitted.
 Their local binary patch has been preserved and checksummed.
 Do not deploy the incomplete illustrated production path.
 No additional paid inference authorized.
+
+## 2026-12-23 — Authored illustrated integration qualified
+
+Source baseline: bea3dd49.
+
+Implemented in the shared application:
+
+- Native illustrated production policy.
+- Compatible theme and duration validation.
+- Authored character-action contracts.
+- Deterministic measured caption anchors.
+- Creator-origin illustrated motion bindings.
+- Rejection of modified motion and caption bindings.
+- Existing technical production contracts retained.
+
+Qualification evidence:
+
+- 73 targeted tests passed.
+- 229 TypeScript test files passed.
+- 2689 TypeScript tests passed; 2 skipped.
+- 26 Python tests passed.
+- Full application typecheck and lint passed.
+- All 48 existing authored technical scenes compiled
+  without model calls, preserving approved content.
+- Git diff integrity passed.
+
+Evidence file:
+framepilot-illustrated-qualification-20261223-162852.log
+
+Remaining gates:
+
+1. Native Studio and Worker runtime verification.
+2. Actual narrated illustrated production in both orientations.
+3. Michael narration listening and mastering review.
+4. Full overthinking documentary production.
+5. Audiovisual editorial approval.
+6. Technical audiovisual equivalence verification.
+
+No new paid inference authorized.
+No application Docker rebuild required.
+No automatic publication authorized.

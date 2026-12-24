@@ -255,7 +255,9 @@ export const CreateProjectRequestSchema = z
   .superRefine(({ brief, theme, automaticPrivateExport }, ctx) => {
     if (
       automaticPrivateExport &&
-      (brief.targetDurationSec < 30 || brief.targetDurationSec > 90 || isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy))
+      (brief.targetDurationSec < 30 ||
+        brief.targetDurationSec > 90 ||
+        isMixedAuthoredVisualPolicy(brief.documentaryVisualPolicy))
     )
       ctx.addIssue({
         code: "custom",
@@ -267,7 +269,8 @@ export const CreateProjectRequestSchema = z
       brief.visualStyle !== theme.visualStyle ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
       !(isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
-        ? supportsAuthoredNativeDuration(brief.targetDurationSec) && !theme.brandPresentation
+        ? supportsAuthoredNativeDuration(brief.targetDurationSec) &&
+          !theme.brandPresentation
         : supportsInitialDraftDuration(brief.targetDurationSec)) ||
       !brief.topic.trim() ||
       !brief.audience.trim()
@@ -275,10 +278,9 @@ export const CreateProjectRequestSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["brief"],
-        message:
-          isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
-            ? "Authored native video requires matching ordinary theme, English and 5–1200 seconds."
-            : "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
+        message: isAuthoredNativeVisualPolicy(brief.documentaryVisualPolicy)
+          ? "Authored native video requires a matching compatible theme, English and 5–1200 seconds."
+          : "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       });
   });
 export const ListRequestSchema = z.strictObject({
@@ -301,7 +303,10 @@ export const RenameVideoRequestSchema = z.strictObject({
 export const DeleteVideoRequestSchema = z.strictObject({
   expectedTitle: z.string().min(1).max(160),
 });
-export const VideoTrashResponseSchema = z.strictObject({ projectId: IdSchema, trashed: z.boolean() });
+export const VideoTrashResponseSchema = z.strictObject({
+  projectId: IdSchema,
+  trashed: z.boolean(),
+});
 export const ProjectPurgePlanSchema = z.strictObject({
   projectId: IdSchema,
   title: z.string().min(1).max(160),
@@ -319,7 +324,14 @@ export const ProjectPurgeResultSchema = z.strictObject({
   cleanupComplete: z.boolean(),
 });
 export const ProjectPurgePendingSchema = z.strictObject({
-  pending: z.array(z.strictObject({ projectId: IdSchema, title: z.string().min(1).max(160) })).max(100),
+  pending: z
+    .array(
+      z.strictObject({
+        projectId: IdSchema,
+        title: z.string().min(1).max(160),
+      }),
+    )
+    .max(100),
 });
 export const ProjectPurgeBatchPlanSchema = z.strictObject({
   digest: ProjectPurgePlanSchema.shape.digest,

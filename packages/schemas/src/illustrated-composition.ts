@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IdSchema, hasDuplicateIds } from "./primitives.ts";
+import { AuthoredCharacterActionsV1Schema } from "./authored-character-actions.ts";
 
 // Versioned, original renderer-owned pack. Never reinterpret v1 asset IDs.
 export const ILLUSTRATED_ASSET_KINDS_V1 = [
@@ -111,6 +112,7 @@ export const IllustratedCompositionV1Schema = z
     cartoonStage: CartoonStageV1Schema.optional(),
     cartoonWorld: CartoonWorldV2Schema.optional(),
     storybook: StorybookSceneV1Schema.optional(),
+    authoredCharacterActions: AuthoredCharacterActionsV1Schema.optional(),
     objects: z.array(IllustratedObjectV1Schema).min(1).max(4),
     relationships: z.array(RelationshipV1Schema).max(3),
   })
@@ -179,6 +181,29 @@ export const IllustratedCompositionV1Schema = z
           "Storybook scene requires compatible setting, explicit person appearances and the supported composition roster.",
         );
     }
+    if (value.authoredCharacterActions) {
+      if (!value.storybook)
+        issue(
+          ["authoredCharacterActions"],
+          "Authored character actions require a storybook composition.",
+        );
+
+      value.authoredCharacterActions.actions.forEach((action, i) => {
+        const character = value.objects.find(
+          (object) => object.id === action.objectId,
+        );
+
+        if (
+          character?.kind !== "person" ||
+          character.appearance?.kind !== "person"
+        )
+          issue(
+            ["authoredCharacterActions", "actions", i, "objectId"],
+            "Authored action must target a character with explicit appearance.",
+          );
+      });
+    }
+
     if (hasDuplicateIds(value.objects))
       issue(["objects"], "Illustrated object IDs must be unique.");
 

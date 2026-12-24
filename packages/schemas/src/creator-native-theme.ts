@@ -100,7 +100,7 @@ export const CreateNativeVideoRequestSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["authoredPacingProfileId"],
-        message: "Michael requires an English ordinary authored native video.",
+        message: "Michael requires a compatible English authored native video.",
       });
     if (request.authoredStoryboard) {
       const board = request.authoredStoryboard;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveAuthoredCharacterAnchors } from "./authored-character-anchors.ts";
 import { APPROVED_LOCAL_MODEL } from "./ai-models.ts";
 import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
 import {
@@ -115,16 +116,75 @@ export function compileIllustratedChoreographyV1(input: unknown) {
 }
 
 // Measured plans are frozen separately from the approved storyboard.
-export const IllustratedMotionBindingSchema = z.strictObject({
+export function authoredIllustratedCues(
+  composition: z.infer<typeof IllustratedCompositionV1Schema>,
+  captions: z.infer<typeof CaptionSchema>[],
+) {
+  if (!composition.authoredCharacterActions)
+    throw new Error("Missing authored character actions.");
+
+  return resolveAuthoredCharacterAnchors(
+    composition.authoredCharacterActions,
+    captions,
+  ).map((action) =>
+    IllustratedCueV1Schema.parse({
+      id: action.id,
+      objectId: action.objectId,
+      startCaptionId: action.startCaptionId,
+      endCaptionId: action.endCaptionId,
+      type: "appearance",
+      appearance: {
+        kind: "person",
+        expression: action.expression,
+        pose: action.pose,
+      },
+    }),
+  );
+}
+
+const bindingFields = {
   source: IllustratedChoreographyV1Schema,
   narration: z.string().min(1).max(LIMITS.maxNarrationChars),
-  origin: z.literal("ai"),
-  model: z.literal(APPROVED_LOCAL_MODEL),
-  promptVersion: z.literal("illustrated-motion-v1/compact-local-v1"),
   timingPrecision: z.literal("caption-segment"),
-  // Absent on previously frozen bindings: keep their scene-local behavior.
   continuity: z.literal("adjacent-identical-roster-v1").optional(),
-});
+};
+
+export const IllustratedMotionBindingSchema = z
+  .discriminatedUnion("origin", [
+    z.strictObject({
+      ...bindingFields,
+      origin: z.literal("ai"),
+      model: z.literal(APPROVED_LOCAL_MODEL),
+      promptVersion: z.literal("illustrated-motion-v1/compact-local-v1"),
+    }),
+    z.strictObject({
+      ...bindingFields,
+      origin: z.literal("creator"),
+      promptVersion: z.literal("authored-character-actions-v1"),
+    }),
+  ])
+  .superRefine((binding, ctx) => {
+    if (binding.origin !== "creator") return;
+
+    try {
+      const expected = authoredIllustratedCues(
+        binding.source.composition,
+        binding.source.captions,
+      );
+
+      if (JSON.stringify(expected) !== JSON.stringify(binding.source.cues))
+        throw new Error("Authored character actions changed.");
+
+      compileIllustratedChoreographyV1(binding.source);
+    } catch {
+      ctx.addIssue({
+        code: "custom",
+        path: ["source", "cues"],
+        message: "Invalid or modified authored character-action binding.",
+      });
+    }
+  });
+
 export type IllustratedMotionBinding = z.infer<
   typeof IllustratedMotionBindingSchema
 >;

@@ -135,3 +135,20 @@ Editorial presentation polish: bounded caption sentence-tail grouping at new com
 Foreground composition v1: [shared boundary audit and contract](docs/foreground-composition.md). Actual contextual Cache Stampede successor reviewed with remaining layout gaps; additive foreground framing source and both measured manifests qualified (243 tests), native rendering qualified; actual narrated editorial acceptance pending.
 
 New authored shots should use topic-led scene selection and stable camera framing (action-only policy when supported); see docs/visual-authoring-workflow.md. Historical manifests and editorial review requirements remain unchanged.
+
+### Creator-authored illustrated production
+
+The shared native production pipeline supports
+`authored-native-illustrated-v1` with compatible
+psychology storybook themes.
+
+- Short and long-form English production.
+- Creator-authored character expressions and poses.
+- Deterministic binding to measured narration captions.
+- Validation of authored motion provenance and integrity.
+- Existing storyboard approval and render workflows.
+- Existing technical production policies retained.
+
+Source regression qualification passed on 2026-12-23.
+Actual narrated production and editorial approval remain
+separate qualification gates.
