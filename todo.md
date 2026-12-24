@@ -171,3 +171,18 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
   both orientations and exact sampled-frame regression.
 - [ ] Review and produce the corrected same-project Caching vs.
   Replication narrated successor using Michael and measured pacing.
+
+## Authored illustrated production qualification
+
+- [x] Shared native illustrated production policy.
+- [x] Authored character-action contracts.
+- [x] Deterministic measured caption anchors.
+- [x] Creator-origin illustrated motion compilation.
+- [x] Full source regression qualification.
+- [ ] Native runtime qualification.
+- [ ] Actual 60-second narrated illustrated video.
+- [ ] Landscape and portrait production verification.
+- [ ] Michael narration editorial review.
+- [ ] Full Human Paradox overthinking documentary.
+- [ ] Final audiovisual editorial approval.
+- [ ] Technical audiovisual equivalence verification.
