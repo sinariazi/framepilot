@@ -41,6 +41,19 @@ export const CartoonWorldV2Schema = z.enum([
 export const StorybookSceneV1Schema = z.strictObject({
   version: z.literal(1),
   artworkStyle: z.literal("rough-illustration-v1").optional(),
+  direction: z
+    .strictObject({
+      version: z.literal(1),
+      heading: z.enum(["title", "none"]),
+      framing: z.enum(["wide", "medium"]),
+      prop: z
+        .strictObject({
+          kind: z.enum(["phone", "notebook", "clock"]),
+          revealActionId: IdSchema,
+        })
+        .optional(),
+    })
+    .optional(),
   setting: z.enum(["paper", "garden", "room", "night"]),
   composition: z.enum([
     "solo",
@@ -150,7 +163,20 @@ export const IllustratedCompositionV1Schema = z
         "Legacy illustrated layouts require at least two objects.",
       );
     if (value.storybook) {
-      const { composition, setting } = value.storybook;
+      const { composition, setting, direction } = value.storybook;
+      if (
+        direction?.prop &&
+        (composition !== "solo" ||
+          !value.authoredCharacterActions?.actions.some(
+            (action) =>
+              action.id === direction.prop?.revealActionId &&
+              action.objectId === value.objects[0]?.id,
+          ))
+      )
+        issue(
+          ["storybook", "direction", "prop"],
+          "Narrative prop requires a solo scene and an authored action on its actor.",
+        );
       const people = value.objects.filter((o) => o.kind === "person");
       const symbols = value.objects.filter((o) => o.kind !== "person");
       const count = people.length;

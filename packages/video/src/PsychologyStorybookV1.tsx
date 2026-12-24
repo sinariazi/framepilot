@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { RoughIllustration } from "./RoughIllustration.tsx";
+import { CinematicProp } from "./CinematicProp.tsx";
 import type {
   IllustratedCompositionV1,
   Theme,
@@ -156,11 +157,13 @@ export function PsychologyStorybookV1({
   theme,
   format,
   states,
+  revealedActions,
 }: {
   composition: IllustratedCompositionV1;
   theme: Theme;
   format: VideoFormat;
   states?: States;
+  revealedActions?: ReadonlySet<string>;
 }) {
   const id = useId();
   const plan = composition.storybook;
@@ -175,7 +178,11 @@ export function PsychologyStorybookV1({
     portrait ? 60 : 42,
     2,
   );
-  const top = title.lines.length * (title.size + 8) + (portrait ? 32 : 22);
+  const direction = plan.direction;
+  const top =
+    direction?.heading === "none"
+      ? 28
+      : title.lines.length * (title.size + 8) + (portrait ? 32 : 22);
   const stageH = bottom - top - 15;
   const floor = top + stageH * 0.87;
   const night = plan.setting === "night",
@@ -206,19 +213,21 @@ export function PsychologyStorybookV1({
     const row = twoRows && i >= 2 ? 1 : 0,
       n = twoRows ? (row ? count - 2 : 2) : count,
       j = twoRows ? i - row * 2 : i;
-    const x = reflection
-      ? 350
-      : obstacle
-        ? count === 1
-          ? 410
-          : 200 + (j * 420) / (count - 1)
-        : conversation
-          ? 330 + j * 340
-          : n === 1
-            ? 500
-            : n === 2
-              ? 260 + j * 480
-              : 150 + (j * 700) / (n - 1);
+    const x = direction?.prop
+      ? 310
+      : reflection
+        ? 350
+        : obstacle
+          ? count === 1
+            ? 410
+            : 200 + (j * 420) / (count - 1)
+          : conversation
+            ? 330 + j * 340
+            : n === 1
+              ? 500
+              : n === 2
+                ? 260 + j * 480
+                : 150 + (j * 700) / (n - 1);
     const y = twoRows
       ? top + stageH * (row ? 0.88 : 0.46)
       : journey
@@ -235,7 +244,7 @@ export function PsychologyStorybookV1({
         : 0;
     // Keep head/gesture inside the existing clip, including bounded cue motion.
     const boundedScale = Math.min(
-      scale,
+      scale * (direction?.framing === "medium" ? 1.15 : 1),
       (y - top - 10) / 310,
       (x - 48) / 100,
       (952 - x) / 100,
@@ -258,21 +267,22 @@ export function PsychologyStorybookV1({
         </clipPath>
       </defs>
       <rect width={w} height={h} fill={paper} />
-      {title.lines.map((line, i) => (
-        <text
-          key={i}
-          x="500"
-          y={24 + title.size + i * (title.size + 8)}
-          fontFamily="Trebuchet MS, Arial, sans-serif"
-          fontSize={title.size}
-          fontWeight="800"
-          letterSpacing="1.5"
-          fill={theme.foreground}
-          textAnchor="middle"
-        >
-          {line}
-        </text>
-      ))}
+      {direction?.heading !== "none" &&
+        title.lines.map((line, i) => (
+          <text
+            key={i}
+            x="500"
+            y={24 + title.size + i * (title.size + 8)}
+            fontFamily="Trebuchet MS, Arial, sans-serif"
+            fontSize={title.size}
+            fontWeight="800"
+            letterSpacing="1.5"
+            fill={theme.foreground}
+            textAnchor="middle"
+          >
+            {line}
+          </text>
+        ))}
       <g clipPath={`url(#${id}-scene)`}>
         <rect x="36" y={top} width="928" height={stageH} fill={sceneBg} />
         {garden ? (
@@ -464,6 +474,130 @@ export function PsychologyStorybookV1({
             </g>
           );
         })}
+        {direction?.prop &&
+          (() => {
+            const prop = direction.prop;
+            const revealed = revealedActions?.has(prop.revealActionId) ?? false;
+            const size = Math.min(1.05, stageH / 320);
+            return (
+              <g
+                data-narrative-prop={prop.kind}
+                data-revealed={revealed}
+                transform={`translate(720 ${top + stageH * 0.49}) scale(${size})`}
+              >
+                <rect
+                  x={-150}
+                  y={-145}
+                  width={300}
+                  height={290}
+                  rx={24}
+                  fill={paper}
+                  stroke={ink}
+                  strokeWidth={2}
+                />
+                {plan.artworkStyle === "rough-illustration-v1" && (
+                  <RoughIllustration
+                    identity={`prop:${prop.kind}:panel`}
+                    shape={{
+                      kind: "rectangle",
+                      x: -150,
+                      y: -145,
+                      width: 300,
+                      height: 290,
+                    }}
+                    options={{ stroke: ink, strokeWidth: 1.5, roughness: 1.1 }}
+                  />
+                )}
+                {prop.kind === "phone" ? (
+                  <g stroke={ink} strokeWidth={3} strokeLinejoin="round">
+                    <rect
+                      x={-67}
+                      y={-122}
+                      width={134}
+                      height={244}
+                      rx={18}
+                      fill={theme.foreground}
+                    />
+                    <rect
+                      x={-56}
+                      y={-103}
+                      width={112}
+                      height={202}
+                      rx={8}
+                      fill="#fff9ef"
+                    />
+                    <path
+                      d="M-42 -76H37Q44 -76 44 -68V-35Q44 -28 37 -28H-27L-42 -16Z"
+                      fill="#b5c4a0"
+                    />
+                    <path
+                      d="M-30 -62H27M-30 -48H12"
+                      fill="none"
+                      strokeWidth={2}
+                    />
+                    {revealed && (
+                      <g>
+                        <circle cx={0} cy={38} r={25} fill="#ead6b9" />
+                        <path d="M0 21V39L12 47" fill="none" />
+                        <text
+                          x={0}
+                          y={78}
+                          textAnchor="middle"
+                          fontSize={15}
+                          stroke="none"
+                          fill={ink}
+                        >
+                          No reply
+                        </text>
+                      </g>
+                    )}
+                    <path d="M-15 110H15" stroke={paper} />
+                  </g>
+                ) : prop.kind === "notebook" ? (
+                  <g>
+                    <CinematicProp
+                      kind="notebook"
+                      background={paper}
+                      foreground={ink}
+                      accent={theme.accent}
+                    />
+                    {revealed && (
+                      <g transform="translate(0 104)">
+                        <rect
+                          x={-115}
+                          y={-23}
+                          width={230}
+                          height={42}
+                          rx={8}
+                          fill={paper}
+                          stroke={ink}
+                        />
+                        <text
+                          textAnchor="middle"
+                          y={5}
+                          fontSize={20}
+                          fill={ink}
+                        >
+                          No new evidence
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                ) : (
+                  <g>
+                    <ExpressiveIllustratedAssetV1
+                      kind="clock"
+                      appearance={{ kind: "clock", state: "idle" }}
+                      clockAngle={revealed ? 90 : 0}
+                      background={paper}
+                      foreground={ink}
+                      accent={theme.accent}
+                    />
+                  </g>
+                )}
+              </g>
+            );
+          })()}
         {reflection &&
           (() => {
             const i = composition.objects.findIndex((o) => o.kind !== "person"),

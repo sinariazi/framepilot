@@ -52,6 +52,15 @@ export function IllustratedCompositionVisualV1({
           theme={theme}
           format={format}
           states={states}
+          revealedActions={
+            composition.storybook.direction?.prop && motion
+              ? new Set(
+                  motion.events
+                    .filter((event) => event.startFrame <= frame)
+                    .map((event) => event.id),
+                )
+              : undefined
+          }
         />
       );
     if (!composition.cartoonStage)

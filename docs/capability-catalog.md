@@ -190,3 +190,8 @@ Existing shared narration remains unchanged. Owner accepted Kokoro Michael (`am_
 - Qualification: schema, deterministic component rendering,
   landscape and portrait component tests, workspace regression.
 - Actual narrated production and editorial approval: pending.
+
+### Authored narrative direction v1
+Optional storybook.direction supports heading, bounded framing and semantic
+solo-scene props linked to existing authored character action IDs. Source
+qualification only; native production and editorial review pending.

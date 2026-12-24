@@ -165,3 +165,11 @@ source files, callers, schemas, tests, authoring guidance and
 production workflows. Reuse qualified components rather than
 duplicate existing implementations. Preserve historical contracts
 and protected technical production behavior.
+
+### Authored narrative direction v1
+Optional storybook direction adds title suppression, bounded actor framing,
+and solo-scene phone/notebook/clock props revealed at an existing measured
+character-action boundary. Legacy defaults and automatic provider schema are
+retained. Comparison request retains previous narration and uses distinct
+conversation, reflection and journey staging. Source regression passed;
+actual native rendering, editorial quality and historical AV equality pending.

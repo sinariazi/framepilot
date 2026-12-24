@@ -2095,7 +2095,10 @@ export async function generateStoryboard(
             .omit({ cartoonStage: true, cartoonWorld: true })
             .extend({
               layout: z.literal("character-story"),
-              storybook: StorybookSceneV1Schema,
+              storybook: StorybookSceneV1Schema.omit({
+                direction: true,
+                artworkStyle: true,
+              }),
             }),
         })
       : standardTechnicalArtworkRequired(brief)

@@ -113,5 +113,5 @@ export function compileIllustratedMotionV1(
     });
   }
 
-  return { source: structuredClone(source), at };
+  return { source: structuredClone(source), at, events };
 }
