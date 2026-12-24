@@ -152,6 +152,111 @@ function EssayPerson({
   );
 }
 
+// Opt-in editorial staging; legacy compositions retain their original renderer.
+function EditorialEnvironment({
+  setting,
+  height,
+}: {
+  setting: string;
+  height: number;
+}) {
+  const garden = setting === "garden";
+  const night = setting === "night";
+  return (
+    <g
+      data-editorial-environment={setting}
+      transform={`scale(1 ${height / 500})`}
+      stroke="#67574b"
+      strokeWidth={2}
+      strokeLinejoin="round"
+    >
+      <rect
+        width={1000}
+        height={500}
+        fill={garden ? "#d8dfc9" : night ? "#566171" : "#e8d5b9"}
+        stroke="none"
+      />
+      {garden ? (
+        <>
+          <circle cx={800} cy={95} r={48} fill="#e9bc76" stroke="none" />
+          <path d="M0 260Q200 100 460 260T1000 220V500H0Z" fill="#a8b598" />
+          <path d="M0 350Q300 220 600 330T1000 300V500H0Z" fill="#849a7b" />
+          <path
+            d="M200 500Q280 390 800 320L850 320Q440 420 650 500Z"
+            fill="#d9c6a2"
+          />
+          {[80, 920].map((x) => (
+            <g key={x} transform={`translate(${x} 330)`}>
+              <path d="M0 0L10 -200" stroke="#84694f" strokeWidth={16} />
+              <path
+                d="M-85 -145Q-120 -230 -30 -250Q20 -310 70 -240Q135 -210 75 -140Z"
+                fill="#627f65"
+              />
+            </g>
+          ))}
+        </>
+      ) : (
+        <>
+          <path d="M0 350H1000V500H0Z" fill="#b49a80" />
+          {[0, 200, 400, 600, 800, 1000].map((x) => (
+            <path key={x} d={`M500 350L${x} 500`} opacity={0.25} />
+          ))}
+          <rect
+            x={650}
+            y={35}
+            width={275}
+            height={205}
+            rx={4}
+            fill={night ? "#28384d" : "#adc8c6"}
+            strokeWidth={8}
+          />
+          <circle cx={850} cy={95} r={28} fill="#f2d69a" stroke="none" />
+          <path
+            d="M655 205L730 145 810 200 920 150V235H655Z"
+            fill="#8fa48f"
+            stroke="none"
+          />
+          <path d="M787 35V240M650 138H925" strokeWidth={6} />
+          <path
+            d="M630 20Q660 100 625 250H580V20ZM945 20Q915 100 950 250H990V20Z"
+            fill="#ae7867"
+          />
+          <rect x={35} y={45} width={170} height={230} fill="#b18c69" />
+          {[110, 180, 250].map((y) => (
+            <g key={y}>
+              <path d={`M40 ${y}H200`} strokeWidth={5} />
+              {[55, 80, 105, 130, 155].map((x, i) => (
+                <rect
+                  key={x}
+                  x={x}
+                  y={y - 45 + (i % 2) * 8}
+                  width={18}
+                  height={45 - (i % 2) * 8}
+                  fill={["#637f78", "#b56e60", "#d5b46d"][i % 3]}
+                />
+              ))}
+            </g>
+          ))}
+          <ellipse
+            cx={500}
+            cy={430}
+            rx={360}
+            ry={45}
+            fill="#d5b69a"
+            stroke="none"
+          />
+          <path
+            d="M90 365V280Q90 250 120 250H300Q330 250 330 280V365Z"
+            fill="#82958a"
+          />
+          <rect x={75} y={315} width={270} height={65} rx={20} fill="#94a69a" />
+          <path d="M105 380V400M315 380V400" strokeWidth={9} />
+        </>
+      )}
+    </g>
+  );
+}
+
 export function PsychologyStorybookV1({
   composition,
   theme,
@@ -179,6 +284,7 @@ export function PsychologyStorybookV1({
     2,
   );
   const direction = plan.direction;
+  const editorial = direction?.editorial === true;
   const top =
     direction?.heading === "none"
       ? 28
@@ -285,87 +391,98 @@ export function PsychologyStorybookV1({
         ))}
       <g clipPath={`url(#${id}-scene)`}>
         <rect x="36" y={top} width="928" height={stageH} fill={sceneBg} />
-        {garden ? (
-          <g>
-            <circle
-              cx="814"
-              cy={top + stageH * 0.15}
-              r="37"
-              fill="#e9c17b"
-              stroke="#b09b71"
-              strokeWidth="2"
-            />
-            <path
-              d={`M36 ${top + stageH * 0.56}Q210 ${top + stageH * 0.24} 410 ${top + stageH * 0.56}T964 ${top + stageH * 0.47}V${top + stageH}H36Z`}
-              fill="#b5c4a0"
-            />
-            <path
-              d={`M36 ${top + stageH * 0.73}Q260 ${top + stageH * 0.51} 550 ${top + stageH * 0.72}T964 ${top + stageH * 0.62}V${top + stageH}H36Z`}
-              fill="#d2c49b"
-            />
-            {[95, 902].map((x, i) => (
-              <g
-                key={x}
-                transform={`translate(${x} ${top + stageH * 0.58}) scale(${portrait ? 1.1 : 0.7})`}
-              >
-                <path d="M0 0L-4 -113" stroke="#84694f" strokeWidth="10" />
-                <path
-                  d="M-55 -93Q-64 -151 -15 -157Q4 -191 37 -156Q82 -145 53 -99Q29 -64 -55 -93Z"
-                  fill={i ? "#b69c67" : "#7f9872"}
-                  stroke="#747e60"
-                  strokeWidth="3"
-                />
-              </g>
-            ))}
+        {editorial && (
+          <g transform={`translate(0 ${top})`}>
+            <EditorialEnvironment setting={plan.setting} height={stageH} />
           </g>
-        ) : plan.setting === "room" || night ? (
-          <g>
-            <rect
-              x="664"
-              y={top + stageH * 0.07}
-              width="230"
-              height={stageH * 0.36}
-              rx="5"
-              fill={night ? "#263549" : "#a8c6c7"}
-              stroke={night ? "#a39580" : "#9d876f"}
-              strokeWidth="6"
-            />
-            {night ? (
-              <circle cx="833" cy={top + stageH * 0.18} r="24" fill="#efdbab" />
-            ) : (
-              <path
-                d={`M680 ${top + stageH * 0.35}l76-45 82 44 43-25v44H680z`}
-                fill="#9ba98a"
-              />
-            )}
-            <path
-              d={`M779 ${top + stageH * 0.07}v${stageH * 0.36}M664 ${top + stageH * 0.25}h230`}
-              stroke="#9d876f"
-              strokeWidth="5"
-            />
-            <rect
-              x="36"
-              y={top + stageH * 0.76}
-              width="928"
-              height={stageH * 0.24}
-              fill={night ? "#666270" : "#b6a08b"}
-            />
-            <ellipse
-              cx="500"
-              cy={floor}
-              rx="365"
-              ry={stageH * 0.1}
-              fill={night ? "#81798a" : "#d6b79c"}
-              opacity=".8"
-            />
-          </g>
-        ) : (
-          <path
-            d={`M36 ${top + stageH * 0.75}Q300 ${top + stageH * 0.7} 550 ${top + stageH * 0.76}T964 ${top + stageH * 0.73}V${top + stageH}H36Z`}
-            fill="#c6a58b"
-          />
         )}
-        {plan.artworkStyle === "rough-illustration-v1" && (
+        {!editorial &&
+          (garden ? (
+            <g>
+              <circle
+                cx="814"
+                cy={top + stageH * 0.15}
+                r="37"
+                fill="#e9c17b"
+                stroke="#b09b71"
+                strokeWidth="2"
+              />
+              <path
+                d={`M36 ${top + stageH * 0.56}Q210 ${top + stageH * 0.24} 410 ${top + stageH * 0.56}T964 ${top + stageH * 0.47}V${top + stageH}H36Z`}
+                fill="#b5c4a0"
+              />
+              <path
+                d={`M36 ${top + stageH * 0.73}Q260 ${top + stageH * 0.51} 550 ${top + stageH * 0.72}T964 ${top + stageH * 0.62}V${top + stageH}H36Z`}
+                fill="#d2c49b"
+              />
+              {[95, 902].map((x, i) => (
+                <g
+                  key={x}
+                  transform={`translate(${x} ${top + stageH * 0.58}) scale(${portrait ? 1.1 : 0.7})`}
+                >
+                  <path d="M0 0L-4 -113" stroke="#84694f" strokeWidth="10" />
+                  <path
+                    d="M-55 -93Q-64 -151 -15 -157Q4 -191 37 -156Q82 -145 53 -99Q29 -64 -55 -93Z"
+                    fill={i ? "#b69c67" : "#7f9872"}
+                    stroke="#747e60"
+                    strokeWidth="3"
+                  />
+                </g>
+              ))}
+            </g>
+          ) : plan.setting === "room" || night ? (
+            <g>
+              <rect
+                x="664"
+                y={top + stageH * 0.07}
+                width="230"
+                height={stageH * 0.36}
+                rx="5"
+                fill={night ? "#263549" : "#a8c6c7"}
+                stroke={night ? "#a39580" : "#9d876f"}
+                strokeWidth="6"
+              />
+              {night ? (
+                <circle
+                  cx="833"
+                  cy={top + stageH * 0.18}
+                  r="24"
+                  fill="#efdbab"
+                />
+              ) : (
+                <path
+                  d={`M680 ${top + stageH * 0.35}l76-45 82 44 43-25v44H680z`}
+                  fill="#9ba98a"
+                />
+              )}
+              <path
+                d={`M779 ${top + stageH * 0.07}v${stageH * 0.36}M664 ${top + stageH * 0.25}h230`}
+                stroke="#9d876f"
+                strokeWidth="5"
+              />
+              <rect
+                x="36"
+                y={top + stageH * 0.76}
+                width="928"
+                height={stageH * 0.24}
+                fill={night ? "#666270" : "#b6a08b"}
+              />
+              <ellipse
+                cx="500"
+                cy={floor}
+                rx="365"
+                ry={stageH * 0.1}
+                fill={night ? "#81798a" : "#d6b79c"}
+                opacity=".8"
+              />
+            </g>
+          ) : (
+            <path
+              d={`M36 ${top + stageH * 0.75}Q300 ${top + stageH * 0.7} 550 ${top + stageH * 0.76}T964 ${top + stageH * 0.73}V${top + stageH}H36Z`}
+              fill="#c6a58b"
+            />
+          ))}
+        {!editorial && plan.artworkStyle === "rough-illustration-v1" && (
           <g data-storybook-artwork="rough-illustration-v1">
             <RoughIllustration
               identity={`environment:${plan.setting}:floor`}
@@ -485,29 +602,42 @@ export function PsychologyStorybookV1({
                 data-revealed={revealed}
                 transform={`translate(720 ${top + stageH * 0.49}) scale(${size})`}
               >
-                <rect
-                  x={-150}
-                  y={-145}
-                  width={300}
-                  height={290}
-                  rx={24}
-                  fill={paper}
-                  stroke={ink}
-                  strokeWidth={2}
-                />
-                {plan.artworkStyle === "rough-illustration-v1" && (
-                  <RoughIllustration
-                    identity={`prop:${prop.kind}:panel`}
-                    shape={{
-                      kind: "rectangle",
-                      x: -150,
-                      y: -145,
-                      width: 300,
-                      height: 290,
-                    }}
-                    options={{ stroke: ink, strokeWidth: 1.5, roughness: 1.1 }}
+                {!editorial && (
+                  <rect
+                    x={-150}
+                    y={-145}
+                    width={300}
+                    height={290}
+                    rx={24}
+                    fill={paper}
+                    stroke={ink}
+                    strokeWidth={2}
                   />
                 )}
+                {editorial && (
+                  <g stroke={ink} strokeWidth={4}>
+                    <path d="M-165 125H165L145 155H-145Z" fill="#a77b56" />
+                    <path d="M-130 155V220M130 155V220" strokeWidth={12} />
+                  </g>
+                )}
+                {!editorial &&
+                  plan.artworkStyle === "rough-illustration-v1" && (
+                    <RoughIllustration
+                      identity={`prop:${prop.kind}:panel`}
+                      shape={{
+                        kind: "rectangle",
+                        x: -150,
+                        y: -145,
+                        width: 300,
+                        height: 290,
+                      }}
+                      options={{
+                        stroke: ink,
+                        strokeWidth: 1.5,
+                        roughness: 1.1,
+                      }}
+                    />
+                  )}
                 {prop.kind === "phone" ? (
                   <g stroke={ink} strokeWidth={3} strokeLinejoin="round">
                     <rect

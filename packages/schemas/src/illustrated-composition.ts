@@ -46,6 +46,7 @@ export const StorybookSceneV1Schema = z.strictObject({
       version: z.literal(1),
       heading: z.enum(["title", "none"]),
       framing: z.enum(["wide", "medium"]),
+      editorial: z.literal(true).optional(),
       prop: z
         .strictObject({
           kind: z.enum(["phone", "notebook", "clock"]),
