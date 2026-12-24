@@ -28,18 +28,19 @@
   },
   "dependencies": {
     "@framepilot/schemas": "workspace:*",
+    "@framepilot/timeline": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "remotion": "4.0.547",
-    "@framepilot/timeline": "workspace:*"
+    "roughjs": "4.6.6"
   },
   "devDependencies": {
     "@remotion/cli": "4.0.547",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "typescript": "^5.9.0",
     "eslint": "^9.39.0",
+    "typescript": "^5.9.0",
     "typescript-eslint": "^8.0.0",
     "vitest": "^4.0.0"
   }

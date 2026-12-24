@@ -128,3 +128,18 @@ Remaining gates:
 No new paid inference authorized.
 No application Docker rebuild required.
 No automatic publication authorized.
+
+### Rough.js illustration foundation — 2026-12-24
+
+- Pinned roughjs 4.6.6, MIT, in @framepilot/video.
+- Deterministic SVG geometry adapter with stable object seeds.
+- Reusable React SVG component with transform and opacity support.
+- 15 illustration tests and 22 protected technical regression tests passed.
+- Full application typecheck, lint and Vitest regression passed.
+- No existing production renderer or storyboard contract modified.
+- Systems of Tomorrow protected baseline retained.
+- Browser rendering, production integration, editorial quality and
+  audiovisual equivalence remain unqualified.
+- Next: explicitly versioned illustrated artwork integration,
+  reusable semantic objects, richer environments and actual video review.
+- No new paid inference or application Docker builds.
