@@ -53,7 +53,9 @@ export function IllustratedCompositionVisualV1({
           format={format}
           states={states}
           revealedActions={
-            composition.storybook.direction?.prop && motion
+            (composition.storybook.direction?.prop ||
+              composition.storybook.direction?.cutActionId) &&
+            motion
               ? new Set(
                   motion.events
                     .filter((event) => event.startFrame <= frame)

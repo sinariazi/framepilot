@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { EditorialNarrativeShot } from "./EditorialNarrativeShot.tsx";
 import { RoughIllustration } from "./RoughIllustration.tsx";
 import { CinematicProp } from "./CinematicProp.tsx";
 import type {
@@ -284,6 +285,15 @@ export function PsychologyStorybookV1({
     2,
   );
   const direction = plan.direction;
+  if (direction?.editorial && direction.shot)
+    return (
+      <EditorialNarrativeShot
+        composition={composition}
+        format={format}
+        states={states}
+        revealedActions={revealedActions}
+      />
+    );
   const editorial = direction?.editorial === true;
   const top =
     direction?.heading === "none"

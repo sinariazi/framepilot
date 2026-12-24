@@ -75,3 +75,57 @@ describe("authored narrative direction", () => {
     });
   }
 });
+
+describe("editorial shot route", () => {
+  it("requires opt-in and binds the shot cut to measured narration", () => {
+    const raw = {
+      ...input,
+      storybook: {
+        ...input.storybook,
+        direction: {
+          version: 1,
+          heading: "none",
+          framing: "medium",
+          editorial: true,
+          shot: "phone",
+          cutActionId: "change",
+        },
+      },
+    };
+    const scene = IllustratedCompositionV1Schema.parse(raw);
+    expect(
+      IllustratedCompositionV1Schema.safeParse({
+        ...raw,
+        storybook: {
+          ...raw.storybook,
+          direction: { ...raw.storybook.direction, cutActionId: "missing" },
+        },
+      }).success,
+    ).toBe(false);
+    const motion = IllustratedChoreographyV1Schema.parse({
+      ...fixture,
+      composition: scene,
+      cues: authoredIllustratedCues(scene, fixture.captions),
+    });
+    for (const format of [
+      { width: 1920, height: 1080, fps: 30 },
+      { width: 1080, height: 1920, fps: 30 },
+    ] as const) {
+      const render = (frame: number) =>
+        renderToStaticMarkup(
+          createElement(IllustratedCompositionVisualV1, {
+            input: scene,
+            theme: essayTheme,
+            format,
+            choreography: motion,
+            frame,
+          }),
+        );
+      expect(render(44)).toContain('data-cut="false"');
+      expect(render(45)).toContain('data-cut="true"');
+      expect(render(45)).toContain('data-interaction="holding-phone"');
+      expect(render(45)).not.toContain("NaN");
+      expect(render(45)).toBe(render(45));
+    }
+  });
+});

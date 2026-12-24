@@ -47,6 +47,10 @@ export const StorybookSceneV1Schema = z.strictObject({
       heading: z.enum(["title", "none"]),
       framing: z.enum(["wide", "medium"]),
       editorial: z.literal(true).optional(),
+      shot: z
+        .enum(["phone", "kitchen", "thoughts", "writing", "walk"])
+        .optional(),
+      cutActionId: IdSchema.optional(),
       prop: z
         .strictObject({
           kind: z.enum(["phone", "notebook", "clock"]),
@@ -165,6 +169,33 @@ export const IllustratedCompositionV1Schema = z
       );
     if (value.storybook) {
       const { composition, setting, direction } = value.storybook;
+      if (
+        direction?.shot &&
+        (!direction.editorial ||
+          direction.prop ||
+          (direction.shot === "kitchen" && composition !== "conversation") ||
+          (direction.shot !== "kitchen" &&
+            composition !== "solo" &&
+            composition !== "journey") ||
+          (direction.shot === "kitchen" && !direction.cutActionId))
+      )
+        issue(
+          ["storybook", "direction", "shot"],
+          "Editorial shot requires compatible explicit staging.",
+        );
+      if (
+        direction?.cutActionId &&
+        (!direction.shot ||
+          !value.authoredCharacterActions?.actions.some(
+            (a) =>
+              a.id === direction.cutActionId &&
+              a.objectId === value.objects[0]?.id,
+          ))
+      )
+        issue(
+          ["storybook", "direction", "cutActionId"],
+          "Shot cut requires a measured action on the first actor.",
+        );
       if (
         direction?.prop &&
         (composition !== "solo" ||
