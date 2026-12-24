@@ -143,3 +143,25 @@ No automatic publication authorized.
 - Next: explicitly versioned illustrated artwork integration,
   reusable semantic objects, richer environments and actual video review.
 - No new paid inference or application Docker builds.
+
+### Versioned Rough.js storybook integration
+
+- Optional storybook artworkStyle: rough-illustration-v1.
+- Existing storybook manifests retain their original rendering path.
+- Deterministic Rough.js environmental artwork is integrated
+  into the shared PsychologyStorybookV1 renderer.
+- No channel-specific production fork or database migration.
+- Focused qualification: 112 tests passed, including 26 new
+  artwork tests and the protected 48-scene technical compilation.
+- Full workspace typecheck, lint and Vitest regression passed.
+- Native runtime and actual audiovisual qualification remain pending.
+- Semantic props, richer environments, character expressiveness,
+  camera framing and measured visual events remain pending.
+- No new paid inference or publication authorization.
+
+Development continuity requirement:
+Before extending any capability, inspect the complete relevant
+source files, callers, schemas, tests, authoring guidance and
+production workflows. Reuse qualified components rather than
+duplicate existing implementations. Preserve historical contracts
+and protected technical production behavior.

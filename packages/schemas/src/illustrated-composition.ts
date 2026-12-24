@@ -40,6 +40,7 @@ export const CartoonWorldV2Schema = z.enum([
 // Original illustration-led essay pack. Optional on retained compositions.
 export const StorybookSceneV1Schema = z.strictObject({
   version: z.literal(1),
+  artworkStyle: z.literal("rough-illustration-v1").optional(),
   setting: z.enum(["paper", "garden", "room", "night"]),
   composition: z.enum([
     "solo",

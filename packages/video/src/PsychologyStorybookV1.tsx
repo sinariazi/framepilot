@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { RoughIllustration } from "./RoughIllustration.tsx";
 import type {
   IllustratedCompositionV1,
   Theme,
@@ -353,6 +354,60 @@ export function PsychologyStorybookV1({
             d={`M36 ${top + stageH * 0.75}Q300 ${top + stageH * 0.7} 550 ${top + stageH * 0.76}T964 ${top + stageH * 0.73}V${top + stageH}H36Z`}
             fill="#c6a58b"
           />
+        )}
+        {plan.artworkStyle === "rough-illustration-v1" && (
+          <g data-storybook-artwork="rough-illustration-v1">
+            <RoughIllustration
+              identity={`environment:${plan.setting}:floor`}
+              shape={{
+                kind: "line",
+                x1: 48,
+                y1: floor,
+                x2: 952,
+                y2: floor,
+              }}
+              options={{
+                stroke: night ? "#a39580" : "#8f775e",
+                strokeWidth: 2,
+                roughness: 1.1,
+              }}
+              opacity={0.65}
+            />
+            {(plan.setting === "room" || night) && (
+              <RoughIllustration
+                identity={`environment:${plan.setting}:window`}
+                shape={{
+                  kind: "rectangle",
+                  x: 664,
+                  y: top + stageH * 0.07,
+                  width: 230,
+                  height: stageH * 0.36,
+                }}
+                options={{
+                  stroke: night ? "#a39580" : "#9d876f",
+                  strokeWidth: 3,
+                  roughness: 1.2,
+                }}
+              />
+            )}
+            {garden && (
+              <RoughIllustration
+                identity="environment:garden:sun"
+                shape={{
+                  kind: "ellipse",
+                  x: 814,
+                  y: top + stageH * 0.15,
+                  width: 74,
+                  height: 74,
+                }}
+                options={{
+                  stroke: "#b09b71",
+                  strokeWidth: 2,
+                  roughness: 1.1,
+                }}
+              />
+            )}
+          </g>
         )}
         {journey && (
           <path

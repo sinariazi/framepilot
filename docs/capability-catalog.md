@@ -179,3 +179,14 @@ Action-only motion candidate: additive optional policy for authored flow-v2, sta
 Existing shared narration remains unchanged. Owner accepted Kokoro Michael (`am_michael`, 1.0×); native candidate calibration passed narrowly (126.99885006129838 WPM, −9.69% aggregate holdout error). Separate versioned Michael adapter and isolated API qualified; actual narrated production pending. See [qualification contract](narration-quality.md) for the audited boundaries and retained-evidence gate. Not deployed.
 
 - **Shared caption reliability (source gate):** bounded exact cross-cue lexical compound correction, `script-reconcile-v5`, preserves approved spelling, raw recognition, measured cue IDs/times, protected semantic tokens and existing anchor gates. Existing eligible English review paths inherit the same reconciler across topics and durations. Exact reported long-form scene and unrelated regressions pass; actual native retry and export pending. See [caption alignment](caption-alignment.md#measured-cross-cue-lexical-compounds-script-reconcile-v5).
+
+### Deterministic hand-drawn storybook artwork
+
+- Contract: optional storybook.artworkStyle =
+  rough-illustration-v1.
+- Implementation: RoughIllustration and PsychologyStorybookV1.
+- Scope: explicitly selected illustrated environmental artwork.
+- Compatibility: omitted artworkStyle preserves legacy rendering.
+- Qualification: schema, deterministic component rendering,
+  landscape and portrait component tests, workspace regression.
+- Actual narrated production and editorial approval: pending.
