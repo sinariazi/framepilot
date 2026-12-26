@@ -124,7 +124,7 @@ function clockRecognitionTexts(approved: string, raw: readonly string[]) {
   const script = normalizedWords(approved).join(" ");
   return raw.map((cue) => {
     const candidate = cue.replace(
-      /\b(at)\s+(1[0-2]|[1-9]):?([0-5]\d)\b(?![\d:]|\.\d)/gi,
+      /\b(at)\s+(1[0-2]|[1-9])[:.]?([0-5]\d)\b(?![\d:]|\.\d)/gi,
       (original, at: string, hour: string, minute: string) => {
         const m = Number(minute);
         if (m < 10) return original;
