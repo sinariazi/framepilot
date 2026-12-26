@@ -98,6 +98,43 @@ export function compileIllustratedChoreographyV1(input: unknown) {
       throw new Error("Invalid illustrated cue frame window.");
     return { ...cue, startFrame, endFrame };
   });
+  // Authored appearance transitions may share a caption start
+  // even when their narration phrases are distinct. Use a later
+  // measured boundary when available within the later anchor.
+  if (composition.authoredCharacterActions) {
+    const expected = authoredIllustratedCues(composition, captions);
+
+    if (JSON.stringify(expected) === JSON.stringify(cues)) {
+      for (let i = 0; i < events.length; i++) {
+        const event = events[i]!;
+        if (event.type !== "appearance") continue;
+
+        const previous = events
+          .slice(0, i)
+          .filter(
+            (prior) =>
+              prior.type === "appearance" &&
+              prior.objectId === event.objectId &&
+              prior.endFrame > event.startFrame,
+          );
+
+        if (previous.length !== 1) continue;
+
+        const prior = previous[0]!;
+        const endIndex = indices.get(event.endCaptionId)!;
+        const boundary = captionBoundaryFrame(captions[endIndex]!.startMs, fps);
+
+        if (
+          boundary > prior.startFrame &&
+          boundary >= prior.endFrame &&
+          boundary < event.endFrame
+        ) {
+          event.startFrame = boundary;
+        }
+      }
+    }
+  }
+
   events.sort((a, b) => a.startFrame - b.startFrame);
   for (const [i, event] of events.entries()) {
     if (

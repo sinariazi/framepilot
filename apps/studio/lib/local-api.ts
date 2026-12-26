@@ -517,6 +517,22 @@ export function createLocalApi(
         if (!saved) throw missing();
         return json(StoredNativeThemeV1Schema.parse(saved));
       }
+      if (resource === "creator-native-editorial-plan") {
+        if (
+          process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" ||
+          process.env.FRAMEPILOT_ENABLE_EDITORIAL_PLANNING !== "1" ||
+          segments.length !== 1
+        ) throw missing();
+        if (request.method !== "POST") throw method();
+        noQuery(request);
+        const parsed = CreateNativeVideoRequestSchema.safeParse(
+          await readJson(request, maxStoryboardBytes),
+        );
+        if (!parsed.success) throw invalid();
+        const { planEditorialDraft, canPlanEditorialDraft } = await import("./editorial-draft.ts");
+        if (!canPlanEditorialDraft(parsed.data)) throw invalid();
+        return json(await planEditorialDraft(parsed.data));
+      }
       if (resource === "creator-native-videos") {
         if (
           process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" ||

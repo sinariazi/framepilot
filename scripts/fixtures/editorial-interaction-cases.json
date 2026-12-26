@@ -1,0 +1,858 @@
+{
+  "authoredStoryboard": {
+    "scenes": [
+      {
+        "id": "reading-left",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "reading-left",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "left",
+                  "camera": "wide",
+                  "interaction": "reading"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "reading-right",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "reading-right",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "right",
+                  "camera": "wide",
+                  "interaction": "reading"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "typing-left",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "typing-left",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "left",
+                  "camera": "wide",
+                  "interaction": "typing"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "typing-right",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "typing-right",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "right",
+                  "camera": "wide",
+                  "interaction": "typing"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "drinking-left",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "drinking-left",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "left",
+                  "camera": "wide",
+                  "interaction": "drinking"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "drinking-right",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "drinking-right",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "right",
+                  "camera": "wide",
+                  "interaction": "drinking"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "writing-left",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "writing-left",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "left",
+                  "camera": "wide",
+                  "interaction": "writing"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "writing-right",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "writing-right",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "right",
+                  "camera": "wide",
+                  "interaction": "writing"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "phone-left",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "phone-left",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "left",
+                  "camera": "wide",
+                  "interaction": "phone"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "phone-right",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "phone-right",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "right",
+                  "camera": "wide",
+                  "interaction": "phone"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "pickup-left",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "pickup-left",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "left",
+                  "camera": "wide",
+                  "interaction": "pickup"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "pickup-right",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "pickup-right",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "journey",
+            "artworkStyle": "rough-illustration-v1",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "shot": "walk",
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "coordinated": true,
+                "activeActorId": "alex",
+                "performance": {
+                  "posture": "reaching",
+                  "facing": "right",
+                  "camera": "wide",
+                  "interaction": "pickup"
+                },
+                "activity": "resting"
+              }
+            }
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": [],
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "thinking stops producing useful information",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -152,3 +152,11 @@ completed checks, pending work and deployment status at handoff.
 - Do not introduce channel-specific application forks.
 - Qualify all existing channels before deploying shared changes.
 - Do not run destructive database or volume cleanup.
+
+<!-- framepilot-4e-checkpoint -->
+
+### 4E — Illustrated production checkpoint
+
+Preserve legacy renderer dispatch and existing authored revisions. Do not delete qualification fixtures, CLI tools or older renderers merely because they are not used by the newest channel. Require reference and reproducibility evidence before removal. No automatic publication.
+
+<!-- /framepilot-4e-checkpoint -->

@@ -110,6 +110,39 @@ type Match = {
   ends: number[];
   usedEquivalence: boolean;
 };
+// Repair compact ASR clock notation only when the complete cue occurs
+// uniquely in the approved script after an exact contextual substitution.
+// Never change raw evidence, cue boundaries, or protected numeric checks.
+function clockRecognitionTexts(approved: string, raw: readonly string[]) {
+  const hours =
+    "one two three four five six seven eight nine ten eleven twelve".split(" ");
+  const tens = ["", "", "twenty", "thirty", "forty", "fifty"];
+  const small =
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+      " ",
+    );
+  const script = normalizedWords(approved).join(" ");
+  return raw.map((cue) => {
+    const candidate = cue.replace(
+      /\b(at)\s+(1[0-2]|[1-9]):?([0-5]\d)\b(?![\d:]|\.\d)/gi,
+      (original, at: string, hour: string, minute: string) => {
+        const m = Number(minute);
+        if (m < 10) return original;
+        const spoken =
+          m < 20
+            ? small[m]!
+            : tens[Math.floor(m / 10)]! + (m % 10 ? " " + small[m % 10]! : "");
+        return at + " " + hours[Number(hour) - 1]! + " " + spoken;
+      },
+    );
+    if (candidate === cue) return cue;
+    const phrase = normalizedWords(candidate).join(" ");
+    if (phrase.split(" ").length < 5) return cue;
+    const matches = (" " + script + " ").split(" " + phrase + " ").length - 1;
+    return matches === 1 ? candidate : cue;
+  });
+}
+
 export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
   const raw = validateCaptionRecord(input, source);
   if (
@@ -143,11 +176,15 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
   const total = normalized(source.transcript).length;
   if (!total) reject("No spoken script words.");
   let cells = 0;
-  const recognized = technicalRecognitionTexts(
+  const technical = technicalRecognitionTexts(
     source.transcript,
     raw.cues.map((cue) => cue.text),
   );
-  const usedTechnicalHomophone = recognized.some(
+  const recognized = clockRecognitionTexts(source.transcript, technical);
+  const usedClockEquivalence = recognized.some(
+    (text, i) => text !== technical[i],
+  );
+  const usedTechnicalHomophone = technical.some(
     (text, i) => normalized(text) !== normalized(raw.cues[i]!.text),
   );
   const rawTexts = raw.cues.map((cue) => cue.text);
@@ -281,13 +318,15 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     start = end;
     return { ...cue, text };
   });
-  const version = splitUsed
-    ? "script-reconcile-v5"
-    : usedTechnicalHomophone
-      ? "script-reconcile-v4"
-      : best.usedEquivalence
-        ? "script-reconcile-v3"
-        : VERSION;
+  const version = usedClockEquivalence
+    ? "script-reconcile-v6"
+    : splitUsed
+      ? "script-reconcile-v5"
+      : usedTechnicalHomophone
+        ? "script-reconcile-v4"
+        : best.usedEquivalence
+          ? "script-reconcile-v3"
+          : VERSION;
   const corrected = validateCaptionRecord(
     {
       ...raw,

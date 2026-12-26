@@ -195,3 +195,15 @@ Existing shared narration remains unchanged. Owner accepted Kokoro Michael (`am_
 Optional storybook.direction supports heading, bounded framing and semantic
 solo-scene props linked to existing authored character action IDs. Source
 qualification only; native production and editorial review pending.
+
+<!-- framepilot-4e-checkpoint -->
+
+### 4E — Illustrated production checkpoint
+
+Technical regression gate: PASS (typecheck, lint, Vitest and Python tests). Static integration references: present. Prior 4D.7 still-image qualification: five orientations rendered; body perspective and continuous animation remain limited. Prior 4D.6 private export: 3999 frames, 133.3 seconds, artifact hashes and decode passed, mastering -16.09 LUFS / -1.97 dBTP. These are retained qualification results, not a new long-form acceptance. Live creation, durable diagnostics, channel preferences and historical byte-identical reproduction are not certified by this gate. Editorial approval: false. Publication: HOLD.
+
+<!-- /framepilot-4e-checkpoint -->
+
+### External illustrated review
+
+Studio can review fully directed illustrated boards without local planning. A title check precedes creation. See [production handoff](production-handoff.md). The 29-scene draft was imported with the CLI. Browser acceptance of the new review path and actual measured long-form playback remain pending.

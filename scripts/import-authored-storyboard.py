@@ -100,6 +100,13 @@ def create(path):
     if michael and (state.get("authoredPacingProfileId") != profile
                     or state.get("narrationSettings") != {"voiceId": "am_michael", "speed": 1}):
         raise RuntimeError("Stored Michael profile differs; no overwrite")
+    if reused and (revision["storyboard"] != board or revision["brief"] != request["brief"]):
+        raise RuntimeError(
+            f"Title conflict with project {project['id']} ({revision['status']}, "
+            f"{revision['brief'].get('targetDurationSec')}s). The brief or storyboard differs. "
+            "Open the project in Studio to revise it, or use a distinct title for a "
+            "separate production. No project created or overwritten."
+        )
     if (state.get("authoredStoryboard") is not True
             or revision["projectId"] != result["projectId"]
             or revision["storyboard"] != board

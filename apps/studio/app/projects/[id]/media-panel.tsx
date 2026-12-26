@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { EditorialProductionReview } from "./editorial-production-review";
 import { MediaReadiness } from "./media-readiness";
 import { durationReview } from "../../../lib/duration-review";
 import { durationCorrectionPlan } from "../../../lib/duration-correction";
@@ -792,6 +793,12 @@ export function MediaPanel({
                   available without changing this snapshot.
                 </p>
               </div>
+            )}
+            {usableManifest && (
+              <EditorialProductionReview
+                key={usableManifest.id}
+                manifest={usableManifest}
+              />
             )}
             {usableManifest && state.sourceRevisionId && (
               <DurationComparison

@@ -1,0 +1,5094 @@
+{
+  "version": 1,
+  "authoring": "ChatGPT",
+  "selection": "explicit",
+  "runtimeSelection": false,
+  "scenes": [
+    {
+      "sceneId": "scene-01",
+      "title": "The message",
+      "selectedCandidateId": "scene-01-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "bedroom",
+          "lighting": "night",
+          "action": "phone",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "checks a message from a friend",
+          "reason": "Establish the late-night message and bed; phone action is literal.",
+          "objects": [],
+          "candidateId": "scene-01-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The message",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-01",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "phone"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-01",
+                  "objectId": "alex",
+                  "phrase": "checks a message from a friend",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "bedroom",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "three-quarter-left",
+          "camera": "medium",
+          "anchor": "can we talk tomorrow",
+          "reason": "Alternative reaction portrait; less clear opening action.",
+          "objects": [],
+          "candidateId": "scene-01-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The message",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-01",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-01",
+                  "objectId": "alex",
+                  "phrase": "can we talk tomorrow",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-02",
+      "title": "The investigation",
+      "selectedCandidateId": "scene-02-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "bedroom",
+          "lighting": "night",
+          "kind": "loop",
+          "labels": [
+            "Read message",
+            "Invent explanation",
+            "Feel uncertain",
+            "Read again"
+          ],
+          "anchor": "Every interpretation feels plausible",
+          "reason": "Show the repeated inference loop instead of repeating the opening phone shot.",
+          "candidateId": "scene-02-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The investigation",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-02",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Read message",
+                    "Invent explanation",
+                    "Feel uncertain",
+                    "Read again"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "loop"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-02",
+                  "objectId": "alex",
+                  "phrase": "Every interpretation feels plausible",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "bedroom",
+          "lighting": "night",
+          "action": "phone",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "reads the message again",
+          "reason": "Literal reread, but repeats the opening staging.",
+          "objects": [],
+          "candidateId": "scene-02-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The investigation",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-02",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "phone"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-02",
+                  "objectId": "alex",
+                  "phrase": "reads the message again",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-03",
+      "title": "The paradox",
+      "selectedCandidateId": "scene-03-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "bedroom",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "three-quarter-left",
+          "camera": "medium",
+          "anchor": "knows the evidence is thin",
+          "reason": "Hold on the contradiction; keep Alex in the same night.",
+          "objects": [],
+          "candidateId": "scene-03-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The paradox",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-03",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-03",
+                  "objectId": "alex",
+                  "phrase": "knows the evidence is thin",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "bedroom",
+          "lighting": "night",
+          "kind": "evidence",
+          "labels": [
+            "Short message",
+            "Known facts",
+            "Possible meanings",
+            "Not confirmed"
+          ],
+          "anchor": "There is no new information",
+          "reason": "Explicit evidence contrast; save it for the ledger later.",
+          "candidateId": "scene-03-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The paradox",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-03",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Short message",
+                    "Known facts",
+                    "Possible meanings",
+                    "Not confirmed"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-03",
+                  "objectId": "alex",
+                  "phrase": "There is no new information",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-04",
+      "title": "Not an intelligence test",
+      "selectedCandidateId": "scene-04-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "reading",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "opens a notebook",
+          "reason": "Supported notebook reading gesture as an illustrative transition into the research caveat; not an exact notebook-opening animation.",
+          "objects": [],
+          "candidateId": "scene-04-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Not an intelligence test",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-04",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "reading"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-04",
+                  "objectId": "alex",
+                  "phrase": "opens a notebook",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "front",
+          "camera": "medium",
+          "anchor": "overthinking is not proof of intelligence",
+          "reason": "Alternate direct reflective hold.",
+          "objects": [],
+          "candidateId": "scene-04-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Not an intelligence test",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-04",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-04",
+                  "objectId": "alex",
+                  "phrase": "overthinking is not proof of intelligence",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-05",
+      "title": "Useful reflection",
+      "selectedCandidateId": "scene-05-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "night",
+          "kind": "evidence",
+          "labels": [
+            "Useful question",
+            "Plan or action",
+            "Repeated question",
+            "No resolution"
+          ],
+          "anchor": "Useful reflection can produce a plan",
+          "reason": "Two distinct outputs communicate function, not a time threshold.",
+          "candidateId": "scene-05-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Useful reflection",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-05",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Useful question",
+                    "Plan or action",
+                    "Repeated question",
+                    "No resolution"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-05",
+                  "objectId": "alex",
+                  "phrase": "Useful reflection can produce a plan",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "writing",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "writes down a question",
+          "reason": "Literal notebook treatment; less explanatory.",
+          "objects": [],
+          "candidateId": "scene-05-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Useful reflection",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-05",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-05",
+                  "objectId": "alex",
+                  "phrase": "writes down a question",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-06",
+      "title": "A moving target",
+      "selectedCandidateId": "scene-06-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "left",
+          "camera": "wide",
+          "anchor": "looks at the clock",
+          "reason": "Clock is an illustrative callback to the opening time; no elapsed-time claim.",
+          "objects": [
+            {
+              "id": "clock",
+              "kind": "clock",
+              "x": 175,
+              "y": 125,
+              "text": "11:40"
+            }
+          ],
+          "candidateId": "scene-06-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A moving target",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-06",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [
+                    {
+                      "id": "clock",
+                      "kind": "clock",
+                      "x": 175,
+                      "y": 125,
+                      "text": "11:40"
+                    }
+                  ],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-06",
+                  "objectId": "alex",
+                  "phrase": "looks at the clock",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "night",
+          "kind": "evidence",
+          "labels": [
+            "What does it mean?",
+            "External event",
+            "Can I handle it?",
+            "Feared future"
+          ],
+          "anchor": "The first question concerns an external event",
+          "reason": "Alternative semantic comparison.",
+          "candidateId": "scene-06-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A moving target",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-06",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "What does it mean?",
+                    "External event",
+                    "Can I handle it?",
+                    "Feared future"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-06",
+                  "objectId": "alex",
+                  "phrase": "The first question concerns an external event",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-07",
+      "title": "The uncertainty problem",
+      "selectedCandidateId": "scene-07-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "sit",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "sits at the desk",
+          "reason": "A seated hold differentiates uncertainty from the previous standing reaction.",
+          "objects": [],
+          "candidateId": "scene-07-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The uncertainty problem",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-07",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "sitting",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-07",
+                  "objectId": "alex",
+                  "phrase": "sits at the desk",
+                  "expression": "confused",
+                  "pose": "concerned"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "front",
+          "camera": "medium",
+          "anchor": "Uncertainty can feel uncomfortable",
+          "reason": "Alternate neutral portrait.",
+          "objects": [],
+          "candidateId": "scene-07-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The uncertainty problem",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-07",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-07",
+                  "objectId": "alex",
+                  "phrase": "Uncertainty can feel uncomfortable",
+                  "expression": "confused",
+                  "pose": "concerned"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-08",
+      "title": "A false solution",
+      "selectedCandidateId": "scene-08-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "typing",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "types another search",
+          "reason": "Show the actual search; no invented search result.",
+          "objects": [],
+          "candidateId": "scene-08-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A false solution",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-08",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "typing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-08",
+                  "objectId": "alex",
+                  "phrase": "types another search",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "night",
+          "kind": "evidence",
+          "labels": [
+            "Search engine",
+            "General explanations",
+            "Friend",
+            "Missing answer"
+          ],
+          "anchor": "the missing information belongs to another person",
+          "reason": "Alternative source comparison.",
+          "candidateId": "scene-08-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A false solution",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-08",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Search engine",
+                    "General explanations",
+                    "Friend",
+                    "Missing answer"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-08",
+                  "objectId": "alex",
+                  "phrase": "the missing information belongs to another person",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-09",
+      "title": "Relief and repetition",
+      "selectedCandidateId": "scene-09-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "night",
+          "kind": "loop",
+          "labels": [
+            "Check",
+            "Brief relief",
+            "Urge returns",
+            "Check again"
+          ],
+          "anchor": "the urge to check returns",
+          "reason": "Make the plausible reinforcement loop visible without depicting it as a clinical diagnosis.",
+          "candidateId": "scene-09-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Relief and repetition",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-09",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Check",
+                    "Brief relief",
+                    "Urge returns",
+                    "Check again"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "loop"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-09",
+                  "objectId": "alex",
+                  "phrase": "the urge to check returns",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "three-quarter-left",
+          "camera": "medium",
+          "anchor": "briefly feels better",
+          "reason": "Alternate quiet reaction instead of an unsupported phone-put-down animation.",
+          "objects": [],
+          "candidateId": "scene-09-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Relief and repetition",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-09",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-09",
+                  "objectId": "alex",
+                  "phrase": "briefly feels better",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-10",
+      "title": "Thinking about thinking",
+      "selectedCandidateId": "scene-10-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "writing",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "writes a second question",
+          "reason": "Retain the actual writing beat as the metacognitive question is introduced.",
+          "objects": [],
+          "candidateId": "scene-10-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Thinking about thinking",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-10",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-10",
+                  "objectId": "alex",
+                  "phrase": "writes a second question",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "night",
+          "kind": "loop",
+          "labels": [
+            "Worry",
+            "Feels protective",
+            "Stopping feels risky",
+            "More worry"
+          ],
+          "anchor": "If worrying seems protective",
+          "reason": "Alternative explanatory loop.",
+          "candidateId": "scene-10-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "Thinking about thinking",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-10",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Worry",
+                    "Feels protective",
+                    "Stopping feels risky",
+                    "More worry"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "loop"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-10",
+                  "objectId": "alex",
+                  "phrase": "If worrying seems protective",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-11",
+      "title": "The imagined courtroom",
+      "selectedCandidateId": "scene-11-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "courtroom",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "front",
+          "camera": "wide",
+          "anchor": "imagines a verdict",
+          "reason": "Use the supported courtroom as a fictional metaphor; do not fabricate additional speaking actors.",
+          "objects": [],
+          "candidateId": "scene-11-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The imagined courtroom",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-11",
+                "compositionPlan": {
+                  "environment": "courtroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-11",
+                  "objectId": "alex",
+                  "phrase": "imagines a verdict",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "courtroom",
+          "lighting": "night",
+          "kind": "evidence",
+          "labels": [
+            "Prosecution",
+            "Awkward memory",
+            "Defense",
+            "Same memory"
+          ],
+          "anchor": "the judge, the lawyers and the witnesses",
+          "reason": "Alternative evidence metaphor.",
+          "candidateId": "scene-11-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The imagined courtroom",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-11",
+                "compositionPlan": {
+                  "environment": "courtroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Prosecution",
+                    "Awkward memory",
+                    "Defense",
+                    "Same memory"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-11",
+                  "objectId": "alex",
+                  "phrase": "the judge, the lawyers and the witnesses",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-12",
+      "title": "The cost of abstraction",
+      "selectedCandidateId": "scene-12-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "night",
+          "kind": "evidence",
+          "labels": [
+            "Why am I like this?",
+            "Abstract judgment",
+            "What happened?",
+            "Concrete next step"
+          ],
+          "anchor": "Concrete questions",
+          "reason": "Make the abstract-to-concrete distinction readable.",
+          "candidateId": "scene-12-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The cost of abstraction",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-12",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Why am I like this?",
+                    "Abstract judgment",
+                    "What happened?",
+                    "Concrete next step"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-12",
+                  "objectId": "alex",
+                  "phrase": "Concrete questions",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "night",
+          "action": "writing",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "writes the word why",
+          "reason": "Alternate notebook beat.",
+          "objects": [],
+          "candidateId": "scene-12-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The cost of abstraction",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-12",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-12",
+                  "objectId": "alex",
+                  "phrase": "writes the word why",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-13",
+      "title": "The morning meeting",
+      "selectedCandidateId": "scene-13-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "sit",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "In the morning",
+          "reason": "Morning establishes a visible time change and work decision without inventing interaction.",
+          "objects": [],
+          "candidateId": "scene-13-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The morning meeting",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-13",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "sitting",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-13",
+                  "objectId": "alex",
+                  "phrase": "In the morning",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "choice",
+          "labels": [
+            "Work decision",
+            "More analysis",
+            "More attention spent",
+            "Choose a test"
+          ],
+          "anchor": "additional analysis has little chance",
+          "reason": "Alternative choice abstraction.",
+          "candidateId": "scene-13-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The morning meeting",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-13",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Work decision",
+                    "More analysis",
+                    "More attention spent",
+                    "Choose a test"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "choice"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-13",
+                  "objectId": "alex",
+                  "phrase": "additional analysis has little chance",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-14",
+      "title": "The reversible choice",
+      "selectedCandidateId": "scene-14-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "evidence",
+          "labels": [
+            "Reversible choice",
+            "Small experiment",
+            "Irreversible choice",
+            "More information"
+          ],
+          "anchor": "A reversible decision often benefits",
+          "reason": "Show proportionate effort for two types of decision.",
+          "candidateId": "scene-14-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The reversible choice",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-14",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Reversible choice",
+                    "Small experiment",
+                    "Irreversible choice",
+                    "More information"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-14",
+                  "objectId": "alex",
+                  "phrase": "A reversible decision often benefits",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "writing",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "writes two options",
+          "reason": "Alternate literal list.",
+          "objects": [],
+          "candidateId": "scene-14-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The reversible choice",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-14",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-14",
+                  "objectId": "alex",
+                  "phrase": "writes two options",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-15",
+      "title": "The perfect answer",
+      "selectedCandidateId": "scene-15-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "typing",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "types a draft email",
+          "reason": "Literal email revision, using a distinct facing from the night search.",
+          "objects": [],
+          "candidateId": "scene-15-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The perfect answer",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-15",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "typing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-15",
+                  "objectId": "alex",
+                  "phrase": "types a draft email",
+                  "expression": "confused",
+                  "pose": "concerned"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "loop",
+          "labels": [
+            "Draft",
+            "Check",
+            "Change greeting",
+            "Check again"
+          ],
+          "anchor": "a standard with no stopping rule",
+          "reason": "Alternative perfectionism loop.",
+          "candidateId": "scene-15-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The perfect answer",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-15",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Draft",
+                    "Check",
+                    "Change greeting",
+                    "Check again"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "loop"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-15",
+                  "objectId": "alex",
+                  "phrase": "a standard with no stopping rule",
+                  "expression": "confused",
+                  "pose": "concerned"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-16",
+      "title": "The hidden price",
+      "selectedCandidateId": "scene-16-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "rest",
+          "facing": "right",
+          "camera": "medium",
+          "anchor": "looks away from the screen",
+          "reason": "A motivated pause and profile communicate the cost of attention; no unsupported screen animation.",
+          "objects": [],
+          "candidateId": "scene-16-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The hidden price",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-16",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "right",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-16",
+                  "objectId": "alex",
+                  "phrase": "looks away from the screen",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "evidence",
+          "labels": [
+            "More analysis",
+            "Possible benefit",
+            "Other tasks",
+            "Opportunity cost"
+          ],
+          "anchor": "Thinking has an opportunity cost",
+          "reason": "Alternative opportunity-cost comparison.",
+          "candidateId": "scene-16-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The hidden price",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-16",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "More analysis",
+                    "Possible benefit",
+                    "Other tasks",
+                    "Opportunity cost"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-16",
+                  "objectId": "alex",
+                  "phrase": "Thinking has an opportunity cost",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-17",
+      "title": "The first experiment",
+      "selectedCandidateId": "scene-17-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "experiment",
+          "labels": [
+            "Check the facts",
+            "Clear request",
+            "Read once",
+            "Send"
+          ],
+          "anchor": "For this email",
+          "reason": "Two paired steps visualize this low-stakes example, not a universal rule.",
+          "candidateId": "scene-17-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The first experiment",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-17",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Check the facts",
+                    "Clear request",
+                    "Read once",
+                    "Send"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "experiment"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-17",
+                  "objectId": "alex",
+                  "phrase": "For this email",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "writing",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "writes a stopping rule",
+          "reason": "Alternate writing shot.",
+          "objects": [],
+          "candidateId": "scene-17-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The first experiment",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-17",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-17",
+                  "objectId": "alex",
+                  "phrase": "writes a stopping rule",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-18",
+      "title": "The discomfort",
+      "selectedCandidateId": "scene-18-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "garden",
+          "lighting": "day",
+          "action": "walk",
+          "facing": "three-quarter-right",
+          "camera": "tracking",
+          "anchor": "walks outside",
+          "reason": "Use measured travel after the email action; no new dialogue or character.",
+          "objects": [],
+          "candidateId": "scene-18-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The discomfort",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-18",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "walking",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "standing",
+                    "camera": "tracking"
+                  }
+                },
+                "shot": "walk"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-18",
+                  "objectId": "alex",
+                  "phrase": "walks outside",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "garden",
+          "lighting": "day",
+          "action": "walk",
+          "facing": "right",
+          "camera": "wide",
+          "anchor": "walks outside",
+          "reason": "Alternate stationary wide framing of the same travel.",
+          "objects": [],
+          "candidateId": "scene-18-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The discomfort",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-18",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "walking",
+                  "performance": {
+                    "facing": "right",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "walk"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-18",
+                  "objectId": "alex",
+                  "phrase": "walks outside",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-19",
+      "title": "The evidence ledger",
+      "selectedCandidateId": "scene-19-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "evidence",
+          "labels": [
+            "Friend sent message",
+            "Observation",
+            "Friend is angry",
+            "Interpretation"
+          ],
+          "anchor": "One contains observations",
+          "reason": "The actual ledger distinction is the visual payoff; no extra claimed facts.",
+          "candidateId": "scene-19-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The evidence ledger",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-19",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Friend sent message",
+                    "Observation",
+                    "Friend is angry",
+                    "Interpretation"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-19",
+                  "objectId": "alex",
+                  "phrase": "One contains observations",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "reading",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "opens the notebook",
+          "reason": "Alternate literal notebook handling.",
+          "objects": [],
+          "candidateId": "scene-19-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The evidence ledger",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-19",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "reading"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-19",
+                  "objectId": "alex",
+                  "phrase": "opens the notebook",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-20",
+      "title": "The missing information",
+      "selectedCandidateId": "scene-20-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "phone",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "checks the phone at an agreed time",
+          "reason": "Deliberate checking replaces the impulsive night checking.",
+          "objects": [],
+          "candidateId": "scene-20-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The missing information",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-20",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "phone"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-20",
+                  "objectId": "alex",
+                  "phrase": "checks the phone at an agreed time",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "evidence",
+          "labels": [
+            "Message",
+            "Still no explanation",
+            "Friend",
+            "Source of answer"
+          ],
+          "anchor": "the source of the missing information",
+          "reason": "Alternate missing-information diagram.",
+          "candidateId": "scene-20-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The missing information",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-20",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Message",
+                    "Still no explanation",
+                    "Friend",
+                    "Source of answer"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-20",
+                  "objectId": "alex",
+                  "phrase": "the source of the missing information",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-21",
+      "title": "A scheduled return",
+      "selectedCandidateId": "scene-21-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "writing",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "writes a reminder",
+          "reason": "One supported action creates a specific return point.",
+          "objects": [],
+          "candidateId": "scene-21-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A scheduled return",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-21",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-21",
+                  "objectId": "alex",
+                  "phrase": "writes a reminder",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "experiment",
+          "labels": [
+            "Notice concern",
+            "Record reminder",
+            "Defined time",
+            "Revisit then"
+          ],
+          "anchor": "a defined place",
+          "reason": "Alternate bounded return process.",
+          "candidateId": "scene-21-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A scheduled return",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-21",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Notice concern",
+                    "Record reminder",
+                    "Defined time",
+                    "Revisit then"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "experiment"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-21",
+                  "objectId": "alex",
+                  "phrase": "a defined place",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-22",
+      "title": "The thought returns",
+      "selectedCandidateId": "scene-22-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "garden",
+          "lighting": "day",
+          "action": "sit",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "sits in the garden",
+          "reason": "An actual seated quiet beat contrasts with walking and desk typing.",
+          "objects": [],
+          "candidateId": "scene-22-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The thought returns",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-22",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "sitting",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-22",
+                  "objectId": "alex",
+                  "phrase": "sits in the garden",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "garden",
+          "lighting": "day",
+          "action": "reflect",
+          "facing": "three-quarter-left",
+          "camera": "medium",
+          "anchor": "the familiar interpretation again",
+          "reason": "Alternate thought reaction; standing would lose the literal posture.",
+          "objects": [],
+          "candidateId": "scene-22-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The thought returns",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-22",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-22",
+                  "objectId": "alex",
+                  "phrase": "the familiar interpretation again",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-23",
+      "title": "A real problem",
+      "selectedCandidateId": "scene-23-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "evidence",
+          "labels": [
+            "Actual bill",
+            "Pay the bill",
+            "Hypothetical bill",
+            "No action now"
+          ],
+          "anchor": "Distinguishing the two",
+          "reason": "Separate actionable problems from hypothetical ones.",
+          "candidateId": "scene-23-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A real problem",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-23",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Actual bill",
+                    "Pay the bill",
+                    "Hypothetical bill",
+                    "No action now"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-23",
+                  "objectId": "alex",
+                  "phrase": "Distinguishing the two",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "writing",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "writes an action",
+          "reason": "Alternate literal action list.",
+          "objects": [],
+          "candidateId": "scene-23-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A real problem",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-23",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-23",
+                  "objectId": "alex",
+                  "phrase": "writes an action",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-24",
+      "title": "The limits of self help",
+      "selectedCandidateId": "scene-24-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "rest",
+          "facing": "three-quarter-right",
+          "camera": "medium",
+          "anchor": "closes the notebook",
+          "reason": "Calm resting pose for the limits of self-help; no promise of treatment or invented notebook-close motion.",
+          "objects": [],
+          "candidateId": "scene-24-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The limits of self help",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-24",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-24",
+                  "objectId": "alex",
+                  "phrase": "closes the notebook",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "reflect",
+          "facing": "front",
+          "camera": "wide",
+          "anchor": "not a substitute for treatment",
+          "reason": "Alternate factual hold.",
+          "objects": [],
+          "candidateId": "scene-24-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The limits of self help",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-24",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-24",
+                  "objectId": "alex",
+                  "phrase": "not a substitute for treatment",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-25",
+      "title": "The conversation",
+      "selectedCandidateId": "scene-25-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "phone",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "Finally, Alex reads the reply",
+          "reason": "The reply is the story payoff; daytime context, not a new midnight scene.",
+          "objects": [],
+          "candidateId": "scene-25-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The conversation",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-25",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "phone"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-25",
+                  "objectId": "alex",
+                  "phrase": "Finally, Alex reads the reply",
+                  "expression": "happy",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "evidence",
+          "labels": [
+            "Original message",
+            "No explanation",
+            "Actual reply",
+            "Job interview advice"
+          ],
+          "anchor": "The friend wanted advice about a job interview",
+          "reason": "Alternate actual-evidence payoff.",
+          "candidateId": "scene-25-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The conversation",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-25",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Original message",
+                    "No explanation",
+                    "Actual reply",
+                    "Job interview advice"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-25",
+                  "objectId": "alex",
+                  "phrase": "The friend wanted advice about a job interview",
+                  "expression": "happy",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-26",
+      "title": "What actually changed",
+      "selectedCandidateId": "scene-26-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "study",
+          "lighting": "day",
+          "action": "writing",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "writes the lesson",
+          "reason": "Return to the notebook as the lesson becomes explicit, not aesthetic filler.",
+          "objects": [],
+          "candidateId": "scene-26-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "What actually changed",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-26",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-26",
+                  "objectId": "alex",
+                  "phrase": "writes the lesson",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "concept",
+          "environment": "study",
+          "lighting": "day",
+          "kind": "evidence",
+          "labels": [
+            "Available evidence",
+            "Proportionate response",
+            "Missing evidence",
+            "Wait for information"
+          ],
+          "anchor": "take proportionate action",
+          "reason": "Alternative summary.",
+          "candidateId": "scene-26-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "What actually changed",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-26",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "Available evidence",
+                    "Proportionate response",
+                    "Missing evidence",
+                    "Wait for information"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "evidence"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-26",
+                  "objectId": "alex",
+                  "phrase": "take proportionate action",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-27",
+      "title": "A different evening",
+      "selectedCandidateId": "scene-27-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "bedroom",
+          "lighting": "night",
+          "action": "rest",
+          "facing": "three-quarter-left",
+          "camera": "wide",
+          "anchor": "puts the phone aside",
+          "reason": "Return to the opening bedroom; resting state after the phone is set aside, no fake pickup.",
+          "objects": [],
+          "candidateId": "scene-27-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A different evening",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-27",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-27",
+                  "objectId": "alex",
+                  "phrase": "puts the phone aside",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "bedroom",
+          "lighting": "night",
+          "action": "reflect",
+          "facing": "three-quarter-right",
+          "camera": "medium",
+          "anchor": "anything useful can be done tonight",
+          "reason": "Alternate reaction to the familiar impulse.",
+          "objects": [],
+          "candidateId": "scene-27-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A different evening",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-27",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-27",
+                  "objectId": "alex",
+                  "phrase": "anything useful can be done tonight",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-28",
+      "title": "The three questions",
+      "selectedCandidateId": "scene-28-a",
+      "candidates": [
+        {
+          "type": "concept",
+          "environment": "bedroom",
+          "lighting": "night",
+          "kind": "experiment",
+          "labels": [
+            "What do I know?",
+            "What action helps?",
+            "When to revisit?",
+            "Stop for now"
+          ],
+          "anchor": "What do I actually know",
+          "reason": "Readable callback to the three-question stopping condition.",
+          "candidateId": "scene-28-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The three questions",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-28",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  },
+                  "conceptLabels": [
+                    "What do I know?",
+                    "What action helps?",
+                    "When to revisit?",
+                    "Stop for now"
+                  ]
+                },
+                "shot": "thoughts",
+                "narrativeVisual": "experiment"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-28",
+                  "objectId": "alex",
+                  "phrase": "What do I actually know",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "bedroom",
+          "lighting": "night",
+          "action": "writing",
+          "facing": "three-quarter-right",
+          "camera": "wide",
+          "anchor": "writes three questions",
+          "reason": "Alternate notebook treatment.",
+          "objects": [],
+          "candidateId": "scene-28-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The three questions",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "night",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-28",
+                "compositionPlan": {
+                  "environment": "bedroom",
+                  "lighting": "night",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "writing"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-28",
+                  "objectId": "alex",
+                  "phrase": "writes three questions",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-29",
+      "title": "The conclusion",
+      "selectedCandidateId": "scene-29-a",
+      "candidates": [
+        {
+          "type": "physical",
+          "environment": "garden",
+          "lighting": "day",
+          "action": "walk",
+          "facing": "three-quarter-left",
+          "camera": "tracking",
+          "anchor": "walks home",
+          "reason": "Resolve with a full visible walk in a different facing; do not claim perfect continuity without playback.",
+          "objects": [],
+          "candidateId": "scene-29-a",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The conclusion",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-29",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "walking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "tracking"
+                  }
+                },
+                "shot": "walk"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-29",
+                  "objectId": "alex",
+                  "phrase": "walks home",
+                  "expression": "happy",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        },
+        {
+          "type": "physical",
+          "environment": "garden",
+          "lighting": "day",
+          "action": "walk",
+          "facing": "left",
+          "camera": "wide",
+          "anchor": "walks home",
+          "reason": "Alternate wide closing travel.",
+          "objects": [],
+          "candidateId": "scene-29-b",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The conclusion",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "action-29",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "walking",
+                  "performance": {
+                    "facing": "left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "walk"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "action-29",
+                  "objectId": "alex",
+                  "phrase": "walks home",
+                  "expression": "happy",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "packVersion": 1,
+  "title": "Walking left",
+  "layout": "character-story",
+  "storybook": {
+    "version": 1,
+    "setting": "garden",
+    "composition": "journey",
+    "artworkStyle": "rough-illustration-v1",
+    "direction": {
+      "version": 1,
+      "heading": "none",
+      "framing": "medium",
+      "editorial": true,
+      "shot": "walk",
+      "motionStyle": "directed-editorial-v1",
+      "finish": "layered-editorial",
+      "distinctCast": true,
+      "cutActionId": "action-10",
+      "compositionPlan": {
+        "environment": "garden",
+        "cast": [
+          {
+            "id": "alex",
+            "anatomy": "slender",
+            "glasses": false
+          }
+        ],
+        "objects": [],
+        "coordinated": true,
+        "activeActorId": "alex",
+        "performance": {
+          "facing": "left",
+          "posture": "standing",
+          "camera": "tracking"
+        },
+        "activity": "walking"
+      }
+    }
+  },
+  "objects": [
+    {
+      "id": "alex",
+      "kind": "person",
+      "label": "Alex",
+      "appearance": {
+        "kind": "person",
+        "expression": "neutral",
+        "pose": "neutral"
+      }
+    }
+  ],
+  "relationships": [],
+  "authoredCharacterActions": {
+    "version": 1,
+    "actions": [
+      {
+        "id": "action-10",
+        "objectId": "alex",
+        "phrase": "thinking stops producing useful information",
+        "expression": "determined",
+        "pose": "neutral"
+      }
+    ]
+  }
+}
