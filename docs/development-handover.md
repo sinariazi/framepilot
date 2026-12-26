@@ -1,5 +1,9 @@
 # FramePilot development handover
 
+## 2026-12-26 · 5C browser acceptance
+
+Owner Mac synchronized at `733321a4`. Package and review tests passed 6/6; isolated Playwright tests passed 2/2 after scoping alerts by message to exclude the Next.js route announcer. The browser test verifies external direction upload, acknowledgement, exact JSON download and simulated duplicate-title rejection with planning disabled. No real project creation, inference or production job was exercised by this gate. 5C browser acceptance is complete. Resume 5D editorial correction and existing draft identity check in todo.md. Publication HOLD.
+
 ## 2026-12-26 · Shared checkpoint and isolated review checks
 
 GitHub main received `00f6475b` and `18df88d5`. All 88 final changed blobs matched the local implementation and handoff snapshots. The Mac commits `33553809` and `c0141c02` have different IDs. After fetching, confirm matching trees with `git diff --exit-code c0141c02 18df88d5` before reconciling local main. Preserve both histories. No force update. All four global manifests and the bundled operating guide were checked against the repository copies.
