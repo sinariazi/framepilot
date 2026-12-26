@@ -47,6 +47,101 @@ export const StorybookSceneV1Schema = z.strictObject({
       heading: z.enum(["title", "none"]),
       framing: z.enum(["wide", "medium"]),
       editorial: z.literal(true).optional(),
+      motionStyle: z
+        .enum(["articulated-editorial-v1", "directed-editorial-v1"])
+        .optional(),
+      finish: z.literal("layered-editorial").optional(),
+      narrativeVisual: z
+        .enum(["evidence", "loop", "choice", "experiment"])
+        .optional(),
+      distinctCast: z.literal(true).optional(),
+      compositionPlan: z
+        .strictObject({
+          environment: z.enum([
+            "bedroom",
+            "kitchen",
+            "study",
+            "garden",
+            "courtroom",
+            "paper",
+          ]),
+          lighting: z.enum(["night", "day"]).optional(),
+          coordinated: z.literal(true).optional(),
+          activeActorId: IdSchema.optional(),
+          performance: z
+            .strictObject({
+              facing: z.enum([
+                "front",
+                "left",
+                "right",
+                "three-quarter-left",
+                "three-quarter-right",
+              ]),
+              posture: z.enum([
+                "standing",
+                "leaning",
+                "sitting",
+                "sleeping",
+                "reaching",
+              ]),
+              camera: z.enum(["wide", "medium", "tracking"]),
+              interaction: z
+                .enum([
+                  "reading",
+                  "typing",
+                  "drinking",
+                  "writing",
+                  "phone",
+                  "pickup",
+                ])
+                .optional(),
+            })
+            .optional(),
+          activity: z
+            .enum([
+              "phone",
+              "thinking",
+              "writing",
+              "walking",
+              "cooking",
+              "resting",
+            ])
+            .optional(),
+          cast: z
+            .array(
+              z.strictObject({
+                id: IdSchema,
+                anatomy: z.enum(["slender", "broad", "round"]),
+                glasses: z.boolean(),
+              }),
+            )
+            .min(1)
+            .max(4),
+          objects: z
+            .array(
+              z.strictObject({
+                id: IdSchema,
+                kind: z.enum([
+                  "clock",
+                  "message",
+                  "document",
+                  "onions",
+                  "lamp",
+                ]),
+                x: z.number().min(0).max(1000),
+                y: z.number().min(0).max(500),
+                text: z.string().min(1).max(64),
+                after: z.string().min(1).max(64).optional(),
+                drafts: z.array(z.string().min(1).max(64)).length(3).optional(),
+              }),
+            )
+            .max(8),
+          conceptLabels: z
+            .array(z.string().min(1).max(40))
+            .length(4)
+            .optional(),
+        })
+        .optional(),
       shot: z
         .enum(["phone", "kitchen", "thoughts", "writing", "walk"])
         .optional(),
@@ -169,6 +264,91 @@ export const IllustratedCompositionV1Schema = z
       );
     if (value.storybook) {
       const { composition, setting, direction } = value.storybook;
+      const plan = direction?.compositionPlan;
+      if (plan) {
+        if (
+          direction.motionStyle !== "directed-editorial-v1" ||
+          direction.finish !== "layered-editorial" ||
+          !direction.distinctCast ||
+          !direction.cutActionId
+        )
+          issue(
+            ["storybook", "direction", "compositionPlan"],
+            "Composition plans require measured layered direction and explicit cast.",
+          );
+        if (
+          plan.performance?.interaction &&
+          (plan.performance.posture !== "reaching" ||
+            plan.cast.length !== 1 ||
+            (plan.activity && plan.activity !== "resting"))
+        )
+          issue(
+            ["storybook", "direction", "compositionPlan", "performance"],
+            "Interactions require a single resting actor with reaching posture.",
+          );
+        if (plan.performance && !plan.coordinated)
+          issue(
+            ["storybook", "direction", "compositionPlan", "performance"],
+            "Performance requires coordinated staging.",
+          );
+        if (
+          plan.performance &&
+          ["sitting", "sleeping", "reaching"].includes(
+            plan.performance.posture,
+          ) &&
+          ((plan.activity && plan.activity !== "resting") ||
+            plan.cast.length !== 1 ||
+            direction.narrativeVisual ||
+            (plan.performance.posture === "sleeping" &&
+              plan.environment !== "bedroom"))
+        )
+          issue(
+            ["storybook", "direction", "compositionPlan", "performance"],
+            "New postures require a single resting actor; sleeping requires a bedroom.",
+          );
+        const people = value.objects.filter((o) => o.kind === "person");
+        if (
+          plan.cast.length !== people.length ||
+          new Set(plan.cast.map((c) => c.id)).size !== plan.cast.length ||
+          people.some((o) => !plan.cast.some((c) => c.id === o.id))
+        )
+          issue(
+            ["storybook", "direction", "compositionPlan", "cast"],
+            "Cast must match every scene person exactly.",
+          );
+        if (new Set(plan.objects.map((o) => o.id)).size !== plan.objects.length)
+          issue(
+            ["storybook", "direction", "compositionPlan", "objects"],
+            "Object identities must be unique.",
+          );
+        if (!!direction.narrativeVisual !== !!plan.conceptLabels)
+          issue(
+            ["storybook", "direction", "compositionPlan", "conceptLabels"],
+            "Concept labels must be supplied for conceptual scenes only.",
+          );
+      }
+      if (
+        (direction?.narrativeVisual || direction?.distinctCast) &&
+        (direction.motionStyle !== "directed-editorial-v1" ||
+          direction.finish !== "layered-editorial")
+      )
+        issue(
+          ["storybook", "direction"],
+          "Narrative visuals require the layered directed renderer.",
+        );
+      if (
+        direction?.narrativeVisual &&
+        (!direction.cutActionId || direction.shot !== "thoughts")
+      )
+        issue(
+          ["storybook", "direction", "narrativeVisual"],
+          "Conceptual scenes require a measured reveal and thoughts staging.",
+        );
+      if (direction?.motionStyle && (!direction.editorial || !direction.shot))
+        issue(
+          ["storybook", "direction", "motionStyle"],
+          "Articulated motion requires an editorial shot.",
+        );
       if (
         direction?.shot &&
         (!direction.editorial ||

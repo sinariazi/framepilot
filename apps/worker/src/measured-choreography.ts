@@ -1,3 +1,4 @@
+import { inspectEditorialProduction } from "@framepilot/video/editorial-production-review";
 import { isDeepStrictEqual } from "node:util";
 import {
   AiError,
@@ -197,6 +198,17 @@ export async function planMeasuredChoreography(
           ),
         });
 
+        if (scene.props.storybook?.direction?.compositionPlan?.coordinated) {
+          const review = inspectEditorialProduction(binding.source);
+          console.log(
+            JSON.stringify({
+              event: "media.editorial.review",
+              revisionId: next.revisionId,
+              sceneId: scene.id,
+              ...review,
+            }),
+          );
+        }
         options.onScene?.({
           sceneId: scene.id,
           status: "completed",

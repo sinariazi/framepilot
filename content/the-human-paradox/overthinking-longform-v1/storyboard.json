@@ -1,0 +1,2265 @@
+{
+  "title": "Why Smart People Overthink Everything — Even When They Know Better — Long-form V1",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Why Smart People Overthink Everything — Even When They Know Better — Long-form V1",
+    "audience": "Adults interested in psychology and human behavior",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 732,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "the-human-paradox-editorial",
+    "instructions": "Original educational documentary. Private editorial review only. No hosted inference or automatic export.",
+    "visualStyle": "psychology-cartoon-v1",
+    "documentaryVisualPolicy": "authored-native-illustrated-v1"
+  },
+  "reference": {
+    "presetId": "the-human-paradox-editorial",
+    "presetVersion": 1,
+    "sha256": "5796878000d09f395783333429256ebd85728301a97ee998a7649496949eff65"
+  },
+  "channelId": "the-human-paradox",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Why Smart People Overthink Everything — Even When They Know Better — Long-form V1",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "the-human-paradox-editorial",
+    "scenes": [
+      {
+        "id": "scene-01",
+        "estimatedDurationSec": 24.2,
+        "narration": "At eleven forty, Alex checks a message from a friend. It says, can we talk tomorrow? Five words, no explanation, no punctuation to investigate. Alex has a perfectly good bed and an early meeting. Naturally, the brain decides that tonight is an excellent time to establish a criminal investigation department.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The message",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-01",
+              "compositionPlan": {
+                "environment": "bedroom",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "phone"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-01",
+                "objectId": "alex",
+                "phrase": "checks a message from a friend",
+                "expression": "confused",
+                "pose": "thinking"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-02",
+        "estimatedDurationSec": 21.4,
+        "narration": "Alex reads the message again. Perhaps the friend is angry. Perhaps something happened at dinner last week. Perhaps the absence of an exclamation mark represents a diplomatic crisis. Every interpretation feels plausible for about thirty seconds, until another interpretation arrives and demands equal consideration.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The investigation",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-02",
+              "compositionPlan": {
+                "environment": "bedroom",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Read message",
+                  "Invent explanation",
+                  "Feel uncertain",
+                  "Read again"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "loop"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-02",
+                "objectId": "alex",
+                "phrase": "Every interpretation feels plausible",
+                "expression": "confused",
+                "pose": "thinking"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-03",
+        "estimatedDurationSec": 26.6,
+        "narration": "The strange part is that Alex knows the evidence is thin. There is no new information to discover tonight. Understanding that fact should end the investigation, but it does not. This is the paradox we are exploring: why can someone reason effectively about complicated problems and still struggle to stop reasoning about an ordinary uncertainty?",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The paradox",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-03",
+              "compositionPlan": {
+                "environment": "bedroom",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "medium"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-03",
+                "objectId": "alex",
+                "phrase": "knows the evidence is thin",
+                "expression": "confused",
+                "pose": "thinking"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-04",
+        "estimatedDurationSec": 27.1,
+        "narration": "Alex opens a notebook. Before we begin, one important distinction: overthinking is not proof of intelligence, and intelligence does not automatically cause it. People differ in anxiety, habits, circumstances and tolerance for uncertainty. Being good at generating explanations can provide more material for a loop, but it is not the same as being trapped in one.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "Not an intelligence test",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-04",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "reading"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-04",
+                "objectId": "alex",
+                "phrase": "opens a notebook",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-05",
+        "estimatedDurationSec": 25.7,
+        "narration": "Alex writes down a question. What information would actually change the decision? Useful reflection can produce a plan, a clearer understanding or a different action. Repetitive thinking may instead return to the same abstract question without resolving it. The distinction is about the function of thinking, not simply how many minutes it takes.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "Useful reflection",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-05",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Useful question",
+                  "Plan or action",
+                  "Repeated question",
+                  "No resolution"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "evidence"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-05",
+                "objectId": "alex",
+                "phrase": "Useful reflection can produce a plan",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-06",
+        "estimatedDurationSec": 24.7,
+        "narration": "Alex looks at the clock. The question has quietly changed from what does the message mean to what if I cannot handle what it means? The first question concerns an external event. The second concerns a feared future. Neither can be settled by examining the same five words for another hour.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "A moving target",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-06",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [
+                  {
+                    "id": "clock",
+                    "kind": "clock",
+                    "x": 175,
+                    "y": 125,
+                    "text": "11:40"
+                  }
+                ],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "left",
+                  "posture": "standing",
+                  "camera": "wide"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-06",
+                "objectId": "alex",
+                "phrase": "looks at the clock",
+                "expression": "confused",
+                "pose": "thinking"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-07",
+        "estimatedDurationSec": 25.7,
+        "narration": "Alex sits at the desk. Uncertainty can feel uncomfortable even when the possible outcomes are ordinary. Research on intolerance of uncertainty examines how people respond to not knowing, including the tendency to treat uncertainty itself as threatening. This does not mean every person who worries has a disorder. It describes one possible mechanism.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The uncertainty problem",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-07",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "sitting",
+                  "camera": "wide"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-07",
+                "objectId": "alex",
+                "phrase": "sits at the desk",
+                "expression": "confused",
+                "pose": "concerned"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-08",
+        "estimatedDurationSec": 24.2,
+        "narration": "Alex types another search about ambiguous messages. For a moment, finding an explanation feels like progress. Then a conflicting explanation appears. Searching can be useful when information is available and relevant. But when the missing information belongs to another person, a search engine cannot provide the one answer that matters.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "A false solution",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-08",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "typing"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-08",
+                "objectId": "alex",
+                "phrase": "types another search",
+                "expression": "confused",
+                "pose": "thinking"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-09",
+        "estimatedDurationSec": 25.7,
+        "narration": "Alex puts down the phone and briefly feels better. A minute later the urge to check returns. A behavior that provides short term relief can become easier to repeat. That is a plausible learning mechanism, not a diagnosis of Alex. The important observation is that immediate relief and lasting resolution are different outcomes.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "Relief and repetition",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-09",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Check",
+                  "Brief relief",
+                  "Urge returns",
+                  "Check again"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "loop"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-09",
+                "objectId": "alex",
+                "phrase": "the urge to check returns",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-10",
+        "estimatedDurationSec": 25.2,
+        "narration": "Alex writes a second question. What if worrying is the responsible thing to do? Beliefs about thinking can influence how people respond to their own thoughts. If worrying seems protective, stopping may feel careless. If worrying seems dangerous, noticing it may create another layer of worry. The process becomes its own subject.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "Thinking about thinking",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-10",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "writing"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-10",
+                "objectId": "alex",
+                "phrase": "writes a second question",
+                "expression": "confused",
+                "pose": "thinking"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-11",
+        "estimatedDurationSec": 23.8,
+        "narration": "Alex imagines a verdict. The prosecution presents an awkward joke from last week. The defense points out that everyone laughed. The judge requests more evidence. Unfortunately, the judge, the lawyers and the witnesses all share the same limited memory. An elaborate internal debate does not automatically create independent evidence.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The imagined courtroom",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-11",
+              "compositionPlan": {
+                "environment": "courtroom",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "front",
+                  "posture": "standing",
+                  "camera": "wide"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-11",
+                "objectId": "alex",
+                "phrase": "imagines a verdict",
+                "expression": "confused",
+                "pose": "thinking"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-12",
+        "estimatedDurationSec": 26.6,
+        "narration": "Alex writes the word why. Why did I say that? Why am I like this? Why do I always do this? Abstract questions sometimes help us understand patterns, but they can also invite sweeping conclusions from a small event. Concrete questions, such as what happened and what can I do next, can be more actionable.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The cost of abstraction",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-12",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Why am I like this?",
+                  "Abstract judgment",
+                  "What happened?",
+                  "Concrete next step"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "evidence"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-12",
+                "objectId": "alex",
+                "phrase": "Concrete questions",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-13",
+        "estimatedDurationSec": 25.2,
+        "narration": "In the morning, Alex opens the laptop. A work decision offers three reasonable options. Instead of choosing one, Alex begins constructing increasingly elaborate comparisons. This is not necessarily a mistake. Important, irreversible decisions deserve care. The problem begins when additional analysis has little chance of changing the choice but continues consuming attention.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The morning meeting",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-13",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "sitting",
+                  "camera": "wide"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-13",
+                "objectId": "alex",
+                "phrase": "In the morning",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-14",
+        "estimatedDurationSec": 22.8,
+        "narration": "Alex writes two options. One can be tested today and reversed tomorrow. The other requires a substantial commitment. Treating both decisions as equally dangerous wastes a useful distinction. A reversible decision often benefits from a small experiment. An irreversible decision may justify more information, consultation and time.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The reversible choice",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-14",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Reversible choice",
+                  "Small experiment",
+                  "Irreversible choice",
+                  "More information"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "evidence"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-14",
+                "objectId": "alex",
+                "phrase": "A reversible decision often benefits",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-15",
+        "estimatedDurationSec": 23.8,
+        "narration": "Alex types a draft email, changes a sentence, changes it back, and then changes the greeting. Perfectionism can make ordinary choices feel like tests of personal worth. High standards can be valuable, but a standard with no stopping rule can turn an adequate task into an indefinitely unfinished task.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The perfect answer",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-15",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "typing"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-15",
+                "objectId": "alex",
+                "phrase": "types a draft email",
+                "expression": "confused",
+                "pose": "concerned"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-16",
+        "estimatedDurationSec": 25.2,
+        "narration": "Alex looks away from the screen. The cost of another ten minutes is not merely ten minutes. It is the task not started, the conversation postponed, or the rest not taken. Thinking has an opportunity cost. A useful decision process compares the expected benefit of further analysis with what that analysis displaces.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The hidden price",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-16",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "right",
+                  "posture": "standing",
+                  "camera": "medium"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-16",
+                "objectId": "alex",
+                "phrase": "looks away from the screen",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-17",
+        "estimatedDurationSec": 24.2,
+        "narration": "Alex writes a stopping rule. For this email, check the facts, make the request clear, read it once, and send it. This is not a universal rule for important communication. It is an experiment for a low stakes message. The goal is to learn whether additional checking was actually necessary.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The first experiment",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-17",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Check the facts",
+                  "Clear request",
+                  "Read once",
+                  "Send"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "experiment"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-17",
+                "objectId": "alex",
+                "phrase": "For this email",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-18",
+        "estimatedDurationSec": 24.2,
+        "narration": "Alex walks outside after sending the message. The discomfort does not disappear immediately. That matters because success cannot always be measured by whether anxiety vanishes. Sometimes success means carrying out a reasonable action while uncertainty remains. A feeling can be present without being the final authority on what happens next.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The discomfort",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "garden",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-18",
+              "compositionPlan": {
+                "environment": "garden",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "walking",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "standing",
+                  "camera": "tracking"
+                }
+              },
+              "shot": "walk"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-18",
+                "objectId": "alex",
+                "phrase": "walks outside",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-19",
+        "estimatedDurationSec": 25.7,
+        "narration": "Alex opens the notebook and makes two columns. One contains observations: a friend sent a message, and the friend has not explained it. The other contains interpretations: the friend is angry, something terrible happened, or Alex made a mistake. Interpretations are possible explanations. They do not become observations merely because they feel convincing.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The evidence ledger",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-19",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Friend sent message",
+                  "Observation",
+                  "Friend is angry",
+                  "Interpretation"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "evidence"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-19",
+                "objectId": "alex",
+                "phrase": "One contains observations",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-20",
+        "estimatedDurationSec": 26.6,
+        "narration": "Alex checks the phone at an agreed time. There is still no explanation. Instead of inventing one, Alex identifies the source of the missing information: the friend. A practical question follows. Can I ask now, or should I wait until tomorrow? The answer depends on the situation, not on how dramatic the imagined story feels.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The missing information",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-20",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "phone"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-20",
+                "objectId": "alex",
+                "phrase": "checks the phone at an agreed time",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-21",
+        "estimatedDurationSec": 25.7,
+        "narration": "Alex writes a reminder to revisit the question after the conversation. Some cognitive behavioral approaches use scheduled worry periods to help people postpone repetitive thinking. This is not an instruction to suppress every thought. It is a way to give a concern a defined place rather than letting it occupy every available moment.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "A scheduled return",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-21",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "writing"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-21",
+                "objectId": "alex",
+                "phrase": "writes a reminder",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-22",
+        "estimatedDurationSec": 26.2,
+        "narration": "Alex sits in the garden. The same thought returns. Instead of arguing with it, Alex notices that it is the familiar interpretation again. This is a small shift in perspective: a thought is an event in the mind, not necessarily a fact or a command. It may still deserve attention, but not automatic obedience.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The thought returns",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "garden",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-22",
+              "compositionPlan": {
+                "environment": "garden",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "sitting",
+                  "camera": "wide"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-22",
+                "objectId": "alex",
+                "phrase": "sits in the garden",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-23",
+        "estimatedDurationSec": 26.6,
+        "narration": "Alex writes an action for a different concern: a bill that genuinely needs paying. Some worries point to problems that can be solved. Others concern hypothetical outcomes that cannot be controlled now. Distinguishing the two prevents a useful strategy from becoming avoidance. Pay the bill. Do not spend the afternoon predicting every possible future bill.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "A real problem",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-23",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "Actual bill",
+                  "Pay the bill",
+                  "Hypothetical bill",
+                  "No action now"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "evidence"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-23",
+                "objectId": "alex",
+                "phrase": "Distinguishing the two",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-24",
+        "estimatedDurationSec": 27.1,
+        "narration": "Alex closes the notebook. These experiments are not a substitute for treatment. Persistent repetitive thinking can accompany anxiety, depression or other difficulties, and its effects on sleep, work and relationships can be substantial. If it is causing significant distress or impairment, a qualified mental health professional can help assess what is happening and discuss appropriate options.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The limits of self help",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-24",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "standing",
+                  "camera": "medium"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-24",
+                "objectId": "alex",
+                "phrase": "closes the notebook",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-25",
+        "estimatedDurationSec": 26.2,
+        "narration": "Finally, Alex reads the reply. The friend wanted advice about a job interview. Nothing in the original message revealed that answer. All the midnight theories had been possible, but none had been confirmed. The conversation supplied information that the investigation could never have produced. Of course, another conversation might reveal a genuinely difficult problem.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The conversation",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-25",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-right",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "phone"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-25",
+                "objectId": "alex",
+                "phrase": "Finally, Alex reads the reply",
+                "expression": "happy",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-26",
+        "estimatedDurationSec": 26.6,
+        "narration": "Alex writes the lesson. The aim is not to guarantee that every outcome will be harmless. It is to respond to the evidence available, take proportionate action, and leave room for information that has not arrived yet. A difficult outcome can require a response. Imagining it repeatedly is not the same as preparing that response.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "What actually changed",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-26",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "reaching",
+                  "camera": "wide",
+                  "interaction": "writing"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-26",
+                "objectId": "alex",
+                "phrase": "writes the lesson",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-27",
+        "estimatedDurationSec": 25.2,
+        "narration": "A week later, Alex puts the phone aside after another ambiguous message. There is still a familiar impulse to investigate. This time Alex asks whether anything useful can be done tonight. If the answer is no, the next step is to return to the evening, rather than negotiate with every possible interpretation.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "A different evening",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-27",
+              "compositionPlan": {
+                "environment": "bedroom",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                }
+              },
+              "shot": "thoughts"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-27",
+                "objectId": "alex",
+                "phrase": "puts the phone aside",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-28",
+        "estimatedDurationSec": 23.8,
+        "narration": "Alex writes three questions for future decisions. What do I actually know? What action would help now? What would justify thinking about this again? The first separates evidence from interpretation. The second connects reflection to behavior. The third creates a stopping condition. None requires pretending that uncertainty is pleasant.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The three questions",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "night",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "wide",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-28",
+              "compositionPlan": {
+                "environment": "bedroom",
+                "lighting": "night",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "thinking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "wide"
+                },
+                "conceptLabels": [
+                  "What do I know?",
+                  "What action helps?",
+                  "When to revisit?",
+                  "Stop for now"
+                ]
+              },
+              "shot": "thoughts",
+              "narrativeVisual": "experiment"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-28",
+                "objectId": "alex",
+                "phrase": "What do I actually know",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-29",
+        "estimatedDurationSec": 26.0,
+        "narration": "Alex walks home. The ability to imagine possibilities is useful. So is the ability to recognize when imagination has stopped providing information. The goal is not to become less thoughtful. It is to become more selective about where thought is invested. Sometimes the most intelligent next move is to wait for the missing evidence.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The conclusion",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "artworkStyle": "rough-illustration-v1",
+            "setting": "garden",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "action-29",
+              "compositionPlan": {
+                "environment": "garden",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "walking",
+                "performance": {
+                  "facing": "three-quarter-left",
+                  "posture": "standing",
+                  "camera": "tracking"
+                }
+              },
+              "shot": "walk"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "action-29",
+                "objectId": "alex",
+                "phrase": "walks home",
+                "expression": "happy",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      }
+    ]
+  },
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1"
+}

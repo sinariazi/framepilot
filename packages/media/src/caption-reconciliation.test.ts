@@ -931,3 +931,35 @@ describe("shared cross-cue compound safety", () => {
     },
   );
 });
+
+describe("script-grounded clock recognition", () => {
+  const script =
+    "At eleven forty, Alex is ready for bed. Then a message arrives from a friend: can we talk tomorrow? Suddenly, sleep has become an optional feature.";
+  it.each(["1140", "11:40"])(
+    "reconciles clock notation %s without changing timing",
+    (clock) => {
+      const { source, record } = fixture(script, [
+        `At ${clock}, Alex is ready for bed.`,
+        "Then a message arrives from a friend. Can we talk tomorrow?",
+        "Suddenly, sleep has become an optional feature.",
+      ]);
+      const before = structuredClone(record);
+      const result = reconcileCaptionRecord(record, source);
+      expect(result.version).toBe("script-reconcile-v6");
+      expect(result.corrected.cues.map((c) => c.text).join(" ")).toBe(script);
+      expect(result.raw).toEqual(before);
+      expect(
+        result.corrected.cues.map((c) => [c.id, c.startMs, c.endMs]),
+      ).toEqual(before.cues.map((c) => [c.id, c.startMs, c.endMs]));
+      expect(result.reviewRequired).toBe(true);
+    },
+  );
+  it.each(["1240", "11:41", "1150"])("rejects incorrect clock %s", (clock) => {
+    const { source, record } = fixture(script, [
+      `At ${clock}, Alex is ready for bed.`,
+      "Then a message arrives from a friend. Can we talk tomorrow?",
+      "Suddenly, sleep has become an optional feature.",
+    ]);
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+  });
+});

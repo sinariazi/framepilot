@@ -254,6 +254,9 @@ importers:
 
   apps/studio:
     dependencies:
+      '@framepilot/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@framepilot/media':
         specifier: workspace:*
         version: link:../../packages/media

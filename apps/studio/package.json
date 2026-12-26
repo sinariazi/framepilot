@@ -12,6 +12,7 @@
     "api:acceptance": "tsx scripts/api-acceptance.ts"
   },
   "dependencies": {
+    "@framepilot/ai": "workspace:*",
     "@framepilot/media": "workspace:*",
     "@framepilot/runtime": "workspace:*",
     "@framepilot/schemas": "workspace:*",

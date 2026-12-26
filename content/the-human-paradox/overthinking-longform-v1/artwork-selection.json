@@ -1,0 +1,580 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "scene-01",
+      "selectedCandidateId": "scene-01-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "bedroom",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-02",
+      "selectedCandidateId": "scene-02-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "bedroom",
+      "objects": [],
+      "narrativeVisual": "loop",
+      "conceptLabels": [
+        "Read message",
+        "Invent explanation",
+        "Feel uncertain",
+        "Read again"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-03",
+      "selectedCandidateId": "scene-03-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "bedroom",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-04",
+      "selectedCandidateId": "scene-04-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-05",
+      "selectedCandidateId": "scene-05-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": "evidence",
+      "conceptLabels": [
+        "Useful question",
+        "Plan or action",
+        "Repeated question",
+        "No resolution"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-06",
+      "selectedCandidateId": "scene-06-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [
+        {
+          "id": "clock",
+          "kind": "clock",
+          "x": 175,
+          "y": 125,
+          "text": "11:40"
+        }
+      ],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-07",
+      "selectedCandidateId": "scene-07-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-08",
+      "selectedCandidateId": "scene-08-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-09",
+      "selectedCandidateId": "scene-09-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": "loop",
+      "conceptLabels": [
+        "Check",
+        "Brief relief",
+        "Urge returns",
+        "Check again"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-10",
+      "selectedCandidateId": "scene-10-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-11",
+      "selectedCandidateId": "scene-11-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "courtroom",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-12",
+      "selectedCandidateId": "scene-12-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": "evidence",
+      "conceptLabels": [
+        "Why am I like this?",
+        "Abstract judgment",
+        "What happened?",
+        "Concrete next step"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-13",
+      "selectedCandidateId": "scene-13-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-14",
+      "selectedCandidateId": "scene-14-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": "evidence",
+      "conceptLabels": [
+        "Reversible choice",
+        "Small experiment",
+        "Irreversible choice",
+        "More information"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-15",
+      "selectedCandidateId": "scene-15-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-16",
+      "selectedCandidateId": "scene-16-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-17",
+      "selectedCandidateId": "scene-17-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": "experiment",
+      "conceptLabels": [
+        "Check the facts",
+        "Clear request",
+        "Read once",
+        "Send"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-18",
+      "selectedCandidateId": "scene-18-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "garden",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-19",
+      "selectedCandidateId": "scene-19-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": "evidence",
+      "conceptLabels": [
+        "Friend sent message",
+        "Observation",
+        "Friend is angry",
+        "Interpretation"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-20",
+      "selectedCandidateId": "scene-20-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-21",
+      "selectedCandidateId": "scene-21-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-22",
+      "selectedCandidateId": "scene-22-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "garden",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-23",
+      "selectedCandidateId": "scene-23-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": "evidence",
+      "conceptLabels": [
+        "Actual bill",
+        "Pay the bill",
+        "Hypothetical bill",
+        "No action now"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-24",
+      "selectedCandidateId": "scene-24-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-25",
+      "selectedCandidateId": "scene-25-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-26",
+      "selectedCandidateId": "scene-26-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "study",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-27",
+      "selectedCandidateId": "scene-27-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "bedroom",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-28",
+      "selectedCandidateId": "scene-28-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "bedroom",
+      "objects": [],
+      "narrativeVisual": "experiment",
+      "conceptLabels": [
+        "What do I know?",
+        "What action helps?",
+        "When to revisit?",
+        "Stop for now"
+      ],
+      "rightsReview": "PENDING"
+    },
+    {
+      "sceneId": "scene-29",
+      "selectedCandidateId": "scene-29-a",
+      "source": "renderer-owned-original-storybook",
+      "artworkStyle": "rough-illustration-v1",
+      "cast": [
+        {
+          "id": "alex",
+          "anatomy": "slender",
+          "glasses": false
+        }
+      ],
+      "environment": "garden",
+      "objects": [],
+      "narrativeVisual": null,
+      "conceptLabels": null,
+      "rightsReview": "PENDING"
+    }
+  ]
+}

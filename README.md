@@ -152,3 +152,17 @@ psychology storybook themes.
 Source regression qualification passed on 2026-12-23.
 Actual narrated production and editorial approval remain
 separate qualification gates.
+
+### Authored semantic visual planning (3A)
+
+Explicit opt-in local authoring step for manual illustrated native requests. Run `pnpm --filter @framepilot/ai exec tsx src/editorial-semantic-cli.ts /absolute/input.json /absolute/new-output-directory`. Uses the existing Ollama provider and approved local model. Only undirected solo/journey scenes with one actor and existing authored anchors are eligible; existing direction is preserved. Review the new request and report before using the existing native import command. No automatic import, approval, render, or hosted inference. Motion timing and visual quality remain separate qualification gates.
+
+<!-- framepilot-4e-checkpoint -->
+
+### 4E — Illustrated production checkpoint
+
+Shared illustrated production uses the existing Studio/Worker path, explicit reviewed draft creation and measured choreography. See docs/editorial-capability-qualification.md and docs/capability-catalog.md. Technical regression gate: PASS (typecheck, lint, Vitest and Python tests). Static integration references: present. Prior 4D.7 still-image qualification: five orientations rendered; body perspective and continuous animation remain limited. Prior 4D.6 private export: 3999 frames, 133.3 seconds, artifact hashes and decode passed, mastering -16.09 LUFS / -1.97 dBTP. These are retained qualification results, not a new long-form acceptance. Live creation, durable diagnostics, channel preferences and historical byte-identical reproduction are not certified by this gate. Editorial approval: false. Publication: HOLD.
+
+<!-- /framepilot-4e-checkpoint -->
+
+For completed illustrated storyboards, use **New video → Review authored illustrated draft** with creator workflow enabled. Local planning is optional. [Review and import instructions](docs/production-handoff.md).

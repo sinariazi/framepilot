@@ -39,3 +39,5 @@ export * from "./channel-semantic-director.ts";
 export * from "./illustrated-motion.ts";
 
 export * from "./execution-director.ts";
+
+export * from "./editorial-semantic-planning.ts";

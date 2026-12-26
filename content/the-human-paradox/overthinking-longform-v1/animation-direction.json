@@ -1,0 +1,1477 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "scene-01",
+      "selectedCandidateId": "scene-01-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-01",
+            "objectId": "alex",
+            "phrase": "checks a message from a friend",
+            "expression": "confused",
+            "pose": "thinking"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-01",
+        "compositionPlan": {
+          "environment": "bedroom",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "phone"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-02",
+      "selectedCandidateId": "scene-02-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-02",
+            "objectId": "alex",
+            "phrase": "Every interpretation feels plausible",
+            "expression": "confused",
+            "pose": "thinking"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-02",
+        "compositionPlan": {
+          "environment": "bedroom",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Read message",
+            "Invent explanation",
+            "Feel uncertain",
+            "Read again"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "loop"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-03",
+      "selectedCandidateId": "scene-03-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-03",
+            "objectId": "alex",
+            "phrase": "knows the evidence is thin",
+            "expression": "confused",
+            "pose": "thinking"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-03",
+        "compositionPlan": {
+          "environment": "bedroom",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "medium"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-04",
+      "selectedCandidateId": "scene-04-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-04",
+            "objectId": "alex",
+            "phrase": "opens a notebook",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-04",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "reading"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-05",
+      "selectedCandidateId": "scene-05-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-05",
+            "objectId": "alex",
+            "phrase": "Useful reflection can produce a plan",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-05",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Useful question",
+            "Plan or action",
+            "Repeated question",
+            "No resolution"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "evidence"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-06",
+      "selectedCandidateId": "scene-06-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-06",
+            "objectId": "alex",
+            "phrase": "looks at the clock",
+            "expression": "confused",
+            "pose": "thinking"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-06",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [
+            {
+              "id": "clock",
+              "kind": "clock",
+              "x": 175,
+              "y": 125,
+              "text": "11:40"
+            }
+          ],
+          "activity": "thinking",
+          "performance": {
+            "facing": "left",
+            "posture": "standing",
+            "camera": "wide"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-07",
+      "selectedCandidateId": "scene-07-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-07",
+            "objectId": "alex",
+            "phrase": "sits at the desk",
+            "expression": "confused",
+            "pose": "concerned"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-07",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "sitting",
+            "camera": "wide"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-08",
+      "selectedCandidateId": "scene-08-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-08",
+            "objectId": "alex",
+            "phrase": "types another search",
+            "expression": "confused",
+            "pose": "thinking"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-08",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "typing"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-09",
+      "selectedCandidateId": "scene-09-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-09",
+            "objectId": "alex",
+            "phrase": "the urge to check returns",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-09",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Check",
+            "Brief relief",
+            "Urge returns",
+            "Check again"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "loop"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-10",
+      "selectedCandidateId": "scene-10-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-10",
+            "objectId": "alex",
+            "phrase": "writes a second question",
+            "expression": "confused",
+            "pose": "thinking"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-10",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "writing"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-11",
+      "selectedCandidateId": "scene-11-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-11",
+            "objectId": "alex",
+            "phrase": "imagines a verdict",
+            "expression": "confused",
+            "pose": "thinking"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-11",
+        "compositionPlan": {
+          "environment": "courtroom",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "front",
+            "posture": "standing",
+            "camera": "wide"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-12",
+      "selectedCandidateId": "scene-12-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-12",
+            "objectId": "alex",
+            "phrase": "Concrete questions",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-12",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Why am I like this?",
+            "Abstract judgment",
+            "What happened?",
+            "Concrete next step"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "evidence"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-13",
+      "selectedCandidateId": "scene-13-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-13",
+            "objectId": "alex",
+            "phrase": "In the morning",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-13",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "sitting",
+            "camera": "wide"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-14",
+      "selectedCandidateId": "scene-14-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-14",
+            "objectId": "alex",
+            "phrase": "A reversible decision often benefits",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-14",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Reversible choice",
+            "Small experiment",
+            "Irreversible choice",
+            "More information"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "evidence"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-15",
+      "selectedCandidateId": "scene-15-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-15",
+            "objectId": "alex",
+            "phrase": "types a draft email",
+            "expression": "confused",
+            "pose": "concerned"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-15",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "typing"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-16",
+      "selectedCandidateId": "scene-16-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-16",
+            "objectId": "alex",
+            "phrase": "looks away from the screen",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-16",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "right",
+            "posture": "standing",
+            "camera": "medium"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-17",
+      "selectedCandidateId": "scene-17-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-17",
+            "objectId": "alex",
+            "phrase": "For this email",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-17",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Check the facts",
+            "Clear request",
+            "Read once",
+            "Send"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "experiment"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-18",
+      "selectedCandidateId": "scene-18-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-18",
+            "objectId": "alex",
+            "phrase": "walks outside",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-18",
+        "compositionPlan": {
+          "environment": "garden",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "walking",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "standing",
+            "camera": "tracking"
+          }
+        },
+        "shot": "walk"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-19",
+      "selectedCandidateId": "scene-19-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-19",
+            "objectId": "alex",
+            "phrase": "One contains observations",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-19",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Friend sent message",
+            "Observation",
+            "Friend is angry",
+            "Interpretation"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "evidence"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-20",
+      "selectedCandidateId": "scene-20-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-20",
+            "objectId": "alex",
+            "phrase": "checks the phone at an agreed time",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-20",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "phone"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-21",
+      "selectedCandidateId": "scene-21-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-21",
+            "objectId": "alex",
+            "phrase": "writes a reminder",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-21",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "writing"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-22",
+      "selectedCandidateId": "scene-22-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-22",
+            "objectId": "alex",
+            "phrase": "sits in the garden",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-22",
+        "compositionPlan": {
+          "environment": "garden",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "sitting",
+            "camera": "wide"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-23",
+      "selectedCandidateId": "scene-23-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-23",
+            "objectId": "alex",
+            "phrase": "Distinguishing the two",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-23",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "Actual bill",
+            "Pay the bill",
+            "Hypothetical bill",
+            "No action now"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "evidence"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-24",
+      "selectedCandidateId": "scene-24-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-24",
+            "objectId": "alex",
+            "phrase": "closes the notebook",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-24",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "standing",
+            "camera": "medium"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-25",
+      "selectedCandidateId": "scene-25-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-25",
+            "objectId": "alex",
+            "phrase": "Finally, Alex reads the reply",
+            "expression": "happy",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-25",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-right",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "phone"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-26",
+      "selectedCandidateId": "scene-26-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-26",
+            "objectId": "alex",
+            "phrase": "writes the lesson",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-26",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "reaching",
+            "camera": "wide",
+            "interaction": "writing"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-27",
+      "selectedCandidateId": "scene-27-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-27",
+            "objectId": "alex",
+            "phrase": "puts the phone aside",
+            "expression": "neutral",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-27",
+        "compositionPlan": {
+          "environment": "bedroom",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          }
+        },
+        "shot": "thoughts"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-28",
+      "selectedCandidateId": "scene-28-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-28",
+            "objectId": "alex",
+            "phrase": "What do I actually know",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "wide",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-28",
+        "compositionPlan": {
+          "environment": "bedroom",
+          "lighting": "night",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "thinking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "wide"
+          },
+          "conceptLabels": [
+            "What do I know?",
+            "What action helps?",
+            "When to revisit?",
+            "Stop for now"
+          ]
+        },
+        "shot": "thoughts",
+        "narrativeVisual": "experiment"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    },
+    {
+      "sceneId": "scene-29",
+      "selectedCandidateId": "scene-29-a",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "action-29",
+            "objectId": "alex",
+            "phrase": "walks home",
+            "expression": "happy",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "action-29",
+        "compositionPlan": {
+          "environment": "garden",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "walking",
+          "performance": {
+            "facing": "three-quarter-left",
+            "posture": "standing",
+            "camera": "tracking"
+          }
+        },
+        "shot": "walk"
+      },
+      "timing": "Bind to measured narration captions using canonical worker; no estimated frame windows."
+    }
+  ]
+}

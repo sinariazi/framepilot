@@ -1,3 +1,4 @@
+import { DirectedEditorialV1 } from "./DirectedEditorialV1.tsx";
 import {
   IllustratedCompositionV1Schema,
   type IllustratedCompositionV1,
@@ -16,6 +17,7 @@ import { safeBounds, themeTokens } from "./layout.ts";
 import { fitIllustratedText } from "./illustrated-text-v1.ts";
 import { PsychologyCartoonV1 } from "./PsychologyCartoonV1.tsx";
 import { PsychologyStoryWorldV2 } from "./PsychologyStoryWorldV2.tsx";
+import { ArticulatedEditorialV1 } from "./ArticulatedEditorialV1.tsx";
 import { PsychologyStorybookV1 } from "./PsychologyStorybookV1.tsx";
 
 export function IllustratedCompositionVisualV1({
@@ -45,6 +47,29 @@ export function IllustratedCompositionVisualV1({
     throw new Error("Illustrated choreography source does not match scene.");
   const states = motion?.at(frame);
   if (theme.visualStyle === "psychology-cartoon-v1") {
+    if (
+      composition.storybook?.direction?.motionStyle === "directed-editorial-v1"
+    )
+      return (
+        <DirectedEditorialV1
+          composition={composition}
+          format={format}
+          frame={frame}
+          motion={motion}
+        />
+      );
+    if (
+      composition.storybook?.direction?.motionStyle ===
+      "articulated-editorial-v1"
+    )
+      return (
+        <ArticulatedEditorialV1
+          composition={composition}
+          format={format}
+          frame={frame}
+          motion={motion}
+        />
+      );
     if (composition.storybook)
       return (
         <PsychologyStorybookV1

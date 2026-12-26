@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./editorial-production-review": "./src/editorial-production-review.ts",
     "./contracts": "./src/contracts.ts",
     "./brand-composition-contracts": "./src/brand-composition-contracts.ts",
     "./brand-captions": "./src/brand-captions.ts",

@@ -16,12 +16,14 @@ export default async function NewProjectPage({
 }) {
   const params = await searchParams;
   const creator = process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1";
+  const editorial = creator;
   if (params.choose !== undefined) {
     if (!creator || params.choose !== "1" || params.channel !== undefined || params.savedTheme !== undefined) notFound();
     return (
       <>
         <Link className="back-link" href="/projects">← Videos</Link>
         <div className="page-heading"><div><h1>New video</h1><p className="muted">Choose where this video belongs before choosing its production settings.</p></div></div>
+        {editorial && <p><Link className="button secondary" href="/projects/new/editorial">Review authored illustrated draft</Link></p>}
         <section className="panel"><h2>Channel video</h2><p>Use an existing channel and its assigned themes. The video belongs to that channel.</p><Link className="button primary" href="/channels">Choose channel</Link></section>
         <section className="panel"><h2>Standalone video</h2><p>Create an independent video without changing any channel.</p><div className="form-actions"><Link className="button secondary" href="/projects/new">Use a new visual setup</Link><Link className="button secondary" href="/projects/new?savedTheme=1">Reuse a saved theme</Link></div></section>
       </>
@@ -56,6 +58,7 @@ export default async function NewProjectPage({
             </p>
           </div>
         </div>
+        {editorial && <p><Link className="button secondary" href="/projects/new/editorial">Review authored illustrated draft</Link></p>}
         <CreatorDraftForm
           key={channel?.success ? channel.data : "standalone"}
           channelId={channel?.success ? channel.data : null}
@@ -81,6 +84,7 @@ export default async function NewProjectPage({
         </div>
       </div>
       {creator && <p className="muted small">Independent video · <Link href="/projects/new?choose=1">Change destination</Link></p>}
+      {editorial && <p><Link className="button secondary" href="/projects/new/editorial">Review authored illustrated draft</Link></p>}
       <NewProjectForm />
     </>
   );

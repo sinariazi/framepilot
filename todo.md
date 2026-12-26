@@ -186,3 +186,15 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 - [ ] Full Human Paradox overthinking documentary.
 - [ ] Final audiovisual editorial approval.
 - [ ] Technical audiovisual equivalence verification.
+
+<!-- framepilot-4e-checkpoint -->
+
+### 4E — Illustrated production checkpoint
+
+4E technical checkpoint: PASS. Remaining 4E acceptance: review cleanup inventory and unresolved live integration evidence; preserve existing production behavior. Next content milestone after acceptance: Why Smart People Overthink Everything — Even When They Know Better, using the existing seven-file authoring contract, measured media and ordinary Studio export. Publication HOLD.
+
+<!-- /framepilot-4e-checkpoint -->
+
+### Long-form illustrated draft
+
+The owner imported the 29-scene Long-form V1 draft. Preserve the earlier 60-second qualification. Review the four-word message discrepancy in scenes 1 and 6, check research, then approve the corrected draft in Studio before preparing measured media. Check the external review UI with local planning disabled. Publication remains on hold.
