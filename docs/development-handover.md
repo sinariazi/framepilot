@@ -1,5 +1,13 @@
 # FramePilot development handover
 
+## 2026-12-26 · Mac checkpoint 5C
+
+Owner terminal confirmed local main `335538090bb1381d3ae715fa9b243dc0407f98c4` (84 files). See `git show --stat 33553809` for the file list. Shared Studio review, importer conflict handling, AI planning, video direction, measured choreography, tests and authored package are included. No push or Studio job from the commit. The previous synchronized recovery baseline below is historical.
+
+`pnpm --filter @framepilot/studio typecheck` passed. The focused `pnpm exec vitest run` covered editorial-review-result, editorial-draft, local-api, measured-choreography, editorial-semantic-planning, caption-reconciliation, articulated-editorial-v1, directed-editorial-v1, editorial-physical-validation and editorial-temporal-validation. All 240 tests passed in 10 files. CLI import succeeded separately. Browser review of the new external path and long-form measured production remain unverified.
+
+Resume [the active queue](../todo.md#active-queue) using [the identity check](production-handoff.md). At each handoff record source, changed paths, checks, runtime, artifact IDs, approval scope and first unfinished action. Use Git history for the documentation commit itself.
+
 ## Recovery baseline
 
 - Source revision: 93ec0ca1d3bf5e87eb785e4c9061e0d7f51e93c5

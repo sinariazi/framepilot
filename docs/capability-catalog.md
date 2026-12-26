@@ -1,5 +1,9 @@
 # FramePilot capability catalog and current operating boundary
 
+## Complete illustrated boards
+
+ChatGPT supplies candidates and selects one per scene. See `apps/studio/lib/editorial-draft.ts`, `apps/studio/lib/editorial-review-result.ts` and `scripts/import-authored-storyboard.py`. Complete external direction needs no model selection. An identical draft can be reused. A conflicting title must stop without overwrite. See [5C evidence](development-handover.md) for scope and [active work](../todo.md#active-queue) for pending browser and media verification.
+
 Source inventory: 2026-12-15, reviewed at `b6fee134a696d7fce35889cb4da81d7dcdd609a1`. This is the current feature discovery index. Read it before proposing or implementing a feature. [README](../README.md) is the quick start, [todo](../todo.md) is the open work queue, [AGENTS](../AGENTS.md) is the contributor policy, and [frozen foundation](frozen-creator-foundation.md) is the exact qualification/evidence record. Do not copy their responsibilities into a second tracker.
 
 ## Readiness legend

@@ -5,6 +5,13 @@ description: Resume the FramePilot project with no conversation history; establi
 
 # FramePilot project continuity and engineering operations
 
+## Resume from evidence
+
+Read AGENTS.md, the Active queue in todo.md and docs/production-handoff.md from the newest verified checkout. If unavailable, consult the continuity skill’s bundled handoff and recover current evidence before mutation. No automatic push, paid inference or publication.
+
+Compare Mac main with GitHub before syncing. Preserve newer local commits. Use native Studio and Worker, Docker only for PostgreSQL. Record the next unfinished action, checks, blockers and exact revision in docs/development-handover.md and update the Active queue. Keep personal and repository skills aligned. Verify Mac links with python3 -B scripts/install-global-skills.py --check.
+
+
 
 **End-to-end authority:** Read `docs/production-handoff.md` sections 1–6, especially the new operator checklist covering channel bootstrap, exact runtime/context, authoring, preflight, import/fork, measured media, export review, delivery and next-channel transition. Use the current repo contracts, not old conversation memory or historical status paragraphs. The global continuity skill includes a bundled copy at `references/production-handoff.md` if repository access is unavailable; retrieve it by name. When available the latest verified repository copy takes precedence. Do not use any other channel’s style/voice by default.
 ## 1. Recover context from durable sources
@@ -32,7 +39,7 @@ For new authored technical videos, use the newer composed artwork policy and bin
 
 Search current code, contracts, catalog, tests, and completed task IDs before implementing; extend canonical Studio/worker/storage/schemas/timeline/media/renderer, not detached experimental paths, topic-specific renderers, duplicate orchestrators or special per-scene fixes. Preserve approval and revision isolation, measured speech/caption bindings, manifest/export integrity, and prior accepted behavior. Use generic versioned primitives and test meaningful cross-topic/theme/orientation variations, including invalid/missing/stale input. For source changes run relevant focused tests, typecheck/lint affected packages, `git diff --check`; record unexecuted tests. Use supported Node/pnpm versions from current package metadata (Mac Node 22 baseline, not a cloud environment assumption). Never create fake passing evidence, rerun unrelated expensive qualification, start rendering or new inference without a scoped need/authorization.
 
-For verified modifications commit directly to main per AGENTS.md, preserving other work and using fast-forward only (never force-push). Verify remote state and exact commit. If the execution environment cannot run required Mac/Docker tests, give a short copy-paste command tied to real paths and exact source; wait for output before advancing. When a gate fails, isolate its cause; preserve evidence and fail closed. Do not loosen a validation, security or immutability boundary just to make a test green. Update the existing catalog entry and status in todo/README/scoped docs with exact evidence and actual remaining work; do not mark a live milestone done on source-only evidence. Keep logs, secrets, temporary media, backups and local database dumps out of Git.
+For verified modifications commit directly to main per AGENTS.md, preserving other work and using fast-forward only (never force-push). After an authorized push verify remote state and exact commit. If the execution environment cannot run required Mac/Docker tests, give a short copy-paste command tied to real paths and exact source; wait for output before advancing. When a gate fails, isolate its cause; preserve evidence and fail closed. Do not loosen a validation, security or immutability boundary just to make a test green. Update the existing catalog entry and status in todo/README/scoped docs with exact evidence and actual remaining work; do not mark a live milestone done on source-only evidence. Keep logs, secrets, temporary media, backups and local database dumps out of Git.
 
 ## 4. Local rollout (read current scripts before recommending commands)
 
@@ -40,9 +47,7 @@ Read `docs/container-deployment.md`, `docs/local-operation.md` and relevant migr
 
 1. Qualify affected source and isolated database; when relevant use `bash scripts/qualify-channel-editorial-style.sh` (verify the current scope) and actual browser checks `bash scripts/creator-workflow-qualification.sh --candidate <full-current-source-sha> --browser-only` only after isolated API/DB gate acceptance. Inspect usage and pinned receipt/source constraints. No worker/inference/production mutation during those isolated tests.
 2. For a qualified additive schema change, verify exact ledger and owner maintenance approval; use the current guarded migration helper, e.g. `scripts/install-channel-editorial-style.py --apply --target <supported-target> --qualification <actual-receipt-directory>` only if applicable. It stops apps, takes checked backup, restores/migrates shadow, checks historical data and media, commits live schema, and restarts the same containers. Never run migrations simply on git pull or bypass guards. Hold if data verification fails.
-3. Prepare the normal image pair separately via `caffeinate -i python3 -B scripts/deploy-main.py --prepare-only` where supported. Check resource preflight (disk/memory/swap), exact image IDs, raw security scan and preserved runtime. No activation/retirement/risk acceptance in preparation. Use exact-image evidence, not stale CVE exceptions; if a scanner finding may be inapplicable, require actual package/component and isolated probes, using a current exact-pair gate when supported. Do not waive applicable critical/fixable findings.
-4. Proceed only after explicit owner acceptance of the exact reviewed candidate and any remaining scoped local-only risk. Use current `scripts/deploy-main.py --activate` options (reuse exact prepared image revision only if script permits intervening changes); verify backup and restored copy, unchanged database/media, health/worker readiness, preview artwork and immediate rollback pair. Do not automatically retire images or prune volumes; keep backout path. Local-only risk acceptance is not remediation or public deployment clearance. Never automatically transfer a prior exception to a new pair.
-5. Record activation receipt, exact image source/revision, relevant verified coverage and remaining live readback/editorial limitations. A documentation-only update after deployment requires no rebuild. For normal content-only videos use the already qualified deployed engine and existing import, not this release sequence.
+3. Check native startup instructions in docs/production-handoff.md. Verify idle jobs, resources, backups and rollback before an authorized change. Check native process identity, API health and Worker readiness afterward. Documentation updates need no restart.
 
 ## 5. Storage / deletion
 
@@ -80,7 +85,7 @@ Guided opening holds require explicit already-existing actor identities (`initia
 
 ## Narration quality continuity
 
-Read `docs/narration-quality.md` first for the current P0. Owner selected local Kokoro Michael (`am_michael`, English, speed 1.0); sample listening accepted and separate native candidate calibration recorded (126.99885006129838 WPM, −9.69% aggregate holdout error). Do not repeat model comparison or substitute another voice absent a reproduced listening defect. The separate opt-in ordinary authored Michael profile passed native adapter and isolated API qualification and has real measured Short evidence. Verify current active source, exact profile/voice binding, flags and output for every new production; channel default and final listening approval are independent. Keep Sarah's original 162.22523884841604 WPM profile and exact fingerprints for historical revisions; never weaken a digest check or silently fall back. Activate Michael for new Systems of Tomorrow productions only after the recorded runtime gate and current context independently confirm it. Preserve all workflows; do not make a channel-specific engine or regenerate old media. Read current repository status before claiming availability.
+For voice work read `docs/narration-quality.md`. Owner selected local Kokoro Michael (`am_michael`, English, speed 1.0); sample listening accepted and separate native candidate calibration recorded (126.99885006129838 WPM, −9.69% aggregate holdout error). Do not repeat model comparison or substitute another voice absent a reproduced listening defect. The separate opt-in ordinary authored Michael profile passed native adapter and isolated API qualification and has real measured Short evidence. Verify current active source, exact profile/voice binding, flags and output for every new production; channel default and final listening approval are independent. Keep Sarah's original 162.22523884841604 WPM profile and exact fingerprints for historical revisions; never weaken a digest check or silently fall back. Activate Michael for new Systems of Tomorrow productions only after the recorded runtime gate and current context independently confirm it. Preserve all workflows; do not make a channel-specific engine or regenerate old media. Read current repository status before claiming availability.
 
 ## Cross-session repository synchronization
 
@@ -89,8 +94,7 @@ local/remote divergence and working-tree status. Preserve existing
 uncommitted changes and qualification evidence. Never overwrite
 another session's implementation or force-push shared main.
 
-Push completed, verified changes before handing work to another
-agent or session. Avoid concurrent repository writers. If branches
+Record local HEAD and sync status. Only push when explicitly authorized. Avoid concurrent repository writers. If branches
 diverge, reconcile both sets of changes explicitly and verify
 unrelated application source and content remain intact.
 

@@ -34,7 +34,7 @@ Use [the production-line acceptance contract](docs/production-line.md) and its e
 
 ## Delivery and duplication control
 
-- Foundation freeze is complete. Current P0 is the first publishable Systems of Tomorrow technical documentary, using existing production modules and private qualification as described in [technical channel launch](docs/technical-channel-launch.md). Do not restore, run or extend the retired detached technical-documentary-launch runner (preserved in Git history, removed from active source). Audit the canonical documentary section, checkpoint, approval, media and renderer boundaries before writing a long-form adapter. Do not copy their orchestration or add topic-specific retry phases. A new technical documentary policy must be explicit, versioned and tested without changing historical behavior. Do not start a parallel psychology engine or infer psychology editorial approval from technical qualification. When the owner moves to another channel, use the existing channel onboarding and shared production workflow in `docs/production-handoff.md`; qualify only a demonstrated essential shared capability gap. Historical launch priorities are not a prohibition on owner-directed channel onboarding. Preserve accepted technical direction, current creator contracts, original evidence and immutable tags; future psychology work remains explicitly versioned and opt-in.
+- Foundation freeze is complete. Read the active queue at the top of `todo.md` before acting. Preserve the earlier Systems of Tomorrow evidence in [technical channel launch](docs/technical-channel-launch.md). Do not restore, run or extend the retired detached technical-documentary-launch runner (preserved in Git history, removed from active source). Audit the canonical documentary section, checkpoint, approval, media and renderer boundaries before writing a long-form adapter. Do not copy their orchestration or add topic-specific retry phases. A new technical documentary policy must be explicit, versioned and tested without changing historical behavior. Do not start a parallel psychology engine or infer psychology editorial approval from technical qualification. When the owner moves to another channel, use the existing channel onboarding and shared production workflow in `docs/production-handoff.md`; qualify only a demonstrated essential shared capability gap. Historical launch priorities are not a prohibition on owner-directed channel onboarding. Preserve accepted technical direction, current creator contracts, original evidence and immutable tags; future psychology work remains explicitly versioned and opt-in.
 - Search existing code, tests, scripts and completed task IDs before implementing. Extend canonical Studio/worker/schemas/storage/timeline/media/renderer; no competing production engine, duplicate state machine, topic-specific production components or silent authored creative fallback.
 - Update current status in README and the active roadmap, not a new repeated history paragraph. Historical evidence remains in Git and local receipts.
 
@@ -66,13 +66,13 @@ Follow [the P0 narration quality contract](docs/narration-quality.md) for voice 
 
 [Historical contributor instructions](https://github.com/sinariazi/framepilot/blob/b7d367f685e64feef40efc2b722eb9d76184b634/AGENTS.md) retain detailed decisions and prior safety receipts.
 
-## Current first-film execution priority
+## Historical FP-059 scope only — no standing paid authorization
 
 Owner explicitly directed an end to generic testing/experimentation and repeated full documentary restarts. Reuse the existing FP-059 section/micro-scene allocation, technical slot planner, scene validation, durable journal, and deterministic assembly. Local Gemma handles bounded pacing edits and individual scene plans; paid GPT-5 handles difficult factual narrative and individual locally rejected scenes within the existing explicit authorization and reservation controls. Keep true per-stage model provenance, original failed-job evidence, and accepted checkpoints. Do not claim terminal hosted job recovery exists or begin another paid run from an unreconciled budget. New source must be described as unexecuted until verified; do not reopen already-qualified provider or rendering experiments.
 
 ## Consolidated main application
 
-The owner directed a single main-app deployment and retirement of obsolete application images and research implementations. Use `scripts/deploy-main.py` and canonical `compose.yaml`, never the private review runtime for new channel production. Removed Hyperframes/Atelier research and their detached pilot launchers remain in Git history. Do not copy those engines into production or revive experiments. Preserve compatible production modules, offline regression tests and historical evidence, all project/media/model/usage data, and one verified rollback pair until a replacement is healthy. Archive the pair with verified image config digests and an archive checksum before retiring it from Docker; keep it in Docker if archiving is unsafe. Retire only provably FramePilot-owned superseded application images after verification; never prune volumes or unrelated images. The owner authorizes local activation, not any security exception, hosted job submission or publication. Engineering-verified capabilities and editorially unqualified output remain distinct.
+Use native Studio and Worker with PostgreSQL alone in Docker. Historical application-image instructions are archival. Preserve backups and rollback options.
 
 
 ## Approved visual baseline
@@ -86,8 +86,7 @@ local/remote divergence and working-tree status. Preserve existing
 uncommitted changes and qualification evidence. Never overwrite
 another session's implementation or force-push shared main.
 
-Push completed, verified changes before handing work to another
-agent or session. Avoid concurrent repository writers. If branches
+Record local HEAD and synchronization status at handoff. Push only with explicit owner authorization. Avoid concurrent repository writers. If branches
 diverge, reconcile both sets of changes explicitly and verify
 unrelated application source and content remain intact.
 
@@ -97,13 +96,13 @@ completed checks, pending work and deployment status at handoff.
 
 ## Mandatory development checkpoints
 
-- GitHub main is the durable source of truth for verified implementation.
+- GitHub main tracks shared history. Check for newer local commits before relying on it.
 - Start every session by checking the branch, source revision,
   working tree, and existing development handover.
 - Preserve all previously qualified shared production capabilities.
 - Do not introduce channel-specific renderer forks or experimental
   bypasses for routine production.
-- Commit and push each independently verified milestone before
+- Commit each independently verified milestone before
   starting the next substantial implementation task.
 - Update docs/development-handover.md at every milestone.
 - Record modified files, test commands, actual results, blockers,

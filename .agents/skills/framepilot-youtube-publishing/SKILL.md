@@ -5,6 +5,13 @@ description: Mandatory chat-delivered YouTube upload and discovery package for e
 
 # FramePilot YouTube publishing package
 
+## Resume from evidence
+
+Read AGENTS.md, the Active queue in todo.md and docs/production-handoff.md from the newest verified checkout. If unavailable, consult the continuity skill’s bundled handoff and recover current evidence before mutation. No automatic push, paid inference or publication.
+
+Bind the requested release to the exact channel, revision, export and reviewed artifact hashes. A draft, scheduled sibling, qualification clip or successful master cannot establish approval. Verify full playback, rights and explicit owner release instructions before any upload, scheduling or visibility change. Preserve HOLD on unresolved gates.
+
+
 
 **End-to-end authority:** Read `docs/production-handoff.md` sections 1–6, especially the new operator checklist covering channel bootstrap, exact runtime/context, authoring, preflight, import/fork, measured media, export review, delivery and next-channel transition. Use the current repo contracts, not old conversation memory or historical status paragraphs. The global continuity skill includes a bundled copy at `references/production-handoff.md` if repository access is unavailable; retrieve it by name. When available the latest verified repository copy takes precedence. Do not use any other channel’s style/voice by default.
 ## Fresh-conversation recovery
