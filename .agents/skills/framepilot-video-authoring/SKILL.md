@@ -5,6 +5,13 @@ description: Author complete, channel-specific FramePilot video production packa
 
 # FramePilot video authoring
 
+## Resume from evidence
+
+Read AGENTS.md, the Active queue in todo.md and docs/production-handoff.md from the newest verified checkout. If unavailable, consult the continuity skill’s bundled handoff and recover current evidence before mutation. No automatic push, paid inference or publication.
+
+For complete external authoring, ChatGPT provides the alternatives and selects one per scene. Preserve alternatives, rationale, selected IDs, exact narration anchors and receipt hashes. Validate against native schemas. Skip Ollama for complete boards. Use optional local planning only on request for missing direction. Resume by project and revision ID, compare the stored brief and board and use editVersion for draft edits. Never reimport to resume. Require owner approval before normal measured media and verify creator bindings before rendering.
+
+
 
 **End-to-end authority:** Read `docs/production-handoff.md` sections 1–6, especially the new operator checklist covering channel bootstrap, exact runtime/context, authoring, preflight, import/fork, measured media, export review, delivery and next-channel transition. Use the current repo contracts, not old conversation memory or historical status paragraphs. The global continuity skill includes a bundled copy at `references/production-handoff.md` if repository access is unavailable; retrieve it by name. When available the latest verified repository copy takes precedence. Do not use any other channel’s style/voice by default.
 ## Fresh-conversation recovery
@@ -167,7 +174,8 @@ set -euo pipefail
 cd ~/Projects/framepilot
 test -z "$(git status --porcelain)"
 git switch main
-git pull --ff-only origin main
+git status -sb
+git log -3 --oneline
 git merge-base --is-ancestor <actual-commit> HEAD
 
 # Validate the actual strict request before any local mutation.

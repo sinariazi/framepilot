@@ -8,6 +8,14 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 
 ## Start here
 
+Read [AGENTS.md](AGENTS.md), the [active queue](todo.md#active-queue), the [operating procedure](docs/production-handoff.md) and [latest engineering evidence](docs/development-handover.md) in the newest verified checkout. The Mac can be ahead of GitHub. Start with read-only checks. Never infer approval from a commit.
+
+For The Human Paradox, resume [the existing Long-form V1 package](content/the-human-paradox/overthinking-longform-v1/authoring-receipt.json). ChatGPT supplies alternatives **and selects** the direction. FramePilot validates the complete board, stores the draft and handles measured media and export through the shared pipeline. No local planning pass is needed. See [illustrated qualification](docs/editorial-capability-qualification.md).
+
+The four [repository skills](.agents/skills) cover continuity, channel style, video authoring and publishing. Run `python3 -B scripts/install-global-skills.py --check` to verify local links. Agents without installed skills can read the corresponding SKILL.md files directly.
+
+## Earlier qualification evidence
+
 **Connected semantic mechanisms:** additive shared state-board presentation with visible gated links, measured illustrative packets and explicit occupancy. [Contract and qualification](docs/connected-mechanism.md); source-qualified, Mac render and editorial review pending.
 
 **Instructional presentation Mac qualification (2026-12-20):** See [qualification record](docs/instructional-presentation.md).
@@ -16,7 +24,7 @@ Guided visual direction and persistent actor compositions are engineering-qualif
 
 [Capability catalog and current operation](docs/capability-catalog.md) is the authoritative feature inventory: existing UI routes, source owners, qualification scope, opt-in gates and remaining gaps. Read it before proposing a new feature or following historical run instructions.
 
-**Natural narration P0:** selectable natural male voice, local benchmark and compatibility gates specified in [narration quality](docs/narration-quality.md). Implementation and Mac listening qualification pending; existing workflow unchanged.
+Michael is available for opt-in authored narration. Review each actual export by ear. See [narration quality](docs/narration-quality.md).
 
 ## Project status
 
@@ -28,11 +36,11 @@ Guided visual direction and persistent actor compositions are engineering-qualif
 | Native themes and brand presentation | Engineering-qualified; actual branded Fast export and visual presentation verified |
 | Psychology storybook | Engineering-qualified; editorial HOLD |
 | Long-form documentary | Actual 64-scene, 900-second storyboard completed; same-revision recovery and adaptive pacing live-qualified; original editorial HOLD |
-| Main application deployment | Consolidated local Compose activation verified at f07f4d7f; authored import source committed, activation pending |
+| Local runtime | Native Studio and Worker, PostgreSQL in Docker. Verify running versions separately. |
 | macOS production resources | Native host service and stage-boundary gate live-verified; substantial swap pressure persists with the local 12B model |
 | Publication | Not approved |
 
-Current P0: [Systems of Tomorrow — first technical documentary](docs/technical-channel-launch.md). The foundation tag is verified. The duplicate detached launch harness has been removed from active source; its exact historical source and evidence remain. Extend the existing documentary orchestration and qualified technical pipeline only; see the linked source audit. Psychology improvements are deferred until the initial technical channel launch.
+Preserve the [Systems of Tomorrow foundation](docs/technical-channel-launch.md) and earlier exports. Use the active queue for current priorities.
 
 See [frozen creator foundation](docs/frozen-creator-foundation.md) for exact commits, evidence and preservation contracts. [todo.md](todo.md) is the sole active roadmap. [AGENTS.md](AGENTS.md) defines contributor rules. Historical logs are evidence, not active work.
 
@@ -77,7 +85,7 @@ Videos → Trash keeps the existing Restore action. Migration 028 adds explicit 
 
 ## Local operation
 
-Optional native macOS host preparation: `python3 -B scripts/host-resource-manager.py --check` reports host pressure, swap occupancy, disk and Ollama residency. For a new local installation, after offline/bridge qualification, install the per-user agent with `--install` (or use `--serve` for foreground operation); `--uninstall` removes its launch agent. Activate a freshly built Worker via `scripts/deploy-main.py --activate --enable-host-resources` under the normal deployment gates. Production jobs then require a fresh readiness response before inference/media/render; the host agent prevents idle sleep and monitors resources while the job runs. No forced swap clearing or unrelated process termination. See [roadmap](todo.md) for qualification status.
+Check host pressure with `python3 -B scripts/host-resource-manager.py --check`. Follow [native startup and readiness](docs/production-handoff.md) before running jobs. The following installation commands are for new checkouts only.
 
 Use Git, Node.js 22 LTS (>=22.13 and <23), repository-pinned pnpm 12.25.1, Docker Compose, native Ollama, FFmpeg and [media prerequisites](docs/local-operation.md).
 
@@ -98,7 +106,7 @@ pnpm test:e2e:install
 pnpm test:e2e
 ```
 
-Run targeted tests during development; do not repeat expensive successful qualification without changed behavior. The regular local Studio is at http://127.0.0.1:3000. A Git pull does not activate a new runtime. Use the [current main-only deployment](docs/container-deployment.md#current-main-only-local-deployment) with `scripts/deploy-main.py`. It builds the normal Studio and Worker, preserves data, verifies a fresh backup and exact-image security, and retires superseded FramePilot application images only after activation and verified offline rollback-image archiving (or retains the rollback pair if archiving is unsafe). Historical private review harnesses are not production launch commands.
+Run targeted tests for changed behavior. Studio runs at http://127.0.0.1:3000. A Git pull does not activate a new runtime. Keep Docker limited to PostgreSQL.
 
 Optional maintained technical-video CLI:
 
@@ -106,7 +114,7 @@ Optional maintained technical-video CLI:
 pnpm video:local --help
 ```
 
-Gemma 4 12B is the approved local generation model for the current gate. Hosted generation requires separate fresh owner authorization, eligibility and budget. Use trusted local media only; verify asset rights and preserve protected source, data and rollback. No public hosting, publication or commercial rights clearance is implied by engineering qualification.
+Use local generation only when requested. Hosted generation requires separate owner authorization and budget. Verify media rights before publication.
 
 ## Documentation
 

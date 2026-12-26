@@ -1,5 +1,46 @@
 # FramePilot production handoff — start here without chat history
 
+## Resume without memory
+
+Use the newest verified checkout. Read AGENTS.md and the Active queue in todo.md first. Check `git status -sb`, `git log -3 --oneline` and `git branch -vv` before syncing. Fetch when possible and compare both sides. Never reset local work or push without authorization. If a cloud checkout lacks the Mac checkpoint, obtain the newer checkout or owner-provided snapshot before editing. A healthy API alone cannot identify running code.
+
+### Dated fallback · 2026-12-26
+
+Mac main reached 33553809 locally. The Human Paradox’s “Why Smart People Overthink Everything — Even When They Know Better — Long-form V1” is a private draft. Project `9005c19f-27df-4399-a900-3e4d34e90712`, revision `340e6bae-9de5-4739-b0fa-16838b58df92`. 29 scenes, 732 planned seconds, Michael at 1×. No long-form measurement, export or publication approval recorded. Next was 5D editorial repair of the four-word message in scenes 01 and 06 and research review before approval. Reconcile with newer queue and live state. Never run --create to resume. Preserve the similarly titled five-scene short and separate 11-scene, 133.3-second qualification. Protect `preserved/systems-of-tomorrow-20261223`.
+
+### Read-only identity check
+
+From the Mac repository root with native Studio running, check the six authored files against the seventh file (receipt) and compare the stored revision. This issues one local GET and never submits a job.
+
+```bash
+python3 -B - <<'PYTHON'
+import hashlib, json, runpy
+from pathlib import Path
+root = Path("content/the-human-paradox/overthinking-longform-v1")
+read = lambda name: json.loads((root / name).read_text())
+receipt = read("authoring-receipt.json")
+files = receipt["fileSha256"]
+if len(files) != 6 or any(hashlib.sha256((root / f).read_bytes()).hexdigest() != h for f, h in files.items()):
+    raise SystemExit("Package changed. Reconcile with Git before continuing.")
+request = read("storyboard.json")
+api = runpy.run_path("scripts/import-authored-storyboard.py")["api"]
+state = api("revisions/" + receipt["revisionId"])
+rev = state["revision"]
+print(rev["projectId"], rev["id"], rev["status"])
+for key in ("editVersion", "narrationSettings", "authoredPacingProfileId", "generation", "media", "render", "manifestId", "exportId"):
+    print(key, state.get(key))
+if not (rev["projectId"] == receipt["projectId"] and rev["id"] == receipt["revisionId"]
+        and state["authoredStoryboard"] is True and rev["brief"] == request["brief"]
+        and rev["storyboard"] == request["authoredStoryboard"]
+        and state["authoredPacingProfileId"] == receipt["authoredPacingProfileId"]
+        and state["narrationSettings"] == {"voiceId": "am_michael", "speed": 1}):
+    raise SystemExit("Identity or content differs. Stop and reconcile.")
+print("Matching stored revision. Verify latest revision in Studio before any edit.")
+PYTHON
+```
+
+Open the matching project in Studio and verify latest revision, editVersion, draft status and absence of jobs before editing. If unavailable, changed, approved or already processed, inspect the latest revision and evidence first. Never overwrite approved history. Use the normal revision workflow when a new revision is needed. Update todo.md and docs/development-handover.md after each gate. Keep bundled guidance aligned when procedures change.
+
 This is the operational decision map for all agents and all channels, including standalone productions, Shorts and long-form. It is not a new workflow or a claim that every visual family is editorially approved. The current capability catalog and scoped contracts determine what can be executed. The sole active engineering queue is `todo.md`; exact qualification and actual review evidence live in the relevant scoped documents and retained local receipts. Do not copy changing commit IDs or approval statuses into skills.
 
 ## 1. Recover the actual state once
@@ -97,6 +138,7 @@ Respect the host readiness result, disk/memory/swap and one-heavy-job limit. A d
 # Studio terminal
 cd ~/Projects/framepilot
 FRAMEPILOT_ENABLE_CREATOR_WORKFLOW=1 \
+FRAMEPILOT_ENABLE_EDITORIAL_PLANNING=1 \
 FRAMEPILOT_ENABLE_CALIBRATED_PACING=1 \
 FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 \
 FRAMEPILOT_ENABLE_HOSTED_GENERATION=0 \
@@ -108,6 +150,7 @@ caffeinate -i pnpm dev
 # Worker terminal
 cd ~/Projects/framepilot
 FRAMEPILOT_ENABLE_CREATOR_WORKFLOW=1 \
+FRAMEPILOT_ENABLE_EDITORIAL_PLANNING=1 \
 FRAMEPILOT_ENABLE_CALIBRATED_PACING=1 \
 FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 \
 FRAMEPILOT_ENABLE_HOSTED_GENERATION=0 \

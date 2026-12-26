@@ -5,6 +5,13 @@ description: Create or revise a persistent, original channel style bible from sa
 
 # FramePilot channel style consultant
 
+## Resume from evidence
+
+Read AGENTS.md, the Active queue in todo.md and docs/production-handoff.md from the newest verified checkout. If unavailable, consult the continuity skill’s bundled handoff and recover current evidence before mutation. No automatic push, paid inference or publication.
+
+For an existing channel, read its live approved style version, theme digest, voice preference and authored package before proposing changes. Reuse matching settings. Keep creative direction channel-specific and execution shared. Style approval does not approve any draft, measured export or publication.
+
+
 
 **End-to-end authority:** Read `docs/production-handoff.md` sections 1–6, especially the new operator checklist covering channel bootstrap, exact runtime/context, authoring, preflight, import/fork, measured media, export review, delivery and next-channel transition. Use the current repo contracts, not old conversation memory or historical status paragraphs. The global continuity skill includes a bundled copy at `references/production-handoff.md` if repository access is unavailable; retrieve it by name. When available the latest verified repository copy takes precedence. Do not use any other channel’s style/voice by default.
 ## Fresh-conversation recovery
