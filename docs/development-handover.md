@@ -1,5 +1,18 @@
 # FramePilot development handover
 
+## 2026-12-26 · Shared checkpoint and isolated review checks
+
+GitHub main received `00f6475b` and `18df88d5`. All 88 final changed blobs matched the local implementation and handoff snapshots. The Mac commits `33553809` and `c0141c02` have different IDs. After fetching, confirm matching trees with `git diff --exit-code c0141c02 18df88d5` before reconciling local main. Preserve both histories. No force update. All four global manifests and the bundled operating guide were checked against the repository copies.
+
+From the repository root, run these checks with the normal Studio dev server idle. The isolated Next server uses port 3101, disables planning and hosted generation, and uses an empty database URL. The browser test intercepts API calls and simulates an existing title. It must never create a project.
+
+```bash
+pnpm exec vitest run apps/studio/lib/editorial-package.test.ts apps/studio/lib/editorial-review-result.test.ts
+pnpm exec playwright test -c e2e/editorial.config.ts
+```
+
+The package check covers six receipt hashes, narration and all 58 text anchors, selected props, motion and artwork IDs. The isolated HTTP test passed with planning disabled. The interactive upload, download and duplicate rejection test awaits Chromium. The workspace lacked its browser executable and roughjs for full Studio typechecking. E2E typechecking, changed-file lint, focused package typechecking and 227 tests across ten focused suites passed. These checks cover source and routing only. See [active queue](../todo.md#active-queue) for draft correction, measured production and approvals.
+
 ## 2026-12-26 · Mac checkpoint 5C
 
 Owner terminal confirmed local main `335538090bb1381d3ae715fa9b243dc0407f98c4` (84 files). See `git show --stat 33553809` for the file list. Shared Studio review, importer conflict handling, AI planning, video direction, measured choreography, tests and authored package are included. No push or Studio job from the commit. The previous synchronized recovery baseline below is historical.
