@@ -2,7 +2,7 @@
 
 ## scene-01 — The message
 
-At eleven forty, Alex checks a message from a friend. It says, can we talk tomorrow? Five words, no explanation, no punctuation to investigate. Alex has a perfectly good bed and an early meeting. Naturally, the brain decides that tonight is an excellent time to establish a criminal investigation department.
+At eleven forty, Alex checks a message from a friend. It says, can we talk tomorrow? Four words, no explanation, not even an exclamation mark to investigate. Alex has a perfectly good bed and an early meeting. Naturally, the brain decides that tonight is an excellent time to establish a criminal investigation department.
 
 ## scene-02 — The investigation
 
@@ -22,7 +22,7 @@ Alex writes down a question. What information would actually change the decision
 
 ## scene-06 — A moving target
 
-Alex looks at the clock. The question has quietly changed from what does the message mean to what if I cannot handle what it means? The first question concerns an external event. The second concerns a feared future. Neither can be settled by examining the same five words for another hour.
+Alex looks at the clock. The question has quietly changed from what does the message mean to what if I cannot handle what it means? The first question concerns an external event. The second concerns a feared future. Neither can be settled by examining the same four words for another hour.
 
 ## scene-07 — The uncertainty problem
 

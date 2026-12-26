@@ -29,10 +29,10 @@
   "fileSha256": {
     "animation-direction.json": "34f27de3039119137d10087d473f8196a1097a1a399a3e47f857c867736a2710",
     "artwork-selection.json": "b1da43be0e3cc1cd2a16df0361101cec5388bac32c1d495f7a9d4f503f1571f9",
-    "narration.md": "d8af6c8f67b4521fd2fd5a61046dde0c97d7540fcfc89b9284148fb7f3f08497",
-    "research.md": "9891cbbd96ba0b17d626258a25350f315c5e5bcfdaeff55019bef1853a0f170f",
+    "narration.md": "6fe4ce424c7382605a1f208c52ffd643f5a352035a89cd84e0a2c574509eeb91",
+    "research.md": "52f9736201e52636f8d468548490d519661aba05f19dab44d0a5923f4f0fba0f",
     "scene-direction.json": "19eabb31c2f1b72588454fa611da4b540680a28b29ad9aa501aa0f7b448173d1",
-    "storyboard.json": "921d87151fb5cfcbd15d0ae5d681ba7f38d270c8ffc4fca8bd038a1414152481"
+    "storyboard.json": "3544917849e79d0387274e24745ff7b411925eafceafe09dde76e9a515c42194"
   },
   "runtime": "Mac importer reported new private draft and verified storyboard readback. Native process version unverified.",
   "projectId": "9005c19f-27df-4399-a900-3e4d34e90712",
@@ -40,5 +40,5 @@
   "measuredMedia": "NOT_RUN",
   "editorialApproval": false,
   "publication": "HOLD",
-  "limitations": "Reconstructed imported draft from validated package and three title edits. Research, word count correction in scenes 1 and 6, and playback review pending."
+  "limitations": "5D source-to-claim review and corrected draft readback verified. Owner approval, measured media and playback pending. Original import provenance retained."
 }

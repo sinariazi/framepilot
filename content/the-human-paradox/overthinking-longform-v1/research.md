@@ -1,11 +1,14 @@
-# Research review notes — verification pending
-The Alex narrative is fictional. No claim is made that intelligence causes rumination.
-Candidate scholarly references for editorial verification before approval:
-- Watkins, E. R. (2008). Constructive and unconstructive repetitive thought. Psychological Bulletin, 134(2), 163–206. doi:10.1037/0033-2909.134.2.163.
-- Carleton, R. N. (2016). Into the unknown: A review and synthesis of contemporary models involving uncertainty. Journal of Anxiety Disorders, 39, 30–43. doi:10.1016/j.janxdis.2016.02.007.
-- Wells, A. (1995). Meta-cognition and worry: A cognitive model of generalized anxiety disorder. Behavioural and Cognitive Psychotherapy, 23(3), 301–320.
-The practical examples are illustrative, not clinical advice or guaranteed treatment outcomes. Verify source-to-claim mapping, including perfectionism, checking and scheduled worry, before approving the storyboard.
+# Research review — 2026-12-26
+Alex is fictional. This is general educational storytelling, not a diagnosis or treatment recommendation. No causal link between intelligence and overthinking is asserted; the title is a narrative hook, not a research finding.
 
-## Additional continuity review
-- The quoted message “can we talk tomorrow” contains four words, not five. The inherited narration says five words in scenes 1 and 6; correct these in the editable draft before approval. This script preserves all narration verbatim, so the existing text discrepancy remains a HOLD.
-- Staging proposals are illustrative; review reading/opening and resting/putting-down approximations rather than claiming exact unsupported gestures.
+## Source-to-claim mapping
+- Scenes 03–05, 12, 24: Watkins (2008), Constructive and unconstructive repetitive thought, Psychological Bulletin 134, 163–206. https://pmc.ncbi.nlm.nih.gov/articles/PMC2672052/ — review supports differing functions of repetitive thought and context-dependent abstract/concrete processing, and links with anxiety and depression.
+- Scenes 06–07: Carleton (2016), Into the unknown, Journal of Anxiety Disorders 39, 30–43. https://pubmed.ncbi.nlm.nih.gov/26945765/ — review supports uncertainty-related mechanisms; not a diagnosis of Alex.
+- Scene 10: Wells (1995), Meta-cognition and worry, Behavioural and Cognitive Psychotherapy 23, 301–320. https://doi.org/10.1017/S1352465800015897 — abstract supports a theoretical model involving coping beliefs and negative appraisal of worry; not universal causation.
+- Scene 09: Centre for Clinical Interventions, Reducing Checking and Reassurance Seeking, Building Body Acceptance module 4. https://www.cci.health.wa.gov.au/~/media/CCI/Consumer-Modules/Building-Body-Acceptance/Building-Body-Acceptance---04---Reducing-Checking-and-Reassurance-Seeking.pdf — clinical educational example of temporary relief maintaining checking. Application to messages is illustrative, not direct experimental evidence.
+- Scene 15: Centre for Clinical Interventions, Perfectionism resources. https://www.cci.health.wa.gov.au/resources/looking-after-yourself/perfectionism — distinguishes flexible standards from costly standards tied to self-evaluation.
+- Scenes 21–22: Centre for Clinical Interventions, What? Me Worry!? module 3. https://www.cci.health.wa.gov.au/-/media/CCI/Consumer-Modules/What-Me-Worry/What-Me-Worry--03--Negative-Beliefs-About-Worry-Uncontrollability.pdf — describes worry postponement and choosing how to respond to thoughts. No efficacy guarantee.
+- Remaining scenes are fictional events, reasoning heuristics or illustrative low-stakes experiments, not claims of measured treatment effectiveness. Scene 04 explanation-generation suggestion is a hypothesis, not an established intelligence effect. Scene 24 retains professional-help caveat.
+
+## Editorial scope
+Four-word message and punctuation corrected. All 29 selected directions retained; nine conceptual scenes. Study repetition and approximate gestures require playback review. Source review used accessible abstracts, review text and clinical educational excerpts, not a systematic review or independent clinical sign-off. Suitable for private storyboard review; editorial, rights and publication approval remain pending.
