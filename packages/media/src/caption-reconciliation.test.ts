@@ -935,7 +935,7 @@ describe("shared cross-cue compound safety", () => {
 describe("script-grounded clock recognition", () => {
   const script =
     "At eleven forty, Alex is ready for bed. Then a message arrives from a friend: can we talk tomorrow? Suddenly, sleep has become an optional feature.";
-  it.each(["1140", "11:40"])(
+  it.each(["1140", "11:40", "11.40"])(
     "reconciles clock notation %s without changing timing",
     (clock) => {
       const { source, record } = fixture(script, [
@@ -954,7 +954,7 @@ describe("script-grounded clock recognition", () => {
       expect(result.reviewRequired).toBe(true);
     },
   );
-  it.each(["1240", "11:41", "1150"])("rejects incorrect clock %s", (clock) => {
+  it.each(["1240", "11:41", "1150", "11.41", "12.40", "11.50"])("rejects incorrect clock %s", (clock) => {
     const { source, record } = fixture(script, [
       `At ${clock}, Alex is ready for bed.`,
       "Then a message arrives from a friend. Can we talk tomorrow?",
