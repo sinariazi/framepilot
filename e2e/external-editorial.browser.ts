@@ -39,9 +39,9 @@ test("complete external direction survives review with planning disabled and a d
   await page.goto("/projects/new/editorial");
   const input = page.getByLabel("Authored request JSON");
   await input.setInputFiles("apps/studio/lib/editorial-draft-fixture.json");
-  await expect(page.getByRole("alert")).toContainText(
-    "Local planning is disabled",
-  );
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Local planning is disabled" }),
+  ).toBeVisible();
   await input.setInputFiles(file);
   await expect(
     page.getByRole("heading", { name: "Supplied directions" }),
@@ -65,9 +65,9 @@ test("complete external direction survives review with planning disabled and a d
   ).toEqual(request);
   expect(reads).toBe(0);
   await create.click();
-  await expect(page.getByRole("alert")).toContainText(
-    "This title already exists",
-  );
+  await expect(
+    page.getByRole("alert").filter({ hasText: "This title already exists" }),
+  ).toBeVisible();
   expect(reads).toBe(1);
   expect(unexpected).toEqual([]);
 });
