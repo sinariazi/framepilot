@@ -10,6 +10,9 @@ export function authoredContentViewport(
   format: VideoFormat,
 ): ContentViewport | undefined {
   const supported =
+    (scene.type === "illustrated-composition" &&
+      scene.props.storybook?.direction?.motionStyle ===
+        "directed-editorial-v1") ||
     (scene.type === "diagram" &&
       scene.actorArtwork?.version === 2 &&
       [

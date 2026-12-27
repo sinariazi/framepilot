@@ -1,3 +1,4 @@
+import type { ContentViewport } from "./authored-presentation.ts";
 import { DirectedEditorialV1 } from "./DirectedEditorialV1.tsx";
 import {
   IllustratedCompositionV1Schema,
@@ -27,6 +28,7 @@ export function IllustratedCompositionVisualV1({
   choreography,
   initial,
   frame = 0,
+  contentViewport,
 }: {
   input: IllustratedCompositionV1;
   format: VideoFormat;
@@ -34,6 +36,7 @@ export function IllustratedCompositionVisualV1({
   choreography?: IllustratedChoreographyV1;
   initial?: readonly IllustratedInitialState[];
   frame?: number;
+  contentViewport?: ContentViewport;
 }) {
   const composition = IllustratedCompositionV1Schema.parse(input);
   const motion = choreography
@@ -52,6 +55,7 @@ export function IllustratedCompositionVisualV1({
     )
       return (
         <DirectedEditorialV1
+          contentViewport={contentViewport}
           composition={composition}
           format={format}
           frame={frame}

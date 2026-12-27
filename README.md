@@ -174,3 +174,7 @@ Shared illustrated production uses the existing Studio/Worker path, explicit rev
 <!-- /framepilot-4e-checkpoint -->
 
 For completed illustrated storyboards, use **New video → Review authored illustrated draft** with creator workflow enabled. Local planning is optional. [Review and import instructions](docs/production-handoff.md).
+
+## Active priority — 2026-12-27
+
+The Human Paradox production and further animation development are suspended until Systems of Tomorrow generates actual profit and the owner explicitly authorizes resumption. This supersedes earlier active milestone instructions for that channel. Preserve all existing capabilities and content. See `docs/human-paradox-suspension.md`. Systems of Tomorrow remains the active priority.

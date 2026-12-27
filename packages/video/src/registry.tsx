@@ -15,6 +15,7 @@ function IllustratedScene({
   scene,
   theme,
   format,
+  contentViewport,
   illustratedMotion,
   illustratedInitialState,
 }: SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>) {
@@ -25,6 +26,7 @@ function IllustratedScene({
         input={scene.props}
         theme={theme}
         format={format}
+        contentViewport={contentViewport}
       />
     );
   return (
@@ -32,6 +34,7 @@ function IllustratedScene({
       scene={scene}
       theme={theme}
       format={format}
+      contentViewport={contentViewport}
       motion={illustratedMotion}
       initial={illustratedInitialState}
     />
@@ -44,10 +47,12 @@ function MeasuredIllustratedScene({
   format,
   motion,
   initial,
+  contentViewport,
 }: Pick<
   SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>,
   "scene" | "theme" | "format"
 > & {
+  contentViewport?: SceneViewProps["contentViewport"];
   motion: NonNullable<SceneViewProps["illustratedMotion"]>;
   initial?: SceneViewProps["illustratedInitialState"];
 }) {
@@ -57,6 +62,7 @@ function MeasuredIllustratedScene({
       input={scene.props}
       theme={theme}
       format={format}
+      contentViewport={contentViewport}
       choreography={motion}
       frame={frame}
       initial={initial}

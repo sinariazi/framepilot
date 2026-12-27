@@ -1,3 +1,4 @@
+import type { ContentViewport } from "./authored-presentation.ts";
 import { interactionClock } from "./editorial-interaction-clock.ts";
 import { editorialSupport } from "./editorial-support.ts";
 import { interactionPerformance } from "./editorial-coordinated-performance.ts";
@@ -39,11 +40,13 @@ export function DirectedEditorialV1({
   format,
   frame,
   motion,
+  contentViewport,
 }: {
   composition: IllustratedCompositionV1;
   format: VideoFormat;
   frame: number;
   motion?: Motion;
+  contentViewport?: ContentViewport;
 }) {
   const direction = composition.storybook!.direction!;
   const layered = direction.finish === "layered-editorial";
@@ -177,8 +180,10 @@ export function DirectedEditorialV1({
   const faceHeight = round ? 0.8 : alternate ? 0.88 : 1;
   const desk = activity === "writing" || activity === "cooking";
   const portrait = format.height > format.width;
-  const h = (format.height * 1000) / format.width,
-    safe = (subtitleLayout(format).top * 1000) / format.width;
+  const h = ((contentViewport?.height ?? format.height) * 1000) / format.width,
+    safe = contentViewport
+      ? h
+      : (subtitleLayout(format).top * 1000) / format.width;
   const plan = editorialShot(shot, frame, format.fps, cut, returned);
   if (layered && plan.kind === "establishing") {
     plan.height = 440;
@@ -249,6 +254,7 @@ export function DirectedEditorialV1({
   )
     return (
       <NarrativeConcept
+        contentViewport={contentViewport}
         labels={authoredPlan?.conceptLabels}
         kind={direction.narrativeVisual}
         format={format}

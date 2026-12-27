@@ -159,3 +159,7 @@ completed checks, pending work and deployment status at handoff.
 Preserve legacy renderer dispatch and existing authored revisions. Do not delete qualification fixtures, CLI tools or older renderers merely because they are not used by the newest channel. Require reference and reproducibility evidence before removal. No automatic publication.
 
 <!-- /framepilot-4e-checkpoint -->
+
+## Active priority — 2026-12-27
+
+The Human Paradox production and further animation development are suspended until Systems of Tomorrow generates actual profit and the owner explicitly authorizes resumption. This supersedes earlier active milestone instructions for that channel. Preserve all existing capabilities and content. See `docs/human-paradox-suspension.md`. Systems of Tomorrow remains the active priority.

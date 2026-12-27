@@ -1,3 +1,4 @@
+import type { ContentViewport } from "./authored-presentation.ts";
 import type { VideoFormat } from "@framepilot/schemas";
 import { subtitleLayout } from "./layout.ts";
 type Kind = "evidence" | "loop" | "choice" | "experiment";
@@ -6,23 +7,28 @@ export function NarrativeConcept({
   format,
   frame,
   labels,
+  contentViewport,
 }: {
   kind: Kind;
   format: VideoFormat;
   frame: number;
   labels?: string[];
+  contentViewport?: ContentViewport;
 }) {
   if (labels)
     return (
       <AuthoredConcept
+        contentViewport={contentViewport}
         labels={labels}
         kind={kind}
         format={format}
         frame={frame}
       />
     );
-  const h = (format.height * 1000) / format.width,
-    safe = (subtitleLayout(format).top * 1000) / format.width;
+  const h = ((contentViewport?.height ?? format.height) * 1000) / format.width,
+    safe = contentViewport
+      ? h
+      : (subtitleLayout(format).top * 1000) / format.width;
   const t = Math.max(0, frame / format.fps),
     ink = "#393632",
     red = "#bb6750",
@@ -205,14 +211,18 @@ function AuthoredConcept({
   kind,
   format,
   frame,
+  contentViewport,
 }: {
+  contentViewport?: ContentViewport;
   labels: string[];
   kind: Kind;
   format: VideoFormat;
   frame: number;
 }) {
-  const h = (format.height * 1000) / format.width,
-    safe = (subtitleLayout(format).top * 1000) / format.width;
+  const h = ((contentViewport?.height ?? format.height) * 1000) / format.width,
+    safe = contentViewport
+      ? h
+      : (subtitleLayout(format).top * 1000) / format.width;
   const positions =
     kind === "loop"
       ? [

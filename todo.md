@@ -200,3 +200,7 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 4E technical checkpoint: PASS. Remaining 4E acceptance: review cleanup inventory and unresolved live integration evidence; preserve existing production behavior. Original content target (draft now imported): Why Smart People Overthink Everything — Even When They Know Better, using the existing seven-file authoring contract, measured media and ordinary Studio export. Publication HOLD.
 
 <!-- /framepilot-4e-checkpoint -->
+
+## Active priority — 2026-12-27
+
+The Human Paradox production and further animation development are suspended until Systems of Tomorrow generates actual profit and the owner explicitly authorizes resumption. This supersedes earlier active milestone instructions for that channel. Preserve all existing capabilities and content. See `docs/human-paradox-suspension.md`. Systems of Tomorrow remains the active priority.
