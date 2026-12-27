@@ -1,0 +1,1087 @@
+{
+  "version": 1,
+  "status": "PROVISIONAL_REQUIRES_FRESH_CHANNEL_CONTEXT_AND_FRAME_REVIEW",
+  "channelId": "the-human-paradox",
+  "topic": "Why You Keep Finishing Things You Hate",
+  "sourceReference": "257b6b5c1c0ec282cd82c4a72122216c77c2e1ad",
+  "sourceValidation": "12 candidate compositions parsed using the matching current illustrated source schema; each anchor uniquely resolved from narration. Synthetic caption-clock diagnostics: no physical warnings, one discrete appearance transition per candidate. Candidate frame rendering and real measured captions not run.",
+  "selectedBy": "ChatGPT",
+  "runtimeSelection": false,
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "plannedDurationSec": 56.9,
+  "narrationWords": 111,
+  "plannedVoice": "am_michael",
+  "voiceSpeed": 1,
+  "limitations": [
+    "This is an unsealed proposal, not a native request. No live theme, style or artwork digest asserted.",
+    "Fresh channel context, artwork inventory and wire schema must be reconciled before authoring the executable storyboard and final receipt.",
+    "Synthetic checks do not prove framing, facial anatomy, legibility, natural movement or exact measured sync."
+  ],
+  "scenes": [
+    {
+      "sceneId": "scene-01",
+      "title": "The wrong book",
+      "narration": "Alex picks up a book he knows he hates. He's halfway through. Somehow, stopping feels like a crime.",
+      "plannedDurationSec": 9.5,
+      "words": 18,
+      "selectedCandidateId": "scene-01-a",
+      "selectionRationale": "A medium three-quarter view gives the book and acting hand priority. Use the existing reading interaction, not a generic thought bubble.",
+      "candidates": [
+        {
+          "candidateId": "scene-01-a",
+          "anchor": "picks up a book",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The wrong book",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "reaching",
+                    "camera": "medium",
+                    "interaction": "reading"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "picks up a book",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A medium three-quarter view gives the book and acting hand priority. Use the existing reading interaction, not a generic thought bubble.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        },
+        {
+          "candidateId": "scene-01-b",
+          "anchor": "picks up a book",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The wrong book",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "reaching",
+                    "camera": "wide",
+                    "interaction": "reading"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "picks up a book",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "Wide front framing reduces the readable book and hand relationship.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-02",
+      "title": "The absurd bargain",
+      "narration": "I've already spent hours on this, he thinks. Might as well finish. Brilliant. A terrible afternoon now has a sequel.",
+      "plannedDurationSec": 10.1,
+      "words": 20,
+      "selectedCandidateId": "scene-02-a",
+      "selectionRationale": "A direct medium reaction on neutral paper isolates the joke from the room and shows the facial change. This is a subjective cut, not a second location.",
+      "candidates": [
+        {
+          "candidateId": "scene-02-a",
+          "anchor": "A terrible afternoon now has a sequel",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The absurd bargain",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "paper",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "paper",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "A terrible afternoon now has a sequel",
+                  "expression": "sad",
+                  "pose": "concerned"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "confused",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A direct medium reaction on neutral paper isolates the joke from the room and shows the facial change. This is a subjective cut, not a second location.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        },
+        {
+          "candidateId": "scene-02-b",
+          "anchor": "A terrible afternoon now has a sequel",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The absurd bargain",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "paper",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "paper",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "A terrible afternoon now has a sequel",
+                  "expression": "sad",
+                  "pose": "concerned"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "confused",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "The wider turned view loses the frontal reaction and weakens the joke.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-03",
+      "title": "The lost time",
+      "narration": "Psychologists call this the sunk cost effect. The time Alex spent is gone, but it can still influence his next choice.",
+      "plannedDurationSec": 10.6,
+      "words": 21,
+      "selectedCandidateId": "scene-03-a",
+      "selectionRationale": "A wide shot with one illustrative analog clock differentiates the explanatory beat from the reaction. Change the hands at the spoken lost-time phrase; they represent fictional time, not study data. Check clearance from face and captions before selection is sealed.",
+      "candidates": [
+        {
+          "candidateId": "scene-03-a",
+          "anchor": "The time Alex spent is gone",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The lost time",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "paper",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "paper",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [
+                    {
+                      "id": "past-time",
+                      "kind": "clock",
+                      "x": 615,
+                      "y": 70,
+                      "text": "2:00",
+                      "after": "3:00"
+                    }
+                  ],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "The time Alex spent is gone",
+                  "expression": "determined",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "sad",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A wide shot with one illustrative analog clock differentiates the explanatory beat from the reaction. Change the hands at the spoken lost-time phrase; they represent fictional time, not study data. Check clearance from face and captions before selection is sealed.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        },
+        {
+          "candidateId": "scene-03-b",
+          "anchor": "The time Alex spent is gone",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The lost time",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "paper",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "paper",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "thinking",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "The time Alex spent is gone",
+                  "expression": "determined",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "sad",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A medium isolated actor is the fallback if the clock does not read. It would repeat the previous visual, so reconsider the shot rather than accept it automatically.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-04",
+      "title": "A different question",
+      "narration": "So Alex asks a different question. If I hadn't started this book, would I choose to read it right now?",
+      "plannedDurationSec": 10.1,
+      "words": 20,
+      "selectedCandidateId": "scene-04-a",
+      "selectionRationale": "Return to the study in a different posture. A seated character asking the question is a deliberate pause, not another reading cycle.",
+      "candidates": [
+        {
+          "candidateId": "scene-04-a",
+          "anchor": "asks a different question",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A different question",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-left",
+                    "posture": "sitting",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "asks a different question",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "Return to the study in a different posture. A seated character asking the question is a deliberate pause, not another reading cycle.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        },
+        {
+          "candidateId": "scene-04-b",
+          "anchor": "asks a different question",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A different question",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "room",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "study",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "sitting",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "asks a different question",
+                  "expression": "confused",
+                  "pose": "thinking"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A wide front view leaves the question with less readable expression.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-05",
+      "title": "A different afternoon",
+      "narration": "He goes for a walk instead, leaving the book behind. Sometimes continuing makes sense.",
+      "plannedDurationSec": 7.3,
+      "words": 14,
+      "selectedCandidateId": "scene-05-a",
+      "selectionRationale": "A right-facing tracked walking shot demonstrates an actual alternative activity, then settles. Garden daylight shifts color and makes the change visible.",
+      "candidates": [
+        {
+          "candidateId": "scene-05-a",
+          "anchor": "goes for a walk instead",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A different afternoon",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "journey",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "walking",
+                  "performance": {
+                    "facing": "right",
+                    "posture": "standing",
+                    "camera": "tracking"
+                  }
+                },
+                "shot": "walk"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "goes for a walk instead",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A right-facing tracked walking shot demonstrates an actual alternative activity, then settles. Garden daylight shifts color and makes the change visible.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        },
+        {
+          "candidateId": "scene-05-b",
+          "anchor": "goes for a walk instead",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "A different afternoon",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "journey",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "walking",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "walk"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "goes for a walk instead",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "determined",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "The front-facing medium version reduces directional readability and does not request the tracking treatment.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "sceneId": "scene-06",
+      "title": "The next hour",
+      "narration": "But the time spent is gone either way. Don't give a bad decision your next hour for free.",
+      "plannedDurationSec": 9.3,
+      "words": 18,
+      "selectedCandidateId": "scene-06-a",
+      "selectionRationale": "A new front-facing medium angle outdoors gives the payoff to the character, with a final expression change. Cut after the walk, not a seamless positional continuation.",
+      "candidates": [
+        {
+          "candidateId": "scene-06-a",
+          "anchor": "Don't give a bad decision your next hour for free",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The next hour",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "medium",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "front",
+                    "posture": "standing",
+                    "camera": "medium"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "Don't give a bad decision your next hour for free",
+                  "expression": "happy",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A new front-facing medium angle outdoors gives the payoff to the character, with a final expression change. Cut after the walk, not a seamless positional continuation.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        },
+        {
+          "candidateId": "scene-06-b",
+          "anchor": "Don't give a bad decision your next hour for free",
+          "props": {
+            "version": 1,
+            "packVersion": 1,
+            "title": "The next hour",
+            "layout": "character-story",
+            "storybook": {
+              "version": 1,
+              "artworkStyle": "rough-illustration-v1",
+              "setting": "garden",
+              "composition": "solo",
+              "direction": {
+                "version": 1,
+                "heading": "none",
+                "framing": "wide",
+                "editorial": true,
+                "motionStyle": "directed-editorial-v1",
+                "finish": "layered-editorial",
+                "distinctCast": true,
+                "cutActionId": "beat-action",
+                "compositionPlan": {
+                  "environment": "garden",
+                  "lighting": "day",
+                  "coordinated": true,
+                  "activeActorId": "alex",
+                  "cast": [
+                    {
+                      "id": "alex",
+                      "anatomy": "slender",
+                      "glasses": false
+                    }
+                  ],
+                  "objects": [],
+                  "activity": "resting",
+                  "performance": {
+                    "facing": "three-quarter-right",
+                    "posture": "standing",
+                    "camera": "wide"
+                  }
+                },
+                "shot": "thoughts"
+              }
+            },
+            "authoredCharacterActions": {
+              "version": 1,
+              "actions": [
+                {
+                  "id": "beat-action",
+                  "objectId": "alex",
+                  "phrase": "Don't give a bad decision your next hour for free",
+                  "expression": "happy",
+                  "pose": "neutral"
+                }
+              ]
+            },
+            "objects": [
+              {
+                "id": "alex",
+                "kind": "person",
+                "label": "Alex",
+                "appearance": {
+                  "kind": "person",
+                  "expression": "neutral",
+                  "pose": "neutral"
+                }
+              }
+            ],
+            "relationships": []
+          },
+          "reason": "A wider turned figure is less intimate and risks flattening the final smile.",
+          "syntheticDiagnostics": {
+            "physicalWarnings": [],
+            "temporalWarnings": [
+              {
+                "code": "DISCRETE_APPEARANCE_TRANSITION",
+                "detail": "beat-action"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

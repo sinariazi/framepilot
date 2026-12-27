@@ -2,15 +2,14 @@
 
 ## Active queue
 
-Updated 2026-12-26 · The Human Paradox · private review · publication HOLD
+Updated 2026-12-27 · The Human Paradox · new Short · publication HOLD
 
-- [x] Channel style and theme v1 verified at authoring. Owner chose Michael at 1×. ChatGPT supplied 58 candidates, selected 29 across nine concepts and imported the [29-scene draft](content/the-human-paradox/overthinking-longform-v1/authoring-receipt.json). The earlier planner output with 21 warnings is superseded.
-- [x] 5C shared implementation, package and handoff verified on GitHub through `18df88d5`. See [evidence](docs/development-handover.md). The owner reported successful render and scheduling for Systems of Tomorrow’s Monolith vs. Microservices. Preserve that work.
-- [ ] **5D first action** — follow the [read-only identity check](docs/production-handoff.md) before editing. In scenes 01 and 06 “can we talk tomorrow” has four words. Change “five words” to “four words” in both scenes and check the punctuation joke. Verify research against narration, especially checking, perfectionism and scheduled worry. Review every selection, staging, lighting and exact phrase anchor.
-- [ ] Synchronize narration, storyboard and affected direction files. Validate the native request and selections, refresh file hashes while preserving import provenance in Git. Save to the same draft with its current editVersion and verify full readback before requesting owner approval. If changed or locked, reconcile first. Run the [isolated browser check](docs/development-handover.md) with local planning disabled before claiming browser acceptance.
-- [ ] After explicit storyboard approval, use the normal Worker for Kokoro and Whisper. Verify all 29 prepared scenes, captions, measured anchors, creator bindings, physical and temporal diagnostics and frozen manifest for the approved revision. Investigate missing bindings before rendering.
-- [ ] **5E** — render once from the verified manifest. Check hashes, full decode, duration, mastering and actual playback including faces, motion, continuity, captions and Michael’s delivery. Record export identity and unresolved defects.
-- [ ] **6** — record separate editorial, rights and explicit publication decisions. No auto-upload.
+- [x] 5C shared implementation and handoff pushed; Mac isolated Playwright 2/2 and package/review 6/6 passed. The owner applied the 5D corrected long-form draft (editVersion 3) and pushed `7eaa861a`. The old long-form and Systems of Tomorrow remain preserved.
+- [x] The uploaded Human Paradox long-form review file decoded, but sampled visuals showed repetitive staging, small focal subjects and generic panels. True export/manifest identity, complete motion, mastering/listening and editorial approval remain unverified. Keep its publication HOLD; do not make a successor or re-render it for this step.
+- [x] New-topic source preflight: [Why You Keep Finishing Things You Hate](content/the-human-paradox/sunk-cost-short-v1/scene-direction.json), six portrait beats, 111 words, 56.9 planned seconds, twelve candidate compositions. All candidate schemas and text anchors passed using the current illustrated source; synthetic physical diagnostics returned no warnings, discrete appearance changes remain to review. Selections are provisional. See [corrected channel authoring standard](content/the-human-paradox/style/visual-authoring-standard.md#corrected-authoring-gate--new-illustrated-videos).
+- [ ] **Next — fresh Human Paradox context and creative frame review:** export `pnpm --filter @framepilot/storage channel:authoring export the-human-paradox` from current Mac main and inspect the three returned files. Render only the selected/competing Short candidate stills using the existing synthetic probe; check phone framing, face, active props and visual variety. No job or draft creation from this step.
+- [ ] Seal the seven-file Short package after reconciliation; author and select externally, validate exact native request, file hashes, runtime and live channel, then import as a new private draft with the canonical importer. No local candidate generation, prior-film edits, engine changes or Systems of Tomorrow changes.
+- [ ] After owner storyboard approval, use the canonical measured-media and render stages; verify each motion anchor, manifest and actual full portrait export with audio. Record exact export and editorial decision. Publication remains HOLD until separately authorized.
 
 ## Archived decisions and backlog
 
