@@ -6,7 +6,7 @@ Use the newest verified checkout. Read AGENTS.md and the Active queue in todo.md
 
 ### Active Human Paradox direction · 2026-12-27
 
-The owner chose a new independent portrait Short, not a rewrite or successor of the older long-form export. Follow the active queue and the channel's corrected visual authoring standard. The provisional candidate file and research/narration are staged on main; the package is not importable until the fresh Human Paradox context and actual candidate-frame review are reconciled and the remaining files sealed. Do not apply the historical identity-check procedure below to create or alter any old project. Systems of Tomorrow is untouched.
+The owner chose a new independent portrait Short, not a rewrite or successor of the older long-form export. Follow the active queue and the channel's corrected visual authoring standard. The provisional candidate file and research/narration are staged on main. The 24-still probe rendered but creative review failed; do not import or repeat unchanged probes. The fresh channel context export succeeded, but its three JSON files still need to be transferred and reconciled. Redesign the rejected shots and verify the retained motion before sealing the remaining files. Do not apply the historical identity-check procedure below to create or alter any old project. Systems of Tomorrow is untouched.
 
 ### Historical dated fallback · 2026-12-26
 

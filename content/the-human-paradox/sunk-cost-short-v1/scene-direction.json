@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "status": "PROVISIONAL_REQUIRES_FRESH_CHANNEL_CONTEXT_AND_FRAME_REVIEW",
+  "status": "HOLD_REJECTED_CREATIVE_STILL_REVIEW_CONTEXT_FILES_PENDING",
   "channelId": "the-human-paradox",
   "topic": "Why You Keep Finishing Things You Hate",
   "sourceReference": "257b6b5c1c0ec282cd82c4a72122216c77c2e1ad",
-  "sourceValidation": "12 candidate compositions parsed using the matching current illustrated source schema; each anchor uniquely resolved from narration. Synthetic caption-clock diagnostics: no physical warnings, one discrete appearance transition per candidate. Candidate frame rendering and real measured captions not run.",
+  "sourceValidation": "12 candidate compositions parsed using the matching current illustrated source schema; each anchor uniquely resolved from narration. Synthetic caption-clock diagnostics: no physical warnings, one discrete appearance transition per candidate. Mac rendered 24 candidate stills successfully; creative review FAILED. Actual measured caption and continuous motion checks not run.",
   "selectedBy": "ChatGPT",
   "runtimeSelection": false,
   "format": {
@@ -197,7 +197,17 @@
             ]
           }
         }
-      ]
+      ],
+      "visualReview": {
+        "status": "REJECTED",
+        "candidateStatuses": {
+          "scene-01-a": "REJECTED",
+          "scene-01-b": "REJECTED"
+        },
+        "observation": "Book is visible but the reaching posture bends both knees unnaturally and the extended hand/book interaction reads mechanically. A wider frontal version does not fix that.",
+        "next": "Redesign the hook around a supported natural interaction; if unavailable choose a different concrete example rather than fake picking up a book.",
+        "approvedCandidateId": null
+      }
     },
     {
       "sceneId": "scene-02",
@@ -372,7 +382,17 @@
             ]
           }
         }
-      ]
+      ],
+      "visualReview": {
+        "status": "REJECTED",
+        "candidateStatuses": {
+          "scene-02-a": "REJECTED",
+          "scene-02-b": "REJECTED"
+        },
+        "observation": "Nearly identical full-body expressions on a mostly empty background. B reduces the character size further.",
+        "next": "Replace the passive reaction with a visible consequence or distinct meaningful composition.",
+        "approvedCandidateId": null
+      }
     },
     {
       "sceneId": "scene-03",
@@ -556,7 +576,17 @@
             ]
           }
         }
-      ]
+      ],
+      "visualReview": {
+        "status": "REJECTED",
+        "candidateStatuses": {
+          "scene-03-a": "REJECTED",
+          "scene-03-b": "REJECTED"
+        },
+        "observation": "A places a small floating clock next to the actor's head; the static raised arm competes with the clock. B omits the time metaphor entirely.",
+        "next": "Choose a supported treatment where the passage of time and remaining choice are the focal concept, not a decorative clock.",
+        "approvedCandidateId": null
+      }
     },
     {
       "sceneId": "scene-04",
@@ -731,7 +761,17 @@
             ]
           }
         }
-      ]
+      ],
+      "visualReview": {
+        "status": "REJECTED",
+        "candidateStatuses": {
+          "scene-04-a": "REJECTED",
+          "scene-04-b": "REJECTED"
+        },
+        "observation": "Both seated candidates have feet visibly suspended above the floor, with unclear chair support. Neither communicates the new decision.",
+        "next": "Replace seating with a supported grounded physical action that demonstrates the choice.",
+        "approvedCandidateId": null
+      }
     },
     {
       "sceneId": "scene-05",
@@ -906,7 +946,17 @@
             ]
           }
         }
-      ]
+      ],
+      "visualReview": {
+        "status": "MOTION_REVIEW_REQUIRED",
+        "candidateStatuses": {
+          "scene-05-a": "MOTION_REVIEW_REQUIRED",
+          "scene-05-b": "REJECTED"
+        },
+        "observation": "A samples show similar profile poses; sparse stills cannot establish a walk cycle or camera continuity. B frontal view weakens directional intent.",
+        "next": "Verify continuous motion and grounding if A is retained; no still-only motion approval.",
+        "approvedCandidateId": null
+      }
     },
     {
       "sceneId": "scene-06",
@@ -1081,7 +1131,43 @@
             ]
           }
         }
-      ]
+      ],
+      "visualReview": {
+        "status": "PROVISIONAL",
+        "candidateStatuses": {
+          "scene-06-a": "PROVISIONAL",
+          "scene-06-b": "REJECTED"
+        },
+        "observation": "A has a clearer frontal focal character with a visible change toward a smile. B is smaller and less expressive. A still requires a genuine payoff and measured timing.",
+        "next": "Retain A only as a tentative end beat subject to continuous, caption-safe playback and revised narrative continuity.",
+        "approvedCandidateId": null
+      }
     }
-  ]
+  ],
+  "visualReview": {
+    "date": "2026-12-27",
+    "status": "REJECTED",
+    "evidence": {
+      "directory": "~/Desktop/framepilot-short-review-AUWpKO",
+      "contact": "contact.webp (owner-supplied contact sheet)",
+      "composition": "EditorialCapabilityProbe",
+      "stillCount": 24,
+      "sampling": "A at 00, 50 and 99 percent; B at 50 percent",
+      "synthetic": true
+    },
+    "channelContext": {
+      "exportReported": true,
+      "editorialStyleStatus": "approved",
+      "directory": "tmp/channel-authoring-the-human-paradox-YagaC5",
+      "filesAwaitingTransfer": [
+        "context.json",
+        "artwork-inventory.json",
+        "storyboard-wire-schema.json"
+      ],
+      "reconciled": false
+    },
+    "selectedForProduction": [],
+    "decision": "No candidate is approved for import. Preserve original proposals as rejected/review evidence; replace the rejected compositions only after inspecting actual context and available vocabulary. Do not retry the same render or substitute a new pose without addressing its editorial purpose.",
+    "followup": "Redesign the opening around a convincing supported object interaction, replace static reactions with visible consequences, make the time/choice mechanism the focal subject, avoid unsupported seating and validate actual continuous walking and caption-bound payoff. An essential missing visual capability must be explicitly identified rather than hidden in props. No prior-film, shared source, or Systems of Tomorrow change."
+  }
 }
