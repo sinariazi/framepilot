@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "author": "ChatGPT",
+  "selection": "12 new candidate compositions sampled, 5 selected externally; no local model selection",
+  "channelId": "the-human-paradox",
+  "themeReference": {
+    "presetId": "the-human-paradox-editorial",
+    "presetVersion": 1,
+    "sha256": "5796878000d09f395783333429256ebd85728301a97ee998a7649496949eff65"
+  },
+  "sourceRevision": "8564d3e5cf2d4735b77baa4cffcf5b1ffb7837a0",
+  "contextSourceRevision": "6651d34692015af6d43653092fc654da0989a338",
+  "contextSha256": "81cca64b85a173c28e5ca6db7b185690534de7103573a7ba45e4b2e92cc0686c",
+  "contextFiles": {
+    "artwork": {
+      "name": "artwork-inventory.json",
+      "sha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d"
+    },
+    "storyboardWire": {
+      "name": "storyboard-wire-schema.json",
+      "sha256": "7b9934eb878bd87ca3ae8b8d3da9c4407b0d503832dca044f54c19fc7727dd3c"
+    }
+  },
+  "editorialStyleSha256": "b542f97e26bdbf98eb4b50c447d1f4ca8883e0a759d9dd484fb7a447ddbbf630",
+  "editorialStyleVersion": 1,
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "fileSha256": {
+    "animation-direction.json": "32f800c19738abe0ce3fd2a77f7439164c4a90358b29aeadf57faebf81cd4075",
+    "artwork-selection.json": "c1796e2955c04274e2b79b77d33dd630014eb3b4e52ddd134b6535fdc5c6182c",
+    "narration.md": "613b1e1922e736738da36f4219a8952cdb77a6405029da1988cd4af30ec45157",
+    "research.md": "8a679befbc7bd7010bcfa7a4db73672293c0ddb249b1992d8da63edadf1c859c",
+    "scene-direction.json": "26f7ef9a007d94720e232289a5771084de2ac58b0db2c4f749f7a61fabf34f5d",
+    "storyboard.json": "76f9a3b2cbaa23fcad148230c3eff0381ccde3b3c58c4e5dcce5d84cfee530a7"
+  },
+  "plannedDurationSec": 49,
+  "words": 92,
+  "review": {
+    "candidateCount": 12,
+    "selectedCount": 5,
+    "sampleCount": 48,
+    "method": "React server-rendered current illustrated renderer, SVG rasterization with sharp, synthetic caption clocks; optional rough style omitted, fail-fast roughjs stub never called. Not native Chromium/Remotion or measured media.",
+    "selectedCandidateIds": [
+      "scene-01-c",
+      "scene-02-e",
+      "scene-03-e",
+      "scene-04-c",
+      "scene-05-c"
+    ],
+    "result": "Comparative creative selection for private editable draft only. Prior 24-still six-scene proposal rejected.",
+    "limitations": "Static samples only; no continuous contact, transition, caption safe area, voice, or real-time quality approval. Scene 1 physical NOT_VERIFIED, others SAMPLED_REVIEW_REQUIRED; check discrete appearance transitions and continuous walking. Repeated study intentional for narrative continuity."
+  },
+  "runtime": "Native Studio/Worker runtime not verified by export; live channel and exact import readback required.",
+  "measuredMedia": "NOT_RUN",
+  "editorialApproval": false,
+  "publication": "HOLD",
+  "sourceBlobChecks": [
+    {
+      "path": "packages/video/src/DirectedEditorialV1.tsx",
+      "sha": "edcb9834ea6b0db9c889a523fcfa9e348648f441"
+    },
+    {
+      "path": "packages/video/src/LayeredEditorialArtwork.tsx",
+      "sha": "94a658e443386346c59e8bfb3af7c567dcafb72c"
+    },
+    {
+      "path": "packages/video/src/ComposedEditorialAssets.tsx",
+      "sha": "6ef61b47c57f79571eb73a9161fbcdd6ad395ea1"
+    },
+    {
+      "path": "packages/video/src/PsychologyStorybookV1.tsx",
+      "sha": "e0dd4f4f56e746b69d4c886d677cad21bcbc7d51"
+    },
+    {
+      "path": "packages/video/src/IllustratedCompositionVisualV1.tsx",
+      "sha": "0b7897e25bde002700d06950412c2cebd93532c6"
+    },
+    {
+      "path": "packages/video/src/editorial-shot-v1.ts",
+      "sha": "653cbbf4e37ac6ccbac28a4f85450f0e1dd166aa"
+    },
+    {
+      "path": "packages/video/src/editorial-pose.ts",
+      "sha": "c9d661a497909979b9aaedeb19ee73fda64cc475"
+    },
+    {
+      "path": "packages/video/src/editorial-rig-v1.ts",
+      "sha": "50baa562fb9fae1fa8f580e4dfdab5f3460e16c7"
+    },
+    {
+      "path": "packages/video/src/composed-character-motion.ts",
+      "sha": "a9a4a33ad6fc968de55c7d6133e0c3a3655624be"
+    },
+    {
+      "path": "packages/schemas/src/illustrated-composition.ts",
+      "sha": "45122a33678f532e6d5b2ef641f1ba87bcef1fc5"
+    },
+    {
+      "path": "packages/schemas/src/creator-native-theme.ts",
+      "sha": "ae81ad6f31c3b23f4c7b67644a21ffe73de33722"
+    },
+    {
+      "path": "packages/schemas/src/storyboard.ts",
+      "sha": "a04ba70eb8cc2ea94230a297838cad1bc98dfc9d"
+    },
+    {
+      "path": "packages/schemas/src/illustrated-choreography.ts",
+      "sha": "92fccdca4b50a9a2d0efad5c8c26d04bb130417e"
+    },
+    {
+      "path": "apps/studio/lib/editorial-review-result.ts",
+      "sha": "d684bd06a9c5b980f8f2f41d0ff714c11602a063"
+    }
+  ]
+}

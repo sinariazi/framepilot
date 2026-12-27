@@ -1,0 +1,402 @@
+{
+  "title": "Why You Keep Finishing Things You Hate",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Why You Keep Finishing Things You Hate",
+    "audience": "Adults interested in psychology and human behavior",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 49,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "the-human-paradox-editorial",
+    "instructions": "Original illustrated psychology Short. Private editorial review only. No hosted inference or automatic export.",
+    "visualStyle": "psychology-cartoon-v1",
+    "documentaryVisualPolicy": "authored-native-illustrated-v1"
+  },
+  "reference": {
+    "presetId": "the-human-paradox-editorial",
+    "presetVersion": 1,
+    "sha256": "5796878000d09f395783333429256ebd85728301a97ee998a7649496949eff65"
+  },
+  "channelId": "the-human-paradox",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Why You Keep Finishing Things You Hate",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "the-human-paradox-editorial",
+    "scenes": [
+      {
+        "id": "scene-01",
+        "estimatedDurationSec": 10.1,
+        "narration": "Alex is writing a story he hates. Two hours in, he already knows: he would not read it himself.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The wrong story",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "beat-action",
+              "shot": "writing"
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "beat-action",
+                "objectId": "alex",
+                "phrase": "he would not read it himself",
+                "expression": "sad",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-02",
+        "estimatedDurationSec": 12.3,
+        "narration": "I have already spent two hours, he thinks. So he spends another hour. Outstanding time management. Psychologists call this the sunk cost effect.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The absurd bargain",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "beat-action",
+              "shot": "writing",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [
+                  {
+                    "id": "time",
+                    "kind": "clock",
+                    "x": 610,
+                    "y": 100,
+                    "text": "2:00",
+                    "after": "3:00"
+                  }
+                ],
+                "activity": "writing",
+                "performance": {
+                  "facing": "front",
+                  "posture": "standing",
+                  "camera": "wide"
+                }
+              }
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "beat-action",
+                "objectId": "alex",
+                "phrase": "spends another hour",
+                "expression": "sad",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "sad",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-03",
+        "estimatedDurationSec": 12.8,
+        "narration": "Past effort can influence your next choice. Alex asks, if I had not started, would I start this story today? His answer is no.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "A better question",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "room",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "beat-action",
+              "shot": "thoughts",
+              "compositionPlan": {
+                "environment": "study",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [
+                  {
+                    "id": "question",
+                    "kind": "message",
+                    "x": 500,
+                    "y": 0,
+                    "text": "Start today?",
+                    "after": "No."
+                  }
+                ],
+                "activity": "resting",
+                "performance": {
+                  "facing": "front",
+                  "posture": "standing",
+                  "camera": "wide"
+                }
+              }
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "beat-action",
+                "objectId": "alex",
+                "phrase": "His answer is no",
+                "expression": "determined",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "confused",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-04",
+        "estimatedDurationSec": 8.1,
+        "narration": "He goes outside instead. Continuing can make sense, but the past is gone either way.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "A different afternoon",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "beat-action",
+              "shot": "walk",
+              "compositionPlan": {
+                "environment": "garden",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "walking",
+                "performance": {
+                  "facing": "right",
+                  "posture": "standing",
+                  "camera": "tracking"
+                }
+              }
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "beat-action",
+                "objectId": "alex",
+                "phrase": "He goes outside instead",
+                "expression": "happy",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      },
+      {
+        "id": "scene-05",
+        "estimatedDurationSec": 5.7,
+        "narration": "Do not give a bad decision your next hour for free.",
+        "type": "illustrated-composition",
+        "props": {
+          "version": 1,
+          "packVersion": 1,
+          "title": "The next hour",
+          "layout": "character-story",
+          "storybook": {
+            "version": 1,
+            "setting": "garden",
+            "composition": "solo",
+            "direction": {
+              "version": 1,
+              "heading": "none",
+              "framing": "medium",
+              "editorial": true,
+              "motionStyle": "directed-editorial-v1",
+              "finish": "layered-editorial",
+              "distinctCast": true,
+              "cutActionId": "beat-action",
+              "shot": "walk",
+              "compositionPlan": {
+                "environment": "garden",
+                "lighting": "day",
+                "coordinated": true,
+                "activeActorId": "alex",
+                "cast": [
+                  {
+                    "id": "alex",
+                    "anatomy": "slender",
+                    "glasses": false
+                  }
+                ],
+                "objects": [],
+                "activity": "resting",
+                "performance": {
+                  "facing": "front",
+                  "posture": "standing",
+                  "camera": "medium"
+                }
+              }
+            }
+          },
+          "authoredCharacterActions": {
+            "version": 1,
+            "actions": [
+              {
+                "id": "beat-action",
+                "objectId": "alex",
+                "phrase": "your next hour for free",
+                "expression": "happy",
+                "pose": "neutral"
+              }
+            ]
+          },
+          "objects": [
+            {
+              "id": "alex",
+              "kind": "person",
+              "label": "Alex",
+              "appearance": {
+                "kind": "person",
+                "expression": "neutral",
+                "pose": "neutral"
+              }
+            }
+          ],
+          "relationships": []
+        }
+      }
+    ]
+  },
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1"
+}

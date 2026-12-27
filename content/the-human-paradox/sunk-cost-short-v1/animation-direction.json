@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "scene-01",
+      "selectedCandidateId": "scene-01-c",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "beat-action",
+            "objectId": "alex",
+            "phrase": "he would not read it himself",
+            "expression": "sad",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "beat-action",
+        "shot": "writing"
+      },
+      "intent": "Establish a writer, cut to the notebook insert, then land on a sad reaction at the authored phrase; verify pen contact and cut in measured playback.",
+      "measuredClock": "PENDING"
+    },
+    {
+      "sceneId": "scene-02",
+      "selectedCandidateId": "scene-02-e",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "beat-action",
+            "objectId": "alex",
+            "phrase": "spends another hour",
+            "expression": "sad",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "beat-action",
+        "shot": "writing",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [
+            {
+              "id": "time",
+              "kind": "clock",
+              "x": 610,
+              "y": 100,
+              "text": "2:00",
+              "after": "3:00"
+            }
+          ],
+          "activity": "writing",
+          "performance": {
+            "facing": "front",
+            "posture": "standing",
+            "camera": "wide"
+          }
+        }
+      },
+      "intent": "Keep the writer at the same activity and change the visible clock from 2:00 to 3:00 at the exact phrase; verify writing loop and the clock state.",
+      "measuredClock": "PENDING"
+    },
+    {
+      "sceneId": "scene-03",
+      "selectedCandidateId": "scene-03-e",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "beat-action",
+            "objectId": "alex",
+            "phrase": "His answer is no",
+            "expression": "determined",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "beat-action",
+        "shot": "thoughts",
+        "compositionPlan": {
+          "environment": "study",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [
+            {
+              "id": "question",
+              "kind": "message",
+              "x": 500,
+              "y": 0,
+              "text": "Start today?",
+              "after": "No."
+            }
+          ],
+          "activity": "resting",
+          "performance": {
+            "facing": "front",
+            "posture": "standing",
+            "camera": "wide"
+          }
+        }
+      },
+      "intent": "Use the explicit question bubble and change to No. at the exact answer; verify text does not intersect the actor or captions.",
+      "measuredClock": "PENDING"
+    },
+    {
+      "sceneId": "scene-04",
+      "selectedCandidateId": "scene-04-c",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "beat-action",
+            "objectId": "alex",
+            "phrase": "He goes outside instead",
+            "expression": "happy",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "beat-action",
+        "shot": "walk",
+        "compositionPlan": {
+          "environment": "garden",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "walking",
+          "performance": {
+            "facing": "right",
+            "posture": "standing",
+            "camera": "tracking"
+          }
+        }
+      },
+      "intent": "Cut outside to the garden; use the supported walking/tracking plan and test continuous foot contact and camera movement after measured binding.",
+      "measuredClock": "PENDING"
+    },
+    {
+      "sceneId": "scene-05",
+      "selectedCandidateId": "scene-05-c",
+      "authoredCharacterActions": {
+        "version": 1,
+        "actions": [
+          {
+            "id": "beat-action",
+            "objectId": "alex",
+            "phrase": "your next hour for free",
+            "expression": "happy",
+            "pose": "neutral"
+          }
+        ]
+      },
+      "direction": {
+        "version": 1,
+        "heading": "none",
+        "framing": "medium",
+        "editorial": true,
+        "motionStyle": "directed-editorial-v1",
+        "finish": "layered-editorial",
+        "distinctCast": true,
+        "cutActionId": "beat-action",
+        "shot": "walk",
+        "compositionPlan": {
+          "environment": "garden",
+          "lighting": "day",
+          "coordinated": true,
+          "activeActorId": "alex",
+          "cast": [
+            {
+              "id": "alex",
+              "anatomy": "slender",
+              "glasses": false
+            }
+          ],
+          "objects": [],
+          "activity": "resting",
+          "performance": {
+            "facing": "front",
+            "posture": "standing",
+            "camera": "medium"
+          }
+        }
+      },
+      "intent": "Finish in garden with a relaxed frontal expression change; avoid another walking loop and verify the transition on the measured phrase.",
+      "measuredClock": "PENDING"
+    }
+  ]
+}
