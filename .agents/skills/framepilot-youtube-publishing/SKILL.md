@@ -5,24 +5,17 @@ description: Mandatory chat-delivered YouTube upload and discovery package for e
 
 # FramePilot YouTube publishing package
 
-## Resume from evidence
+## Start from current evidence, not memory
 
-Read AGENTS.md, the Active queue in todo.md and docs/production-handoff.md from the newest verified checkout. If unavailable, consult the continuity skill’s bundled handoff and recover current evidence before mutation. No automatic push, paid inference or publication.
+Read the newest verified `sinariazi/framepilot` main (Mac checkout `~/Projects/framepilot`): AGENTS.md, the top of todo.md, docs/production-handoff.md (sections 1–6), the capability catalog and scoped contracts. Use `framepilot-project-continuity` to recover missing runtime evidence. Global ChatGPT's continuity skill includes a bundled production-handoff fallback; it is a routing guide, not authority to mutate when current repo/live evidence is unavailable. Use exact installed sibling skill names if repository-relative links do not resolve. A cloud checkout, successful test, commit or git pull is not active Mac runtime evidence.
 
-Bind the requested release to the exact channel, revision, export and reviewed artifact hashes. A draft, scheduled sibling, qualification clip or successful master cannot establish approval. Verify full playback, rights and explicit owner release instructions before any upload, scheduling or visibility change. Preserve HOLD on unresolved gates.
+Respect the current active queue. As of the 2026-12-27 suspension, Systems of Tomorrow is active; The Human Paradox and further illustrated animation development stay suspended until actual profit and explicit owner resumption. Do not start a video for an engineering, cleanup, skill or channel-only request. No paid inference, destructive cleanup, automatic approval or publication. Preserve existing source, content, retained media and approved revisions; follow the owner's current push authorization.
 
-
-
-**End-to-end authority:** Read `docs/production-handoff.md` sections 1–6, especially the new operator checklist covering channel bootstrap, exact runtime/context, authoring, preflight, import/fork, measured media, export review, delivery and next-channel transition. Use the current repo contracts, not old conversation memory or historical status paragraphs. The global continuity skill includes a bundled copy at `references/production-handoff.md` if repository access is unavailable; retrieve it by name. When available the latest verified repository copy takes precedence. Do not use any other channel’s style/voice by default.
-## Fresh-conversation recovery
-
-Use `docs/production-handoff.md` for the final evidence and acceptance gates. A draft/silent fixture is not the final cut; reuse the current approved channel and actual narrated export identity. For a successor, refresh existing chat-only packaging against the new measured cut, never duplicate the existing project or upload. Preserve editorial HOLD until the exact export has been reviewed and the owner makes the publication decision. If audio or rights are unverified, state the limitation.
-
-Resolve the canonical repository https://github.com/sinariazi/framepilot (main; owner checkout `~/Projects/framepilot`). Use `framepilot-project-continuity` first when memory or runtime state is missing, and read the actual current AGENTS.md, todo.md, capability catalog and scoped contracts. In a cloud skill, relative repository links below may not resolve; discover the sibling skill by its exact installed name or read `.agents/skills/<name>/SKILL.md` from the repository. Do not assume the cloud checkout is the owner's Mac or that a git pull means deployment. Fresh exported context and verified receipts supersede old chat memory. For ordinary supported videos reuse the deployed engine; do not repeat unrelated qualification, make a topic-specific engine change or grant paid inference.
+Bind metadata and release to the exact channel/project/revision/export hash. A draft, scheduled sibling, qualification clip or successful master does not establish approval. Metadata remains provisional until exact full playback, audio, facts/rights and owner release decision. Preserve HOLD; never upload or reschedule a historical or suspended cut automatically.
 
 ## Production-line reuse
 
-Follow the shared FramePilot production-line contract in AGENTS.md and docs/production-line.md. This chat-only publishing handoff is a standard final stage for every actual video, regardless of channel or creative style. Adapt all metadata from the approved channel identity and actual video, not by altering the production engine, creating channel-specific application code or rerunning the same foundation qualification. No publication or paid usage is authorized by the skill.
+Follow the shared FramePilot production-line contract in AGENTS.md and docs/production-line.md. This chat-only publishing handoff is a standard final stage for every actual video, regardless of channel or creative style. Adapt all metadata from the approved channel identity and actual video, not by altering the production engine, creating channel-specific application code or rerunning the same foundation qualification. No publication or paid usage is authorized by the skill. For Systems of Tomorrow performance review, distinguish actual published analytics and realized revenue/costs from estimates; no claim of profit without the owner's verified figures. Do not use projected profit to reopen a suspended channel.
 
 ## Trigger and boundaries
 

@@ -10,9 +10,11 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 
 Read [AGENTS.md](AGENTS.md), the [active queue](todo.md#active-queue), the [operating procedure](docs/production-handoff.md) and [latest engineering evidence](docs/development-handover.md) in the newest verified checkout. The Mac can be ahead of GitHub. Start with read-only checks. Never infer approval from a commit.
 
-For The Human Paradox, [Why You Keep Finishing Things You Hate](content/the-human-paradox/sunk-cost-short-v1/storyboard.json) is a sealed private writer Short candidate. The owner uploaded a matching 36.400-second portrait file; decode and loudness passed but sampled motion, inset portrait layout and the clock state are not editorially accepted. See the [actual review](docs/development-handover.md#2026-12-27--actual-human-paradox-writer-short-review--hold) and [active queue](todo.md#active-queue). Verify exact native export/manifest and measured media before correction; avoid existing project reimports. Preserve the prior films and Systems of Tomorrow. Publication HOLD.
+**Active priority: Systems of Tomorrow.** Reuse the existing technical production path; read [the channel-specific video package](content/systems-of-tomorrow/video-package.md), its visual standard and the live approved style before authoring. No new engineering cycle for supported videos.
 
-The four [repository skills](.agents/skills) cover continuity, channel style, video authoring and publishing. Run `python3 -B scripts/install-global-skills.py --check` to verify local links. Agents without installed skills can read the corresponding SKILL.md files directly.
+**The Human Paradox is suspended.** Both authored videos and shared illustrated work are preserved under the [suspension checkpoint](docs/human-paradox-suspension.md); publication remains HOLD. Resume only after actual Systems of Tomorrow profit and explicit owner authorization. Development cleanup does not prove historical media are still playable; see [latest handover](docs/development-handover.md).
+
+The four [repository skills](.agents/skills) cover continuity, channel style, video authoring and publishing. On the Mac run `python3 -B scripts/install-global-skills.py` to install missing links, then `--check` to verify them; global ChatGPT skills are synchronized separately. The current repository is authoritative. Agents without installed skills can read the corresponding SKILL.md files directly.
 
 ## Earlier qualification evidence
 
@@ -174,7 +176,3 @@ Shared illustrated production uses the existing Studio/Worker path, explicit rev
 <!-- /framepilot-4e-checkpoint -->
 
 For completed illustrated storyboards, use **New video → Review authored illustrated draft** with creator workflow enabled. Local planning is optional. [Review and import instructions](docs/production-handoff.md).
-
-## Active priority — 2026-12-27
-
-The Human Paradox production and further animation development are suspended until Systems of Tomorrow generates actual profit and the owner explicitly authorizes resumption. This supersedes earlier active milestone instructions for that channel. Preserve all existing capabilities and content. See `docs/human-paradox-suspension.md`. Systems of Tomorrow remains the active priority.

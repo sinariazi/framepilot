@@ -2,6 +2,20 @@
 
 ## Active queue
 
+Updated 2026-12-27 · Systems of Tomorrow · production first · no new engineering milestone
+
+- [x] Preserve shared illustrated source and suspend The Human Paradox: Mac video typecheck/lint and 95 suites / 902 tests passed; commit `d3d9cca5`, both preservation tags retained. The corrected writer Short has sampled caption-safe portrait framing evidence, not full editorial acceptance. See [suspension record](docs/human-paradox-suspension.md).
+- [x] Owner-confirmed local development cleanup completed; 21 test projects purged, five protected histories left in Trash, 32 project records remain at the recorded snapshot. Historical CLI media losses are recorded in [the latest handover](docs/development-handover.md); further cleanup is not an active task.
+- [ ] **Next — resume Systems of Tomorrow on the next owner-requested new video or existing production.** Check actual live channel/style/theme/profile, current source/runtime, project/revision/export inventory, existing publication queue and available media. Read [production handoff](docs/production-handoff.md), [channel-specific video package](content/systems-of-tomorrow/video-package.md) and its visual standard. Avoid duplicates. If the owner has not chosen a topic, offer grounded candidates after checking the actual published/planned roster; do not create a video unasked.
+- [ ] For each requested production, follow the normal external-authoring → owner Script approval → measured Media → Preview/Export → actual audiovisual/rights review → explicit release decision. Reuse verified native technical capabilities and Michael opt-in only where current context supports them; preserve existing technical source, channel settings and videos. No routine engine changes, paid inference, or synthetic requalification.
+- [ ] Track actual published performance and realized revenue/costs when the owner requests review; profit is not inferred from estimated views, scheduled releases or source tests. The Human Paradox stays suspended unless the owner explicitly reopens it after actual profit.
+
+## Archived decisions and backlog
+
+Older headings and checkboxes below preserve historical evidence. Only items above this divider are active. Promote deferred work explicitly when priorities change.
+
+## Historical — Human Paradox production before suspension
+
 Updated 2026-12-27 · The Human Paradox · new Short · publication HOLD
 
 - [x] 5C shared implementation and handoff pushed; Mac isolated Playwright 2/2 and package/review 6/6 passed. The owner applied the 5D corrected long-form draft (editVersion 3) and pushed `7eaa861a`. The old long-form and Systems of Tomorrow remain preserved.
@@ -9,12 +23,8 @@ Updated 2026-12-27 · The Human Paradox · new Short · publication HOLD
 - [x] The fresh Mac context and both canonical file digests matched, including approved channel style and theme. The rejected six-scene book proposal is preserved in Git history at `8564d3e5`; the replacement is a five-scene writer story (92 words, 49 planned seconds, Michael 1×, portrait). ChatGPT selected five from 12 newly sampled compositions: notebook insert and reaction, continued writing with changing clock, decision question, garden tracking, frontal payoff. Current source-rendered SVG stills (48, synthetic captions) inform the selections; native request, exported wire schema and external direction/anchors pass. These are private-draft selections only, not a measured audiovisual qualification. Continuous motion, caption-safe layout, physical contact and discrete appearance transitions still require native review. No source, older video or Systems of Tomorrow changes.
 - [x] Seal the [seven-file authored package](content/the-human-paradox/sunk-cost-short-v1/authoring-receipt.json); validate native request, wire schema, exact selected props and external review without planning. File fingerprints recorded.
 - [x] Actual uploaded writer Short visually matches the new story; 36.400 s, full decode and −16.0 LUFS / −2.0 dBTP. Sampled visuals expose repetitive performance, apparent premature clock state, the 75%-scale portrait inset and weak payoff. Duration is −25.7% vs planned 49 s. [Actual review and limitations](docs/development-handover.md#2026-12-27--actual-human-paradox-writer-short-review--hold). Native live project/revision/export and measured action identity, narration/listening, factual/rights and owner approval remain unverified. Editorial/publication HOLD.
-- [ ] **Next — isolate the actual measured portrait Short:** obtain read-only exact project/revision/export/manifest and scene media/caption evidence. Trace the incomplete clock transition and actual duration; preserve both old films and the sealed seven-file package. Do not import again or approve/publish.
+- [ ] **Deferred — isolate the actual measured portrait Short:** obtain read-only exact project/revision/export/manifest and scene media/caption evidence. Trace the incomplete clock transition and actual duration; preserve both old films and the sealed seven-file package. Do not import again or approve/publish.
 - [ ] Qualify a versioned opt-in caption-safe full-width illustrated portrait layout and stronger native motion candidate gate, retaining historical rendering and every Systems of Tomorrow/technical path. Inspect actual measured state boundaries and native phone-size motion before any further creative production. No global sceneScale change.
-
-## Archived decisions and backlog
-
-Older headings and checkboxes below preserve historical evidence. Only items above this divider are active. Promote deferred work explicitly when priorities change.
 
 ## Historical — P0 — Natural narration (owner directive 2026-12-22)
 
@@ -200,7 +210,3 @@ Preserve the owner-approved visual baseline recorded in `docs/approved-visual-ba
 4E technical checkpoint: PASS. Remaining 4E acceptance: review cleanup inventory and unresolved live integration evidence; preserve existing production behavior. Original content target (draft now imported): Why Smart People Overthink Everything — Even When They Know Better, using the existing seven-file authoring contract, measured media and ordinary Studio export. Publication HOLD.
 
 <!-- /framepilot-4e-checkpoint -->
-
-## Active priority — 2026-12-27
-
-The Human Paradox production and further animation development are suspended until Systems of Tomorrow generates actual profit and the owner explicitly authorizes resumption. This supersedes earlier active milestone instructions for that channel. Preserve all existing capabilities and content. See `docs/human-paradox-suspension.md`. Systems of Tomorrow remains the active priority.

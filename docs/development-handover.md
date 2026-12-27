@@ -1,5 +1,15 @@
 # FramePilot development handover
 
+## 2026-12-27 · Active production handoff after preservation and cleanup
+
+- Owner suspended The Human Paradox and further illustrated animation development until Systems of Tomorrow realizes profit and the owner explicitly authorizes resumption. See [suspension record](human-paradox-suspension.md); historical “Next” paragraphs below are not current instructions.
+- Mac source/test evidence: `d3d9cca512c1260529e67da028bf747a6e59a168` was pushed with `preserved/human-paradox-20261227`; `preserved/systems-of-tomorrow-20261223` retained. Git bundle `~/Desktop/framepilot-preservation-wrMmP0/framepilot.bundle` verified by the operator at cleanup. Bundle preserves Git objects, not local database or video bytes. 902 video tests across 95 suites, video typecheck and lint passed at preservation. This is not a new active-runtime or editorial qualification.
+- Owner-confirmed historical cleanup: 38 legacy deployment backups removed; remaining backups 1.4 GiB at the reported check. Native project purge permanently deleted 21 selected test projects (161.53 MiB reported export cleanup); five protected hosted/modular/brand histories blocked, left in Trash. Total database projects: 32, including those five. Do not bypass these protections or infer project status from counts.
+- Later local file cleanup removed 50 CLI/temp MP4s (187.29 MiB logical size), **including nine historical Systems of Tomorrow queue reference renders** under `data/cli/sot-queues-reference-20261213-191430/narrated-exports/`. Those exact removed paths cannot be relied on for playback or historical AV equivalence. Some remaining standalone CLI manifests may refer to them; references outside the database were not fully audited. No full post-cleanup playback/restore audit was performed. Do not claim all historical video evidence remains available; locate verified retained originals or ask the owner before any recovery. No further deletion planned.
+- Final owner terminal report: free space 57 GiB; `data/cli` 46 MiB, `tmp` 455 MiB, `data/exports` 330 MiB (rounded reported sizes, not a current audit). No new production or publication authorized by cleanup.
+- Next: use [the active queue](../todo.md#active-queue) and [production handoff](production-handoff.md) to create the next owner-requested Systems of Tomorrow video or resume an actual existing project. Do not restart Human Paradox, repeat fixture qualification, change technical source/style, or run new paid inference. Verify existing live state before any import. Skills and documentation changes require no app restart.
+
+
 ## 2026-12-27 · Actual Human Paradox writer Short review — HOLD
 
 Reviewed the owner's uploaded `video (12).mp4`, visually consistent with the new five-scene writer story in `content/the-human-paradox/sunk-cost-short-v1/` (sealed at `00d9d2626083d1f789ded87c3ef0ca4a91fdaaa1`). The uploaded file's SHA-256 is `bd1d4453fac7678c78df13dd112baf307db9e233a6faade92ea97d25a3e687dd`. Exact live project, revision, manifest, selected-prop and export identities have not been independently bound to this file; do not infer them from the matching story.
@@ -230,7 +240,3 @@ actual native rendering, editorial quality and historical AV equality pending.
 Technical regression gate: PASS (typecheck, lint, Vitest and Python tests). Static integration references: present. Prior 4D.7 still-image qualification: five orientations rendered; body perspective and continuous animation remain limited. Prior 4D.6 private export: 3999 frames, 133.3 seconds, artifact hashes and decode passed, mastering -16.09 LUFS / -1.97 dBTP. These are retained qualification results, not a new long-form acceptance. Live creation, durable diagnostics, channel preferences and historical byte-identical reproduction are not certified by this gate. Editorial approval: false. Publication: HOLD. Native Studio and Worker; PostgreSQL only in Docker. No new paid inference. Review 4E evidence before local checkpoint commit.
 
 <!-- /framepilot-4e-checkpoint -->
-
-## Active priority — 2026-12-27
-
-The Human Paradox production and further animation development are suspended until Systems of Tomorrow generates actual profit and the owner explicitly authorizes resumption. This supersedes earlier active milestone instructions for that channel. Preserve all existing capabilities and content. See `docs/human-paradox-suspension.md`. Systems of Tomorrow remains the active priority.

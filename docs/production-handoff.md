@@ -4,46 +4,32 @@
 
 Use the newest verified checkout. Read AGENTS.md and the Active queue in todo.md first. Check `git status -sb`, `git log -3 --oneline` and `git branch -vv` before syncing. Fetch when possible and compare both sides. Never reset local work or push without authorization. If a cloud checkout lacks the Mac checkpoint, obtain the newer checkout or owner-provided snapshot before editing. A healthy API alone cannot identify running code.
 
-### Active Human Paradox direction · 2026-12-27
+### Current operating priority
 
-The sealed five-scene writer Short is `content/the-human-paradox/sunk-cost-short-v1/` at `00d9d262` (92 words, 49 planned seconds). The owner then supplied a matching 36.400-second portrait MP4. [Actual sampled review](development-handover.md#2026-12-27--actual-human-paradox-writer-short-review--hold): full decode and loudness pass; inset portrait frame, repetitive performance, weak payoff, apparent premature clock change and −25.7% duration discrepancy leave editorial HOLD. Exact live project/revision/manifest/export and audio listening are unverified. Do not reimport, change existing approved revisions or alter technical/Systems of Tomorrow paths. Follow the active queue for read-only identity/measurement and the narrowly scoped versioned layout/motion qualification.
+**Current priority (2026-12-27): Systems of Tomorrow only.** The Human Paradox and further illustrated animation development are suspended until Systems of Tomorrow has made actual profit and the owner explicitly authorizes resumption. Preserve the shared capabilities and existing production history; do not generate, reimport, regenerate or publish a suspended-channel video. See [suspension record](human-paradox-suspension.md).
 
-### Historical dated fallback · 2026-12-26
+Read [the latest handover](development-handover.md) for observed preservation and cleanup evidence. Neither Git tags nor a source bundle guarantee that local MP4s, narration, databases or historical CLI checkpoints remain present. Do not retry deleted qualification runs, force protected Trash purges or recreate a missing historical video silently. Confirm actual artifact identity/availability if needed; stop on missing dependencies.
 
-Mac main reached 33553809 locally. The Human Paradox’s “Why Smart People Overthink Everything — Even When They Know Better — Long-form V1” is a private draft. Project `9005c19f-27df-4399-a900-3e4d34e90712`, revision `340e6bae-9de5-4739-b0fa-16838b58df92`. 29 scenes, 732 planned seconds, Michael at 1×. No long-form measurement, export or publication approval recorded. Next was 5D editorial repair of the four-word message in scenes 01 and 06 and research review before approval. Reconcile with newer queue and live state. Never run --create to resume. Preserve the similarly titled five-scene short and separate 11-scene, 133.3-second qualification. Protect `preserved/systems-of-tomorrow-20261223`.
+### Zero-memory start for the active channel
 
-### Read-only identity check
+1. Read the current [active queue](../todo.md#active-queue), [Systems of Tomorrow video-package](../content/systems-of-tomorrow/video-package.md) and its linked visual standard. Older example-specific channel README and archived style proposals are reference evidence, not current runtime truth. Only the exact live approved style, theme, context and wire schema establish current production eligibility.
+2. Before proposing the next video, inspect the existing repository package roster and the channel's actual Studio projects and YouTube published/scheduled roster as available. A checked-in package does not prove a live project, and an export does not prove publication. If the owner has not requested a topic, present relevant grounded candidates, not an unsolicited draft. No work on the suspended channel.
+3. For a requested new video, export current context using step A below with `systems-of-tomorrow`. For an existing video, identify project ID and latest relevant revision first; use the existing read-only API and compare the saved brief, storyboard, style/theme and editVersion. Do not revive a deleted test project. The currently approved voice/profile must be checked; Michael (English 1×) is the intended opt-in for new ordinary authored technical videos, not a reason to alter historical narration.
+4. Proceed at the first missing gate using sections 1–6. Keep preparation local and bounded, external authoring complete, and existing technical rendering unchanged. No Studio/Worker restart for docs/skills or content-only changes while runtime support is verified.
 
-From the Mac repository root with native Studio running, check the six authored files against the seventh file (receipt) and compare the stored revision. This issues one local GET and never submits a job.
+Read-only source/context command shapes (execute on the Mac; do not assume the cloud can access it):
 
 ```bash
-python3 -B - <<'PYTHON'
-import hashlib, json, runpy
-from pathlib import Path
-root = Path("content/the-human-paradox/overthinking-longform-v1")
-read = lambda name: json.loads((root / name).read_text())
-receipt = read("authoring-receipt.json")
-files = receipt["fileSha256"]
-if len(files) != 6 or any(hashlib.sha256((root / f).read_bytes()).hexdigest() != h for f, h in files.items()):
-    raise SystemExit("Package changed. Reconcile with Git before continuing.")
-request = read("storyboard.json")
-api = runpy.run_path("scripts/import-authored-storyboard.py")["api"]
-state = api("revisions/" + receipt["revisionId"])
-rev = state["revision"]
-print(rev["projectId"], rev["id"], rev["status"])
-for key in ("editVersion", "narrationSettings", "authoredPacingProfileId", "generation", "media", "render", "manifestId", "exportId"):
-    print(key, state.get(key))
-if not (rev["projectId"] == receipt["projectId"] and rev["id"] == receipt["revisionId"]
-        and state["authoredStoryboard"] is True and rev["brief"] == request["brief"]
-        and rev["storyboard"] == request["authoredStoryboard"]
-        and state["authoredPacingProfileId"] == receipt["authoredPacingProfileId"]
-        and state["narrationSettings"] == {"voiceId": "am_michael", "speed": 1}):
-    raise SystemExit("Identity or content differs. Stop and reconcile.")
-print("Matching stored revision. Verify latest revision in Studio before any edit.")
-PYTHON
+cd ~/Projects/framepilot
+git status -sb
+git log -3 --oneline
+git branch -vv
+git ls-files 'content/systems-of-tomorrow/*/storyboard.json'
+curl -fsS http://127.0.0.1:3000/api/health
+FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 pnpm --filter @framepilot/storage channel:authoring export systems-of-tomorrow
 ```
 
-Open the matching project in Studio and verify latest revision, editVersion, draft status and absence of jobs before editing. If unavailable, changed, approved or already processed, inspect the latest revision and evidence first. Never overwrite approved history. Use the normal revision workflow when a new revision is needed. Update todo.md and docs/development-handover.md after each gate. Keep bundled guidance aligned when procedures change.
+Use the actual returned context directory; send only context.json, artwork-inventory.json and storyboard-wire-schema.json if an agent cannot access the Mac. Reuse exact fresh files if already supplied. A CLI environment flag and healthy API do not prove active feature flags or renderer identity. If Studio is unavailable, follow section B; do not start a parallel production pair.
 
 This is the operational decision map for all agents and all channels, including standalone productions, Shorts and long-form. It is not a new workflow or a claim that every visual family is editorially approved. The current capability catalog and scoped contracts determine what can be executed. The sole active engineering queue is `todo.md`; exact qualification and actual review evidence live in the relevant scoped documents and retained local receipts. Do not copy changing commit IDs or approval statuses into skills.
 
@@ -74,13 +60,14 @@ Ask for only missing live information. A command printed in chat is not its exec
 | Actual export available | framepilot-video-authoring + framepilot-youtube-publishing | Review actual audio, visuals, timing, facts and rights. Update exact review record and provisional chat-only upload package. |
 | Publication-ready recommendation | framepilot-youtube-publishing | Deliver final text/metadata and settings; owner decides publication. |
 
-The default externally authored workflow does not ask Ollama to rewrite creative choices or regenerate the storyboard. Automatic Fast/Manual generation remains a separate supported user choice; no hidden fallback. Longer videos use the supported canonical section/assembly and mastering contracts, not an improvised second engine.
+The default externally authored workflow assigns **all creative decisions and candidate selection to the authoring agent**, not Ollama/Gemma or the owner. Complete direction bypasses local semantic planning; the explicit local planning action is optional only for an owner-requested incomplete eligible direction. The worker still owns measured media and deterministic rendering. Automatic Fast/Manual generation remains a separate supported user choice; no hidden fallback. Longer videos use the supported canonical section/assembly and mastering contracts, not an improvised second engine.
 
 ## 3. Design quality before rendering
 
 - Begin with an original visible subject matching the hook, a causal story, a worked example with honest evidence, and a final outcome resolving the hook. Every scene must earn its duration.
 - Select original, exact role-eligible artwork from the fresh inventory; never fabricate asset IDs, copy a reference or infer semantic state from artwork. Use the most relevant compatible family, not generic stock symbols.
 - Match treatments to meaning: routed/guided flow for transport and arrival; layered/persistent/adaptive connected mechanism for state, blocking and continuity; unit stack/chart/comparison for evidence; readable statements and inert code for definitions and implementation; integrated diagram plus code when mutually explanatory. Foreground framing is an explicit opt-in on compatible guided flow and integrated instructional contracts, not a universal camera. See docs/foreground-composition.md, docs/connected-mechanism.md and the current wire schema.
+- For each scene, consider at least two genuinely different eligible visual candidates when a meaningful alternative exists; reject unsupported/artifact-prone candidates, record alternatives, selected candidate ID, selection rationale and expected visual evidence in the existing scene/artwork/animation sidecars and receipt (follow actual schemas). Agent chooses the complete candidate set and winner; do not ask the owner or local model to decide routine creative details. Simple necessary holds can record why a second treatment adds no value. Where feasible inspect source/native preview samples of the selected treatment before expensive jobs; distinguish candidate stills from measured motion and full export.
 - Art-direct in executable scene data: subject hierarchy, native layout, protected paths, distinct causal beats, stable actor IDs, meaningful movement, matched phrase anchors, readable code/labels, sufficient complete-code reading time, caption space and final payoff. Never invent measured timings or arbitrary coordinates. Keep adjacent continuous actor identity, actual state and layout.
 - Use seven files: research.md, narration.md, scene-direction.json, artwork-selection.json, animation-direction.json, storyboard.json, authoring-receipt.json. Storyboard and persisted approved revision control rendering; reconcile all sidecars after edits. Record exact style/theme, source, inventory/wire digests, payload hashes, plan and validation limits. Publishing text stays in chat.
 - The canonical worker owns Kokoro speech, Whisper alignment and reconciliation, measured phase choreography, final manifest, layout, preview, export and standard/modular mastering. Use actual measured output for timing and conclusions. For Systems of Tomorrow, the owner-selected narrator for new ordinary authored English videos is Kokoro Michael (`am_michael`, 1.0×), using explicit `authoredPacingProfileId: "kokoro-am-michael-en-us-1.0-authored-v1"` and verified opt-in. The native adapter/API integration has passed and a real Short has been measured; read docs/narration-quality.md for exact evidence and limitations. Do not assume the saved channel default has changed, reuse Sarah's calibration, or extend Michael to legacy brand/automatic generation. Other channels select their own voice. Preserve prior approved revisions, audit voice/profile identity on the saved revision, and listen to the actual mastered export before publication.
@@ -142,7 +129,7 @@ Respect the host readiness result, disk/memory/swap and one-heavy-job limit. A d
 # Studio terminal
 cd ~/Projects/framepilot
 FRAMEPILOT_ENABLE_CREATOR_WORKFLOW=1 \
-FRAMEPILOT_ENABLE_EDITORIAL_PLANNING=1 \
+FRAMEPILOT_ENABLE_EDITORIAL_PLANNING=0 \
 FRAMEPILOT_ENABLE_CALIBRATED_PACING=1 \
 FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 \
 FRAMEPILOT_ENABLE_HOSTED_GENERATION=0 \
@@ -154,7 +141,7 @@ caffeinate -i pnpm dev
 # Worker terminal
 cd ~/Projects/framepilot
 FRAMEPILOT_ENABLE_CREATOR_WORKFLOW=1 \
-FRAMEPILOT_ENABLE_EDITORIAL_PLANNING=1 \
+FRAMEPILOT_ENABLE_EDITORIAL_PLANNING=0 \
 FRAMEPILOT_ENABLE_CALIBRATED_PACING=1 \
 FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 \
 FRAMEPILOT_ENABLE_HOSTED_GENERATION=0 \
@@ -165,7 +152,7 @@ REMOTION_BROWSER_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Goog
 KOKORO_PYTHON_PATH="$PWD/models/kokoro/.venv/bin/python" \
 caffeinate -i pnpm dev:worker
 ```
-Verify readiness, exact source and feature flags; clean context export with the same opt-in when applicable: `FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 pnpm --filter @framepilot/storage channel:authoring export CHANNEL_ID`. A CLI flag alone does not establish active Studio/Worker parity. No paid/hosted generation or recovery.
+Verify readiness, exact source and feature flags; clean context export with the same opt-in when applicable: `FRAMEPILOT_ENABLE_MICHAEL_NARRATION=1 pnpm --filter @framepilot/storage channel:authoring export CHANNEL_ID`. A CLI flag alone does not establish active Studio/Worker parity. No paid/hosted generation or recovery. Leave optional editorial planning disabled for complete externally authored boards; enable it only for an explicit owner-requested eligible incomplete-direction task. Do not enable a flag unverified in the current source.
 
 ### C. Author and seal the seven-file package
 
@@ -194,14 +181,14 @@ Additionally assert requested duration sum, exact selected profile, voice bindin
 - For a successor API operation, read `GET /api/v1/revisions/{id}`; envelope carries sourceRevisionId/editVersion/narrationSettings/authoredPacingProfileId, nested revision carries id/projectId/status/brief/storyboard (inspect actual schema/response; never guess). Use canonical `POST /api/v1/revisions/{parent}/fork` and `PATCH /api/v1/revisions/{draft}` with expectedVersion and storyboard. Check exact saved board, intended parent/project, draft state and voice/profile. Do not fork repeatedly on an assertion failure; inspect what already persisted.
 - In ordinary Studio the owner reviews Script, checks narration/visual properties/facts, approves saved version; then clicks Media preparation. Kokoro synthesizes, Whisper aligns/reconciles; worker freezes measured timeline/manifest and measured phrase choreography. Verify selected voice and actual audio/cues and measured duration. On HOLD compare approved narration to raw captions and listen to saved scene audio. For equivalent written/spoken multiplier (hundredfold/100-fold) use qualified shared normalization; wrong magnitude/units/negation or insufficient alignment remains HOLD. Preserve raw evidence, retry same revision with valid checkpoints after a shared fix; fork only when script/creative data changes. Never bypass or auto-approve.
 - Preview actual measured timeline, then normal Export. Render progress reports measured supervised progress, not invented percentages; if stuck inspect actual worker logs, job status/phase, failure, resource pressure and source identity before retrying. Do not rerun an already completed job or kill active processes. Reuse normal standard/modular render/mastering; no separate video engine or manually concatenating sections outside canonical contract. Long-form actual render capability, disk/memory and editorial acceptance still need evidence for that cut.
-- Review exact downloaded final MP4: `python3 -B scripts/review-authored-export.py "/actual/path/video.mp4"`. It probes H.264/AAC, resolution, decode, duration, SHA-256 and one-per-second phone-width frames; it is not editorial approval. Watch the entire clip and listen to actual audio. Inspect opening, scene boundaries, motion start/mid/end, response/actor visibility, code/graph hierarchy, captions, sound, silence/pauses, factual relevance, rights, final payoff. Compare actual manifest against approved script and output orientation. If any element fails, route via section 5, preserve original, only correct affected shared boundary or data successor. Reuse actual reviewed evidence for unchanged cut, never approve a different hash based on prior fixtures.
+- Before declaring success, confirm registered artifact identity/manifest and that the file actually exists (including after historical cleanup). Review exact downloaded final MP4: `python3 -B scripts/review-authored-export.py "/actual/path/video.mp4"`. It probes H.264/AAC, resolution, decode, duration, SHA-256 and one-per-second phone-width frames; it is not editorial approval. Watch the entire clip and listen to actual audio. Inspect opening, scene boundaries, motion start/mid/end, response/actor visibility, code/graph hierarchy, captions, sound, silence/pauses, factual relevance, rights, final payoff. Compare actual manifest against approved script and output orientation. If any element fails, route via section 5, preserve original, only correct affected shared boundary or data successor. Reuse actual reviewed evidence for unchanged cut, never approve a different hash based on prior fixtures.
 - Record exact source/runtime, channel/project/revision, export hash, actual duration/resolution, reviewed scope, audio/caption/factual/rights status, any timecoded defect, and owner decision. No false promise of perfection or guarantee of future retention. After a successful render, return actual evidence and the next required owner action; do not requalify unchanged engine or repeat every test on each video.
 
 ### E. Delivery, scheduling and next channel
 
 Use the publishing skill for every requested video. In chat deliver truthful title and alternatives, description, relevant keywords/tags/hashtags, pinned question/comment, playlist, upload settings and proposed scheduling (timezone explicit, actual existing queue checked). Chapter timestamps only from actual measured cut; no fabricated metrics or claims. Draft packaging is provisional. No thumbnails or eighth production file. Publication/scheduling requires explicit owner authorization and the exact reviewed cut/metadata/settings; verify actual scheduled or published state, not just an API submission. Review actual analytics at comparable time windows (engaged views, retention/first seconds, swiped away, comments and subscribers where available); treat small sample comparison as a hypothesis. Carry durable channel-specific findings into the style/video-package conventions only when justified, without rewriting historical approvals.
 
-For the next channel, read these same four skills, the current repo and fresh channel bootstrap; decide the channel's own identity/voice and capability fit. Do not assume a prior technical video acceptance proves another genre is supported. Preserve previous content/media, use the same runtime and review gates, and continue at the first missing gate. Do not require old chat, stored memory, or recurring engineering batches for supported content.
+For a future owner-authorized channel, read these same four skills, the current repo and fresh channel bootstrap; decide the channel's own identity/voice and capability fit. Do not assume a prior technical video acceptance proves another genre is supported. Preserve previous content/media, use the same runtime and review gates, and continue at the first missing gate. Do not require old chat, stored memory, or recurring engineering batches for supported content.
 
 ### Supplied illustrated directions in Studio
 

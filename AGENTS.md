@@ -2,6 +2,10 @@
 
 Read [the capability catalog](docs/capability-catalog.md) and [todo.md](todo.md) first; the catalog is the current feature inventory and todo is the sole active delivery queue. Identify the existing capability, canonical source and tested scope before implementing. Update the same catalog entry when a feature or qualification changes. [README.md](README.md) describes the canonical architecture. [Frozen creator foundation](docs/frozen-creator-foundation.md) defines immutable checkpoints and evidence. Work directly on main only. Do not treat old logs as new tasks.
 
+## Current priority
+
+Systems of Tomorrow is the sole active channel production priority. The Human Paradox and additional illustrated animation development are suspended until actual Systems of Tomorrow profit and explicit owner authorization. Follow the top of [todo.md](todo.md) and [the suspension record](docs/human-paradox-suspension.md), not historical pending checkboxes. Keep existing technical/illustrated capabilities, style, authored packages and retained media unchanged for ordinary new technical videos. Read-only evidence recovery is allowed; do not restart suspended production or remove more historical files.
+
 ## Fresh conversation / continuity
 
 Use [FramePilot project continuity](.agents/skills/framepilot-project-continuity/SKILL.md) when resuming from a new chat, reviewing status or logs, maintaining storage, implementing or deploying a shared feature. Recover current state from repository contracts, exact Mac evidence and the active roadmap, not old chat memory. Invoke the other three named skills for channel/style, video authoring and YouTube packaging as appropriate. Global ChatGPT skills and local Codex links are distinct; keep all four aligned with these source manifests.
@@ -159,7 +163,3 @@ completed checks, pending work and deployment status at handoff.
 Preserve legacy renderer dispatch and existing authored revisions. Do not delete qualification fixtures, CLI tools or older renderers merely because they are not used by the newest channel. Require reference and reproducibility evidence before removal. No automatic publication.
 
 <!-- /framepilot-4e-checkpoint -->
-
-## Active priority — 2026-12-27
-
-The Human Paradox production and further animation development are suspended until Systems of Tomorrow generates actual profit and the owner explicitly authorizes resumption. This supersedes earlier active milestone instructions for that channel. Preserve all existing capabilities and content. See `docs/human-paradox-suspension.md`. Systems of Tomorrow remains the active priority.

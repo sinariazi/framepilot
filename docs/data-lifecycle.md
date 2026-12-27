@@ -1,5 +1,7 @@
 # Local data lifecycle and privacy
 
+> **Post-cleanup safety:** local CLI/temp MP4 deletion on 2026-12-27 removed historical reference renders despite absent database references. Do not repeat this heuristic. Require ownership and reference coverage across the database, filesystem manifests, CLI receipts, channel evidence and backups before any deletion; preserve anything ambiguous or still required for reproducibility. Git source preservation is not a media backup. See [the recorded outcome](development-handover.md#2026-12-27--active-production-handoff-after-preservation-and-cleanup).
+
 FramePilot is a single-user local workstation application. Local storage is not encrypted by FramePilot; use OS disk encryption, restricted local account access and private backups. The configured local roots and operator are trusted. Do not expose Studio or the database to a network. Local origin checks are not authentication.
 
 ## Persistent data inventory

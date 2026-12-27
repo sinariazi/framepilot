@@ -5,20 +5,13 @@ description: Create or revise a persistent, original channel style bible from sa
 
 # FramePilot channel style consultant
 
-## Resume from evidence
+## Start from current evidence, not memory
 
-Read AGENTS.md, the Active queue in todo.md and docs/production-handoff.md from the newest verified checkout. If unavailable, consult the continuity skill’s bundled handoff and recover current evidence before mutation. No automatic push, paid inference or publication.
+Read the newest verified `sinariazi/framepilot` main (Mac checkout `~/Projects/framepilot`): AGENTS.md, the top of todo.md, docs/production-handoff.md (sections 1–6), the capability catalog and scoped contracts. Use `framepilot-project-continuity` to recover missing runtime evidence. Global ChatGPT's continuity skill includes a bundled production-handoff fallback; it is a routing guide, not authority to mutate when current repo/live evidence is unavailable. Use exact installed sibling skill names if repository-relative links do not resolve. A cloud checkout, successful test, commit or git pull is not active Mac runtime evidence.
 
-For an existing channel, read its live approved style version, theme digest, voice preference and authored package before proposing changes. Reuse matching settings. Keep creative direction channel-specific and execution shared. Style approval does not approve any draft, measured export or publication.
+Respect the current active queue. As of the 2026-12-27 suspension, Systems of Tomorrow is active; The Human Paradox and further illustrated animation development stay suspended until actual profit and explicit owner resumption. Do not start a video for an engineering, cleanup, skill or channel-only request. No paid inference, destructive cleanup, automatic approval or publication. Preserve existing source, content, retained media and approved revisions; follow the owner's current push authorization.
 
-
-
-**End-to-end authority:** Read `docs/production-handoff.md` sections 1–6, especially the new operator checklist covering channel bootstrap, exact runtime/context, authoring, preflight, import/fork, measured media, export review, delivery and next-channel transition. Use the current repo contracts, not old conversation memory or historical status paragraphs. The global continuity skill includes a bundled copy at `references/production-handoff.md` if repository access is unavailable; retrieve it by name. When available the latest verified repository copy takes precedence. Do not use any other channel’s style/voice by default.
-## Fresh-conversation recovery
-
-Read `docs/production-handoff.md` for the shared no-memory workflow. Reuse the current approved style and already received exact fresh three-file context if still applicable; do not ask for it twice. Channel style is original creative direction, not a promise of executable capabilities. For a runtime/schema/style/asset-roster change, refresh and reconcile only the affected evidence before selecting treatments. Never revise style merely because a single scene needs a creative correction.
-
-Resolve the canonical repository https://github.com/sinariazi/framepilot (main; owner checkout `~/Projects/framepilot`). Use `framepilot-project-continuity` first when memory or runtime state is missing, and read the actual current AGENTS.md, todo.md, capability catalog and scoped contracts. In a cloud skill, relative repository links below may not resolve; discover the sibling skill by its exact installed name or read `.agents/skills/<name>/SKILL.md` from the repository. Do not assume the cloud checkout is the owner's Mac or that a git pull means deployment. Fresh exported context and verified receipts supersede old chat memory. For ordinary supported videos reuse the deployed engine; do not repeat unrelated qualification, make a topic-specific engine change or grant paid inference.
+For an existing channel, reuse exact live approved style version, theme digest, voice preference and eligible inventory. Refresh only changed context; never revise approved style because one shot needs correction. Style is creative direction, not runtime availability or film/publication approval. Preserve channel identity; do not transfer technical style or voice to a human narrative channel.
 
 ## Shared production line — mandatory reuse
 
