@@ -79,7 +79,7 @@ Channels group projects and reference one or more exact versioned themes. Standa
 
 A separately authored technical documentary can be supplied as an explicit native creation package (source implemented, local qualification pending). See [Systems of Tomorrow authored edition](content/systems-of-tomorrow/README.md). It starts as an ordinary review draft without a fabricated generation job or automatic approval and uses the same media/render workflow. The original automated benchmark remains unchanged.
 
-Technical explainers use the shared artwork and execution/continuity direction; new authored technical videos prefer the corrected composed artwork policy after qualification, with legacy designs retained only for existing videos. Publishing handoff is text-only; no routine thumbnail generation. Psychology uses a separate opt-in original illustrated style; current storybook output is not editorially accepted. No AI-generated final artwork or unapproved third-party assets.
+Technical explainers use the shared artwork and execution/continuity direction; new authored technical videos prefer the corrected composed artwork policy after qualification, with legacy designs retained only for existing videos. Publishing handoff includes copy-ready text and a personalized thumbnail for every new video. Psychology uses a separate opt-in original illustrated style; current storybook output is not editorially accepted. No AI-generated final artwork or unapproved third-party assets.
 
 ### Video retention (source-staged)
 
@@ -176,3 +176,5 @@ Shared illustrated production uses the existing Studio/Worker path, explicit rev
 <!-- /framepilot-4e-checkpoint -->
 
 For completed illustrated storyboards, use **New video → Review authored illustrated draft** with creator workflow enabled. Local planning is optional. [Review and import instructions](docs/production-handoff.md).
+
+Personalized thumbnails: follow the mandatory owner-photo thumbnail policy in `framepilot-youtube-publishing` for every new landscape or portrait video. Ask for a reference photo if unavailable; deliver the rendered image outside the seven-file production package.
