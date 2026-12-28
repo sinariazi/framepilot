@@ -1,0 +1,552 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "hot-01",
+      "selectedCandidateId": "hot-01-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "shard-a",
+            "phrase": "split a database into three shards"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "shard-c",
+            "phrase": "third is overloaded"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative request distribution",
+        "phases": [
+          {
+            "phrase": "split a database into three shards",
+            "summary": "Three destinations",
+            "note": "Equal shard capacity assumed.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Incoming requests",
+                "tone": "neutral",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "requests",
+                "rows": [
+                  {
+                    "label": "Shard A",
+                    "count": 0,
+                    "tone": "neutral"
+                  },
+                  {
+                    "label": "Shard B",
+                    "count": 0,
+                    "tone": "neutral"
+                  },
+                  {
+                    "label": "Shard C",
+                    "count": 0,
+                    "tone": "neutral"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "third is overloaded",
+            "summary": "Uneven demand",
+            "note": "Illustrative traffic, not measured.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Incoming requests",
+                "tone": "neutral",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "requests",
+                "rows": [
+                  {
+                    "label": "Shard A",
+                    "count": 1,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Shard B",
+                    "count": 1,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Shard C",
+                    "count": 8,
+                    "tone": "failure"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        "split a database into three shards",
+        "third is overloaded"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Uneven demand"
+    },
+    {
+      "sceneId": "hot-02",
+      "selectedCandidateId": "hot-02-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "router",
+            "phrase": "partitions orders by seller"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "shard-c",
+            "phrase": "routed to the same shard"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "router",
+          "shard-c"
+        ],
+        "intro": "One seller key routes to one destination",
+        "actors": [
+          {
+            "nodeId": "router",
+            "role": "Partition router",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "shard-c",
+            "role": "Shard C",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "r1",
+            "label": "A1",
+            "nodeId": "router",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "r2",
+            "label": "A2",
+            "nodeId": "router",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "partitions orders by seller",
+            "summary": "Seller key",
+            "note": "First order routed to the assigned shard.",
+            "type": "transfer",
+            "from": "router",
+            "to": "shard-c",
+            "tokenIds": [
+              "r1"
+            ]
+          },
+          {
+            "phrase": "routed to the same shard",
+            "summary": "Same destination",
+            "note": "Second order for the same seller.",
+            "type": "transfer",
+            "from": "router",
+            "to": "shard-c",
+            "tokenIds": [
+              "r2"
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        "partitions orders by seller",
+        "routed to the same shard"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Same destination"
+    },
+    {
+      "sceneId": "hot-03",
+      "selectedCandidateId": "hot-03-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "router",
+            "phrase": "Other sellers still send a few orders"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "shard-c",
+            "phrase": "Its orders reach the same shard"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "shard-b",
+            "phrase": "spare capacity"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "router",
+          "shard-a",
+          "shard-b",
+          "shard-c"
+        ],
+        "intro": "Demand concentrates by key",
+        "actors": [
+          {
+            "nodeId": "router",
+            "role": "Partition router",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "shard-a",
+            "role": "Shard A",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "shard-b",
+            "role": "Shard B",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "shard-c",
+            "role": "Shard C",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "a",
+            "label": "A",
+            "nodeId": "router",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "b",
+            "label": "B",
+            "nodeId": "router",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "c",
+            "label": "C1",
+            "nodeId": "router",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "d",
+            "label": "C2",
+            "nodeId": "router",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "e",
+            "label": "C3",
+            "nodeId": "router",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "type": "parallel",
+            "phrase": "Other sellers still send a few orders",
+            "summary": "Other traffic remains light",
+            "note": "Illustrative requests to other shards.",
+            "transfers": [
+              {
+                "from": "router",
+                "to": "shard-a",
+                "tokenIds": [
+                  "a"
+                ]
+              },
+              {
+                "from": "router",
+                "to": "shard-b",
+                "tokenIds": [
+                  "b"
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Its orders reach the same shard",
+            "summary": "Popular seller traffic",
+            "note": "Same seller requests remain together.",
+            "type": "transfer",
+            "from": "router",
+            "to": "shard-c",
+            "tokenIds": [
+              "c",
+              "d",
+              "e"
+            ]
+          },
+          {
+            "phrase": "spare capacity",
+            "summary": "Stranded capacity",
+            "note": "Other shards cannot process this key automatically.",
+            "type": "hold"
+          }
+        ]
+      },
+      "anchors": [
+        "Other sellers still send a few orders",
+        "Its orders reach the same shard",
+        "spare capacity"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Stranded capacity"
+    },
+    {
+      "sceneId": "hot-04",
+      "selectedCandidateId": "hot-04-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "shard-c",
+            "phrase": "This is a hot shard"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "shard-c",
+            "phrase": "Inspect traffic distribution"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "Unequal demand, equal capacity",
+        "steps": [
+          {
+            "label": "Hot key",
+            "phrase": "This is a hot shard",
+            "summary": "One shard saturated",
+            "note": "Saturation is illustrative."
+          },
+          {
+            "label": "Inspect",
+            "phrase": "Inspect traffic distribution",
+            "summary": "Measure per shard",
+            "note": "Look for concentrated request demand."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "router",
+            "cells": [
+              {
+                "text": "Key routing",
+                "tone": "neutral"
+              },
+              {
+                "text": "Per-key demand",
+                "tone": "accent"
+              }
+            ]
+          },
+          {
+            "nodeId": "shard-b",
+            "cells": [
+              {
+                "text": "Light traffic",
+                "tone": "neutral"
+              },
+              {
+                "text": "Spare capacity",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "shard-c",
+            "cells": [
+              {
+                "text": "Heavy traffic",
+                "tone": "failure"
+              },
+              {
+                "text": "Hot seller key",
+                "tone": "failure"
+              }
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        "This is a hot shard",
+        "Inspect traffic distribution"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Measure per shard"
+    },
+    {
+      "sceneId": "hot-05",
+      "selectedCandidateId": "hot-05-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "shard-a",
+            "phrase": "spread independent orders"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "shard-c",
+            "phrase": "explicit splitting"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "shard-b",
+            "phrase": "actual workload is distributed"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative distribution after key redesign",
+        "phases": [
+          {
+            "phrase": "spread independent orders",
+            "summary": "Less concentrated",
+            "note": "Example only; not guaranteed balanced.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Example requests",
+                "tone": "neutral",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "requests",
+                "rows": [
+                  {
+                    "label": "Shard A",
+                    "count": 4,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Shard B",
+                    "count": 3,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Shard C",
+                    "count": 3,
+                    "tone": "accent"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "explicit splitting",
+            "summary": "Trade-off",
+            "note": "Splitting a single logical key can complicate queries.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Example requests",
+                "tone": "neutral",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "requests",
+                "rows": [
+                  {
+                    "label": "Shard A",
+                    "count": 3,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Shard B",
+                    "count": 3,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "Shard C",
+                    "count": 4,
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "actual workload is distributed",
+            "summary": "Balanced demand",
+            "note": "Measure distribution after redesign.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Example requests",
+                "tone": "neutral",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "requests",
+                "rows": [
+                  {
+                    "label": "Shard A",
+                    "count": 4,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Shard B",
+                    "count": 3,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Shard C",
+                    "count": 3,
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        "spread independent orders",
+        "explicit splitting",
+        "actual workload is distributed"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Balanced demand"
+    }
+  ]
+}

@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "lag-01",
+      "selectedCandidateId": "lag-01-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "primary",
+            "phrase": "your new name is saved"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "client",
+            "phrase": "the old name comes back"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "One profile, two reads",
+        "steps": [
+          {
+            "label": "Save",
+            "phrase": "your new name is saved",
+            "summary": "Save confirmed",
+            "note": "Primary has the update."
+          },
+          {
+            "label": "Refresh",
+            "phrase": "the old name comes back",
+            "summary": "Old value returns",
+            "note": "Replica still has the old record."
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "client",
+            "cells": [
+              {
+                "text": "New name",
+                "tone": "success"
+              },
+              {
+                "text": "Old name",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "primary",
+            "cells": [
+              {
+                "text": "New name",
+                "tone": "success"
+              },
+              {
+                "text": "New name",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "replica",
+            "cells": [
+              {
+                "text": "Old name",
+                "tone": "pending"
+              },
+              {
+                "text": "Old name",
+                "tone": "pending"
+              }
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        "your new name is saved",
+        "the old name comes back"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Old value returns"
+    },
+    {
+      "sceneId": "lag-02",
+      "selectedCandidateId": "lag-02-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "primary",
+            "phrase": "sends your change"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "client",
+            "phrase": "confirms success"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "replica",
+            "phrase": "still has the previous value"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "client",
+          "primary",
+          "replica"
+        ],
+        "intro": "Write and acknowledgement",
+        "actors": [
+          {
+            "nodeId": "client",
+            "role": "Profile screen",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "primary",
+            "role": "Primary",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "replica",
+            "role": "Read replica",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "write",
+            "label": "NEW",
+            "nodeId": "client",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "ack",
+            "label": "OK",
+            "nodeId": "primary",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "sends your change",
+            "summary": "Write arrives",
+            "note": "Send new name to the primary.",
+            "type": "transfer",
+            "from": "client",
+            "to": "primary",
+            "tokenIds": [
+              "write"
+            ]
+          },
+          {
+            "phrase": "confirms success",
+            "summary": "Commit acknowledged",
+            "note": "Success returned after primary commit.",
+            "type": "transfer",
+            "from": "primary",
+            "to": "client",
+            "tokenIds": [
+              "ack"
+            ]
+          },
+          {
+            "phrase": "still has the previous value",
+            "summary": "Replica unchanged",
+            "note": "An asynchronous copy has not caught up.",
+            "type": "hold"
+          }
+        ]
+      },
+      "anchors": [
+        "sends your change",
+        "confirms success",
+        "still has the previous value"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Replica unchanged"
+    },
+    {
+      "sceneId": "lag-03",
+      "selectedCandidateId": "lag-03-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "primary",
+            "phrase": "acknowledge a write"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "replica",
+            "phrase": "returns an older version"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Illustrative profile record",
+        "phases": [
+          {
+            "phrase": "acknowledge a write",
+            "summary": "Write committed",
+            "note": "Replica has not applied the change yet.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "After commit",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Copy",
+                  "Name"
+                ],
+                "rows": [
+                  [
+                    "Primary",
+                    "New name"
+                  ],
+                  [
+                    "Replica",
+                    "Old name"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "returns an older version",
+            "summary": "Stale read",
+            "note": "Read replica returns its visible value.",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Replica read",
+                "tone": "pending",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Copy",
+                  "Name"
+                ],
+                "rows": [
+                  [
+                    "Primary",
+                    "New name"
+                  ],
+                  [
+                    "Replica",
+                    "Old name"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        "acknowledge a write",
+        "returns an older version"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Stale read"
+    },
+    {
+      "sceneId": "lag-04",
+      "selectedCandidateId": "lag-04-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "primary",
+            "phrase": "When the replica"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "replica",
+            "phrase": "finally applies the change"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "replica",
+            "phrase": "called replication lag"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "primary",
+          "replica"
+        ],
+        "intro": "Replication is separate from the write acknowledgement",
+        "actors": [
+          {
+            "nodeId": "primary",
+            "role": "Primary",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "replica",
+            "role": "Read replica",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "update",
+            "label": "NEW",
+            "nodeId": "primary"
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "When the replica",
+            "summary": "Replay pending",
+            "note": "Update available at primary.",
+            "type": "hold"
+          },
+          {
+            "phrase": "finally applies the change",
+            "summary": "Replay change",
+            "note": "New version reaches the replica.",
+            "type": "transfer",
+            "from": "primary",
+            "to": "replica",
+            "tokenIds": [
+              "update"
+            ]
+          },
+          {
+            "phrase": "called replication lag",
+            "summary": "Delay explained",
+            "note": "Replica catches up; no fixed delay promised.",
+            "type": "hold"
+          }
+        ]
+      },
+      "anchors": [
+        "When the replica",
+        "finally applies the change",
+        "called replication lag"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Delay explained"
+    },
+    {
+      "sceneId": "lag-05",
+      "selectedCandidateId": "lag-05-a",
+      "authoredMotion": {
+        "version": 1,
+        "anchors": [
+          {
+            "type": "highlight",
+            "nodeId": "primary",
+            "phrase": "read from the primary"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "replica",
+            "phrase": "replica has caught up"
+          },
+          {
+            "type": "highlight",
+            "nodeId": "replica",
+            "phrase": "not automatic freshness"
+          }
+        ]
+      },
+      "conceptualDetail": {
+        "kind": "comparison-v2",
+        "intro": "Choose consistency deliberately",
+        "phases": [
+          {
+            "phrase": "read from the primary",
+            "summary": "Read primary",
+            "note": "Use the committed primary record.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "PRIMARY READ",
+                "tone": "success",
+                "body": "Read the committed update."
+              }
+            ]
+          },
+          {
+            "phrase": "replica has caught up",
+            "summary": "Wait for replay",
+            "note": "Verify the replica has applied your write.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "REPLICA READ",
+                "tone": "pending",
+                "body": "Wait for the required version."
+              }
+            ]
+          },
+          {
+            "phrase": "not automatic freshness",
+            "summary": "Trade-off",
+            "note": "Read scaling is not a freshness guarantee.",
+            "panels": [
+              {
+                "type": "statement",
+                "title": "REPLICATION LAG",
+                "tone": "accent",
+                "body": "Capacity and freshness differ."
+              }
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        "read from the primary",
+        "replica has caught up",
+        "not automatic freshness"
+      ],
+      "timing": "Measured caption anchors; no authored frame timestamps",
+      "finalState": "Trade-off"
+    }
+  ]
+}

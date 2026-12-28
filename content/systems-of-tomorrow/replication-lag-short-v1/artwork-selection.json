@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "lag-01",
+      "selectedCandidateId": "lag-01-a",
+      "family": "framepilot-contextual-v1",
+      "nodes": [
+        {
+          "nodeId": "client",
+          "assetId": "contextual:browser",
+          "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11",
+          "role": "browser",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "primary",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "replica",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "rightsReview": "PENDING final review"
+    },
+    {
+      "sceneId": "lag-02",
+      "selectedCandidateId": "lag-02-a",
+      "family": "framepilot-contextual-v1",
+      "nodes": [
+        {
+          "nodeId": "client",
+          "assetId": "contextual:browser",
+          "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11",
+          "role": "browser",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "primary",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "replica",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "rightsReview": "PENDING final review"
+    },
+    {
+      "sceneId": "lag-03",
+      "selectedCandidateId": "lag-03-a",
+      "family": "framepilot-contextual-v1",
+      "nodes": [
+        {
+          "nodeId": "primary",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "replica",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "rightsReview": "PENDING final review"
+    },
+    {
+      "sceneId": "lag-04",
+      "selectedCandidateId": "lag-04-a",
+      "family": "framepilot-contextual-v1",
+      "nodes": [
+        {
+          "nodeId": "primary",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "replica",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "rightsReview": "PENDING final review"
+    },
+    {
+      "sceneId": "lag-05",
+      "selectedCandidateId": "lag-05-a",
+      "family": "framepilot-contextual-v1",
+      "nodes": [
+        {
+          "nodeId": "primary",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "replica",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "rightsReview": "PENDING final review"
+    }
+  ]
+}

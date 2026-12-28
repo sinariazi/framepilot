@@ -1,0 +1,866 @@
+{
+  "title": "Why Database Sharding Can Still Fail",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Why Database Sharding Can Still Fail",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original hypothetical example; no measured benchmark. Portrait native, exact phrase-bound action, stable actors and readable evidence. Michael 1.0x; actual media and editorial review required."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Why Database Sharding Can Still Fail",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "hot-01",
+        "type": "diagram",
+        "narration": "You split a database into three shards. Two sit almost idle while the third is overloaded. More machines should mean more capacity. So why does traffic queue?",
+        "estimatedDurationSec": 11.5,
+        "props": {
+          "objectVersion": 1,
+          "title": "Three shards, one bottleneck",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "router",
+              "label": "Partition router",
+              "kind": "api"
+            },
+            {
+              "id": "shard-a",
+              "label": "Shard A",
+              "kind": "database"
+            },
+            {
+              "id": "shard-b",
+              "label": "Shard B",
+              "kind": "database"
+            },
+            {
+              "id": "shard-c",
+              "label": "Shard C",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "shard-a"
+            },
+            {
+              "from": "router",
+              "to": "shard-b"
+            },
+            {
+              "from": "router",
+              "to": "shard-c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "router",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "shard-a",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "shard-b",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "shard-c",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative request distribution",
+          "phases": [
+            {
+              "phrase": "split a database into three shards",
+              "summary": "Three destinations",
+              "note": "Equal shard capacity assumed.",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Incoming requests",
+                  "tone": "neutral",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "requests",
+                  "rows": [
+                    {
+                      "label": "Shard A",
+                      "count": 0,
+                      "tone": "neutral"
+                    },
+                    {
+                      "label": "Shard B",
+                      "count": 0,
+                      "tone": "neutral"
+                    },
+                    {
+                      "label": "Shard C",
+                      "count": 0,
+                      "tone": "neutral"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "third is overloaded",
+              "summary": "Uneven demand",
+              "note": "Illustrative traffic, not measured.",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Incoming requests",
+                  "tone": "neutral",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "requests",
+                  "rows": [
+                    {
+                      "label": "Shard A",
+                      "count": 1,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Shard B",
+                      "count": 1,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Shard C",
+                      "count": 8,
+                      "tone": "failure"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shard-a",
+              "phrase": "split a database into three shards"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shard-c",
+              "phrase": "third is overloaded"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hot-02",
+        "type": "diagram",
+        "narration": "A partition key determines where each record belongs. Suppose your shop partitions orders by seller. Requests for the same seller are routed to the same shard.",
+        "estimatedDurationSec": 12.0,
+        "props": {
+          "objectVersion": 1,
+          "title": "The key chooses the shard",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "router",
+              "label": "Partition router",
+              "kind": "api"
+            },
+            {
+              "id": "shard-c",
+              "label": "Shard C",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "shard-c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "router",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "shard-c",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "router",
+            "shard-c"
+          ],
+          "intro": "One seller key routes to one destination",
+          "actors": [
+            {
+              "nodeId": "router",
+              "role": "Partition router",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "shard-c",
+              "role": "Shard C",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "r1",
+              "label": "A1",
+              "nodeId": "router",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "r2",
+              "label": "A2",
+              "nodeId": "router",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "phrase": "partitions orders by seller",
+              "summary": "Seller key",
+              "note": "First order routed to the assigned shard.",
+              "type": "transfer",
+              "from": "router",
+              "to": "shard-c",
+              "tokenIds": [
+                "r1"
+              ]
+            },
+            {
+              "phrase": "routed to the same shard",
+              "summary": "Same destination",
+              "note": "Second order for the same seller.",
+              "type": "transfer",
+              "from": "router",
+              "to": "shard-c",
+              "tokenIds": [
+                "r2"
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "partitions orders by seller"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shard-c",
+              "phrase": "routed to the same shard"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hot-03",
+        "type": "diagram",
+        "narration": "Other sellers still send a few orders. Then one seller becomes extremely popular. Its orders reach the same shard, while the other shards have spare capacity.",
+        "estimatedDurationSec": 12.0,
+        "props": {
+          "objectVersion": 1,
+          "title": "A popular seller goes viral",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "router",
+              "label": "Partition router",
+              "kind": "api"
+            },
+            {
+              "id": "shard-a",
+              "label": "Shard A",
+              "kind": "database"
+            },
+            {
+              "id": "shard-b",
+              "label": "Shard B",
+              "kind": "database"
+            },
+            {
+              "id": "shard-c",
+              "label": "Shard C",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "shard-a"
+            },
+            {
+              "from": "router",
+              "to": "shard-b"
+            },
+            {
+              "from": "router",
+              "to": "shard-c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "router",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "shard-a",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "shard-b",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "shard-c",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "router",
+            "shard-a",
+            "shard-b",
+            "shard-c"
+          ],
+          "intro": "Demand concentrates by key",
+          "actors": [
+            {
+              "nodeId": "router",
+              "role": "Partition router",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "shard-a",
+              "role": "Shard A",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "shard-b",
+              "role": "Shard B",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "shard-c",
+              "role": "Shard C",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "a",
+              "label": "A",
+              "nodeId": "router",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "nodeId": "router",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "c",
+              "label": "C1",
+              "nodeId": "router",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "d",
+              "label": "C2",
+              "nodeId": "router",
+              "introducedInPhase": 2
+            },
+            {
+              "id": "e",
+              "label": "C3",
+              "nodeId": "router",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "type": "parallel",
+              "phrase": "Other sellers still send a few orders",
+              "summary": "Other traffic remains light",
+              "note": "Illustrative requests to other shards.",
+              "transfers": [
+                {
+                  "from": "router",
+                  "to": "shard-a",
+                  "tokenIds": [
+                    "a"
+                  ]
+                },
+                {
+                  "from": "router",
+                  "to": "shard-b",
+                  "tokenIds": [
+                    "b"
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Its orders reach the same shard",
+              "summary": "Popular seller traffic",
+              "note": "Same seller requests remain together.",
+              "type": "transfer",
+              "from": "router",
+              "to": "shard-c",
+              "tokenIds": [
+                "c",
+                "d",
+                "e"
+              ]
+            },
+            {
+              "phrase": "spare capacity",
+              "summary": "Stranded capacity",
+              "note": "Other shards cannot process this key automatically.",
+              "type": "hold"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "router",
+              "phrase": "Other sellers still send a few orders"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shard-c",
+              "phrase": "Its orders reach the same shard"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shard-b",
+              "phrase": "spare capacity"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hot-04",
+        "type": "diagram",
+        "narration": "This is a hot shard. Adding another machine may do nothing if that popular key still maps to the same place. Inspect traffic distribution, not just total capacity.",
+        "estimatedDurationSec": 12.0,
+        "props": {
+          "objectVersion": 1,
+          "title": "One key becomes hot",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "router",
+              "label": "Partition router",
+              "kind": "api"
+            },
+            {
+              "id": "shard-b",
+              "label": "Shard B",
+              "kind": "database"
+            },
+            {
+              "id": "shard-c",
+              "label": "Shard C",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "shard-b"
+            },
+            {
+              "from": "router",
+              "to": "shard-c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "router",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "shard-b",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "shard-c",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "intro": "Unequal demand, equal capacity",
+          "steps": [
+            {
+              "label": "Hot key",
+              "phrase": "This is a hot shard",
+              "summary": "One shard saturated",
+              "note": "Saturation is illustrative."
+            },
+            {
+              "label": "Inspect",
+              "phrase": "Inspect traffic distribution",
+              "summary": "Measure per shard",
+              "note": "Look for concentrated request demand."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "router",
+              "cells": [
+                {
+                  "text": "Key routing",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Per-key demand",
+                  "tone": "accent"
+                }
+              ]
+            },
+            {
+              "nodeId": "shard-b",
+              "cells": [
+                {
+                  "text": "Light traffic",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Spare capacity",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "shard-c",
+              "cells": [
+                {
+                  "text": "Heavy traffic",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Hot seller key",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shard-c",
+              "phrase": "This is a hot shard"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shard-c",
+              "phrase": "Inspect traffic distribution"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hot-05",
+        "type": "diagram",
+        "narration": "A better key can spread independent orders across shards. Sometimes a popular key needs explicit splitting, which makes queries harder. Sharding scales when the actual workload is distributed.",
+        "estimatedDurationSec": 12.5,
+        "props": {
+          "objectVersion": 1,
+          "title": "Spread the workload",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "router",
+              "label": "Partition router",
+              "kind": "api"
+            },
+            {
+              "id": "shard-a",
+              "label": "Shard A",
+              "kind": "database"
+            },
+            {
+              "id": "shard-b",
+              "label": "Shard B",
+              "kind": "database"
+            },
+            {
+              "id": "shard-c",
+              "label": "Shard C",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "router",
+              "to": "shard-a"
+            },
+            {
+              "from": "router",
+              "to": "shard-b"
+            },
+            {
+              "from": "router",
+              "to": "shard-c"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "router",
+              "assetId": "contextual:gateway",
+              "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2"
+            },
+            {
+              "nodeId": "shard-a",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "shard-b",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "shard-c",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative distribution after key redesign",
+          "phases": [
+            {
+              "phrase": "spread independent orders",
+              "summary": "Less concentrated",
+              "note": "Example only; not guaranteed balanced.",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Example requests",
+                  "tone": "neutral",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "requests",
+                  "rows": [
+                    {
+                      "label": "Shard A",
+                      "count": 4,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Shard B",
+                      "count": 3,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Shard C",
+                      "count": 3,
+                      "tone": "accent"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "explicit splitting",
+              "summary": "Trade-off",
+              "note": "Splitting a single logical key can complicate queries.",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Example requests",
+                  "tone": "neutral",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "requests",
+                  "rows": [
+                    {
+                      "label": "Shard A",
+                      "count": 3,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Shard B",
+                      "count": 3,
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Shard C",
+                      "count": 4,
+                      "tone": "pending"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "actual workload is distributed",
+              "summary": "Balanced demand",
+              "note": "Measure distribution after redesign.",
+              "panels": [
+                {
+                  "type": "unit-stack-v1",
+                  "title": "Example requests",
+                  "tone": "neutral",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "unit": "requests",
+                  "rows": [
+                    {
+                      "label": "Shard A",
+                      "count": 4,
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Shard B",
+                      "count": 3,
+                      "tone": "success"
+                    },
+                    {
+                      "label": "Shard C",
+                      "count": 3,
+                      "tone": "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shard-a",
+              "phrase": "spread independent orders"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shard-c",
+              "phrase": "explicit splitting"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shard-b",
+              "phrase": "actual workload is distributed"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

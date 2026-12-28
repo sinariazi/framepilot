@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "styleVersion": 3,
+  "styleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "sourceRevision": "7c4c23f9c4acc5c189b25b84900d246043cb4d34",
+  "contextExportedAt": "2026-12-28T11:50:41.476Z",
+  "contextFileSha256": "4fc00868f617d2ec32d181e3e5fbc1b9ce3c78d17a015ccb4c68480712236bfd",
+  "inventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "wireSha256": "7b9934eb878bd87ca3ae8b8d3da9c4407b0d503832dca044f54c19fc7727dd3c",
+  "fileSha256": {
+    "storyboard.json": "02cdb9a2df7164e591dc450356c58e26b0b51b1853744faa2f16255f0cd0fbdb",
+    "research.md": "46733a9686ccce66ca73aad0afc136b610d0cb73fd1c981b6e844a645c471755",
+    "narration.md": "31b1caaed8c563f65e3048321439cb054595f0129ee4c911f6010925806f53f7",
+    "scene-direction.json": "8920c59222e871723fcb1bf89da75514613a7a6b3979288245681ec481b7a673",
+    "artwork-selection.json": "6c30625e3b229cfebefa75d09698ac2d36d6f33aea5d46e65069e54a0cd21b25",
+    "animation-direction.json": "8e5fc07ba7e5c4c154825ff1c51a6a4511b76348292331e64174dfc6b8e4db54"
+  },
+  "plannedDurationSec": 60,
+  "sceneCount": 5,
+  "candidateCount": 10,
+  "selection": "external explicit",
+  "validation": {
+    "exportedWireSchema": "PASS",
+    "localNativeRequestSchema": "PASS",
+    "candidateSceneSchemas": "PASS (10 per video)",
+    "exactSpokenAnchorTextOnly": "PASS",
+    "nativeMacSchemaAndRuntime": "PENDING",
+    "voiceOverride": "Michael explicit opt-in; saved style default Sarah unchanged"
+  },
+  "runtimeActivation": "NOT VERIFIED by context CLI",
+  "media": "NOT RUN",
+  "editorialApproval": false,
+  "publication": "HOLD",
+  "words": 131
+}

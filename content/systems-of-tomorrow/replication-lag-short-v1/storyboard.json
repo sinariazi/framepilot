@@ -1,0 +1,700 @@
+{
+  "title": "Why Your Database Returns Old Data After You Save",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Why Your Database Returns Old Data After You Save",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 60,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "authored-native-artwork-v2",
+    "instructions": "Original hypothetical example; no measured benchmark. Portrait native, exact phrase-bound action, stable actors and readable evidence. Michael 1.0x; actual media and editorial review required."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Why Your Database Returns Old Data After You Save",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "lag-01",
+        "type": "diagram",
+        "narration": "Your profile says your new name is saved. You refresh the page, and the old name comes back. Did the database lose your update?",
+        "estimatedDurationSec": 11.5,
+        "props": {
+          "objectVersion": 1,
+          "title": "Saved, then missing",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "client",
+              "label": "Profile screen",
+              "kind": "browser"
+            },
+            {
+              "id": "primary",
+              "label": "Primary",
+              "kind": "database"
+            },
+            {
+              "id": "replica",
+              "label": "Read replica",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "client",
+              "to": "primary"
+            },
+            {
+              "from": "replica",
+              "to": "client"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "client",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "primary",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "intro": "One profile, two reads",
+          "steps": [
+            {
+              "label": "Save",
+              "phrase": "your new name is saved",
+              "summary": "Save confirmed",
+              "note": "Primary has the update."
+            },
+            {
+              "label": "Refresh",
+              "phrase": "the old name comes back",
+              "summary": "Old value returns",
+              "note": "Replica still has the old record."
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "client",
+              "cells": [
+                {
+                  "text": "New name",
+                  "tone": "success"
+                },
+                {
+                  "text": "Old name",
+                  "tone": "failure"
+                }
+              ]
+            },
+            {
+              "nodeId": "primary",
+              "cells": [
+                {
+                  "text": "New name",
+                  "tone": "success"
+                },
+                {
+                  "text": "New name",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "replica",
+              "cells": [
+                {
+                  "text": "Old name",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Old name",
+                  "tone": "pending"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "primary",
+              "phrase": "your new name is saved"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "client",
+              "phrase": "the old name comes back"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lag-02",
+        "type": "diagram",
+        "narration": "The application sends your change to the primary database. The primary commits the new name and confirms success. A separate read replica still has the previous value.",
+        "estimatedDurationSec": 12.0,
+        "props": {
+          "objectVersion": 1,
+          "title": "Write to the primary",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "client",
+              "label": "Profile screen",
+              "kind": "browser"
+            },
+            {
+              "id": "primary",
+              "label": "Primary",
+              "kind": "database"
+            },
+            {
+              "id": "replica",
+              "label": "Read replica",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "client",
+              "to": "primary"
+            },
+            {
+              "from": "primary",
+              "to": "client"
+            },
+            {
+              "from": "primary",
+              "to": "replica"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "client",
+              "assetId": "contextual:browser",
+              "sha256": "70304839b018a129c410c4b562540ba205126087ef451c699a38e42b79c8ea11"
+            },
+            {
+              "nodeId": "primary",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "client",
+            "primary",
+            "replica"
+          ],
+          "intro": "Write and acknowledgement",
+          "actors": [
+            {
+              "nodeId": "client",
+              "role": "Profile screen",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "primary",
+              "role": "Primary",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "replica",
+              "role": "Read replica",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "write",
+              "label": "NEW",
+              "nodeId": "client",
+              "introducedInPhase": 1
+            },
+            {
+              "id": "ack",
+              "label": "OK",
+              "nodeId": "primary",
+              "introducedInPhase": 2
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "phrase": "sends your change",
+              "summary": "Write arrives",
+              "note": "Send new name to the primary.",
+              "type": "transfer",
+              "from": "client",
+              "to": "primary",
+              "tokenIds": [
+                "write"
+              ]
+            },
+            {
+              "phrase": "confirms success",
+              "summary": "Commit acknowledged",
+              "note": "Success returned after primary commit.",
+              "type": "transfer",
+              "from": "primary",
+              "to": "client",
+              "tokenIds": [
+                "ack"
+              ]
+            },
+            {
+              "phrase": "still has the previous value",
+              "summary": "Replica unchanged",
+              "note": "An asynchronous copy has not caught up.",
+              "type": "hold"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "primary",
+              "phrase": "sends your change"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "client",
+              "phrase": "confirms success"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "still has the previous value"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lag-03",
+        "type": "diagram",
+        "narration": "In asynchronous replication, the primary can acknowledge a write before the replica applies it. A read routed to that replica returns an older version of your profile.",
+        "estimatedDurationSec": 12.0,
+        "props": {
+          "objectVersion": 1,
+          "title": "Two copies, different values",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "primary",
+              "label": "Primary",
+              "kind": "database"
+            },
+            {
+              "id": "replica",
+              "label": "Read replica",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "primary",
+              "to": "replica"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "primary",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Illustrative profile record",
+          "phases": [
+            {
+              "phrase": "acknowledge a write",
+              "summary": "Write committed",
+              "note": "Replica has not applied the change yet.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "After commit",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Copy",
+                    "Name"
+                  ],
+                  "rows": [
+                    [
+                      "Primary",
+                      "New name"
+                    ],
+                    [
+                      "Replica",
+                      "Old name"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "returns an older version",
+              "summary": "Stale read",
+              "note": "Read replica returns its visible value.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Replica read",
+                  "tone": "pending",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Copy",
+                    "Name"
+                  ],
+                  "rows": [
+                    [
+                      "Primary",
+                      "New name"
+                    ],
+                    [
+                      "Replica",
+                      "Old name"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "primary",
+              "phrase": "acknowledge a write"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "returns an older version"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lag-04",
+        "type": "diagram",
+        "narration": "When the replica finally applies the change, subsequent fresh reads can see the new name. That gap between the primary and replica is called replication lag.",
+        "estimatedDurationSec": 12.0,
+        "props": {
+          "objectVersion": 1,
+          "title": "The replica catches up",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "primary",
+              "label": "Primary",
+              "kind": "database"
+            },
+            {
+              "id": "replica",
+              "label": "Read replica",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "primary",
+              "to": "replica"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "primary",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "flow-v2",
+          "direction": "guided-v1",
+          "motion": "action-only-v1",
+          "framing": "foreground-v1",
+          "initialActorIds": [
+            "primary",
+            "replica"
+          ],
+          "intro": "Replication is separate from the write acknowledgement",
+          "actors": [
+            {
+              "nodeId": "primary",
+              "role": "Primary",
+              "tone": "neutral"
+            },
+            {
+              "nodeId": "replica",
+              "role": "Read replica",
+              "tone": "neutral"
+            }
+          ],
+          "tokens": [
+            {
+              "id": "update",
+              "label": "NEW",
+              "nodeId": "primary"
+            }
+          ],
+          "groups": [],
+          "phases": [
+            {
+              "phrase": "When the replica",
+              "summary": "Replay pending",
+              "note": "Update available at primary.",
+              "type": "hold"
+            },
+            {
+              "phrase": "finally applies the change",
+              "summary": "Replay change",
+              "note": "New version reaches the replica.",
+              "type": "transfer",
+              "from": "primary",
+              "to": "replica",
+              "tokenIds": [
+                "update"
+              ]
+            },
+            {
+              "phrase": "called replication lag",
+              "summary": "Delay explained",
+              "note": "Replica catches up; no fixed delay promised.",
+              "type": "hold"
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "primary",
+              "phrase": "When the replica"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "finally applies the change"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "called replication lag"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lag-05",
+        "type": "diagram",
+        "narration": "For a read that must reflect your own update, read from the primary or wait until the replica has caught up. Replication improves capacity, not automatic freshness.",
+        "estimatedDurationSec": 12.5,
+        "props": {
+          "objectVersion": 1,
+          "title": "Read your own write",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "primary",
+              "label": "Primary",
+              "kind": "database"
+            },
+            {
+              "id": "replica",
+              "label": "Read replica",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "primary",
+              "to": "replica"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "primary",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "replica",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "intro": "Choose consistency deliberately",
+          "phases": [
+            {
+              "phrase": "read from the primary",
+              "summary": "Read primary",
+              "note": "Use the committed primary record.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "PRIMARY READ",
+                  "tone": "success",
+                  "body": "Read the committed update."
+                }
+              ]
+            },
+            {
+              "phrase": "replica has caught up",
+              "summary": "Wait for replay",
+              "note": "Verify the replica has applied your write.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "REPLICA READ",
+                  "tone": "pending",
+                  "body": "Wait for the required version."
+                }
+              ]
+            },
+            {
+              "phrase": "not automatic freshness",
+              "summary": "Trade-off",
+              "note": "Read scaling is not a freshness guarantee.",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "REPLICATION LAG",
+                  "tone": "accent",
+                  "body": "Capacity and freshness differ."
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "primary",
+              "phrase": "read from the primary"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "replica has caught up"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "replica",
+              "phrase": "not automatic freshness"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
