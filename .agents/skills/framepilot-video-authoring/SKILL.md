@@ -1,6 +1,6 @@
 ---
 name: framepilot-video-authoring
-description: Author complete, channel-specific FramePilot video production packages when the owner asks to create, make, generate or prepare a video (short or long-form) from a topic. Research the subject, write narration, design semantic scene descriptions and diagrams or supported illustrated visuals, specify narration-grounded animation, validate against the current production contracts, commit directly to main, return a Mac command to import a new editable project in the selected channel, and deliver the required chat-only YouTube text-only publishing package. Also revise existing creative packages through the canonical successor workflow; use continuity for infrastructure or job failures. Do not use for topic-only brainstorming.
+description: Author complete, channel-specific FramePilot video production packages when the owner asks to create, make, generate or prepare a video (short or long-form) from a topic. Research the subject, write narration, design semantic scene descriptions and diagrams or supported illustrated visuals, specify narration-grounded animation, validate against the current production contracts, commit directly to main, return a Mac command to import a new editable project in the selected channel, and deliver the required YouTube publishing package with personalized thumbnail. Also revise existing creative packages through the canonical successor workflow; use continuity for infrastructure or job failures. Do not use for topic-only brainstorming.
 ---
 
 # FramePilot video authoring
@@ -177,7 +177,7 @@ After import the result must be a draft, with ordinary storyboard editing and ex
 
 ## 8. Mandatory YouTube publishing handoff
 
-For every actual new video, invoke [framepilot-youtube-publishing](../framepilot-youtube-publishing/SKILL.md) without a separate user request. Return all upload texts, title alternatives, SEO research/keywords, paste-ready tags and hashtags, first/pinned comment, Studio settings and launch plan directly in chat. Do not generate thumbnails or covers. Keep the existing seven-file production package unchanged; no per-video publishing files, media registrations or app changes. Label draft packaging provisional and finalize against actual measured export, including exact chapter times and relevant disclosures. If the owner explicitly uses the automatic/manual app workflow with chat assistance, retrieve its actual video evidence and still deliver the publishing package; do not modify the automated application to do so. Never publish without separate authorization.
+For every actual new video, invoke [framepilot-youtube-publishing](../framepilot-youtube-publishing/SKILL.md) without a separate user request. Return all upload texts, title alternatives, SEO research/keywords, paste-ready tags and hashtags, first/pinned comment, Studio settings and launch plan directly in chat. Generate the personalized thumbnail required by the publishing skill. Keep the existing seven-file production package unchanged; no per-video publishing files, media registrations or app changes. Label draft packaging provisional and finalize against actual measured export, including exact chapter times and relevant disclosures. If the owner explicitly uses the automatic/manual app workflow with chat assistance, retrieve its actual video evidence and still deliver the publishing package; do not modify the automated application to do so. Never publish without separate authorization.
 
 ## 9. Report status without overclaiming
 
@@ -197,3 +197,5 @@ For a qualified Michael production explicitly set the request's authoredPacingPr
 ## Caption reconciliation incidents
 
 Read [caption-reconciliation reference](references/caption-reconciliation.md) and current docs/caption-alignment.md for multiplier equivalence and exact lexical compounds across raw measured cues. Preserve actual audio/cue identity and protected meaning; retry the same approved revision through canonical checkpoints, not a new storyboard, voice substitution or relaxed alignment threshold. Hand shared defects to continuity.
+
+Personalized thumbnails: follow the mandatory owner-photo thumbnail policy in `framepilot-youtube-publishing` for every new landscape or portrait video. Ask for a reference photo if unavailable; deliver the rendered image outside the seven-file production package.
