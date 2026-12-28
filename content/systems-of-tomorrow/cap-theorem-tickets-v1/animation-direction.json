@@ -1,0 +1,2239 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "cap-01",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "maya",
+          "phrase": "Maya has a ticket"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leo",
+          "phrase": "Leo shows him"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "Two tickets, one seat",
+        "phases": [
+          {
+            "phrase": "Maya has a ticket",
+            "summary": "First scan",
+            "note": "Maya: A7 confirmed • Leo: A7 unchecked",
+            "panels": [
+              {
+                "type": "records",
+                "title": "First scan",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Maya",
+                    "A7 confirmed"
+                  ],
+                  [
+                    "Leo",
+                    "A7 unchecked"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Leo shows him",
+            "summary": "Double booking",
+            "note": "Maya: A7 confirmed • Leo: A7 confirmed",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Double booking",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Maya",
+                    "A7 confirmed"
+                  ],
+                  [
+                    "Leo",
+                    "A7 confirmed"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-02",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "sends her request"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "the two offices"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "maya",
+          "west",
+          "east"
+        ],
+        "intro": "Rewind to checkout",
+        "actors": [
+          {
+            "nodeId": "maya",
+            "role": "Maya",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "west",
+            "role": "West",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "east",
+            "role": "East",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "BOOK",
+            "nodeId": "maya",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "SYNC",
+            "nodeId": "west",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "sends her request",
+            "summary": "West receives order",
+            "note": "West receives order",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "maya",
+            "to": "west"
+          },
+          {
+            "phrase": "the two offices",
+            "summary": "East learns the result",
+            "note": "East learns the result",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "west",
+            "to": "east"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-03",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "seat",
+          "phrase": "one owner"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "receipt",
+          "phrase": "the second customer"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "The rule at the door",
+        "steps": [
+          {
+            "label": "One owner",
+            "phrase": "one owner",
+            "summary": "One owner",
+            "note": "Seat A7: Maya • Receipt: One ticket"
+          },
+          {
+            "label": "No second sale",
+            "phrase": "the second customer",
+            "summary": "No second sale",
+            "note": "Seat A7: Maya • Receipt: Leo declined"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "seat",
+            "cells": [
+              {
+                "text": "Maya",
+                "tone": "neutral"
+              },
+              {
+                "text": "Maya",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "receipt",
+            "cells": [
+              {
+                "text": "One ticket",
+                "tone": "neutral"
+              },
+              {
+                "text": "Leo declined",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-04",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "maya",
+          "phrase": "both see a free seat"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leo",
+          "phrase": "each writes a name"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "A race in one office",
+        "phases": [
+          {
+            "phrase": "both see a free seat",
+            "summary": "Two checks",
+            "note": "Maya: Free • Leo: Free",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Illustrative ordering",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Maya",
+                    "tone": "accent",
+                    "positions": [
+                      0.25
+                    ]
+                  },
+                  {
+                    "label": "Leo",
+                    "tone": "pending",
+                    "positions": [
+                      0.25
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "each writes a name",
+            "summary": "Two writes",
+            "note": "Maya: Write Maya • Leo: Write Leo",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Illustrative ordering",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Maya",
+                    "tone": "accent",
+                    "positions": [
+                      0.25,
+                      0.75
+                    ]
+                  },
+                  {
+                    "label": "Leo",
+                    "tone": "pending",
+                    "positions": [
+                      0.25,
+                      0.75
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-05",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "service",
+          "phrase": "claim the seat"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "the condition fails"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "One indivisible decision",
+        "phases": [
+          {
+            "phrase": "claim the seat",
+            "summary": "Conditional write",
+            "note": "Booking service: Claim A7 • West: Free",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Atomic seat claim",
+                "tone": "accent",
+                "language": "SQL",
+                "lines": [
+                  "UPDATE seats SET owner = :buyer",
+                  "WHERE seat = 'A7' AND owner IS NULL",
+                  "RETURNING seat;",
+                  "-- Issue ticket only after commit"
+                ],
+                "highlightLines": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the condition fails",
+            "summary": "Check the result",
+            "note": "Booking service: Maya wins • West: Leo declined",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Atomic seat claim",
+                "tone": "accent",
+                "language": "SQL",
+                "lines": [
+                  "UPDATE seats SET owner = :buyer",
+                  "WHERE seat = 'A7' AND owner IS NULL",
+                  "RETURNING seat;",
+                  "-- Issue ticket only after commit"
+                ],
+                "highlightLines": [
+                  3,
+                  4
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-06",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "each office its own writable copy"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "link",
+          "phrase": "the link goes down"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "A different failure",
+        "steps": [
+          {
+            "label": "Both ready",
+            "phrase": "each office its own writable copy",
+            "summary": "Both ready",
+            "note": "West: Free • Network link: Connected • East: Free"
+          },
+          {
+            "label": "Offices isolated",
+            "phrase": "the link goes down",
+            "summary": "Offices isolated",
+            "note": "West: Free • Network link: Partitioned • East: Free"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "west",
+            "cells": [
+              {
+                "text": "Free",
+                "tone": "neutral"
+              },
+              {
+                "text": "Free",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "link",
+            "cells": [
+              {
+                "text": "Connected",
+                "tone": "success"
+              },
+              {
+                "text": "Partitioned",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "east",
+            "cells": [
+              {
+                "text": "Free",
+                "tone": "neutral"
+              },
+              {
+                "text": "Free",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-07",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "Maya books the seat"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "maya",
+          "phrase": "receives her confirmation"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "East still sees"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "maya",
+          "west",
+          "east"
+        ],
+        "intro": "The missing message",
+        "actors": [
+          {
+            "nodeId": "maya",
+            "role": "Maya",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "west",
+            "role": "West",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "east",
+            "role": "East",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "BOOK",
+            "nodeId": "maya",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "OK",
+            "nodeId": "west",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "Maya books the seat",
+            "summary": "Local claim",
+            "note": "Local claim",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "maya",
+            "to": "west"
+          },
+          {
+            "phrase": "receives her confirmation",
+            "summary": "Reply sent",
+            "note": "Reply sent",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "west",
+            "to": "maya"
+          },
+          {
+            "phrase": "East still sees",
+            "summary": "Update missing",
+            "note": "Update missing",
+            "type": "hold"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-08",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "casea",
+          "phrase": "Maya bought it"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "caseb",
+          "phrase": "Maya changed her mind"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "What can East know?",
+        "phases": [
+          {
+            "phrase": "Maya bought it",
+            "summary": "West in story A",
+            "note": "Story A: West sold; East unaware • Story B: West free; East unaware",
+            "panels": [
+              {
+                "type": "records",
+                "title": "West in story A",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Story A",
+                    "West sold; East unaware"
+                  ],
+                  [
+                    "Story B",
+                    "West free; East unaware"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Maya changed her mind",
+            "summary": "West in story B",
+            "note": "Story A: West sold; East unaware • Story B: West free; East unaware",
+            "panels": [
+              {
+                "type": "records",
+                "title": "West in story B",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Story A",
+                    "West sold; East unaware"
+                  ],
+                  [
+                    "Story B",
+                    "West free; East unaware"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-09",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "say the seat is free"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leo",
+          "phrase": "say it is sold"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "Make your call",
+        "steps": [
+          {
+            "label": "Guess free",
+            "phrase": "say the seat is free",
+            "summary": "Guess free",
+            "note": "East: Answer free • Leo: Wrong if sold"
+          },
+          {
+            "label": "Guess sold",
+            "phrase": "say it is sold",
+            "summary": "Guess sold",
+            "note": "East: Answer sold • Leo: Wrong if free"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "east",
+            "cells": [
+              {
+                "text": "Answer free",
+                "tone": "neutral"
+              },
+              {
+                "text": "Answer sold",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "leo",
+            "cells": [
+              {
+                "text": "Wrong if sold",
+                "tone": "failure"
+              },
+              {
+                "text": "Wrong if free",
+                "tone": "failure"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-10",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "wait for a reply"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "link",
+          "phrase": "the silence could last"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "The third answer",
+        "phases": [
+          {
+            "phrase": "wait for a reply",
+            "summary": "Ask West",
+            "note": "East: Checking • Network link: No reply",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Ask West",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "East",
+                    "Checking"
+                  ],
+                  [
+                    "Network link",
+                    "No reply"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the silence could last",
+            "summary": "No deadline",
+            "note": "East: Still waiting • Network link: Still isolated",
+            "panels": [
+              {
+                "type": "records",
+                "title": "No deadline",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "East",
+                    "Still waiting"
+                  ],
+                  [
+                    "Network link",
+                    "Still isolated"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-11",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "a network partition"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "what a successful read"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "Three letters, one decision",
+        "phases": [
+          {
+            "phrase": "a network partition",
+            "summary": "P • Partition",
+            "note": "West: Link lost • East: Link lost",
+            "panels": [
+              {
+                "type": "records",
+                "title": "P • Partition",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "West",
+                    "Link lost"
+                  ],
+                  [
+                    "East",
+                    "Link lost"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "what a successful read",
+            "summary": "C and A • Guarantees",
+            "note": "West: Latest value • East: Answer here",
+            "panels": [
+              {
+                "type": "records",
+                "title": "C and A • Guarantees",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "West",
+                    "Latest value"
+                  ],
+                  [
+                    "East",
+                    "Answer here"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-12",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "Maya finishes booking"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "Leo starts asking"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "A single shared history",
+        "phases": [
+          {
+            "phrase": "Maya finishes booking",
+            "summary": "Write finishes",
+            "note": "West: Sale complete • East: No query",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Illustrative ordering",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "West",
+                    "tone": "accent",
+                    "positions": [
+                      0.35
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Leo starts asking",
+            "summary": "Read begins",
+            "note": "West: Sold • East: Read starts",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Illustrative ordering",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "West",
+                    "tone": "accent",
+                    "positions": [
+                      0.35
+                    ]
+                  },
+                  {
+                    "label": "East",
+                    "tone": "pending",
+                    "positions": [
+                      0.85
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-13",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "sold",
+          "phrase": "already taken"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "offline",
+          "phrase": "cannot reach the other office"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "A valid refusal",
+        "phases": [
+          {
+            "phrase": "already taken",
+            "summary": "Seat taken",
+            "note": "Seat taken: Valid result • Service error: Unknown",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Seat taken",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Seat taken",
+                    "Valid result"
+                  ],
+                  [
+                    "Service error",
+                    "Unknown"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "cannot reach the other office",
+            "summary": "Service unavailable",
+            "note": "Seat taken: Valid result • Service error: No result",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Service unavailable",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Seat taken",
+                    "Valid result"
+                  ],
+                  [
+                    "Service error",
+                    "No result"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-14",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "communication is healthy"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "during a partition"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "The misleading triangle",
+        "steps": [
+          {
+            "label": "Link healthy",
+            "phrase": "communication is healthy",
+            "summary": "Link healthy",
+            "note": "West: Can coordinate • East: Can coordinate"
+          },
+          {
+            "label": "Link broken",
+            "phrase": "during a partition",
+            "summary": "Link broken",
+            "note": "West: Can commit here • East: May need to wait"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "west",
+            "cells": [
+              {
+                "text": "Can coordinate",
+                "tone": "neutral"
+              },
+              {
+                "text": "Can commit here",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "east",
+            "cells": [
+              {
+                "text": "Can coordinate",
+                "tone": "neutral"
+              },
+              {
+                "text": "May need to wait",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-15",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "seat",
+          "phrase": "the ticket counter"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "poster",
+          "phrase": "the concert poster"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "The design challenge",
+        "phases": [
+          {
+            "phrase": "the ticket counter",
+            "summary": "Two operations",
+            "note": "Seat A7: One owner • Concert poster: Show details",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Two operations",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Seat A7",
+                    "One owner"
+                  ],
+                  [
+                    "Concert poster",
+                    "Show details"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the concert poster",
+            "summary": "Two policies",
+            "note": "Seat A7: Protect sale • Concert poster: Allow old copy",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Two policies",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Seat A7",
+                    "Protect sale"
+                  ],
+                  [
+                    "Concert poster",
+                    "Allow old copy"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-16",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "Leo asks East"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "needs permission from West"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "leo",
+          "east",
+          "west"
+        ],
+        "intro": "One place to sell",
+        "actors": [
+          {
+            "nodeId": "leo",
+            "role": "Leo",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "east",
+            "role": "East",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "west",
+            "role": "West",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "ASK",
+            "nodeId": "leo",
+            "introducedInPhase": 1
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "Leo asks East",
+            "summary": "Request arrives",
+            "note": "Request arrives",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "leo",
+            "to": "east"
+          },
+          {
+            "phrase": "needs permission from West",
+            "summary": "No confirmation",
+            "note": "No confirmation",
+            "type": "hold"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-17",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "three voting copies"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "central",
+          "phrase": "two can still communicate"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "the isolated copy"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "Three voting copies",
+        "steps": [
+          {
+            "label": "Three voters",
+            "phrase": "three voting copies",
+            "summary": "Three voters",
+            "note": "West: Ready • Central: Ready • East: Ready"
+          },
+          {
+            "label": "Two together",
+            "phrase": "two can still communicate",
+            "summary": "Two together",
+            "note": "West: Connected • Central: Connected • East: Isolated"
+          },
+          {
+            "label": "One alone",
+            "phrase": "the isolated copy",
+            "summary": "One alone",
+            "note": "West: Vote • Central: Vote • East: No majority"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "west",
+            "cells": [
+              {
+                "text": "Ready",
+                "tone": "neutral"
+              },
+              {
+                "text": "Connected",
+                "tone": "success"
+              },
+              {
+                "text": "Vote",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "central",
+            "cells": [
+              {
+                "text": "Ready",
+                "tone": "neutral"
+              },
+              {
+                "text": "Connected",
+                "tone": "success"
+              },
+              {
+                "text": "Vote",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "east",
+            "cells": [
+              {
+                "text": "Ready",
+                "tone": "neutral"
+              },
+              {
+                "text": "Isolated",
+                "tone": "failure"
+              },
+              {
+                "text": "No majority",
+                "tone": "failure"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-18",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "paira",
+          "phrase": "West and Central"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "pairb",
+          "phrase": "Central and East"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "What a majority buys",
+        "phases": [
+          {
+            "phrase": "West and Central",
+            "summary": "First majority",
+            "note": "First majority: West + Central • Next majority: Waiting",
+            "panels": [
+              {
+                "type": "records",
+                "title": "First majority",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "First majority",
+                    "West + Central"
+                  ],
+                  [
+                    "Next majority",
+                    "Waiting"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Central and East",
+            "summary": "Next majority",
+            "note": "First majority: West + Central • Next majority: Central + East",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Next majority",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "First majority",
+                    "West + Central"
+                  ],
+                  [
+                    "Next majority",
+                    "Central + East"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-19",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "Maya can still buy"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "Leo cannot complete"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "The cost of safety",
+        "phases": [
+          {
+            "phrase": "Maya can still buy",
+            "summary": "Majority working",
+            "note": "West: Sales open • East: Disconnected",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Majority working",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "West",
+                    "Sales open"
+                  ],
+                  [
+                    "East",
+                    "Disconnected"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Leo cannot complete",
+            "summary": "Minority blocked",
+            "note": "West: Booking saved • East: Checkout blocked",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Minority blocked",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "West",
+                    "Booking saved"
+                  ],
+                  [
+                    "East",
+                    "Checkout blocked"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-20",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "web",
+          "phrase": "opens the event page"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "cache",
+          "phrase": "asks its local cache"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "web",
+          "phrase": "returns yesterday’s copy"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "leo",
+          "web",
+          "cache"
+        ],
+        "intro": "Keep browsing open",
+        "actors": [
+          {
+            "nodeId": "leo",
+            "role": "Leo",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "web",
+            "role": "Event website",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "cache",
+            "role": "Local cache",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "VIEW",
+            "nodeId": "leo",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "GET",
+            "nodeId": "web",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "token-3",
+            "label": "PAGE",
+            "nodeId": "cache",
+            "introducedInPhase": 3
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "opens the event page",
+            "summary": "Browse locally",
+            "note": "Browse locally",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "leo",
+            "to": "web"
+          },
+          {
+            "phrase": "asks its local cache",
+            "summary": "Read a copy",
+            "note": "Read a copy",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "web",
+            "to": "cache"
+          },
+          {
+            "phrase": "returns yesterday’s copy",
+            "summary": "Poster visible",
+            "note": "Poster visible",
+            "type": "transfer",
+            "tokenIds": [
+              "token-3"
+            ],
+            "from": "cache",
+            "to": "web"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-21",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "web",
+          "phrase": "last known seating chart"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "seat",
+          "phrase": "requests a reservation"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "receipt",
+          "phrase": "confirmed ticket"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "A promise on a button",
+        "steps": [
+          {
+            "label": "Browse",
+            "phrase": "last known seating chart",
+            "summary": "Browse",
+            "note": "Event website: Last known • Seat A7: Looks free • Receipt: None"
+          },
+          {
+            "label": "Request",
+            "phrase": "requests a reservation",
+            "summary": "Request",
+            "note": "Event website: Checking • Seat A7: Unverified • Receipt: Pending"
+          },
+          {
+            "label": "Waitlist only",
+            "phrase": "confirmed ticket",
+            "summary": "Waitlist only",
+            "note": "Event website: Waitlisted • Seat A7: Unverified • Receipt: No ticket"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "web",
+            "cells": [
+              {
+                "text": "Last known",
+                "tone": "neutral"
+              },
+              {
+                "text": "Checking",
+                "tone": "pending"
+              },
+              {
+                "text": "Waitlisted",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "seat",
+            "cells": [
+              {
+                "text": "Looks free",
+                "tone": "neutral"
+              },
+              {
+                "text": "Unverified",
+                "tone": "pending"
+              },
+              {
+                "text": "Unverified",
+                "tone": "pending"
+              }
+            ]
+          },
+          {
+            "nodeId": "receipt",
+            "cells": [
+              {
+                "text": "None",
+                "tone": "neutral"
+              },
+              {
+                "text": "Pending",
+                "tone": "pending"
+              },
+              {
+                "text": "No ticket",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-22",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "maya",
+          "phrase": "both offices sold"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leo",
+          "phrase": "the records converge"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "Two real confirmations",
+        "phases": [
+          {
+            "phrase": "both offices sold",
+            "summary": "Conflicting sales",
+            "note": "Maya: A7 confirmed • Leo: A7 confirmed",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Conflicting sales",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Maya",
+                    "A7 confirmed"
+                  ],
+                  [
+                    "Leo",
+                    "A7 confirmed"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the records converge",
+            "summary": "One record survives",
+            "note": "Maya: Maya retained • Leo: Leo displaced",
+            "panels": [
+              {
+                "type": "records",
+                "title": "One record survives",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Maya",
+                    "Maya retained"
+                  ],
+                  [
+                    "Leo",
+                    "Leo displaced"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-23",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "worker",
+          "phrase": "flags the conflict"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leo",
+          "phrase": "contacts Leo"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "service",
+          "worker",
+          "leo"
+        ],
+        "intro": "Repair the human cost",
+        "actors": [
+          {
+            "nodeId": "service",
+            "role": "Booking service",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "worker",
+            "role": "Recovery worker",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "leo",
+            "role": "Leo",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "CASE",
+            "nodeId": "service",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "OFFER",
+            "nodeId": "worker",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "flags the conflict",
+            "summary": "Review both sales",
+            "note": "Review both sales",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "service",
+            "to": "worker"
+          },
+          {
+            "phrase": "contacts Leo",
+            "summary": "Offer another seat",
+            "note": "Offer another seat",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "worker",
+            "to": "leo"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-24",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "give the west"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "give the east"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "Divide the rights",
+        "phases": [
+          {
+            "phrase": "give the west",
+            "summary": "Assign A7",
+            "note": "West: Owns A7 • East: No A7 rights",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Assign A7",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "West",
+                    "Owns A7"
+                  ],
+                  [
+                    "East",
+                    "No A7 rights"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "give the east",
+            "summary": "Assign A8",
+            "note": "West: Owns A7 • East: Owns A8",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Assign A8",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "West",
+                    "Owns A7"
+                  ],
+                  [
+                    "East",
+                    "Owns A8"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-25",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "still has a free seat"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "east",
+          "phrase": "has sold its allocation"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leo",
+          "phrase": "turn Leo away"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "intro": "The empty seat paradox",
+        "steps": [
+          {
+            "label": "West has stock",
+            "phrase": "still has a free seat",
+            "summary": "West has stock",
+            "note": "West: A7 free • East: A8 free • Leo: Waiting"
+          },
+          {
+            "label": "East runs out",
+            "phrase": "has sold its allocation",
+            "summary": "East runs out",
+            "note": "West: A7 free • East: A8 sold • Leo: Asks East"
+          },
+          {
+            "label": "Local limit",
+            "phrase": "turn Leo away",
+            "summary": "Local limit",
+            "note": "West: A7 free • East: No local seats • Leo: No booking"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "west",
+            "cells": [
+              {
+                "text": "A7 free",
+                "tone": "neutral"
+              },
+              {
+                "text": "A7 free",
+                "tone": "neutral"
+              },
+              {
+                "text": "A7 free",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "east",
+            "cells": [
+              {
+                "text": "A8 free",
+                "tone": "neutral"
+              },
+              {
+                "text": "A8 sold",
+                "tone": "neutral"
+              },
+              {
+                "text": "No local seats",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "leo",
+            "cells": [
+              {
+                "text": "Waiting",
+                "tone": "pending"
+              },
+              {
+                "text": "Asks East",
+                "tone": "neutral"
+              },
+              {
+                "text": "No booking",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-26",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "service",
+          "phrase": "start with the operation"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "west",
+          "phrase": "what happens during failure"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "An interview answer",
+        "phases": [
+          {
+            "phrase": "start with the operation",
+            "summary": "Name the promise",
+            "note": "Booking service: Reserve • West: One owner",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Reservation policy",
+                "tone": "accent",
+                "language": "pseudocode",
+                "lines": [
+                  "reserve(seat):",
+                  "  if authority: atomic_claim(seat)",
+                  "  else: offer_waitlist()"
+                ],
+                "highlightLines": [
+                  1,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "what happens during failure",
+            "summary": "Define the fallback",
+            "note": "Booking service: No authority • West: Waitlist only",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Reservation policy",
+                "tone": "accent",
+                "language": "pseudocode",
+                "lines": [
+                  "reserve(seat):",
+                  "  if authority: atomic_claim(seat)",
+                  "  else: offer_waitlist()"
+                ],
+                "highlightLines": [
+                  3
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    },
+    {
+      "sceneId": "cap-27",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "maya",
+          "phrase": "Maya shows her ticket"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leo",
+          "phrase": "Leo shows a message"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "intro": "Back at the door",
+        "phases": [
+          {
+            "phrase": "Maya shows her ticket",
+            "summary": "One ticket",
+            "note": "Maya: A7 confirmed • Leo: Waiting",
+            "panels": [
+              {
+                "type": "records",
+                "title": "One ticket",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Maya",
+                    "A7 confirmed"
+                  ],
+                  [
+                    "Leo",
+                    "Waiting"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Leo shows a message",
+            "summary": "One clear promise",
+            "note": "Maya: Admit Maya • Leo: Waitlist only",
+            "panels": [
+              {
+                "type": "records",
+                "title": "One clear promise",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Maya",
+                    "Admit Maya"
+                  ],
+                  [
+                    "Leo",
+                    "Waitlist only"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no author frame offsets."
+    }
+  ]
+}

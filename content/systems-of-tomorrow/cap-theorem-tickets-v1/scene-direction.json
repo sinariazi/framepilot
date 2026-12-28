@@ -1,0 +1,757 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "cap-01",
+      "chapter": "The last seat",
+      "title": "Two tickets, one seat",
+      "wordCount": 47,
+      "plannedDurationSec": 22.5,
+      "actors": [
+        {
+          "id": "maya",
+          "label": "Maya",
+          "kind": "user"
+        },
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "First scan",
+        "Double booking"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-02",
+      "chapter": "The last seat",
+      "title": "Rewind to checkout",
+      "wordCount": 47,
+      "plannedDurationSec": 22.5,
+      "actors": [
+        {
+          "id": "maya",
+          "label": "Maya",
+          "kind": "user"
+        },
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "flow-v2",
+      "visibleBeats": [
+        "West receives order",
+        "East learns the result"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-03",
+      "chapter": "The last seat",
+      "title": "The rule at the door",
+      "wordCount": 51,
+      "plannedDurationSec": 24.3,
+      "actors": [
+        {
+          "id": "seat",
+          "label": "Seat A7",
+          "kind": "document"
+        },
+        {
+          "id": "receipt",
+          "label": "Receipt",
+          "kind": "document"
+        }
+      ],
+      "treatment": "state-sequence-v1",
+      "visibleBeats": [
+        "One owner",
+        "No second sale"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-04",
+      "chapter": "The last seat",
+      "title": "A race in one office",
+      "wordCount": 48,
+      "plannedDurationSec": 22.9,
+      "actors": [
+        {
+          "id": "maya",
+          "label": "Maya",
+          "kind": "user"
+        },
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Two checks",
+        "Two writes"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-05",
+      "chapter": "The last seat",
+      "title": "One indivisible decision",
+      "wordCount": 49,
+      "plannedDurationSec": 23.4,
+      "actors": [
+        {
+          "id": "service",
+          "label": "Booking service",
+          "kind": "server"
+        },
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Conditional write",
+        "Check the result"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-06",
+      "chapter": "The broken link",
+      "title": "A different failure",
+      "wordCount": 49,
+      "plannedDurationSec": 23.4,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "link",
+          "label": "Network link",
+          "kind": "api"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "state-sequence-v1",
+      "visibleBeats": [
+        "Both ready",
+        "Offices isolated"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-07",
+      "chapter": "The broken link",
+      "title": "The missing message",
+      "wordCount": 44,
+      "plannedDurationSec": 21.0,
+      "actors": [
+        {
+          "id": "maya",
+          "label": "Maya",
+          "kind": "user"
+        },
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "flow-v2",
+      "visibleBeats": [
+        "Local claim",
+        "Reply sent",
+        "Update missing"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-08",
+      "chapter": "The broken link",
+      "title": "What can East know?",
+      "wordCount": 48,
+      "plannedDurationSec": 22.9,
+      "actors": [
+        {
+          "id": "casea",
+          "label": "Story A",
+          "kind": "document"
+        },
+        {
+          "id": "caseb",
+          "label": "Story B",
+          "kind": "document"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "West in story A",
+        "West in story B"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-09",
+      "chapter": "The broken link",
+      "title": "Make your call",
+      "wordCount": 43,
+      "plannedDurationSec": 20.6,
+      "actors": [
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        },
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        }
+      ],
+      "treatment": "state-sequence-v1",
+      "visibleBeats": [
+        "Guess free",
+        "Guess sold"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-10",
+      "chapter": "The broken link",
+      "title": "The third answer",
+      "wordCount": 48,
+      "plannedDurationSec": 22.9,
+      "actors": [
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        },
+        {
+          "id": "link",
+          "label": "Network link",
+          "kind": "api"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Ask West",
+        "No deadline"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-11",
+      "chapter": "What CAP actually says",
+      "title": "Three letters, one decision",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "P • Partition",
+        "C and A • Guarantees"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-12",
+      "chapter": "What CAP actually says",
+      "title": "A single shared history",
+      "wordCount": 45,
+      "plannedDurationSec": 21.5,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Write finishes",
+        "Read begins"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-13",
+      "chapter": "What CAP actually says",
+      "title": "A valid refusal",
+      "wordCount": 52,
+      "plannedDurationSec": 24.8,
+      "actors": [
+        {
+          "id": "sold",
+          "label": "Seat taken",
+          "kind": "document"
+        },
+        {
+          "id": "offline",
+          "label": "Service error",
+          "kind": "server"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Seat taken",
+        "Service unavailable"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-14",
+      "chapter": "What CAP actually says",
+      "title": "The misleading triangle",
+      "wordCount": 70,
+      "plannedDurationSec": 33.3,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "state-sequence-v1",
+      "visibleBeats": [
+        "Link healthy",
+        "Link broken"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-15",
+      "chapter": "What CAP actually says",
+      "title": "The design challenge",
+      "wordCount": 51,
+      "plannedDurationSec": 24.3,
+      "actors": [
+        {
+          "id": "seat",
+          "label": "Seat A7",
+          "kind": "document"
+        },
+        {
+          "id": "poster",
+          "label": "Concert poster",
+          "kind": "document"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Two operations",
+        "Two policies"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-16",
+      "chapter": "Designing around the failure",
+      "title": "One place to sell",
+      "wordCount": 47,
+      "plannedDurationSec": 22.5,
+      "actors": [
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        },
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        }
+      ],
+      "treatment": "flow-v2",
+      "visibleBeats": [
+        "Request arrives",
+        "No confirmation"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-17",
+      "chapter": "Designing around the failure",
+      "title": "Three voting copies",
+      "wordCount": 45,
+      "plannedDurationSec": 21.5,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "central",
+          "label": "Central",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "state-sequence-v1",
+      "visibleBeats": [
+        "Three voters",
+        "Two together",
+        "One alone"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-18",
+      "chapter": "Designing around the failure",
+      "title": "What a majority buys",
+      "wordCount": 50,
+      "plannedDurationSec": 23.9,
+      "actors": [
+        {
+          "id": "paira",
+          "label": "First majority",
+          "kind": "database"
+        },
+        {
+          "id": "pairb",
+          "label": "Next majority",
+          "kind": "database"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "First majority",
+        "Next majority"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-19",
+      "chapter": "Designing around the failure",
+      "title": "The cost of safety",
+      "wordCount": 48,
+      "plannedDurationSec": 22.9,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Majority working",
+        "Minority blocked"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-20",
+      "chapter": "Designing around the failure",
+      "title": "Keep browsing open",
+      "wordCount": 48,
+      "plannedDurationSec": 22.9,
+      "actors": [
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        },
+        {
+          "id": "web",
+          "label": "Event website",
+          "kind": "browser"
+        },
+        {
+          "id": "cache",
+          "label": "Local cache",
+          "kind": "memory"
+        }
+      ],
+      "treatment": "flow-v2",
+      "visibleBeats": [
+        "Browse locally",
+        "Read a copy",
+        "Poster visible"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-21",
+      "chapter": "Designing around the failure",
+      "title": "A promise on a button",
+      "wordCount": 48,
+      "plannedDurationSec": 22.9,
+      "actors": [
+        {
+          "id": "web",
+          "label": "Event website",
+          "kind": "browser"
+        },
+        {
+          "id": "seat",
+          "label": "Seat A7",
+          "kind": "document"
+        },
+        {
+          "id": "receipt",
+          "label": "Receipt",
+          "kind": "document"
+        }
+      ],
+      "treatment": "state-sequence-v1",
+      "visibleBeats": [
+        "Browse",
+        "Request",
+        "Waitlist only"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-22",
+      "chapter": "Recovery and the interview",
+      "title": "Two real confirmations",
+      "wordCount": 50,
+      "plannedDurationSec": 23.9,
+      "actors": [
+        {
+          "id": "maya",
+          "label": "Maya",
+          "kind": "user"
+        },
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Conflicting sales",
+        "One record survives"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-23",
+      "chapter": "Recovery and the interview",
+      "title": "Repair the human cost",
+      "wordCount": 52,
+      "plannedDurationSec": 24.8,
+      "actors": [
+        {
+          "id": "service",
+          "label": "Booking service",
+          "kind": "server"
+        },
+        {
+          "id": "worker",
+          "label": "Recovery worker",
+          "kind": "server"
+        },
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        }
+      ],
+      "treatment": "flow-v2",
+      "visibleBeats": [
+        "Review both sales",
+        "Offer another seat"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-24",
+      "chapter": "Recovery and the interview",
+      "title": "Divide the rights",
+      "wordCount": 50,
+      "plannedDurationSec": 23.9,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Assign A7",
+        "Assign A8"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-25",
+      "chapter": "Recovery and the interview",
+      "title": "The empty seat paradox",
+      "wordCount": 51,
+      "plannedDurationSec": 24.3,
+      "actors": [
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        },
+        {
+          "id": "east",
+          "label": "East",
+          "kind": "database"
+        },
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        }
+      ],
+      "treatment": "state-sequence-v1",
+      "visibleBeats": [
+        "West has stock",
+        "East runs out",
+        "Local limit"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-26",
+      "chapter": "Recovery and the interview",
+      "title": "An interview answer",
+      "wordCount": 51,
+      "plannedDurationSec": 24.3,
+      "actors": [
+        {
+          "id": "service",
+          "label": "Booking service",
+          "kind": "server"
+        },
+        {
+          "id": "west",
+          "label": "West",
+          "kind": "database"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "Name the promise",
+        "Define the fallback"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    },
+    {
+      "sceneId": "cap-27",
+      "chapter": "Recovery and the interview",
+      "title": "Back at the door",
+      "wordCount": 53,
+      "plannedDurationSec": 25.6,
+      "actors": [
+        {
+          "id": "maya",
+          "label": "Maya",
+          "kind": "user"
+        },
+        {
+          "id": "leo",
+          "label": "Leo",
+          "kind": "user"
+        }
+      ],
+      "treatment": "comparison-v2",
+      "visibleBeats": [
+        "One ticket",
+        "One clear promise"
+      ],
+      "continuity": "Retain seat A7, Maya/Leo and office identities; cut only when the teaching model changes.",
+      "review": "Inspect start, each phrase endpoint, final hold and caption-safe layout."
+    }
+  ]
+}

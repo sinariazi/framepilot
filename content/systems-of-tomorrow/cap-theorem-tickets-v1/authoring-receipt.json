@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "channelId": "systems-of-tomorrow",
+  "channelEditVersion": 2,
+  "styleVersion": 3,
+  "styleSha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+  "themeReference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "authoredPacingProfileId": "kokoro-am-michael-en-us-1.0-authored-v1",
+  "sourceRevision": "09d591853ca5706122384fc2a7db180cc3c59bac",
+  "contextExportedAt": "2026-12-28T18:02:14.546Z",
+  "contextFileSha256": "3b1e8166a5400c704e06cda98ce1c2147b0b977e8183b40b26161d7c737c24dc",
+  "inventorySha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+  "wireSha256": "7b9934eb878bd87ca3ae8b8d3da9c4407b0d503832dca044f54c19fc7727dd3c",
+  "fileSha256": {
+    "animation-direction.json": "196f9bdae187d6fb8047537e5c805d82c24e4c7206be52517279a9c02d22b66f",
+    "artwork-selection.json": "cc296f4deb69956b0b1805608913454f92ddb25a08e3091d5738fb51b9a3d011",
+    "narration.md": "ba3a84153ac60871bf29b8b9e99ec6ccb3240f8655e219d8477b3b63ee313048",
+    "research.md": "eea38ac8fa2c0811e6d61fc7f7bb03db7999c7b8247b90f99c1b80e8dce7c569",
+    "scene-direction.json": "a6ef477b592fc0303078205854f69263d413f6405317e10a7ac2a4d49ad49c8a",
+    "storyboard.json": "2d8642cc31d7a28a5994aa670ca8c9f94c17b49c4a65b655a419a826b399dd96"
+  },
+  "plannedDurationSec": 639,
+  "sceneCount": 27,
+  "candidateCount": 54,
+  "selection": "external explicit",
+  "validation": {
+    "exportedWireSchema": "PASS",
+    "localNativeRequestSchema": "PASS (export source revision exact schema)",
+    "candidateSceneSchemas": "PASS (54 selected and alternate)",
+    "exactSpokenAnchorTextOnly": "PASS",
+    "nativeMacSchemaAndRuntime": "PENDING",
+    "voiceOverride": "Michael explicit opt-in; saved style default Sarah unchanged"
+  },
+  "runtimeActivation": "NOT VERIFIED by context CLI",
+  "media": "NOT RUN",
+  "editorialApproval": false,
+  "publication": "HOLD",
+  "words": 1338
+}
