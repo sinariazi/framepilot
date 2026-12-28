@@ -240,3 +240,7 @@ actual native rendering, editorial quality and historical AV equality pending.
 Technical regression gate: PASS (typecheck, lint, Vitest and Python tests). Static integration references: present. Prior 4D.7 still-image qualification: five orientations rendered; body perspective and continuous animation remain limited. Prior 4D.6 private export: 3999 frames, 133.3 seconds, artifact hashes and decode passed, mastering -16.09 LUFS / -1.97 dBTP. These are retained qualification results, not a new long-form acceptance. Live creation, durable diagnostics, channel preferences and historical byte-identical reproduction are not certified by this gate. Editorial approval: false. Publication: HOLD. Native Studio and Worker; PostgreSQL only in Docker. No new paid inference. Review 4E evidence before local checkpoint commit.
 
 <!-- /framepilot-4e-checkpoint -->
+
+## 2026-12-28 — Personalized publishing thumbnails
+
+Owner superseded the previous text-only publishing policy. All four repository skills, AGENTS.md, README.md and production-handoff.md now require rendered owner-photo thumbnails for every requested new video, landscape and portrait. Canonical details: framepilot-youtube-publishing/SKILL.md. Keep photos and covers outside Git and the seven-file production package. No application changes, paid services or publication. Repository documentation updates only; global Mac links require pulling and checking the installer. No actual thumbnail or runtime test performed in this update.
