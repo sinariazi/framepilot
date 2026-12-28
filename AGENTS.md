@@ -14,7 +14,7 @@ Read [the no-memory production handoff](docs/production-handoff.md) to identify 
 
 ## Owner-requested video authoring
 
-For every new actual video the owner requests in chat (channel or standalone; long-form or Short; authored or assisted Fast/Manual), follow [the mandatory YouTube publishing skill](.agents/skills/framepilot-youtube-publishing/SKILL.md) as part of the same handoff. Deliver copy-ready title/alternatives, description, SEO keywords/tags/hashtags, pinned comment, upload settings and launch plan directly in chat. No routine thumbnail generation; deliver text-only publishing packages. Finalize against the measured cut; never invent chapters, rights, metrics or virality. No publishing metadata or thumbnail files in the application, DB or Git; no eighth production file, new menu or automatic publication. Channel-only onboarding and engineering tasks do not trigger a new video.
+For every new actual video the owner requests in chat (channel or standalone; long-form or Short; authored or assisted Fast/Manual), follow [the mandatory YouTube publishing skill](.agents/skills/framepilot-youtube-publishing/SKILL.md) as part of the same handoff. Deliver copy-ready title/alternatives, description, SEO keywords/tags/hashtags, pinned comment, upload settings and launch plan directly in chat. Generate a personalized thumbnail for every requested new video, both orientations. Finalize against the measured cut; never invent chapters, rights, metrics or virality. No publishing metadata or thumbnail files in the application, DB or Git; no eighth production file, new menu or automatic publication. Channel-only onboarding and engineering tasks do not trigger a new video.
 
 Every owner-requested new channel must have a complete independent onboarding package under `content/<actual-channel-id>/`, even when the sole reference is a screen recording. Follow the style consultant skill's bootstrap, reference analysis, setup/theme, complete style, production requirements and channel-specific seven-file video package instructions. Use the existing creator API to persist the requested channel, read back its real references, then bind and review its style. Never treat a generic preset or placeholder folder as a completed channel. Do not create a video without a requested topic or silently alter existing channels.
 
@@ -117,7 +117,7 @@ completed checks, pending work and deployment status at handoff.
   completed production functionality.
 - Never use paid inference without explicit owner authorization.
 - Preserve historical projects, exports, and immutable revisions.
-- Do not automatically publish or generate thumbnails.
+- Do not automatically publish; personalized thumbnail generation is mandatory for requested new videos.
 
 ## Mandatory backward compatibility
 
@@ -163,3 +163,7 @@ completed checks, pending work and deployment status at handoff.
 Preserve legacy renderer dispatch and existing authored revisions. Do not delete qualification fixtures, CLI tools or older renderers merely because they are not used by the newest channel. Require reference and reproducibility evidence before removal. No automatic publication.
 
 <!-- /framepilot-4e-checkpoint -->
+
+## Mandatory personalized thumbnail policy (owner directive, 2026-12-28)
+
+For every requested new video (landscape or portrait, including Shorts), the publishing handoff must include an actual rendered original thumbnail/cover featuring the owner's real likeness, even when the owner does not appear in the video. Use an owner-provided, authorized reference photo accessible in the current session or approved private asset location. If unavailable, ask the owner to upload one; do not invent their face or substitute a stock person. Use image generation/editing to adapt the photo's pose, expression, crop, lighting and background while preserving recognizable identity. Do not copy the reference creator's likeness or exact design. Use bold concise topic-specific text, strong contrast, clear technical visual cues, clean composition and a consistent recognizable presenter identity. For landscape create 16:9 (target 1280x720 or higher); for portrait create 9:16 (target 1080x1920), keeping key elements in a central crop-safe region. Verify text spelling, mobile legibility, face quality and truthful topic promise. Generate both variants when both orientations are requested. Verify current YouTube Shorts cover-selection limitations; a separate portrait image does not guarantee a custom Shorts thumbnail can be uploaded. Deliver the actual image in chat, not just a prompt. If image editing is unavailable, disclose the blocker and request the missing capability or photo; never claim completion. Keep reference photos and generated thumbnails private and outside Git, application assets, DB and the seven-file production contract. No paid services or publication without separate authorization. This directive supersedes older text-only/no-thumbnail instructions; no renderer or application changes are required.
