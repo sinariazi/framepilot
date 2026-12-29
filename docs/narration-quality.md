@@ -105,3 +105,41 @@ work around caption reconciliation defects.
 ## Cross-cue reconciliation
 
 The shared English caption reconciler now has a bounded v5 lexical compound boundary path for exact raw cue splits. See [caption alignment](caption-alignment.md#measured-cross-cue-lexical-compounds-script-reconcile-v5) for the actual long-form failure, source evidence, safeguards and pending native retry. No narration model, speed, profile, stored audio or timing change is involved. Keep the existing approved revision and retain the original measured checkpoints.
+
+## Qwen voice candidate — owner-approved listening, integration in progress
+
+On 2026-12-29 the owner approved the cloned voice after the eight-scene
+native benchmark at source `fa3cab8a5ef9de4277bfeb196a5a232f1df02257`.
+The approved local model is
+`mlx-community/Qwen3-TTS-12Hz-1.7B-Base-4bit`, snapshot
+`37e955a1deb861c088ae5f3a67043185f3d1a60c`. Keep the recording and model
+outside Git. Reference SHA-256:
+`a6002dc2acdf4fc1b67945234110bc7a3313b7aaa4749f216fbbeee8d2794e78`.
+
+The retained report has 687 words, 31 bounded requests, 312.680 seconds
+of combined listening audio and 157.080 seconds of generation wall time.
+Initial swap was zero; peak new swap was 135.56 MiB. The lexical review
+identified recognition differences including seat/seed, OAuth/auth, and
+technologies/tech; existing measured caption verification still applies.
+Listening acceptance does not waive transcript checks on later media.
+
+Source slice: `packages/media/python/qwen_synthesize_v1.py` and
+`packages/media/src/qwen.ts` provide an offline, opt-in adapter API with
+one model per batch, maximum 32 whitespace-delimited words per request,
+100 ms internal pause, 512 MiB MLX cache limit, per-segment cache cleanup,
+host pressure/swap/disk guard, cross-process Qwen lock, cancellation and
+PCM verification. The local candidate voice ID is `sina_clone_v1`.
+No production path calls this adapter yet. Neither existing Kokoro profile,
+schema, cache, database, channel defaults nor historical revisions change.
+
+Before activation, implement the separate authored pacing/profile binding,
+exact snapshot content and Python environment fingerprint, private runtime
+configuration, cache and durable scene checkpoints, pre-Whisper model
+release, shared workflow/preview/regeneration handling, and Studio/import
+selection. Confirm actual worker scheduling prevents overlap with other
+heavy workloads. Verify native guard/timeout/cancellation, real generated
+media with the existing caption/pacing gates, and actual exported narration
+with the owner. The benchmark is not an authored Studio export. Keep the
+current voice defaults and automatic/brand profile scope unchanged until
+explicit qualification and activation. No paid inference or model download
+is required.

@@ -4,6 +4,8 @@
 
 Updated 2026-12-29 · Systems of Tomorrow · production first · caption recovery
 
+- [ ] **Owner-approved Qwen cloned narration — integration in progress.** Native 8-scene/687-word candidate benchmark completed and owner approved listening. Offline batch adapter source staged, not activated; wire the versioned authored profile, native configuration, durable media/cache/Whisper orchestration and Studio controls, then qualify actual native media and one real export. Preserve all Kokoro paths and historical videos. See [narration quality](docs/narration-quality.md#qwen-voice-candidate--owner-approved-listening-integration-in-progress).
+
 - [x] Preserve shared illustrated source and suspend The Human Paradox: Mac video typecheck/lint and 95 suites / 902 tests passed; commit `d3d9cca5`, both preservation tags retained. The corrected writer Short has sampled caption-safe portrait framing evidence, not full editorial acceptance. See [suspension record](docs/human-paradox-suspension.md).
 - [x] Owner-confirmed local development cleanup completed; 21 test projects purged, five protected histories left in Trash, 32 project records remain at the recorded snapshot. Historical CLI media losses are recorded in [the latest handover](docs/development-handover.md); further cleanup is not an active task.
 - [ ] **Current — Kafka documentary caption recovery:** four actual held checkpoints replayed successfully with shared exact-only v7; 153 focused tests pass. Native qualification, same-revision media retry, actual export/listening/visual review and publication decision pending. See [caption alignment](docs/caption-alignment.md#exact-measured-recognition-variants-script-reconcile-v7). No new video or reimport to bypass this HOLD.
