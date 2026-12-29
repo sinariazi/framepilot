@@ -170,6 +170,7 @@ const lifecycleConflicts = new Set([
   "Generation requires an empty draft.",
   "Authored video requires an imported storyboard.",
   "Authored native video requires an ordinary native theme.",
+  "Authored native video requires the exact compatible native theme.",
   "Edit the authored storyboard directly; AI scene proposals are not enabled for this policy.",
   "Imported calibrated documentary requires Kokoro af_sarah at speed 1.",
   "Imported calibrated documentary requires Kokoro am_michael at speed 1.",
