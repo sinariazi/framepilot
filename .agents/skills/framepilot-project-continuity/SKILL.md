@@ -84,7 +84,7 @@ Guided opening holds require explicit already-existing actor identities (`initia
 
 ## Narration quality continuity
 
-For voice work read `docs/narration-quality.md`. Owner selected local Kokoro Michael (`am_michael`, English, speed 1.0); sample listening accepted and separate native candidate calibration recorded (126.99885006129838 WPM, −9.69% aggregate holdout error). Do not repeat model comparison or substitute another voice absent a reproduced listening defect. The separate opt-in ordinary authored Michael profile passed native adapter and isolated API qualification and has real measured Short evidence. Verify current active source, exact profile/voice binding, flags and output for every new production; channel default and final listening approval are independent. Keep Sarah's original 162.22523884841604 WPM profile and exact fingerprints for historical revisions; never weaken a digest check or silently fall back. Activate Michael for new Systems of Tomorrow productions only after the recorded runtime gate and current context independently confirm it. Preserve all workflows; do not make a channel-specific engine or regenerate old media. Read current repository status before claiming availability.
+For voice work read `docs/narration-quality.md`. The Systems of Tomorrow owner approved the Qwen Sina clone (`sina_clone_v1`, English, speed 1.0) in an actual long-form export. Verify the immutable approved channel style preference, exact explicit profile, runtime opt-in and private fingerprint; actual Shorts and final listening approval remain separate. Michael and Sarah retain their previous qualified scopes, calibration evidence and historical fingerprints. Do not repeat comparisons or silently substitute another voice absent a reproduced listening defect and an explicit owner decision. Never alter historical revisions, weaken digest checks, or create a channel-specific engine.
 
 ## Cross-session repository synchronization
 
@@ -102,7 +102,7 @@ conversation memory is supplementary. Record exact commits,
 completed checks, pending work and deployment status at handoff.
 
 
-The separate Michael source profile is opt-in and specific to complete ordinary authored native video. Preserve the earlier failed comparison and exact legacy adapter; only Michael selects the pinned versioned adapter. Read the current narration-quality contract for native/isolated API/actual production gates. Do not turn a source candidate into a default by editing historical channel records. Legacy brand and generated documentary profiles stay unchanged.
+The separate Michael and Qwen profiles are opt-in and specific to complete ordinary authored native video. Preserve the earlier comparisons and exact provider-specific adapters. Read the current narration-quality contract for native/isolated API/actual production gates. Do not turn a source candidate into a default by editing historical channel records. Legacy brand and generated documentary profiles stay unchanged.
 
 When composed-artwork review frame extraction fails, distinguish
 FFmpeg expression parsing failures from physical memory exhaustion.
@@ -132,9 +132,8 @@ Correct shared normalization defects through regression
 tests and retry the existing revision using verified
 audio and raw-caption checkpoints where available.
 
-Michael remains the selected narration voice for the
-authored production profile. Do not switch voices to
-work around caption reconciliation defects.
+Retain the revision’s selected authored production profile.
+Do not switch voices to work around caption reconciliation defects.
 
 ## Cross-cue caption reconciliation
 

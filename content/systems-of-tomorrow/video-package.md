@@ -2,6 +2,10 @@
 
 Every new requested video uses the channel's current approved style version, theme reference and fresh read-only context. Current draft direction: [Systems in Motion](style/style-proposal.md); until explicitly approved and supported, final authoring remains held.
 
+## Narration preference
+
+The owner approved Qwen clone `sina_clone_v1` at 1× English for new ordinary authored productions. After local style activation, require fresh context with status approved and `preferredAuthoredNarration.authoredPacingProfileId` equal to `qwen-sina-clone-en-us-1.0-authored-v1` and status `enabled-in-export-process`. Check the actual Studio/Worker runtime; the CLI flag alone is not proof. Set that exact profile explicitly in storyboard.json unless the owner explicitly chooses another eligible voice. If the context disagrees, stop rather than silently reverting to Sarah or Michael. The omitted profile remains legacy Sarah for historical imports. Do not edit historical packages or revisions. Use [narration quality](../../docs/narration-quality.md) for measured pacing; actual Shorts still require review.
+
 ## Required visual direction
 
 Read and apply the [reference-driven visual authoring standard](style/visual-authoring-standard.md) for every new Short and long-form video, alongside the exact current approved style. It records the owner's benchmark, the actual payment Short deficiencies and mandatory artwork/composition/motion checks. A schema-valid board is not visual acceptance.

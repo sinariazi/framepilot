@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import {
+  nextNarrationPreference,
+  preferredAuthoredNarration,
+} from "./authored-narration-preference.ts";
 import composedReview from "./composed-artwork-review.json" with { type: "json" };
 import {
   buildAuthoringSelection,
@@ -29,6 +33,7 @@ import {
   ACTOR_ARTWORK_ROLES,
   ACTOR_ARTWORK_TREATMENTS,
   NarrationSettingsSchema,
+  AuthoredPacingProfileIdSchema,
   DEFAULT_NARRATION_SETTINGS,
   VISUAL_SOURCE_IDS,
 } from "@framepilot/schemas";
@@ -233,6 +238,10 @@ async function exportContext(channelId: string, bootstrap = false) {
       presets,
       editorialStyle: editorial ?? null,
       editorialStyleStatus: status,
+      preferredAuthoredNarration: preferredAuthoredNarration(
+        editorial?.style,
+        status,
+      ),
       contextMode: bootstrap ? "bootstrap" : "existing-channel",
       proposedChannelId: bootstrap ? channelId : null,
       presetScope: bootstrap
@@ -376,7 +385,7 @@ async function exportContext(channelId: string, bootstrap = false) {
         language: "en-us",
         runtimeOptIn: "FRAMEPILOT_ENABLE_QWEN_NARRATION=1",
         status:
-          "source candidate; native and actual export qualification pending",
+          "Owner-approved actual Systems of Tomorrow long-form production; native and API qualification passed. Verify current runtime; actual Shorts qualification remains separate.",
         benchmarkWpm: (687 * 60) / 312.68004166666674,
         selection:
           "explicit authoredPacingProfileId on a new complete ordinary native storyboard; never change previously imported revisions",
@@ -404,7 +413,7 @@ async function exportContext(channelId: string, bootstrap = false) {
     },
     defaultNarration: DEFAULT_NARRATION_SETTINGS,
     currentAuthoredImport:
-      "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, legacy calibrated Kokoro af_sarah speed 1 by default; optional explicit Michael authored profile only after native qualification and opt-in. Same per-scene eligibility as authored documentary v2; source and isolated native API qualified at 1ab38905; browser, deployed runtime and actual cross-channel production pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
+      "Source-only authored-native-video-v1: 5–1200s English, exact ordinary native theme, channel or standalone, portrait or landscape, complete mixed storyboard, omitted profile retains legacy calibrated Kokoro af_sarah speed 1; new channel packages explicitly bind the current approved preferredAuthoredNarration profile. Michael and Qwen require verified runtime opt-in. Same per-scene eligibility as authored documentary v2; source and isolated native API qualified at 1ab38905; browser, deployed runtime and actual cross-channel production pending. No special cartoon or brand presentation, AI scene proposals or automatic generation. Verify deployed revision before use.",
     authoredMotionV1: ["highlight", "packet"],
     authoredMotionV2: [
       "highlight",
@@ -531,6 +540,7 @@ async function exportContext(channelId: string, bootstrap = false) {
         directory: dir,
         channelId,
         editorialStyleStatus: snapshot.editorialStyleStatus,
+        preferredAuthoredNarration: snapshot.preferredAuthoredNarration,
         files: [
           "context.json",
           "artwork-inventory.json",
@@ -547,6 +557,54 @@ async function exportContext(channelId: string, bootstrap = false) {
 
 async function main() {
   const [command, arg, expected, approval, ...extra] = process.argv.slice(2);
+  if (command === "prefer-narration") {
+    assert.ok(
+      arg &&
+        expected &&
+        /^[1-9][0-9]{0,9}$/.test(expected) &&
+        extra.length === 1 &&
+        extra[0] === "--approve",
+      "Expected prefer-narration <channel-id> <expected-version> <profile-id> --approve.",
+    );
+    const channelId = IdSchema.parse(arg);
+    const profile = AuthoredPacingProfileIdSchema.parse(approval);
+    const pool = localPool();
+    try {
+      const ledger = await pool.query(
+        "SELECT 1 FROM framepilot_migrations WHERE version=26",
+      );
+      assert.equal(ledger.rowCount, 1, "Migration 026 is not installed.");
+      const repository = new ChannelEditorialStyleRepository(pool);
+      const current = await repository.get(channelId);
+      assert.ok(current, "Channel editorial style not found.");
+      const successor = nextNarrationPreference(
+        current.style,
+        Number(expected),
+        profile,
+      );
+      const saved = await repository.append(successor, Number(expected));
+      console.log(
+        JSON.stringify(
+          {
+            channelId,
+            previousVersion: current.style.version,
+            version: saved.style.version,
+            sha256: saved.sha256,
+            preferredAuthoredNarration: preferredAuthoredNarration(
+              saved.style,
+              "approved",
+            ),
+            newInferenceRequests: 0,
+          },
+          null,
+          2,
+        ),
+      );
+    } finally {
+      await pool.end();
+    }
+    return;
+  }
   if (extra.length || !arg)
     throw Error(
       "Expected export <channel-id>, bootstrap <new-channel-id>, or save <style.json> <expected-version> --approve|--draft.",

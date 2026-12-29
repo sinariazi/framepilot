@@ -257,3 +257,7 @@ Owner superseded the previous text-only publishing policy. All four repository s
 
 ## Session continuity supplement — 2026-12-29
 See [session continuity](session-continuity.md) for the consolidated owner production and publishing decisions. Kafka source-qualified recovery remains distinct from native measured export and publication; the owner has requested publishing metadata, chapters and cards, but exact final export identity and publication status must be recovered from actual evidence. Do not infer completion from chat packaging.
+
+## Qwen channel preference — 2026-12-29
+
+The owner approved the actual 15-scene, 762-word, 334.9-second Systems of Tomorrow export’s cloned voice. Source now exposes the approved style’s exact eligible authored profile in exported context and supports a version-checked, explicit approved narration preference append using the existing immutable repository. Local activation is pending until the Mac CLI receipt and fresh context are observed. No prior revisions, omitted-profile semantics, other channels, models, reference files or rendering paths changed. Next requested actual Short requires listening/pacing review; no paid inference or publication approval.

@@ -200,3 +200,36 @@ activation.
 - Private voice references remain outside Git.
 - Channel default activation and publication approval are separate decisions.
 - Visual composition improvements remain outstanding.
+
+### Activate the channel preference (local database)
+
+The owner selected Qwen for new ordinary authored Systems of Tomorrow
+videos. The shared storage CLI supports appending an approved narration
+preference to the exact approved style version without touching prior
+styles, projects, media, or other channels. From the Mac checkout, using
+the already-qualified private runtime environment:
+
+```bash
+cd ~/Projects/framepilot
+source ~/.framepilot-runtime
+pnpm --filter @framepilot/storage channel:authoring prefer-narration systems-of-tomorrow 3 qwen-sina-clone-en-us-1.0-authored-v1 --approve
+pnpm --filter @framepilot/storage channel:authoring export systems-of-tomorrow
+```
+
+Version 3 is the last observed approved style version. If the version or
+roster changed, inspect the live style rather than retrying blindly.
+The command uses the canonical immutable style repository, checks the
+selected opt-in, and creates a successor only if the expected version and
+exact channel roster still match. No inference or migration. The fresh
+context exposes `preferredAuthoredNarration` with its exact profile,
+settings, style version and CLI opt-in status. That status does not
+verify the native worker or private runtime fingerprint.
+
+New complete authored requests explicitly bind the selected profile.
+An omitted profile still means legacy Sarah, preserving historical
+imports. A missing, stale, draft, unsupported or disabled preference is
+not permission for fallback. Explicit owner-selected alternatives remain
+available under their own eligibility and runtime gates. The actual
+first Qwen long-form export corresponds to roughly 136.5 words/minute
+including scene pauses; this is film evidence, not a universal pacing
+rate. Qualify actual Shorts separately. No publication approval implied.
