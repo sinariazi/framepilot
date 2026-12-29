@@ -32,13 +32,21 @@ describe("Qwen candidate contract", () => {
     referencePath: "/private/reference.wav",
   };
   it("rejects alternate snapshot and relative runtime paths", () => {
-    expect(() => new QwenSpeechProvider({ ...options, modelPath: "/other" })).toThrow();
-    expect(() => new QwenSpeechProvider({ ...options, pythonPath: "python" })).toThrow();
+    expect(
+      () => new QwenSpeechProvider({ ...options, modelPath: "/other" }),
+    ).toThrow();
+    expect(
+      () => new QwenSpeechProvider({ ...options, pythonPath: "python" }),
+    ).toThrow();
   });
   it("rejects cancelled and empty work before starting the runtime", async () => {
     const provider = new QwenSpeechProvider(options);
     const signal = AbortSignal.abort();
-    await expect(provider.synthesize({ ...request, signal })).rejects.toMatchObject({ code: "ABORTED" });
-    await expect(provider.synthesizeBatch([])).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      provider.synthesize({ ...request, signal }),
+    ).rejects.toMatchObject({ code: "ABORTED" });
+    await expect(provider.synthesizeBatch([])).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
   });
 });

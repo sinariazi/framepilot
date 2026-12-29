@@ -11,6 +11,7 @@ import { SceneProposalRequestSchema } from "./scene-proposals.ts";
 import {
   NarrationSettingsSchema,
   LegacyNarrationSettingsSchema,
+  QWEN_AUTHORED_VOICE_ID,
 } from "./media.ts";
 import {
   ActiveHostedGenerationIdentitySchema,
@@ -86,9 +87,14 @@ export const MICHAEL_AUTHORED_PACING_PROFILE_ID =
   "kokoro-am-michael-en-us-1.0-authored-v1";
 export const MICHAEL_AUTHORED_STORYBOARD_VERSION =
   "authored-technical-storyboard-v1/michael-pacing-v1";
+export const QWEN_AUTHORED_PACING_PROFILE_ID =
+  "qwen-sina-clone-en-us-1.0-authored-v1";
+export const QWEN_AUTHORED_STORYBOARD_VERSION =
+  "authored-technical-storyboard-v1/qwen-pacing-v1";
 export const AuthoredPacingProfileIdSchema = z.enum([
   DOCUMENTARY_PACING_PROFILE_ID,
   MICHAEL_AUTHORED_PACING_PROFILE_ID,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
 ]);
 export type AuthoredPacingProfileId = z.infer<
   typeof AuthoredPacingProfileIdSchema
@@ -96,11 +102,17 @@ export type AuthoredPacingProfileId = z.infer<
 export const authoredPacingVersion = (id: AuthoredPacingProfileId) =>
   id === MICHAEL_AUTHORED_PACING_PROFILE_ID
     ? MICHAEL_AUTHORED_STORYBOARD_VERSION
-    : AUTHORED_TECHNICAL_STORYBOARD_VERSION;
+    : id === QWEN_AUTHORED_PACING_PROFILE_ID
+      ? QWEN_AUTHORED_STORYBOARD_VERSION
+      : AUTHORED_TECHNICAL_STORYBOARD_VERSION;
 export function authoredNarrationSettings(id: AuthoredPacingProfileId) {
   return NarrationSettingsSchema.parse({
     voiceId:
-      id === MICHAEL_AUTHORED_PACING_PROFILE_ID ? "am_michael" : "af_sarah",
+      id === MICHAEL_AUTHORED_PACING_PROFILE_ID
+        ? "am_michael"
+        : id === QWEN_AUTHORED_PACING_PROFILE_ID
+          ? QWEN_AUTHORED_VOICE_ID
+          : "af_sarah",
     speed: 1,
   });
 }
@@ -128,7 +140,9 @@ export function resolveAuthoredPacingProfile(source: {
       ? DOCUMENTARY_PACING_PROFILE_ID
       : marker === MICHAEL_AUTHORED_STORYBOARD_VERSION
         ? MICHAEL_AUTHORED_PACING_PROFILE_ID
-        : undefined;
+        : marker === QWEN_AUTHORED_STORYBOARD_VERSION
+          ? QWEN_AUTHORED_PACING_PROFILE_ID
+          : undefined;
   if (!expected) {
     if (
       receipt.success ||
@@ -313,8 +327,16 @@ export const JobInputSchema = z
     }),
   ])
   .superRefine((input, ctx) => {
-    if (input.kind === "generate-storyboard" && isMixedAuthoredVisualPolicy(input.brief.documentaryVisualPolicy))
-      ctx.addIssue({ code: "custom", path: ["brief", "documentaryVisualPolicy"], message: "Authored video does not support automatic storyboard generation." });
+    if (
+      input.kind === "generate-storyboard" &&
+      isMixedAuthoredVisualPolicy(input.brief.documentaryVisualPolicy)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["brief", "documentaryVisualPolicy"],
+        message:
+          "Authored video does not support automatic storyboard generation.",
+      });
     if (
       input.kind === "generate-storyboard" &&
       input.technicalRecoverySourceJobId &&

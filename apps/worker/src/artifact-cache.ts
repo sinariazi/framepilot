@@ -64,6 +64,10 @@ export async function speechFingerprint(
   signal: AbortSignal,
   voiceId = "af_sarah",
 ) {
+  if (voiceId === "sina_clone_v1") {
+    const { verifiedQwenFingerprint } = await import("./qwen-runtime.ts");
+    return verifiedQwenFingerprint(root, signal);
+  }
   const kokoro = resolve(root, "models", "kokoro"),
     media = resolve(root, "packages", "media", "src"),
     python =

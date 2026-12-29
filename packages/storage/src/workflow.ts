@@ -10,6 +10,8 @@ import {
   authoredNarrationSettings,
   resolveAuthoredPacingProfile,
   MICHAEL_AUTHORED_PACING_PROFILE_ID,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
+  QWEN_AUTHORED_VOICE_ID,
   type AuthoredPacingProfileId,
   LegacyNarrationSettingsSchema,
   CreateProjectRequestSchema,
@@ -498,6 +500,18 @@ function checkAuthoredNarration(
       "Michael requires a bound authored narration profile.",
     );
   if (
+    settings.voiceId === QWEN_AUTHORED_VOICE_ID &&
+    profile !== QWEN_AUTHORED_PACING_PROFILE_ID
+  )
+    throw new WorkflowError(
+      "Qwen requires a bound authored narration profile.",
+    );
+  if (
+    profile === QWEN_AUTHORED_PACING_PROFILE_ID &&
+    process.env.FRAMEPILOT_ENABLE_QWEN_NARRATION !== "1"
+  )
+    throw new WorkflowError("Qwen authored narration is not enabled.");
+  if (
     profile === MICHAEL_AUTHORED_PACING_PROFILE_ID &&
     process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION !== "1"
   )
@@ -507,7 +521,9 @@ function checkAuthoredNarration(
     !isDeepStrictEqual(settings, authoredNarrationSettings(profile))
   )
     throw new WorkflowError(
-      `Imported calibrated documentary requires Kokoro ${authoredNarrationSettings(profile).voiceId} at speed 1.`,
+      profile === QWEN_AUTHORED_PACING_PROFILE_ID
+        ? "Imported calibrated documentary requires Qwen sina_clone_v1 at speed 1."
+        : `Imported calibrated documentary requires Kokoro ${authoredNarrationSettings(profile).voiceId} at speed 1.`,
     );
 }
 
@@ -591,6 +607,11 @@ export class WorkflowService {
       process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION !== "1"
     )
       throw new WorkflowError("Michael authored narration is not enabled.");
+    if (
+      request.authoredPacingProfileId === QWEN_AUTHORED_PACING_PROFILE_ID &&
+      process.env.FRAMEPILOT_ENABLE_QWEN_NARRATION !== "1"
+    )
+      throw new WorkflowError("Qwen authored narration is not enabled.");
     return transaction(this.pool, async (client) => {
       const stored = await readExactNativeTheme(client, request.reference);
       if (!stored || stored.sha256 !== request.reference.sha256)

@@ -14,10 +14,11 @@ import {
   DOCUMENTARY_PACING_PROFILE_ID,
   AUTHORED_CACHE_DIRECTOR_VERSION,
   resolveAuthoredPacingProfile,
-  MICHAEL_AUTHORED_PACING_PROFILE_ID,
 } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { narrationProvider } from "./narration-provider.ts";
+import { prepareQwenSpeech } from "./qwen-batch.ts";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
 import {
   planMeasuredChoreography,
@@ -46,8 +47,7 @@ import {
   proposeNarrationRewrite,
 } from "@framepilot/ai";
 import {
-  KokoroSpeechProvider,
-  KOKORO_ID,
+  QwenSpeechProvider,
   WhisperCaptionProvider,
   LocalAssetStore,
   synthesizeScene,
@@ -175,18 +175,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           };
           const calibrated = requiresCalibratedSpeech(pacingSource);
           const authoredProfile = resolveAuthoredPacingProfile(pacingSource);
+          const provider = narrationProvider(
+            root,
+            job.input.narrationSettings.voiceId,
+            authoredProfile,
+          );
           const settings = {
             ...job.input.narrationSettings,
             language,
-            provider: KOKORO_ID,
+            provider: provider.id,
           };
-          if (
-            settings.voiceId === "am_michael" &&
-            authoredProfile !== MICHAEL_AUTHORED_PACING_PROFILE_ID
-          )
-            throw new WorkflowError(
-              "Michael requires a bound authored narration profile.",
-            );
           if (calibrated)
             await verifyCalibratedSpeech(
               root,
@@ -195,26 +193,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
               undefined,
               authoredProfile,
             );
-          const modelDir = resolve(root, "models", "kokoro");
-          const speech = await synthesizeScene(
-            new KokoroSpeechProvider({
-              pythonPath:
-                process.env.KOKORO_PYTHON_PATH ??
-                resolve(modelDir, ".venv", "bin", "python"),
-              scriptPath: resolve(
-                root,
-                "packages",
-                "media",
-                "python",
-                "kokoro_synthesize.py",
-              ),
-              modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
-              voicesPath: resolve(modelDir, "voices-v1.0.bin"),
-            }),
-            store,
-            entry.scene,
-            { ...job.input.narrationSettings, language, signal },
-          );
+          const speech = await synthesizeScene(provider, store, entry.scene, {
+            ...job.input.narrationSettings,
+            language,
+            signal,
+          });
           if (calibrated)
             await verifyCalibratedSpeech(
               root,
@@ -285,8 +268,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
           entry.illustratedMotion ||
           entry.executionBinding
         ) {
-          const mixedAuthored = isMixedAuthoredVisualPolicy(revision.brief.documentaryVisualPolicy);
-          if (entry.executionBinding && !mixedAuthored) assertAutomaticLocalInference(config);
+          const mixedAuthored = isMixedAuthoredVisualPolicy(
+            revision.brief.documentaryVisualPolicy,
+          );
+          if (entry.executionBinding && !mixedAuthored)
+            assertAutomaticLocalInference(config);
           result = await planMeasuredChoreography(
             new OllamaProvider({
               baseUrl: config.ollamaBaseUrl,
@@ -306,8 +292,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
             },
           );
         }
-        if (isMixedAuthoredVisualPolicy(revision.brief.documentaryVisualPolicy)) {
-          const issue = productionVisualIssue(revision.brief, result.scenes, true);
+        if (
+          isMixedAuthoredVisualPolicy(revision.brief.documentaryVisualPolicy)
+        ) {
+          const issue = productionVisualIssue(
+            revision.brief,
+            result.scenes,
+            true,
+          );
           if (issue) throw new WorkflowError(issue);
         }
         selectNarratedRender(result, "burned-in");
@@ -329,35 +321,18 @@ export function productionHandlers(service: WorkflowService): Handlers {
       if (!linked || !isDeepStrictEqual(linked.input, job.input))
         throw new PermanentJobError("Unlinked voice preview.");
       const root = findWorkspaceRoot();
-      const modelDir = resolve(root, "models", "kokoro");
-      const provider = new KokoroSpeechProvider({
-        pythonPath:
-          process.env.KOKORO_PYTHON_PATH ??
-          resolve(modelDir, ".venv", "bin", "python"),
-        scriptPath: resolve(
-          root,
-          "packages",
-          "media",
-          "python",
-          "kokoro_synthesize.py",
-        ),
-        modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
-        voicesPath: resolve(modelDir, "voices-v1.0.bin"),
-        timeoutMs: 30000,
-      });
       await progress(10);
       const previewState = await service.get(job.input.revisionId);
       const previewProfile = previewState.authoredPacingProfileId;
-      if (
-        job.input.narrationSettings.voiceId === "am_michael" &&
-        previewProfile !== MICHAEL_AUTHORED_PACING_PROFILE_ID
-      )
-        throw new WorkflowError(
-          "Michael requires a bound authored narration profile.",
-        );
+      const provider = narrationProvider(
+        root,
+        job.input.narrationSettings.voiceId,
+        previewProfile,
+        30000,
+      );
       const previewSettings = {
         ...job.input.narrationSettings,
-        provider: KOKORO_ID,
+        provider: provider.id,
         language: previewState.revision.brief.language,
       };
       if (previewProfile)
@@ -931,8 +906,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           if (issue) throw new PermanentJobError(issue);
         }
         const root = findWorkspaceRoot(),
-          config = loadRuntimeConfig(),
-          modelDir = resolve(root, "models", "kokoro");
+          config = loadRuntimeConfig();
         const technicalDocumentary =
           brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
         if (technicalDocumentary) {
@@ -950,17 +924,15 @@ export function productionHandlers(service: WorkflowService): Handlers {
         };
         const calibrated = requiresCalibratedSpeech(pacingSource);
         const authoredProfile = resolveAuthoredPacingProfile(pacingSource);
-        if (
-          settings.voiceId === "am_michael" &&
-          authoredProfile !== MICHAEL_AUTHORED_PACING_PROFILE_ID
-        )
-          throw new WorkflowError(
-            "Michael requires a bound authored narration profile.",
-          );
+        const speechProvider = narrationProvider(
+          root,
+          settings.voiceId,
+          authoredProfile,
+        );
         const speechSettings = {
           ...settings,
           language: brief.language,
-          provider: KOKORO_ID,
+          provider: speechProvider.id,
         };
         if ((technicalDocumentary || mixedAuthored) && !calibrated)
           throw new PermanentJobError(
@@ -975,20 +947,6 @@ export function productionHandlers(service: WorkflowService): Handlers {
             authoredProfile,
           );
         const store = await LocalAssetStore.create(config.dataDir);
-        const speechProvider = new KokoroSpeechProvider({
-          pythonPath:
-            process.env.KOKORO_PYTHON_PATH ??
-            resolve(modelDir, ".venv", "bin", "python"),
-          scriptPath: resolve(
-            root,
-            "packages",
-            "media",
-            "python",
-            "kokoro_synthesize.py",
-          ),
-          modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
-          voicesPath: resolve(modelDir, "voices-v1.0.bin"),
-        });
         const captionProvider = new WhisperCaptionProvider({
           whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
           ffmpegPath: config.ffmpegPath,
@@ -1003,6 +961,23 @@ export function productionHandlers(service: WorkflowService): Handlers {
           studioWhisperModel(root).modelPath,
           settings.voiceId,
         );
+        if (speechProvider instanceof QwenSpeechProvider) {
+          phase = "qwen-speech-batches";
+          await prepareQwenSpeech(
+            speechProvider,
+            store,
+            service,
+            job,
+            board.scenes,
+            {
+              ...settings,
+              language: brief.language,
+              signal,
+            },
+            fingerprints.speech,
+            progress,
+          );
+        }
         const inputs: MeasuredCaptionInput[] = [];
         for (const [i, scene] of board.scenes.entries()) {
           sceneIndex = i + 1;
@@ -1037,6 +1012,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
           const speechHit =
             !!source && (await service.matchesRegisteredAsset(source.asset));
           if (!speechHit) {
+            if (speechProvider instanceof QwenSpeechProvider)
+              throw new WorkflowError(
+                "Qwen speech checkpoint is missing or changed.",
+              );
             phase = "speech-synthesis";
             speech = await synthesizeScene(speechProvider, store, scene, {
               language,
@@ -1110,7 +1089,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
           );
           inputs.push({ scene, sceneIndex: i + 1, source, record: validated });
           phase = "progress";
-          await progress(Math.floor(((i + 1) * 90) / board.scenes.length));
+          await progress(
+            speechProvider instanceof QwenSpeechProvider
+              ? 40 + Math.floor(((i + 1) * 50) / board.scenes.length)
+              : Math.floor(((i + 1) * 90) / board.scenes.length),
+          );
         }
         // Every raw record is persisted before reconciliation or binding.
         // Collect deterministic alignment holds in one pass so retries never
@@ -1118,7 +1101,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
         sceneIndex = undefined;
         phase = "caption-review";
         signal.throwIfAborted();
-        const reviewed = reviewMeasuredCaptionBatch(inputs, authoredReview || mixedAuthored);
+        const reviewed = reviewMeasuredCaptionBatch(
+          inputs,
+          authoredReview || mixedAuthored,
+        );
         const issues = reviewed.flatMap(({ result }) =>
           result.status === "held" ? [result.issue] : [],
         );
@@ -1374,7 +1360,9 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "burned-in",
         );
         const visualIssue =
-          isMixedAuthoredVisualPolicy(state.revision.brief.documentaryVisualPolicy) ||
+          isMixedAuthoredVisualPolicy(
+            state.revision.brief.documentaryVisualPolicy,
+          ) ||
           standardTechnicalArtworkRequired(
             state.revision.brief,
             manifest.scenes.map((entry) => entry.scene.narration).join(" "),

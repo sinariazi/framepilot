@@ -163,6 +163,11 @@ def main():
     lock_dir.mkdir(parents=True, exist_ok=True)
     with (lock_dir / "qwen-narration.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        ollama = shutil.which("ollama")
+        if not ollama or len(subprocess.check_output(
+            [ollama, "ps"], text=True, timeout=12
+        ).strip().splitlines()) != 1:
+            raise RuntimeError("Ollama must be idle before Qwen synthesis")
         initial = measure(out)
         if initial[0] < 25 or initial[1] > 4096 or initial[2] < 25:
             raise RuntimeError("Unsuitable Qwen host baseline")

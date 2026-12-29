@@ -96,7 +96,11 @@ def create(path):
     revision = state["revision"]
     profile = request.get("authoredPacingProfileId", "kokoro-af-sarah-en-us-1.0-fp059-v1")
     michael = profile == "kokoro-am-michael-en-us-1.0-authored-v1"
-    marker = "authored-technical-storyboard-v1/" + ("michael-pacing-v1" if michael else "fp059-pacing-v1")
+    qwen = profile == "qwen-sina-clone-en-us-1.0-authored-v1"
+    marker = "authored-technical-storyboard-v1/" + ("qwen-pacing-v1" if qwen else "michael-pacing-v1" if michael else "fp059-pacing-v1")
+    if qwen and (state.get("authoredPacingProfileId") != profile
+                 or state.get("narrationSettings") != {"voiceId": "sina_clone_v1", "speed": 1}):
+        raise RuntimeError("Stored Qwen profile differs; no overwrite")
     if michael and (state.get("authoredPacingProfileId") != profile
                     or state.get("narrationSettings") != {"voiceId": "am_michael", "speed": 1}):
         raise RuntimeError("Stored Michael profile differs; no overwrite")

@@ -1,5 +1,9 @@
 # FramePilot development handover
 
+## 2026-12-29 — Qwen cloned narration feature branch
+
+Owner approved listening to the 687-word native benchmark and authorized a dedicated feature branch, not main merge or deployment. Branch parent `a4c099aefc0fd798a2445ab5bc771cd51c13a37f`; reconciled current main `6ed3ea08708acfd81220547424080c81f7f15189` (documentation-only changes). Implemented the separate opt-in authored profile, explicit private native runtime fingerprint, Worker provider routing and bounded batch checkpoint/cache, Studio imported voice display, isolated API smoke option, import receipt and tests. Source checks: 49 focused Vitest tests, 4 Python contract tests, scoped TS check passed. Full workspace checks, native smoke, isolated API/DB, actual native media/export and editorial review pending. No new paid inference, real synthesis, deployment, database mutation, changed channel defaults or historical exports. Next gate: [private runtime qualification](narration-quality.md#private-runtime-qualification).
+
 ## 2026-12-29 · Kafka production — caption recovery source-qualified
 
 - The real 31-scene, 802-second planned Kafka documentary was imported and approved on Mac main `09984f48`. Project `2f590284-d7d9-450d-8d42-12f28ab5beea`, revision `ad2cd92d-e521-4483-8c23-2272d7bbadb0`. Owner UI showed 31/31 caption checkpoints and four holds at 90%; owner provided actual records for scenes 7, 13, 14, 16.
@@ -250,3 +254,6 @@ Technical regression gate: PASS (typecheck, lint, Vitest and Python tests). Stat
 ## 2026-12-28 — Personalized publishing thumbnails
 
 Owner superseded the previous text-only publishing policy. All four repository skills, AGENTS.md, README.md and production-handoff.md now require rendered owner-photo thumbnails for every requested new video, landscape and portrait. Canonical details: framepilot-youtube-publishing/SKILL.md. Keep photos and covers outside Git and the seven-file production package. No application changes, paid services or publication. Repository documentation updates only; global Mac links require pulling and checking the installer. No actual thumbnail or runtime test performed in this update.
+
+## Session continuity supplement — 2026-12-29
+See [session continuity](session-continuity.md) for the consolidated owner production and publishing decisions. Kafka source-qualified recovery remains distinct from native measured export and publication; the owner has requested publishing metadata, chapters and cards, but exact final export identity and publication status must be recovered from actual evidence. Do not infer completion from chat packaging.

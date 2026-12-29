@@ -133,3 +133,41 @@ describe("externally authored technical documentary", () => {
     ).toBe(false);
   });
 });
+
+describe("Qwen opt-in authored import", () => {
+  it("allows explicit ordinary English authored videos only", async () => {
+    const { AUTHORED_NATIVE_VISUAL_POLICY, QWEN_AUTHORED_PACING_PROFILE_ID } =
+      await import("./index.ts");
+    const complete = {
+      ...film,
+      authoredPacingProfileId: QWEN_AUTHORED_PACING_PROFILE_ID,
+      brief: {
+        ...film.brief,
+        targetDurationSec: 60,
+        documentaryVisualPolicy: AUTHORED_NATIVE_VISUAL_POLICY,
+      },
+      authoredStoryboard: {
+        ...film.authoredStoryboard,
+        scenes: ["a", "b"].map((id) => ({
+          id,
+          type: "typography",
+          estimatedDurationSec: 30,
+          narration: "A distinct ordinary authored scene.",
+          props: { headline: "An authored scene", animation: "fade-up" },
+        })),
+      },
+    };
+    expect(CreateNativeVideoRequestSchema.safeParse(complete).success).toBe(
+      true,
+    );
+    for (const invalid of [
+      { ...complete, authoredStoryboard: undefined },
+      { ...complete, automaticPrivateExport: true },
+      { ...complete, brief: { ...complete.brief, language: "de" } },
+      { ...film, authoredPacingProfileId: QWEN_AUTHORED_PACING_PROFILE_ID },
+    ])
+      expect(CreateNativeVideoRequestSchema.safeParse(invalid).success).toBe(
+        false,
+      );
+  });
+});

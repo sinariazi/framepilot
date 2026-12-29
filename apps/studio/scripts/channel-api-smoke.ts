@@ -15,6 +15,7 @@ import {
   AUTHORED_TECHNICAL_STORYBOARD_VERSION,
   AUTHORED_NATIVE_VISUAL_POLICY,
   MICHAEL_AUTHORED_PACING_PROFILE_ID, MICHAEL_AUTHORED_STORYBOARD_VERSION,
+  QWEN_AUTHORED_PACING_PROFILE_ID, QWEN_AUTHORED_STORYBOARD_VERSION,
   RevisionDetailResponseSchema,
   NativeThemeListResponseSchema,
   CreatorChannelListResponseSchema,
@@ -638,6 +639,13 @@ async function main() {
         themes:[portableRef],defaultPresetId:portableRef.presetId},
     });
     const michaelTest = process.env.FP060_TEST_MICHAEL === "1";
+    const qwenTest = process.env.FP060_TEST_QWEN === "1";
+    assert.ok(!(michaelTest && qwenTest), "Select one authored narration fixture");
+    const voiceTest = michaelTest || qwenTest;
+    const voiceProfile = qwenTest ? QWEN_AUTHORED_PACING_PROFILE_ID : MICHAEL_AUTHORED_PACING_PROFILE_ID;
+    const voiceMarker = qwenTest ? QWEN_AUTHORED_STORYBOARD_VERSION : MICHAEL_AUTHORED_STORYBOARD_VERSION;
+    const voice = qwenTest ? "sina_clone_v1" : "am_michael";
+    const voiceFlag = qwenTest ? "FRAMEPILOT_ENABLE_QWEN_NARRATION" : "FRAMEPILOT_ENABLE_MICHAEL_NARRATION";
     const newIds: string[] = [];
     for (const portrait of [true,false]) {
       const seconds = portrait ? 60 : 600;
@@ -664,7 +672,7 @@ async function main() {
           targetDurationSec:seconds,themeId:ref.presetId,format,
           documentaryVisualPolicy:AUTHORED_NATIVE_VISUAL_POLICY},
         authoredStoryboard:{...importRequest.authoredStoryboard!,themeId:ref.presetId,format,scenes},
-        ...(michaelTest ? {authoredPacingProfileId:MICHAEL_AUTHORED_PACING_PROFILE_ID} : {}),
+        ...(voiceTest ? {authoredPacingProfileId:voiceProfile} : {}),
       });
       await call("projects",400,{title:portable.title,brief:portable.brief,
         theme:portrait ? portableTheme.preset.theme : authoredTheme.preset.theme});
@@ -678,20 +686,20 @@ async function main() {
           authoredStoryboard:{...portable.authoredStoryboard!,themeId:nativeRef.presetId},
         });
       }
-      if (michaelTest) {
-        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "0";
+      if (voiceTest) {
+        process.env[voiceFlag] = "0";
         await call("creator-native-videos",409,portable);
-        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "1";
+        process.env[voiceFlag] = "1";
       }
       const saved = CreateNativeVideoResponseSchema.parse(await call("creator-native-videos",201,portable));
       newIds.push(saved.projectId);
       const path = "revisions/"+saved.revisionId;
       const draft = RevisionDetailResponseSchema.parse(await call(path,200));
       assert.equal(draft.authoredStoryboard,true);
-      if (michaelTest) {
-        assert.equal(draft.authoredPacingProfileId,MICHAEL_AUTHORED_PACING_PROFILE_ID);
-        assert.equal(draft.provenance.promptVersion,MICHAEL_AUTHORED_STORYBOARD_VERSION);
-        assert.deepEqual(draft.narrationSettings,{voiceId:"am_michael",speed:1});
+      if (voiceTest) {
+        assert.equal(draft.authoredPacingProfileId,voiceProfile);
+        assert.equal(draft.provenance.promptVersion,voiceMarker);
+        assert.deepEqual(draft.narrationSettings,{voiceId:voice,speed:1});
       }
       assert.equal(draft.revision.status,"draft");
       assert.deepEqual(draft.revision.brief,portable.brief);
@@ -709,16 +717,16 @@ async function main() {
       assert.equal(approvedPortable.revision.status,"approved");
       assert.deepEqual(approvedPortable.revision.storyboard,portable.authoredStoryboard);
       await call(path+"/jobs",409,{kind:"prepare-media",narrationSettings:{voiceId:"af_sarah",speed:1.1}});
-      if (michaelTest) {
+      if (voiceTest) {
         await call(path+"/jobs",409,{kind:"prepare-media",narrationSettings:{voiceId:"af_sarah",speed:1}});
-        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "0";
+        process.env[voiceFlag] = "0";
         await call(path+"/jobs",409,{kind:"prepare-media"});
-        process.env.FRAMEPILOT_ENABLE_MICHAEL_NARRATION = "1";
+        process.env[voiceFlag] = "1";
       }
-      await call(path+"/jobs",202,{kind:"prepare-media",...(michaelTest ? {} : {narrationSettings:{voiceId:"af_sarah",speed:1}})});
-      if (michaelTest) {
+      await call(path+"/jobs",202,{kind:"prepare-media",...(voiceTest ? {} : {narrationSettings:{voiceId:"af_sarah",speed:1}})});
+      if (voiceTest) {
         const queued = await pool.query("SELECT input FROM jobs WHERE project_id=$1",[saved.projectId]);
-        assert.deepEqual(queued.rows[0].input.narrationSettings,{voiceId:"am_michael",speed:1});
+        assert.deepEqual(queued.rows[0].input.narrationSettings,{voiceId:voice,speed:1});
       }
       assert.deepEqual((await pool.query("SELECT kind,status FROM jobs WHERE project_id=$1",[saved.projectId])).rows,
         [{kind:"prepare-media",status:"queued"}]);
@@ -762,6 +770,7 @@ async function main() {
         authoredNativePortability: {portraitChannelSeconds:60,landscapeStandaloneSeconds:600,distinctThemes:true,
           exactBindings:true,directCreationRejected:true,generationRejected:true,invalidVoiceRejected:true},
         michaelAuthoredProfile: michaelTest,
+        qwenAuthoredProfile: qwenTest,
         projects: 7,
         jobs: 5,
         workerStarted: false,

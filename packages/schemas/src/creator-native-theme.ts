@@ -15,6 +15,7 @@ import { CreatorThemeReferenceV1Schema } from "./creator-channel.ts";
 import {
   AuthoredPacingProfileIdSchema,
   MICHAEL_AUTHORED_PACING_PROFILE_ID,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
 } from "./projects.ts";
 
 // Separate native-production record kind in the SAME immutable preset registry.
@@ -101,6 +102,16 @@ export const CreateNativeVideoRequestSchema = z
         code: "custom",
         path: ["authoredPacingProfileId"],
         message: "Michael requires a compatible English authored native video.",
+      });
+    if (
+      request.authoredPacingProfileId === QWEN_AUTHORED_PACING_PROFILE_ID &&
+      (!["en", "en-us"].includes(request.brief.language.toLowerCase()) ||
+        !isMixedAuthoredVisualPolicy(request.brief.documentaryVisualPolicy))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["authoredPacingProfileId"],
+        message: "Qwen requires a compatible English authored native video.",
       });
     if (request.authoredStoryboard) {
       const board = request.authoredStoryboard;

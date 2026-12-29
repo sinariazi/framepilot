@@ -365,10 +365,22 @@ async function exportContext(channelId: string, bootstrap = false) {
     backdrops: cinematicBackdrops,
     cast: CinematicCastSchema.options,
     narrationVoices: NarrationSettingsSchema.shape.voiceId.options.filter(
-      (v) => v !== "am_michael",
+      (v) => v !== "am_michael" && v !== "sina_clone_v1",
     ),
     authoredNarrationProfiles: {
       legacyDefault: "kokoro-af-sarah-en-us-1.0-fp059-v1",
+      qwen: {
+        id: "qwen-sina-clone-en-us-1.0-authored-v1",
+        voiceId: "sina_clone_v1",
+        speed: 1,
+        language: "en-us",
+        runtimeOptIn: "FRAMEPILOT_ENABLE_QWEN_NARRATION=1",
+        status:
+          "source candidate; native and actual export qualification pending",
+        benchmarkWpm: (687 * 60) / 312.68004166666674,
+        selection:
+          "explicit authoredPacingProfileId on a new complete ordinary native storyboard; never change previously imported revisions",
+      },
       michael: {
         id: "kokoro-am-michael-en-us-1.0-authored-v1",
         voiceId: "am_michael",

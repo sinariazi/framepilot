@@ -52,3 +52,66 @@ describe("narration settings", () => {
       ).toBe(false);
   });
 });
+
+describe("Qwen authored-only settings", () => {
+  it("accepts normal-speed clone but not arbitrary speed or historical brand media", async () => {
+    const { LegacyNarrationSettingsSchema, QWEN_AUTHORED_VOICE_ID } =
+      await import("./index.ts");
+    const settings = { voiceId: QWEN_AUTHORED_VOICE_ID, speed: 1 };
+    expect(NarrationSettingsSchema.parse(settings)).toEqual(settings);
+    expect(
+      NarrationSettingsSchema.safeParse({ ...settings, speed: 1.1 }).success,
+    ).toBe(false);
+    expect(LegacyNarrationSettingsSchema.safeParse(settings).success).toBe(
+      false,
+    );
+  });
+  it("requires matching immutable receipt and preserves the profile on a fork", async () => {
+    const {
+      QWEN_AUTHORED_PACING_PROFILE_ID,
+      QWEN_AUTHORED_STORYBOARD_VERSION,
+      DOCUMENTARY_PACING_PROFILE_ID,
+      authoredNarrationSettings,
+      authoredPacingVersion,
+      resolveAuthoredPacingProfile,
+    } = await import("./index.ts");
+    const profile = QWEN_AUTHORED_PACING_PROFILE_ID;
+    const promptVersion = QWEN_AUTHORED_STORYBOARD_VERSION;
+    const receipt = {
+      kind: "externally-authored-storyboard",
+      version: 1,
+      storyboardSha256: "a".repeat(64),
+      pacingProfileId: profile,
+    };
+    expect(authoredPacingVersion(profile)).toBe(promptVersion);
+    expect(authoredNarrationSettings(profile)).toEqual({
+      voiceId: "sina_clone_v1",
+      speed: 1,
+    });
+    expect(
+      resolveAuthoredPacingProfile({
+        promptVersion,
+        generationResult: receipt,
+      }),
+    ).toBe(profile);
+    expect(
+      resolveAuthoredPacingProfile({
+        promptVersion,
+        generationResult: null,
+        sourceRevisionId: "parent",
+      }),
+    ).toBe(profile);
+    expect(() =>
+      resolveAuthoredPacingProfile({
+        promptVersion,
+        generationResult: {
+          ...receipt,
+          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+        },
+      }),
+    ).toThrow();
+    expect(() =>
+      resolveAuthoredPacingProfile({ promptVersion, generationResult: null }),
+    ).toThrow();
+  });
+});

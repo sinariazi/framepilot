@@ -123,23 +123,62 @@ identified recognition differences including seat/seed, OAuth/auth, and
 technologies/tech; existing measured caption verification still applies.
 Listening acceptance does not waive transcript checks on later media.
 
-Source slice: `packages/media/python/qwen_synthesize_v1.py` and
-`packages/media/src/qwen.ts` provide an offline, opt-in adapter API with
-one model per batch, maximum 32 whitespace-delimited words per request,
-100 ms internal pause, 512 MiB MLX cache limit, per-segment cache cleanup,
-host pressure/swap/disk guard, cross-process Qwen lock, cancellation and
-PCM verification. The local candidate voice ID is `sina_clone_v1`.
-No production path calls this adapter yet. Neither existing Kokoro profile,
-schema, cache, database, channel defaults nor historical revisions change.
+Source candidate: `packages/media/python/qwen_synthesize_v1.py` and
+`packages/media/src/qwen.ts` provide the offline adapter with one model per
+batch, maximum 32 whitespace-delimited words per request, 100 ms internal
+pause, 512 MiB MLX cache limit, per-segment cache cleanup, host
+pressure/swap/disk guard, cross-process Qwen lock, cancellation and PCM
+verification. Ollama must be idle. The ordinary authored profile
+`qwen-sina-clone-en-us-1.0-authored-v1` binds the local voice ID
+`sina_clone_v1`, English and normal speed in the immutable import receipt
+and revision marker. Existing Sarah/Michael and brand/automatic settings
+and cache fingerprints remain unchanged. No database migration or channel
+default change is included.
 
-Before activation, implement the separate authored pacing/profile binding,
-exact snapshot content and Python environment fingerprint, private runtime
-configuration, cache and durable scene checkpoints, pre-Whisper model
-release, shared workflow/preview/regeneration handling, and Studio/import
-selection. Confirm actual worker scheduling prevents overlap with other
-heavy workloads. Verify native guard/timeout/cancellation, real generated
-media with the existing caption/pacing gates, and actual exported narration
-with the owner. The benchmark is not an authored Studio export. Keep the
-current voice defaults and automatic/brand profile scope unchanged until
-explicit qualification and activation. No paid inference or model download
-is required.
+The normal Worker media path now selects the bound provider, identifies
+missing scene speech using existing checked cache keys, synthesizes
+bounded batches (at most eight scenes and 4800 narration characters),
+leases/checkpoints every completed batch's assets and releases MLX before
+Whisper alignment. Failed batches are retried; previously committed
+speech and raw-caption cache entries remain reusable. The normal single
+scene regeneration and voice preview use the same provider selection.
+The Studio media panel displays the locked imported clone; selecting it
+for a new ordinary authored video is explicit via the authored import
+profile field, not by changing a historical revision. The existing
+global managed-job slot and native workload reservation are retained.
+
+### Private runtime qualification
+
+No package downloads or model fetches are required. The native candidate
+requires these explicit private environment variables:
+
+- `FRAMEPILOT_ENABLE_QWEN_NARRATION=1` (opt-in only).
+- `FRAMEPILOT_QWEN_PYTHON_PATH`: already installed native MLX Python.
+- `FRAMEPILOT_QWEN_MODEL_PATH`: local exact approved HF snapshot directory.
+- `FRAMEPILOT_QWEN_REFERENCE_PATH`: approved corrected private reference WAV.
+- `FRAMEPILOT_QWEN_RUNTIME_SHA256`: exact fingerprint reported by the
+  qualified native smoke. It binds the actual model snapshot file contents,
+  reference digest, adapter source, Python version and dependency versions.
+  Worker fails closed on a missing or changed fingerprint; do not silently
+  update the digest in a production environment.
+
+With the native app and other heavy workloads idle, use the existing
+branch source and installed deps: `pnpm --filter @framepilot/worker exec
+tsx src/qwen-runtime-smoke.ts`. For this private smoke only, set the first
+four variables; it computes the fingerprint before and after generation,
+produces two test passages in memory, reports verified PCM measurements
+and does not register media or alter the database. Review that receipt
+before setting the fifth variable on a candidate worker. The existing
+isolated native API smoke accepts `FP060_TEST_QWEN=1` to validate disabled
+and enabled profile import, saved settings and media submission (no
+inference). Never point isolated API qualification at the live database.
+
+Source evidence: Python contract 4/4; five focused Vitest suites 49/49
+(including batch checkpoint/cache reuse via a synthetic WAV); scoped
+TypeScript source check passed using exact upstream files plus the new
+source and existing workspace dependencies. Full workspace typecheck/lint,
+native MLX invocation and process memory/cancellation evidence, isolated
+API/DB qualification, actual Studio preview/media/export and owner
+editorial review remain pending. The prior five-minute benchmark is not
+an authored Studio export. No new paid inference requests or production
+activation.

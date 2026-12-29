@@ -507,7 +507,7 @@ export function MediaPanel({
             )}
           </div>
           <p className="muted small">
-            Local Kokoro narration and Whisper English caption alignment.
+            Local narration and Whisper English caption alignment.
           </p>
           <MediaReadiness />
           {job && (
@@ -529,9 +529,13 @@ export function MediaPanel({
               <legend>Narration settings</legend>
               {state.authoredStoryboard && (
                 <p className="notice small">
-                  Imported calibrated documentary uses Kokoro{" "}
-                  {settings.voiceId === "am_michael" ? "Michael" : "Sarah"} at
-                  normal speed. Media preparation uses the saved narration,
+                  Imported calibrated documentary uses{" "}
+                  {settings.voiceId === "sina_clone_v1"
+                    ? "Sina — cloned voice (Qwen)"
+                    : settings.voiceId === "am_michael"
+                      ? "Kokoro Michael"
+                      : "Kokoro Sarah"}{" "}
+                  at normal speed. Media preparation uses the saved narration,
                   without another storyboard generation.
                 </p>
               )}
@@ -557,6 +561,11 @@ export function MediaPanel({
                   >
                     <option value="af_sarah">Sarah (American English)</option>
                     <option value="af_heart">Heart (American English)</option>
+                    {state.narrationSettings?.voiceId === "sina_clone_v1" && (
+                      <option value="sina_clone_v1">
+                        Sina — Cloned Voice (Qwen)
+                      </option>
+                    )}
                     {state.narrationSettings?.voiceId === "am_michael" && (
                       <option value="am_michael">
                         Michael (American English)
@@ -661,7 +670,7 @@ export function MediaPanel({
                 <>
                   <strong>{job.errorCode ?? "Media preparation failed"}</strong>
                   <p>
-                    Check the worker, Kokoro Python environment and model/voice
+                    Check the worker, selected speech runtime and model/voice
                     files, Whisper model and CLI, FFmpeg and local disk. Retry
                     after resolving the issue. Existing valid cached media may
                     be reused.

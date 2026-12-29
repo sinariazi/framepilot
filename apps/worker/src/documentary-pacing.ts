@@ -8,12 +8,18 @@ import {
   MICRO_DOCUMENTARY_POLICY,
   MODULAR_DOCUMENTARY_POLICY,
 } from "@framepilot/ai";
-import { KOKORO_ID, kokoroAdapterForVoice } from "@framepilot/media";
+import {
+  KOKORO_ID,
+  QWEN_ID,
+  QWEN_VOICE,
+  kokoroAdapterForVoice,
+} from "@framepilot/media";
 import {
   supportsCalibratedPacing,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   resolveAuthoredPacingProfile,
   MICHAEL_AUTHORED_PACING_PROFILE_ID,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
   type AuthoredPacingProfileId,
   type PacingProfileId,
 } from "@framepilot/schemas";
@@ -21,6 +27,7 @@ import { WorkflowError } from "@framepilot/storage";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileDigest } from "./artifact-cache.ts";
+import { verifiedQwenFingerprint } from "./qwen-runtime.ts";
 
 const profile = DOCUMENTARY_PACING_PROFILE;
 const calibratedVersions = [
@@ -114,6 +121,20 @@ export async function verifyCalibratedSpeech(
   digest: typeof fileDigest = fileDigest,
   authoredProfileId?: AuthoredPacingProfileId,
 ): Promise<void> {
+  if (authoredProfileId === QWEN_AUTHORED_PACING_PROFILE_ID) {
+    signal.throwIfAborted();
+    if (
+      settings.provider !== QWEN_ID ||
+      settings.voiceId !== QWEN_VOICE ||
+      settings.speed !== 1 ||
+      !["en", "en-us"].includes(settings.language.toLowerCase())
+    )
+      throw new WorkflowError(
+        "Qwen requires the bound English cloned voice at speed 1.",
+      );
+    await verifiedQwenFingerprint(root, signal);
+    return;
+  }
   const profile =
     authoredProfileId === MICHAEL_AUTHORED_PACING_PROFILE_ID
       ? MICHAEL_AUTHORED_PACING_PROFILE
