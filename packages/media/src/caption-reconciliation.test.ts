@@ -49,6 +49,46 @@ function fixture(transcript: string, texts: string[], times?: number[]) {
   return { source, record };
 }
 describe("bounded script-grounded caption reconciliation", () => {
+  it.each(["kokoro-onnx-v1.0", "qwen3-tts-1.7b-base-4bit-mlx-v1"])(
+    "reconciles verified narration from %s without changing timing",
+    (provider) => {
+      const { source, record } = fixture("Small habits matter.", [
+        "Small habit matter.",
+      ]);
+      source.asset.provenance = { source: "generated", provider };
+      const before = structuredClone(record);
+      const result = reconcileCaptionRecord(record, source);
+      expect(result.raw).toEqual(before);
+      expect(result.corrected.cues).toEqual([
+        { ...before.cues[0], text: source.transcript },
+      ]);
+      expect(result.timingChanged).toBe(false);
+      expect(result.reviewRequired).toBe(true);
+    },
+  );
+
+  it("rejects unknown narration providers", () => {
+    const { source, record } = fixture("Small habits matter.", [
+      "Small habits matter.",
+    ]);
+    source.asset.provenance = {
+      source: "generated",
+      provider: "unverified",
+    };
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+  });
+
+  it("preserves numerical protection for Qwen narration", () => {
+    const { source, record } = fixture("The service returns 5 records.", [
+      "The service returns 6 records.",
+    ]);
+    source.asset.provenance = {
+      source: "generated",
+      provider: "qwen3-tts-1.7b-base-4bit-mlx-v1",
+    };
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+  });
+
   it("reconciles all four actual technical caption errors with identical measured anchors", () => {
     const script =
       "Imagine a user requests a profile. The service checks Redis and finds a miss. It then queries the database, retrieves the record, populates the cache, and returns the data. Subsequent requests for that same profile will result in a cache hit, bypassing the database entirely.";

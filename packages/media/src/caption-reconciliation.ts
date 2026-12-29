@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { KOKORO_ID } from "./kokoro.ts";
+import { QWEN_ID } from "./qwen.ts";
 import { LIMITS, type Scene } from "@framepilot/schemas";
 import { CaptionError, validateCaptions } from "./captions.ts";
 import { validateCaptionRecord, type CaptionSource } from "./caption-record.ts";
@@ -151,11 +153,13 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     source.asset.kind !== "audio" ||
     source.asset.mimeType !== "audio/wav" ||
     source.asset.provenance.source !== "generated" ||
-    source.asset.provenance.provider !== "kokoro-onnx-v1.0" ||
+    ![KOKORO_ID, QWEN_ID].some(
+      (provider) => provider === source.asset.provenance.provider,
+    ) ||
     !["whisper-cpp-base.en", "whisper-cpp-small.en"].includes(raw.provider)
   )
     reject(
-      "Only verified Kokoro English narration and raw Whisper cues are supported.",
+      "Only verified Kokoro or Qwen English narration and raw Whisper cues are supported.",
     );
   if (
     createHash("sha256").update(source.transcript).digest("hex") !==
