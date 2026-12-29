@@ -1,0 +1,2805 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "kafka-01",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "producer",
+          "phrase": "The checkout publishes"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "the broker stores"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "the shipping worker reads"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "shop",
+          "producer",
+          "log",
+          "ship"
+        ],
+        "intro": "One order, two problems",
+        "actors": [
+          {
+            "nodeId": "shop",
+            "role": "Online checkout",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "producer",
+            "role": "Order producer",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "log",
+            "role": "Orders topic",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "ship",
+            "role": "Shipping worker",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "E42",
+            "nodeId": "shop",
+            "introducedInPhase": 1
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "The checkout publishes",
+            "summary": "Order accepted",
+            "note": "Order accepted",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "shop",
+            "to": "producer"
+          },
+          {
+            "phrase": "the broker stores",
+            "summary": "Record appended",
+            "note": "Record appended",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "producer",
+            "to": "log"
+          },
+          {
+            "phrase": "the shipping worker reads",
+            "summary": "Shipping starts",
+            "note": "Shipping starts",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "log",
+            "to": "ship"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-02",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "the broker disappears"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "the worker disappears"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "The missing confirmation",
+        "steps": [
+          {
+            "label": "Broker failure",
+            "phrase": "the broker disappears",
+            "summary": "Broker failure",
+            "note": "Broker leader: Offline • Shipping worker: Waiting • Shipment ledger: Unknown"
+          },
+          {
+            "label": "Worker failure",
+            "phrase": "the worker disappears",
+            "summary": "Worker failure",
+            "note": "Broker leader: Recovered • Shipping worker: Offline • Shipment ledger: Unknown"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "leader",
+            "cells": [
+              {
+                "text": "Offline",
+                "tone": "failure"
+              },
+              {
+                "text": "Recovered",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "ship",
+            "cells": [
+              {
+                "text": "Waiting",
+                "tone": "pending"
+              },
+              {
+                "text": "Offline",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "receipt",
+            "cells": [
+              {
+                "text": "Unknown",
+                "tone": "pending"
+              },
+              {
+                "text": "Unknown",
+                "tone": "pending"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-03",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "appends a record"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "Shipping reads it"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "bill",
+          "phrase": "billing can independently read"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "producer",
+          "log",
+          "ship",
+          "bill"
+        ],
+        "intro": "A durable event stream",
+        "actors": [
+          {
+            "nodeId": "producer",
+            "role": "Order producer",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "log",
+            "role": "Orders topic",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "ship",
+            "role": "Shipping worker",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "bill",
+            "role": "Billing group",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "E42",
+            "nodeId": "producer",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "E42-S",
+            "nodeId": "log",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "token-3",
+            "label": "E42-B",
+            "nodeId": "log",
+            "introducedInPhase": 3
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "appends a record",
+            "summary": "Append once",
+            "note": "Append once",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "producer",
+            "to": "log"
+          },
+          {
+            "phrase": "Shipping reads it",
+            "summary": "Shipping reads",
+            "note": "Shipping reads",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "log",
+            "to": "ship"
+          },
+          {
+            "phrase": "billing can independently read",
+            "summary": "Billing reads",
+            "note": "Billing reads",
+            "type": "transfer",
+            "tokenIds": [
+              "token-3"
+            ],
+            "from": "log",
+            "to": "bill"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-04",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "event",
+          "phrase": "The order identifier"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "The event identifier"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "The event envelope",
+        "phases": [
+          {
+            "phrase": "The order identifier",
+            "summary": "Routing identity",
+            "note": "Order event: order A42 • Orders topic: Key A42",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Routing identity",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Order event",
+                    "order A42"
+                  ],
+                  [
+                    "Orders topic",
+                    "Key A42"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "The event identifier",
+            "summary": "Event identity",
+            "note": "Order event: event confirmed • Orders topic: Evt E42",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Event identity",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Order event",
+                    "event confirmed"
+                  ],
+                  [
+                    "Orders topic",
+                    "Evt E42"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-05",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "while the record is retained"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "once retention removes it"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "Retention is a policy",
+        "steps": [
+          {
+            "label": "Within retention",
+            "phrase": "while the record is retained",
+            "summary": "Within retention",
+            "note": "Orders topic: Available • Shipping worker: Can replay"
+          },
+          {
+            "label": "After expiration",
+            "phrase": "once retention removes it",
+            "summary": "After expiration",
+            "note": "Orders topic: Expired • Shipping worker: Cannot reread"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "log",
+            "cells": [
+              {
+                "text": "Available",
+                "tone": "neutral"
+              },
+              {
+                "text": "Expired",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "ship",
+            "cells": [
+              {
+                "text": "Can replay",
+                "tone": "pending"
+              },
+              {
+                "text": "Cannot reread",
+                "tone": "failure"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-06",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "pzero",
+          "phrase": "the first order goes"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "pone",
+          "phrase": "The next key selects"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ptwo",
+          "phrase": "a third key can select"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "producer",
+          "pzero",
+          "pone",
+          "ptwo"
+        ],
+        "intro": "Split the topic",
+        "actors": [
+          {
+            "nodeId": "producer",
+            "role": "Order producer",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "pzero",
+            "role": "Partition 0",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "pone",
+            "role": "Partition 1",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "ptwo",
+            "role": "Partition 2",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "A42",
+            "nodeId": "producer",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "B17",
+            "nodeId": "producer",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "token-3",
+            "label": "C09",
+            "nodeId": "producer",
+            "introducedInPhase": 3
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "the first order goes",
+            "summary": "Partition zero",
+            "note": "Partition zero",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "producer",
+            "to": "pzero"
+          },
+          {
+            "phrase": "The next key selects",
+            "summary": "Partition one",
+            "note": "Partition one",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "producer",
+            "to": "pone"
+          },
+          {
+            "phrase": "a third key can select",
+            "summary": "Partition two",
+            "note": "Partition two",
+            "type": "transfer",
+            "tokenIds": [
+              "token-3"
+            ],
+            "from": "producer",
+            "to": "ptwo"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-07",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "pzero",
+          "phrase": "all three million events"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "pone",
+          "phrase": "a perfectly balanced split"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Millions of events, divided",
+        "phases": [
+          {
+            "phrase": "all three million events",
+            "summary": "All to one partition",
+            "note": "Partition 0: 3M per min • Partition 1: 0 per min • Partition 2: 0 per min",
+            "panels": [
+              {
+                "type": "records",
+                "title": "All to one partition",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Partition 0",
+                    "3M per min"
+                  ],
+                  [
+                    "Partition 1",
+                    "0 per min"
+                  ],
+                  [
+                    "Partition 2",
+                    "0 per min"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "a perfectly balanced split",
+            "summary": "Even workload split",
+            "note": "Partition 0: 1M per min • Partition 1: 1M per min • Partition 2: 1M per min",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Even workload split",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Partition 0",
+                    "1M per min"
+                  ],
+                  [
+                    "Partition 1",
+                    "1M per min"
+                  ],
+                  [
+                    "Partition 2",
+                    "1M per min"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-08",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "pzero",
+          "phrase": "the confirmation comes before"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "pone",
+          "phrase": "The other partition"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Ordering inside a partition",
+        "phases": [
+          {
+            "phrase": "the confirmation comes before",
+            "summary": "One ordered stream",
+            "note": "Partition 0: Confirm then cancel • Partition 1: Independent",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Relative ordering (example)",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Partition 0",
+                    "tone": "accent",
+                    "positions": [
+                      0.22,
+                      0.72
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "The other partition",
+            "summary": "No global order",
+            "note": "Partition 0: Local sequence only • Partition 1: Independent",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Relative ordering (example)",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Partition 0",
+                    "tone": "accent",
+                    "positions": [
+                      0.22,
+                      0.72
+                    ]
+                  },
+                  {
+                    "label": "Partition 1",
+                    "tone": "neutral",
+                    "positions": [
+                      0.5
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-09",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "producer",
+          "phrase": "the same order key"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "pzero",
+          "phrase": "A very popular key"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "Choose your key carefully",
+        "steps": [
+          {
+            "label": "Preserve local order",
+            "phrase": "the same order key",
+            "summary": "Preserve local order",
+            "note": "Order producer: Key A42 • Partition 0: Two A events • Partition 1: Other orders"
+          },
+          {
+            "label": "Hot partition risk",
+            "phrase": "A very popular key",
+            "summary": "Hot partition risk",
+            "note": "Order producer: Hot key • Partition 0: Most traffic • Partition 1: Less traffic"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "producer",
+            "cells": [
+              {
+                "text": "Key A42",
+                "tone": "neutral"
+              },
+              {
+                "text": "Hot key",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "pzero",
+            "cells": [
+              {
+                "text": "Two A events",
+                "tone": "neutral"
+              },
+              {
+                "text": "Most traffic",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "pone",
+            "cells": [
+              {
+                "text": "Other orders",
+                "tone": "neutral"
+              },
+              {
+                "text": "Less traffic",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-10",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "pzero",
+          "phrase": "The first partition"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "pone",
+          "phrase": "the second partition"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Parallel logs, separate offsets",
+        "phases": [
+          {
+            "phrase": "The first partition",
+            "summary": "Same number",
+            "note": "Partition 0: Offset 12 • Partition 1: Offset 12",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Same number",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Partition 0",
+                    "Offset 12"
+                  ],
+                  [
+                    "Partition 1",
+                    "Offset 12"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the second partition",
+            "summary": "Different records",
+            "note": "Partition 0: Local identity • Partition 1: Separate identity",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Different records",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Partition 0",
+                    "Local identity"
+                  ],
+                  [
+                    "Partition 1",
+                    "Separate identity"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-11",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "The producer sends"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "followa",
+          "phrase": "The first follower fetches"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "followb",
+          "phrase": "the second follower fetches"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "producer",
+          "leader",
+          "followa",
+          "followb"
+        ],
+        "intro": "Copies of one partition",
+        "actors": [
+          {
+            "nodeId": "producer",
+            "role": "Order producer",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "leader",
+            "role": "Broker leader",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "followa",
+            "role": "Replica A",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "followb",
+            "role": "Replica B",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "E42",
+            "nodeId": "producer",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "E42-A",
+            "nodeId": "leader",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "token-3",
+            "label": "E42-B",
+            "nodeId": "leader",
+            "introducedInPhase": 3
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "The producer sends",
+            "summary": "Leader append",
+            "note": "Leader append",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "producer",
+            "to": "leader"
+          },
+          {
+            "phrase": "The first follower fetches",
+            "summary": "Follower A copies",
+            "note": "Follower A copies",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "leader",
+            "to": "followa"
+          },
+          {
+            "phrase": "the second follower fetches",
+            "summary": "Follower B copies",
+            "note": "Follower B copies",
+            "type": "transfer",
+            "tokenIds": [
+              "token-3"
+            ],
+            "from": "leader",
+            "to": "followb"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-12",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "producer",
+          "phrase": "the leader acknowledges"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "If the leader fails"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "The weak acknowledgement",
+        "steps": [
+          {
+            "label": "Leader-only ack",
+            "phrase": "the leader acknowledges",
+            "summary": "Leader-only ack",
+            "note": "Order producer: Accepted • Broker leader: Record stored • Replica A: Missing"
+          },
+          {
+            "label": "Record at risk",
+            "phrase": "If the leader fails",
+            "summary": "Record at risk",
+            "note": "Order producer: Ack received • Broker leader: Failed • Replica A: Missing"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "producer",
+            "cells": [
+              {
+                "text": "Accepted",
+                "tone": "success"
+              },
+              {
+                "text": "Ack received",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "leader",
+            "cells": [
+              {
+                "text": "Record stored",
+                "tone": "neutral"
+              },
+              {
+                "text": "Failed",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "followa",
+            "cells": [
+              {
+                "text": "Missing",
+                "tone": "failure"
+              },
+              {
+                "text": "Missing",
+                "tone": "failure"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-13",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "producer",
+          "phrase": "waits for the in sync replicas"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "only then reports success"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "The stronger acknowledgement",
+        "steps": [
+          {
+            "label": "Wait for copies",
+            "phrase": "waits for the in sync replicas",
+            "summary": "Wait for copies",
+            "note": "Order producer: Waiting • Broker leader: Appended • Replica A: Replicating"
+          },
+          {
+            "label": "Ack follows copies",
+            "phrase": "only then reports success",
+            "summary": "Ack follows copies",
+            "note": "Order producer: Accepted • Broker leader: Replicated • Replica A: Replicated"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "producer",
+            "cells": [
+              {
+                "text": "Waiting",
+                "tone": "pending"
+              },
+              {
+                "text": "Accepted",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "leader",
+            "cells": [
+              {
+                "text": "Appended",
+                "tone": "neutral"
+              },
+              {
+                "text": "Replicated",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "followa",
+            "cells": [
+              {
+                "text": "Replicating",
+                "tone": "pending"
+              },
+              {
+                "text": "Replicated",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-14",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "three copies are in sync"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "followa",
+          "phrase": "one replica leaves"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "followb",
+          "phrase": "only the leader remains"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "A minimum of two",
+        "phases": [
+          {
+            "phrase": "three copies are in sync",
+            "summary": "Three ready",
+            "note": "Illustrative counts, not measured traffic.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "In-sync replica copies",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "In-sync replica",
+                "rows": [
+                  {
+                    "label": "Broker leader",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Replica A",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Replica B",
+                    "count": 1,
+                    "tone": "success"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "one replica leaves",
+            "summary": "Two ready",
+            "note": "Illustrative counts, not measured traffic.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "In-sync replica copies",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "In-sync replica",
+                "rows": [
+                  {
+                    "label": "Broker leader",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Replica A",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Replica B",
+                    "count": 0,
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "only the leader remains",
+            "summary": "Below minimum",
+            "note": "Illustrative counts, not measured traffic.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "In-sync replica copies",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "In-sync replica",
+                "rows": [
+                  {
+                    "label": "Broker leader",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Replica A",
+                    "count": 0,
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Replica B",
+                    "count": 0,
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-15",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "the old leader fails"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "followa",
+          "phrase": "a surviving eligible replica becomes leader"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "New leader, same retained log",
+        "steps": [
+          {
+            "label": "Leader fails",
+            "phrase": "the old leader fails",
+            "summary": "Leader fails",
+            "note": "Broker leader: Offline • Replica A: In sync • Replica B: In sync"
+          },
+          {
+            "label": "Eligible election",
+            "phrase": "a surviving eligible replica becomes leader",
+            "summary": "Eligible election",
+            "note": "Broker leader: Offline • Replica A: New leader • Replica B: Following"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "leader",
+            "cells": [
+              {
+                "text": "Offline",
+                "tone": "failure"
+              },
+              {
+                "text": "Offline",
+                "tone": "failure"
+              }
+            ]
+          },
+          {
+            "nodeId": "followa",
+            "cells": [
+              {
+                "text": "In sync",
+                "tone": "success"
+              },
+              {
+                "text": "New leader",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "followb",
+            "cells": [
+              {
+                "text": "In sync",
+                "tone": "success"
+              },
+              {
+                "text": "Following",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-16",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "producer",
+          "phrase": "Enable producer idempotence"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "set the minimum"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "A durability choice, not magic",
+        "phases": [
+          {
+            "phrase": "Enable producer idempotence",
+            "summary": "Producer configuration",
+            "note": "Read the highlighted lines; illustrative, not executed.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "A durability choice, not magic",
+                "tone": "accent",
+                "language": "illustrative config",
+                "lines": [
+                  "acks=all",
+                  "enable.idempotence=true",
+                  "retries=10",
+                  "# Create topic with 3 replicas",
+                  "min.insync.replicas=2",
+                  "# Set on topic or broker"
+                ],
+                "highlightLines": [
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "set the minimum",
+            "summary": "Topic configuration",
+            "note": "Read the highlighted lines; illustrative, not executed.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "A durability choice, not magic",
+                "tone": "accent",
+                "language": "illustrative config",
+                "lines": [
+                  "acks=all",
+                  "enable.idempotence=true",
+                  "retries=10",
+                  "# Create topic with 3 replicas",
+                  "min.insync.replicas=2",
+                  "# Set on topic or broker"
+                ],
+                "highlightLines": [
+                  4,
+                  5
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-17",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "Shipping fetches"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "bill",
+          "phrase": "Billing fetches"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "log",
+          "ship",
+          "bill"
+        ],
+        "intro": "Two independent subscriptions",
+        "actors": [
+          {
+            "nodeId": "log",
+            "role": "Orders topic",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "ship",
+            "role": "Shipping worker",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "bill",
+            "role": "Billing group",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "E42-S",
+            "nodeId": "log",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "E42-B",
+            "nodeId": "log",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "Shipping fetches",
+            "summary": "Shipping group",
+            "note": "Shipping group",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "log",
+            "to": "ship"
+          },
+          {
+            "phrase": "Billing fetches",
+            "summary": "Billing group",
+            "note": "Billing group",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "log",
+            "to": "bill"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-18",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "pzero",
+          "phrase": "one worker reads"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "pone",
+          "phrase": "Another worker can own"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Share partitions in one group",
+        "phases": [
+          {
+            "phrase": "one worker reads",
+            "summary": "One group member",
+            "note": "Partition 0: Worker A • Partition 1: Worker A • Shipping worker: One active worker",
+            "panels": [
+              {
+                "type": "records",
+                "title": "One group member",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Partition 0",
+                    "Worker A"
+                  ],
+                  [
+                    "Partition 1",
+                    "Worker A"
+                  ],
+                  [
+                    "Shipping worker",
+                    "One active worker"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Another worker can own",
+            "summary": "Two group members",
+            "note": "Partition 0: Worker A • Partition 1: Worker B • Shipping worker: Two active workers",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Two group members",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Partition 0",
+                    "Worker A"
+                  ],
+                  [
+                    "Partition 1",
+                    "Worker B"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Two active workers"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-19",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "one worker handles all"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "shippair",
+          "phrase": "three workers share"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "shipd",
+          "phrase": "Adding a fourth"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Three partitions, extra worker",
+        "phases": [
+          {
+            "phrase": "one worker handles all",
+            "summary": "One active worker",
+            "note": "Illustrative counts, not measured traffic.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Partition assignments",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "Assigned partition",
+                "rows": [
+                  {
+                    "label": "Shipping worker",
+                    "count": 3,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Workers B and C",
+                    "count": 0,
+                    "tone": "pending"
+                  },
+                  {
+                    "label": "Worker D (idle)",
+                    "count": 0,
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "three workers share",
+            "summary": "Three active workers",
+            "note": "Illustrative counts, not measured traffic.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Partition assignments",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "Assigned partition",
+                "rows": [
+                  {
+                    "label": "Shipping worker",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Workers B and C",
+                    "count": 2,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Worker D (idle)",
+                    "count": 0,
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "Adding a fourth",
+            "summary": "Fourth idle",
+            "note": "Illustrative counts, not measured traffic.",
+            "panels": [
+              {
+                "type": "unit-stack-v1",
+                "title": "Partition assignments",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "unit": "Assigned partition",
+                "rows": [
+                  {
+                    "label": "Shipping worker",
+                    "count": 1,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Workers B and C",
+                    "count": 2,
+                    "tone": "success"
+                  },
+                  {
+                    "label": "Worker D (idle)",
+                    "count": 0,
+                    "tone": "pending"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-20",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "new events arrive faster"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "the worker catches up"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Lag is a signal",
+        "phases": [
+          {
+            "phrase": "new events arrive faster",
+            "summary": "Lag 20 records",
+            "note": "Orders topic: Log end 120 • Shipping worker: Committed next 100",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Lag 20 records",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Orders topic",
+                    "Log end 120"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Committed next 100"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the worker catches up",
+            "summary": "Caught up",
+            "note": "Orders topic: Log end 120 • Shipping worker: Committed next 120",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Caught up",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Orders topic",
+                    "Log end 120"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Committed next 120"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-21",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "The worker reads"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "offset",
+          "phrase": "records its progress"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "log",
+          "ship",
+          "offset"
+        ],
+        "intro": "Read and commit",
+        "actors": [
+          {
+            "nodeId": "log",
+            "role": "Orders topic",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "ship",
+            "role": "Shipping worker",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "offset",
+            "role": "Committed offset",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "E42",
+            "nodeId": "log",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "NEXT",
+            "nodeId": "ship",
+            "introducedInPhase": 2
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "The worker reads",
+            "summary": "Fetch order",
+            "note": "Fetch order",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "log",
+            "to": "ship"
+          },
+          {
+            "phrase": "records its progress",
+            "summary": "Commit next offset",
+            "note": "Commit next offset",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "ship",
+            "to": "offset"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-22",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "offset",
+          "phrase": "commits the next offset"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "the worker crashes"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Commit first, lose work",
+        "phases": [
+          {
+            "phrase": "commits the next offset",
+            "summary": "Offset first",
+            "note": "Committed offset: Committed • Shipping worker: Not shipped",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Relative ordering (example)",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Commit offset",
+                    "tone": "accent",
+                    "positions": [
+                      0.25
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the worker crashes",
+            "summary": "Effect missing",
+            "note": "Committed offset: Committed • Shipping worker: Crash before ship",
+            "panels": [
+              {
+                "type": "timeline",
+                "title": "Relative ordering (example)",
+                "tone": "accent",
+                "rows": [
+                  {
+                    "label": "Commit offset",
+                    "tone": "accent",
+                    "positions": [
+                      0.25
+                    ]
+                  },
+                  {
+                    "label": "Worker crash",
+                    "tone": "failure",
+                    "positions": [
+                      0.65
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-23",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "shipping creates a shipment"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "receipt",
+          "phrase": "the worker fails"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "offset",
+          "phrase": "a new worker reads"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "Act first, repeat work",
+        "steps": [
+          {
+            "label": "Effect happens",
+            "phrase": "shipping creates a shipment",
+            "summary": "Effect happens",
+            "note": "Shipping worker: Running • Shipment ledger: Shipment saved • Committed offset: Old position"
+          },
+          {
+            "label": "Crash before commit",
+            "phrase": "the worker fails",
+            "summary": "Crash before commit",
+            "note": "Shipping worker: Offline • Shipment ledger: Shipment saved • Committed offset: Old position"
+          },
+          {
+            "label": "Replay same event",
+            "phrase": "a new worker reads",
+            "summary": "Replay same event",
+            "note": "Shipping worker: Replacement • Shipment ledger: Shipment saved • Committed offset: Replay E42"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "ship",
+            "cells": [
+              {
+                "text": "Running",
+                "tone": "neutral"
+              },
+              {
+                "text": "Offline",
+                "tone": "failure"
+              },
+              {
+                "text": "Replacement",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "receipt",
+            "cells": [
+              {
+                "text": "Shipment saved",
+                "tone": "success"
+              },
+              {
+                "text": "Shipment saved",
+                "tone": "success"
+              },
+              {
+                "text": "Shipment saved",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "offset",
+            "cells": [
+              {
+                "text": "Old position",
+                "tone": "pending"
+              },
+              {
+                "text": "Old position",
+                "tone": "pending"
+              },
+              {
+                "text": "Replay E42",
+                "tone": "pending"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-24",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "use the stable event identifier"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "receipt",
+          "phrase": "the same transaction"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Make replay harmless",
+        "phases": [
+          {
+            "phrase": "use the stable event identifier",
+            "summary": "Deduplication key",
+            "note": "Read the highlighted lines; illustrative, not executed.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Make replay harmless",
+                "tone": "accent",
+                "language": "SQL illustration",
+                "lines": [
+                  "BEGIN;",
+                  "INSERT INTO shipments",
+                  "  (event_id, order_id)",
+                  "VALUES (:event, :order)",
+                  "ON CONFLICT (event_id) DO NOTHING;",
+                  "COMMIT;"
+                ],
+                "highlightLines": [
+                  2,
+                  3,
+                  4
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "the same transaction",
+            "summary": "Atomic state change",
+            "note": "Read the highlighted lines; illustrative, not executed.",
+            "panels": [
+              {
+                "type": "code",
+                "title": "Make replay harmless",
+                "tone": "accent",
+                "language": "SQL illustration",
+                "lines": [
+                  "BEGIN;",
+                  "INSERT INTO shipments",
+                  "  (event_id, order_id)",
+                  "VALUES (:event, :order)",
+                  "ON CONFLICT (event_id) DO NOTHING;",
+                  "COMMIT;"
+                ],
+                "highlightLines": [
+                  5,
+                  6
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-25",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "the duplicate is recognized"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "receipt",
+          "phrase": "commits the next position"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "One shipment, then commit",
+        "steps": [
+          {
+            "label": "No new shipment",
+            "phrase": "the duplicate is recognized",
+            "summary": "No new shipment",
+            "note": "Shipping worker: Replay E42 • Shipment ledger: One shipment • Committed offset: Old position"
+          },
+          {
+            "label": "Progress saved",
+            "phrase": "commits the next position",
+            "summary": "Progress saved",
+            "note": "Shipping worker: Done • Shipment ledger: One shipment • Committed offset: Next position"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "ship",
+            "cells": [
+              {
+                "text": "Replay E42",
+                "tone": "pending"
+              },
+              {
+                "text": "Done",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "receipt",
+            "cells": [
+              {
+                "text": "One shipment",
+                "tone": "success"
+              },
+              {
+                "text": "One shipment",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "offset",
+            "cells": [
+              {
+                "text": "Old position",
+                "tone": "pending"
+              },
+              {
+                "text": "Next position",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-26",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "producer",
+          "phrase": "an acknowledgement is lost"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "the same producer retries"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "Producer retries are different",
+        "steps": [
+          {
+            "label": "Uncertain send",
+            "phrase": "an acknowledgement is lost",
+            "summary": "Uncertain send",
+            "note": "Order producer: Uncertain • Orders topic: One append"
+          },
+          {
+            "label": "Idempotent append",
+            "phrase": "the same producer retries",
+            "summary": "Idempotent append",
+            "note": "Order producer: Retry • Orders topic: One append"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "producer",
+            "cells": [
+              {
+                "text": "Uncertain",
+                "tone": "pending"
+              },
+              {
+                "text": "Retry",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "log",
+            "cells": [
+              {
+                "text": "One append",
+                "tone": "neutral"
+              },
+              {
+                "text": "One append",
+                "tone": "neutral"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-27",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "reads an input record"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "outlog",
+          "phrase": "writes the output"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "offset",
+          "phrase": "commits its input offsets"
+        }
+      ],
+      "detail": {
+        "kind": "flow-v2",
+        "direction": "guided-v1",
+        "motion": "action-only-v1",
+        "framing": "foreground-v1",
+        "initialActorIds": [
+          "log",
+          "ship",
+          "outlog",
+          "offset"
+        ],
+        "intro": "Transactions within Kafka",
+        "actors": [
+          {
+            "nodeId": "log",
+            "role": "Orders topic",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "ship",
+            "role": "Shipping worker",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "outlog",
+            "role": "Output topic",
+            "tone": "neutral"
+          },
+          {
+            "nodeId": "offset",
+            "role": "Committed offset",
+            "tone": "neutral"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "token-1",
+            "label": "E42",
+            "nodeId": "log",
+            "introducedInPhase": 1
+          },
+          {
+            "id": "token-2",
+            "label": "OUT42",
+            "nodeId": "ship",
+            "introducedInPhase": 2
+          },
+          {
+            "id": "token-3",
+            "label": "NEXT",
+            "nodeId": "ship",
+            "introducedInPhase": 3
+          }
+        ],
+        "groups": [],
+        "phases": [
+          {
+            "phrase": "reads an input record",
+            "summary": "Read input",
+            "note": "Read input",
+            "type": "transfer",
+            "tokenIds": [
+              "token-1"
+            ],
+            "from": "log",
+            "to": "ship"
+          },
+          {
+            "phrase": "writes the output",
+            "summary": "Stage output",
+            "note": "Stage output",
+            "type": "transfer",
+            "tokenIds": [
+              "token-2"
+            ],
+            "from": "ship",
+            "to": "outlog"
+          },
+          {
+            "phrase": "commits its input offsets",
+            "summary": "Stage offset",
+            "note": "Stage offset",
+            "type": "transfer",
+            "tokenIds": [
+              "token-3"
+            ],
+            "from": "ship",
+            "to": "offset"
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-28",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "outlog",
+          "phrase": "the transaction aborts"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "offset",
+          "phrase": "the transaction commits"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "The visibility boundary",
+        "steps": [
+          {
+            "label": "Abort both",
+            "phrase": "the transaction aborts",
+            "summary": "Abort both",
+            "note": "Output topic: Not visible • Committed offset: Old position"
+          },
+          {
+            "label": "Commit both",
+            "phrase": "the transaction commits",
+            "summary": "Commit both",
+            "note": "Output topic: Visible • Committed offset: Next position"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "outlog",
+            "cells": [
+              {
+                "text": "Not visible",
+                "tone": "failure"
+              },
+              {
+                "text": "Visible",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "offset",
+            "cells": [
+              {
+                "text": "Old position",
+                "tone": "pending"
+              },
+              {
+                "text": "Next position",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-29",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "shop",
+          "phrase": "independent workflows need"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "When an immediate answer matters"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Where the pattern belongs",
+        "phases": [
+          {
+            "phrase": "independent workflows need",
+            "summary": "Event driven",
+            "note": "Online checkout: Accepted order • Orders topic: Durable stream • Shipping worker: Independent",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Event driven",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Online checkout",
+                    "Accepted order"
+                  ],
+                  [
+                    "Orders topic",
+                    "Durable stream"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Independent"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "When an immediate answer matters",
+            "summary": "Request response",
+            "note": "Online checkout: Sync answer • Orders topic: Not required • Shipping worker: Direct",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Request response",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Online checkout",
+                    "Sync answer"
+                  ],
+                  [
+                    "Orders topic",
+                    "Not required"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Direct"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-30",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "leader",
+          "phrase": "test the broker failure"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "test the worker crash"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "receipt",
+          "phrase": "check business uniqueness"
+        }
+      ],
+      "detail": {
+        "kind": "comparison-v2",
+        "motion": "action-only-v1",
+        "intro": "Your production checklist",
+        "phases": [
+          {
+            "phrase": "test the broker failure",
+            "summary": "Broker recovery",
+            "note": "Broker leader: Failover • Shipping worker: Waiting • Shipment ledger: One row",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Broker recovery",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Broker leader",
+                    "Failover"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Waiting"
+                  ],
+                  [
+                    "Shipment ledger",
+                    "One row"
+                  ]
+                ],
+                "highlightRows": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "test the worker crash",
+            "summary": "Consumer recovery",
+            "note": "Broker leader: Healthy • Shipping worker: Replay • Shipment ledger: One row",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Consumer recovery",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Broker leader",
+                    "Healthy"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Replay"
+                  ],
+                  [
+                    "Shipment ledger",
+                    "One row"
+                  ]
+                ],
+                "highlightRows": [
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "phrase": "check business uniqueness",
+            "summary": "Business result",
+            "note": "Broker leader: Healthy • Shipping worker: Recovered • Shipment ledger: One row",
+            "panels": [
+              {
+                "type": "records",
+                "title": "Business result",
+                "tone": "accent",
+                "provenance": {
+                  "kind": "illustrative"
+                },
+                "columns": [
+                  "Actor",
+                  "State"
+                ],
+                "rows": [
+                  [
+                    "Broker leader",
+                    "Healthy"
+                  ],
+                  [
+                    "Shipping worker",
+                    "Recovered"
+                  ],
+                  [
+                    "Shipment ledger",
+                    "One row"
+                  ]
+                ],
+                "highlightRows": [
+                  3
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    },
+    {
+      "sceneId": "kafka-31",
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "log",
+          "phrase": "the durable log preserves"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "ship",
+          "phrase": "The recovered worker continues"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "parcel",
+          "phrase": "The shipment leaves"
+        }
+      ],
+      "detail": {
+        "kind": "state-sequence-v1",
+        "presentation": "layered-actors-v1",
+        "motion": "action-only-v1",
+        "intro": "The order reaches its destination",
+        "steps": [
+          {
+            "label": "Original event",
+            "phrase": "the durable log preserves",
+            "summary": "Original event",
+            "note": "Orders topic: E42 retained • Shipping worker: Recovering • Parcel: One shipment"
+          },
+          {
+            "label": "Recovered processing",
+            "phrase": "The recovered worker continues",
+            "summary": "Recovered processing",
+            "note": "Orders topic: Retained • Shipping worker: Replay checked • Parcel: One shipment"
+          },
+          {
+            "label": "One shipment",
+            "phrase": "The shipment leaves",
+            "summary": "One shipment",
+            "note": "Orders topic: Retained • Shipping worker: Complete • Parcel: Dispatched"
+          }
+        ],
+        "rows": [
+          {
+            "nodeId": "log",
+            "cells": [
+              {
+                "text": "E42 retained",
+                "tone": "neutral"
+              },
+              {
+                "text": "Retained",
+                "tone": "neutral"
+              },
+              {
+                "text": "Retained",
+                "tone": "neutral"
+              }
+            ]
+          },
+          {
+            "nodeId": "ship",
+            "cells": [
+              {
+                "text": "Recovering",
+                "tone": "pending"
+              },
+              {
+                "text": "Replay checked",
+                "tone": "pending"
+              },
+              {
+                "text": "Complete",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "nodeId": "parcel",
+            "cells": [
+              {
+                "text": "One shipment",
+                "tone": "success"
+              },
+              {
+                "text": "One shipment",
+                "tone": "success"
+              },
+              {
+                "text": "Dispatched",
+                "tone": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "clock": "Measured captions only; no authored frame offsets."
+    }
+  ]
+}

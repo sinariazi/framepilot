@@ -1,0 +1,5888 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "kafka-01",
+      "selectedCandidateId": "kafka-01-a",
+      "alternateCandidateId": "kafka-01-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+        },
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "role": "browser",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Visible directed event delivery is more informative than a static account of the route.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-01",
+        "type": "diagram",
+        "narration": "Imagine a busy online store. A customer buys a pair of headphones. The checkout publishes an order event, the broker stores it, and the shipping worker reads that event. Everything looks normal. Now imagine that the broker fails, or the shipping worker crashes halfway through its job. Two failures, two very different problems.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "One order, two problems",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "shop",
+              "label": "Online checkout",
+              "kind": "browser"
+            },
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "shop",
+              "to": "producer"
+            },
+            {
+              "from": "producer",
+              "to": "log"
+            },
+            {
+              "from": "log",
+              "to": "ship"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "One order, two problems",
+          "phases": [
+            {
+              "phrase": "The checkout publishes",
+              "summary": "Order accepted",
+              "note": "Order accepted",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Order accepted",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Online checkout to Order producer"
+                }
+              ]
+            },
+            {
+              "phrase": "the broker stores",
+              "summary": "Record appended",
+              "note": "Record appended",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Record appended",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Order producer to Orders topic"
+                }
+              ]
+            },
+            {
+              "phrase": "the shipping worker reads",
+              "summary": "Shipping starts",
+              "note": "Shipping starts",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Shipping starts",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Orders topic to Shipping worker"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "The checkout publishes"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "the broker stores"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "the shipping worker reads"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-02",
+      "selectedCandidateId": "kafka-02-a",
+      "alternateCandidateId": "kafka-02-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-02",
+        "type": "diagram",
+        "narration": "The first question is whether the event still exists after the broker disappears. The second is what happens when the worker disappears after acting on the event but before reporting progress. A system can preserve every event and still ship the same order twice. This is the distinction that makes Kafka worth understanding.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "The missing confirmation",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "receipt",
+              "label": "Shipment ledger",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "leader",
+              "to": "ship"
+            },
+            {
+              "from": "ship",
+              "to": "receipt"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "receipt",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "The missing confirmation",
+          "phases": [
+            {
+              "phrase": "the broker disappears",
+              "summary": "Broker failure",
+              "note": "Broker leader: Offline • Shipping worker: Waiting • Shipment ledger: Unknown",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Broker failure",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Broker leader",
+                      "Offline"
+                    ],
+                    [
+                      "Shipping worker",
+                      "Waiting"
+                    ],
+                    [
+                      "Shipment ledger",
+                      "Unknown"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "the worker disappears",
+              "summary": "Worker failure",
+              "note": "Broker leader: Recovered • Shipping worker: Offline • Shipment ledger: Unknown",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Worker failure",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Broker leader",
+                      "Recovered"
+                    ],
+                    [
+                      "Shipping worker",
+                      "Offline"
+                    ],
+                    [
+                      "Shipment ledger",
+                      "Unknown"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "the broker disappears"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "the worker disappears"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-03",
+      "selectedCandidateId": "kafka-03-a",
+      "alternateCandidateId": "kafka-03-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "bill",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "bill",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Visible directed event delivery is more informative than a static account of the route.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-03",
+        "type": "diagram",
+        "narration": "Apache Kafka is an event streaming platform. Think of a topic as a named stream of records. A producer appends a record to the stream. Shipping reads it as one subscriber, and billing can independently read that same record as another. Reading does not automatically erase the event. The original log remains.",
+        "estimatedDurationSec": 24.8,
+        "props": {
+          "objectVersion": 1,
+          "title": "A durable event stream",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "bill",
+              "label": "Billing group",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "log"
+            },
+            {
+              "from": "log",
+              "to": "ship"
+            },
+            {
+              "from": "log",
+              "to": "bill"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "bill",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "A durable event stream",
+          "phases": [
+            {
+              "phrase": "appends a record",
+              "summary": "Append once",
+              "note": "Append once",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Append once",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Order producer to Orders topic"
+                }
+              ]
+            },
+            {
+              "phrase": "Shipping reads it",
+              "summary": "Shipping reads",
+              "note": "Shipping reads",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Shipping reads",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Orders topic to Shipping worker"
+                }
+              ]
+            },
+            {
+              "phrase": "billing can independently read",
+              "summary": "Billing reads",
+              "note": "Billing reads",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Billing reads",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Orders topic to Billing group"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "appends a record"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "Shipping reads it"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "bill",
+              "phrase": "billing can independently read"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-04",
+      "selectedCandidateId": "kafka-04-a",
+      "alternateCandidateId": "kafka-04-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "event",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "event",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "role": "document",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-04",
+        "type": "diagram",
+        "narration": "Our example record has an order identifier, a unique event identifier, and an event type representing a confirmed purchase. The order identifier can serve as the partition key. The event identifier lets the application recognize a specific business event. Those identifiers serve different purposes, even though they travel together in the same record.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "The event envelope",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "event",
+              "label": "Order event",
+              "kind": "document"
+            },
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "event",
+              "to": "log"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "event",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            },
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "The event envelope",
+          "steps": [
+            {
+              "label": "Routing identity",
+              "phrase": "The order identifier",
+              "summary": "Routing identity",
+              "note": "Routing identity"
+            },
+            {
+              "label": "Event identity",
+              "phrase": "The event identifier",
+              "summary": "Event identity",
+              "note": "Event identity"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "event",
+              "cells": [
+                {
+                  "text": "order A42",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "event confirmed",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "log",
+              "cells": [
+                {
+                  "text": "Key A42",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Evt E42",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "event",
+              "phrase": "The order identifier"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "The event identifier"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-05",
+      "selectedCandidateId": "kafka-05-a",
+      "alternateCandidateId": "kafka-05-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-05",
+        "type": "diagram",
+        "narration": "A shipping service can be offline while the record is retained. It can return later and continue from its progress marker. But once retention removes it, an old event cannot simply be fetched from that log again. Kafka is not an unlimited archive by default. Storage and retention policy define your replay window.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Retention is a policy",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "log",
+              "to": "ship"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Retention is a policy",
+          "phases": [
+            {
+              "phrase": "while the record is retained",
+              "summary": "Within retention",
+              "note": "Orders topic: Available • Shipping worker: Can replay",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Within retention",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Orders topic",
+                      "Available"
+                    ],
+                    [
+                      "Shipping worker",
+                      "Can replay"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "once retention removes it",
+              "summary": "After expiration",
+              "note": "Orders topic: Expired • Shipping worker: Cannot reread",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "After expiration",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Orders topic",
+                      "Expired"
+                    ],
+                    [
+                      "Shipping worker",
+                      "Cannot reread"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "while the record is retained"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "once retention removes it"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-06",
+      "selectedCandidateId": "kafka-06-a",
+      "alternateCandidateId": "kafka-06-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ptwo",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ptwo",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Visible directed event delivery is more informative than a static account of the route.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-06",
+        "type": "diagram",
+        "narration": "How do you scale a log when a single machine cannot handle the traffic? Kafka divides a topic into partitions. Suppose the first order goes into partition zero. The next key selects partition one, and a third key can select partition two. Each has its own ordered log, so different partitions can progress independently.",
+        "estimatedDurationSec": 25.8,
+        "props": {
+          "objectVersion": 1,
+          "title": "Split the topic",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "pzero",
+              "label": "Partition 0",
+              "kind": "queue"
+            },
+            {
+              "id": "pone",
+              "label": "Partition 1",
+              "kind": "queue"
+            },
+            {
+              "id": "ptwo",
+              "label": "Partition 2",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "pzero"
+            },
+            {
+              "from": "producer",
+              "to": "pone"
+            },
+            {
+              "from": "producer",
+              "to": "ptwo"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pzero",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "pone",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ptwo",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Split the topic",
+          "phases": [
+            {
+              "phrase": "the first order goes",
+              "summary": "Partition zero",
+              "note": "Partition zero",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Partition zero",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Order producer to Partition 0"
+                }
+              ]
+            },
+            {
+              "phrase": "The next key selects",
+              "summary": "Partition one",
+              "note": "Partition one",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Partition one",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Order producer to Partition 1"
+                }
+              ]
+            },
+            {
+              "phrase": "a third key can select",
+              "summary": "Partition two",
+              "note": "Partition two",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Partition two",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Order producer to Partition 2"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "pzero",
+              "phrase": "the first order goes"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "pone",
+              "phrase": "The next key selects"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ptwo",
+              "phrase": "a third key can select"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-07",
+      "selectedCandidateId": "kafka-07-a",
+      "alternateCandidateId": "kafka-07-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ptwo",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ptwo",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-07",
+        "type": "diagram",
+        "narration": "Imagine three million incoming events per minute. In one hypothetical skewed case, all three million events go to the same partition. In a perfectly balanced split across our three partitions, each receives one million per minute. This is workload arithmetic, not a measured Kafka throughput benchmark. Hardware, replication, batch size and processing cost determine achievable capacity.",
+        "estimatedDurationSec": 26.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "Millions of events, divided",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "pzero",
+              "label": "Partition 0",
+              "kind": "queue"
+            },
+            {
+              "id": "pone",
+              "label": "Partition 1",
+              "kind": "queue"
+            },
+            {
+              "id": "ptwo",
+              "label": "Partition 2",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "pzero",
+              "to": "pone"
+            },
+            {
+              "from": "pone",
+              "to": "ptwo"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "pzero",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "pone",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ptwo",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Millions of events, divided",
+          "steps": [
+            {
+              "label": "All to one partition",
+              "phrase": "all three million events",
+              "summary": "All to one partition",
+              "note": "All to one partition"
+            },
+            {
+              "label": "Even workload split",
+              "phrase": "a perfectly balanced split",
+              "summary": "Even workload split",
+              "note": "Even workload split"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "pzero",
+              "cells": [
+                {
+                  "text": "3M per min",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1M per min",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "pone",
+              "cells": [
+                {
+                  "text": "0 per min",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1M per min",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "ptwo",
+              "cells": [
+                {
+                  "text": "0 per min",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1M per min",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "pzero",
+              "phrase": "all three million events"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "pone",
+              "phrase": "a perfectly balanced split"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-08",
+      "selectedCandidateId": "kafka-08-a",
+      "alternateCandidateId": "kafka-08-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Relative event order is the key claim; a time lane makes the ordering visible.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-08",
+        "type": "diagram",
+        "narration": "Imagine that order A is confirmed and then cancelled. With a stable key routing strategy, the confirmation comes before the cancellation in the same partition if the producer writes them in that order. The other partition might meanwhile receive another customer's purchase. There is no single global ordering across all partitions.",
+        "estimatedDurationSec": 24.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Ordering inside a partition",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "pzero",
+              "label": "Partition 0",
+              "kind": "queue"
+            },
+            {
+              "id": "pone",
+              "label": "Partition 1",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "pzero",
+              "to": "pone"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "pzero",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "pone",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Ordering inside a partition",
+          "steps": [
+            {
+              "label": "One ordered stream",
+              "phrase": "the confirmation comes before",
+              "summary": "One ordered stream",
+              "note": "One ordered stream"
+            },
+            {
+              "label": "No global order",
+              "phrase": "The other partition",
+              "summary": "No global order",
+              "note": "No global order"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "pzero",
+              "cells": [
+                {
+                  "text": "Confirm then cancel",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Local sequence only",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "pone",
+              "cells": [
+                {
+                  "text": "Independent",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Independent",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "pzero",
+              "phrase": "the confirmation comes before"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "pone",
+              "phrase": "The other partition"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-09",
+      "selectedCandidateId": "kafka-09-a",
+      "alternateCandidateId": "kafka-09-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-09",
+        "type": "diagram",
+        "narration": "With a stable partition count and routing strategy, using the same order key helps related events share a partition. This is useful when the order lifecycle matters. A very popular key, however, can funnel too much traffic into one partition. Adding machines does not automatically resolve a bad distribution of keys. More parallelism is a design choice.",
+        "estimatedDurationSec": 27.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Choose your key carefully",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "pzero",
+              "label": "Partition 0",
+              "kind": "queue"
+            },
+            {
+              "id": "pone",
+              "label": "Partition 1",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "pzero"
+            },
+            {
+              "from": "pzero",
+              "to": "pone"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "pzero",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "pone",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Choose your key carefully",
+          "phases": [
+            {
+              "phrase": "the same order key",
+              "summary": "Preserve local order",
+              "note": "Order producer: Key A42 • Partition 0: Two A events • Partition 1: Other orders",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Preserve local order",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Key A42"
+                    ],
+                    [
+                      "Partition 0",
+                      "Two A events"
+                    ],
+                    [
+                      "Partition 1",
+                      "Other orders"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "A very popular key",
+              "summary": "Hot partition risk",
+              "note": "Order producer: Hot key • Partition 0: Most traffic • Partition 1: Less traffic",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Hot partition risk",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Hot key"
+                    ],
+                    [
+                      "Partition 0",
+                      "Most traffic"
+                    ],
+                    [
+                      "Partition 1",
+                      "Less traffic"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "the same order key"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "pzero",
+              "phrase": "A very popular key"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-10",
+      "selectedCandidateId": "kafka-10-a",
+      "alternateCandidateId": "kafka-10-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-10",
+        "type": "diagram",
+        "narration": "Each partition assigns its own offsets to the records it contains. The first partition might have a record at offset twelve, and the second partition could have a completely different record at offset twelve. An offset identifies a position inside one partition. It is not a globally unique event identifier. The partition identity belongs with it.",
+        "estimatedDurationSec": 26.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "Parallel logs, separate offsets",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "pzero",
+              "label": "Partition 0",
+              "kind": "queue"
+            },
+            {
+              "id": "pone",
+              "label": "Partition 1",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "pzero",
+              "to": "pone"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "pzero",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "pone",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Parallel logs, separate offsets",
+          "steps": [
+            {
+              "label": "Same number",
+              "phrase": "The first partition",
+              "summary": "Same number",
+              "note": "Same number"
+            },
+            {
+              "label": "Different records",
+              "phrase": "the second partition",
+              "summary": "Different records",
+              "note": "Different records"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "pzero",
+              "cells": [
+                {
+                  "text": "Offset 12",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Local identity",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "pone",
+              "cells": [
+                {
+                  "text": "Offset 12",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Separate identity",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "pzero",
+              "phrase": "The first partition"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "pone",
+              "phrase": "the second partition"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-11",
+      "selectedCandidateId": "kafka-11-a",
+      "alternateCandidateId": "kafka-11-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followb",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followb",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Visible directed event delivery is more informative than a static account of the route.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-11",
+        "type": "diagram",
+        "narration": "Partitions solve parallelism, but they do not automatically protect against losing a machine. In our example, a partition has three replicas on different brokers. The producer sends a record to its leader. The first follower fetches the new record, and the second follower fetches it independently. This is replication, rather than three independent partitions.",
+        "estimatedDurationSec": 25.8,
+        "props": {
+          "objectVersion": 1,
+          "title": "Copies of one partition",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            },
+            {
+              "id": "followa",
+              "label": "Replica A",
+              "kind": "database"
+            },
+            {
+              "id": "followb",
+              "label": "Replica B",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "leader"
+            },
+            {
+              "from": "leader",
+              "to": "followa"
+            },
+            {
+              "from": "leader",
+              "to": "followb"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followa",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followb",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Copies of one partition",
+          "phases": [
+            {
+              "phrase": "The producer sends",
+              "summary": "Leader append",
+              "note": "Leader append",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Leader append",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Order producer to Broker leader"
+                }
+              ]
+            },
+            {
+              "phrase": "The first follower fetches",
+              "summary": "Follower A copies",
+              "note": "Follower A copies",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Follower A copies",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Broker leader to Replica A"
+                }
+              ]
+            },
+            {
+              "phrase": "the second follower fetches",
+              "summary": "Follower B copies",
+              "note": "Follower B copies",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Follower B copies",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Broker leader to Replica B"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "The producer sends"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "followa",
+              "phrase": "The first follower fetches"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "followb",
+              "phrase": "the second follower fetches"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-12",
+      "selectedCandidateId": "kafka-12-a",
+      "alternateCandidateId": "kafka-12-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-12",
+        "type": "diagram",
+        "narration": "If the producer only waits until the leader acknowledges its local append, the acknowledgement can arrive before the follower has copied that record. If the leader fails at that instant, the acknowledged record may be lost during failover. A successful response from one broker is not the same as a replicated durability guarantee.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "The weak acknowledgement",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            },
+            {
+              "id": "followa",
+              "label": "Replica A",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "leader"
+            },
+            {
+              "from": "leader",
+              "to": "followa"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followa",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "The weak acknowledgement",
+          "phases": [
+            {
+              "phrase": "the leader acknowledges",
+              "summary": "Leader-only ack",
+              "note": "Order producer: Accepted • Broker leader: Record stored • Replica A: Missing",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Leader-only ack",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Accepted"
+                    ],
+                    [
+                      "Broker leader",
+                      "Record stored"
+                    ],
+                    [
+                      "Replica A",
+                      "Missing"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "If the leader fails",
+              "summary": "Record at risk",
+              "note": "Order producer: Ack received • Broker leader: Failed • Replica A: Missing",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Record at risk",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Ack received"
+                    ],
+                    [
+                      "Broker leader",
+                      "Failed"
+                    ],
+                    [
+                      "Replica A",
+                      "Missing"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "the leader acknowledges"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "If the leader fails"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-13",
+      "selectedCandidateId": "kafka-13-a",
+      "alternateCandidateId": "kafka-13-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-13",
+        "type": "diagram",
+        "narration": "Instead, configure the producer so it waits for the in sync replicas to acknowledge the append. In our simple picture, the leader and its eligible follower both have the record. The producer only then reports success. This is the all acknowledgements setting. The actual set of in sync replicas matters.",
+        "estimatedDurationSec": 23.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "The stronger acknowledgement",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            },
+            {
+              "id": "followa",
+              "label": "Replica A",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "leader"
+            },
+            {
+              "from": "leader",
+              "to": "followa"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followa",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "The stronger acknowledgement",
+          "phases": [
+            {
+              "phrase": "waits for the in sync replicas",
+              "summary": "Wait for copies",
+              "note": "Order producer: Waiting • Broker leader: Appended • Replica A: Replicating",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Wait for copies",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Waiting"
+                    ],
+                    [
+                      "Broker leader",
+                      "Appended"
+                    ],
+                    [
+                      "Replica A",
+                      "Replicating"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "only then reports success",
+              "summary": "Ack follows copies",
+              "note": "Order producer: Accepted • Broker leader: Replicated • Replica A: Replicated",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Ack follows copies",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Accepted"
+                    ],
+                    [
+                      "Broker leader",
+                      "Replicated"
+                    ],
+                    [
+                      "Replica A",
+                      "Replicated"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "waits for the in sync replicas"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "only then reports success"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-14",
+      "selectedCandidateId": "kafka-14-a",
+      "alternateCandidateId": "kafka-14-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followb",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followb",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Countable units expose the capacity limit more directly than text.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-14",
+        "type": "diagram",
+        "narration": "Suppose the replication factor is three and the minimum in sync replica count is two, using the conventional in sync replica policy. Initially three copies are in sync. When one replica leaves the set, writes can still succeed with two. If only the leader remains in sync, the all acknowledgements write must fail instead of pretending it is safely replicated.",
+        "estimatedDurationSec": 28.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "A minimum of two",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            },
+            {
+              "id": "followa",
+              "label": "Replica A",
+              "kind": "database"
+            },
+            {
+              "id": "followb",
+              "label": "Replica B",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "leader",
+              "to": "followa"
+            },
+            {
+              "from": "followa",
+              "to": "followb"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followa",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followb",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "A minimum of two",
+          "steps": [
+            {
+              "label": "Three ready",
+              "phrase": "three copies are in sync",
+              "summary": "Three ready",
+              "note": "Three ready"
+            },
+            {
+              "label": "Two ready",
+              "phrase": "one replica leaves",
+              "summary": "Two ready",
+              "note": "Two ready"
+            },
+            {
+              "label": "Below minimum",
+              "phrase": "only the leader remains",
+              "summary": "Below minimum",
+              "note": "Below minimum"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "leader",
+              "cells": [
+                {
+                  "text": "1 copies",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1 copies",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1 copies",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "followa",
+              "cells": [
+                {
+                  "text": "1 copies",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1 copies",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "0 copies",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "followb",
+              "cells": [
+                {
+                  "text": "1 copies",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "0 copies",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "0 copies",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "three copies are in sync"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "followa",
+              "phrase": "one replica leaves"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "followb",
+              "phrase": "only the leader remains"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-15",
+      "selectedCandidateId": "kafka-15-a",
+      "alternateCandidateId": "kafka-15-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "followb",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followa",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "followb",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-15",
+        "type": "diagram",
+        "narration": "Now the old leader fails after the robustly acknowledged append. Under normal clean leader election, a surviving eligible replica becomes leader. The clients discover the new leader and reconnect. They can experience a temporary outage during election. The point is not that failure is invisible. The point is that the replicated log can survive it.",
+        "estimatedDurationSec": 26.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "New leader, same retained log",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            },
+            {
+              "id": "followa",
+              "label": "Replica A",
+              "kind": "database"
+            },
+            {
+              "id": "followb",
+              "label": "Replica B",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "leader",
+              "to": "followa"
+            },
+            {
+              "from": "followa",
+              "to": "followb"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followa",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "followb",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "New leader, same retained log",
+          "phases": [
+            {
+              "phrase": "the old leader fails",
+              "summary": "Leader fails",
+              "note": "Broker leader: Offline • Replica A: In sync • Replica B: In sync",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Leader fails",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Broker leader",
+                      "Offline"
+                    ],
+                    [
+                      "Replica A",
+                      "In sync"
+                    ],
+                    [
+                      "Replica B",
+                      "In sync"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "a surviving eligible replica becomes leader",
+              "summary": "Eligible election",
+              "note": "Broker leader: Offline • Replica A: New leader • Replica B: Following",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Eligible election",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Broker leader",
+                      "Offline"
+                    ],
+                    [
+                      "Replica A",
+                      "New leader"
+                    ],
+                    [
+                      "Replica B",
+                      "Following"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "the old leader fails"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "followa",
+              "phrase": "a surviving eligible replica becomes leader"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-16",
+      "selectedCandidateId": "kafka-16-a",
+      "alternateCandidateId": "kafka-16-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Keep real illustrative code visible so the viewer can inspect the configuration or transaction.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-16",
+        "type": "diagram",
+        "narration": "Here is the illustrative configuration behind that choice. Enable producer idempotence, allow retries, and request all acknowledgements. Then set the minimum in sync replica count on the topic or broker configuration, with enough replicas. These settings address particular failure modes. They do not promise survival if every relevant copy is destroyed or retention deletes the event.",
+        "estimatedDurationSec": 26.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "A durability choice, not magic",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "leader"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "A durability choice, not magic",
+          "steps": [
+            {
+              "label": "Producer configuration",
+              "phrase": "Enable producer idempotence",
+              "summary": "Producer configuration",
+              "note": "Producer configuration"
+            },
+            {
+              "label": "Topic configuration",
+              "phrase": "set the minimum",
+              "summary": "Topic configuration",
+              "note": "Topic configuration"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "producer",
+              "cells": [
+                {
+                  "text": "Settings",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Settings",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "leader",
+              "cells": [
+                {
+                  "text": "Producer",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Broker topic",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "Enable producer idempotence"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "set the minimum"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-17",
+      "selectedCandidateId": "kafka-17-a",
+      "alternateCandidateId": "kafka-17-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "bill",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "bill",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Visible directed event delivery is more informative than a static account of the route.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-17",
+        "type": "diagram",
+        "narration": "Now the log is safe enough for our example, and we need to process it. Shipping fetches events through one consumer group. Billing fetches events through another group. Each group maintains its own committed positions. One team's progress does not consume the other team's copy of an order event. This is why a single stream can serve independent workflows.",
+        "estimatedDurationSec": 28.1,
+        "props": {
+          "objectVersion": 1,
+          "title": "Two independent subscriptions",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "bill",
+              "label": "Billing group",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "log",
+              "to": "ship"
+            },
+            {
+              "from": "log",
+              "to": "bill"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "bill",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Two independent subscriptions",
+          "phases": [
+            {
+              "phrase": "Shipping fetches",
+              "summary": "Shipping group",
+              "note": "Shipping group",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Shipping group",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Orders topic to Shipping worker"
+                }
+              ]
+            },
+            {
+              "phrase": "Billing fetches",
+              "summary": "Billing group",
+              "note": "Billing group",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Billing group",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Orders topic to Billing group"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "Shipping fetches"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "bill",
+              "phrase": "Billing fetches"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-18",
+      "selectedCandidateId": "kafka-18-a",
+      "alternateCandidateId": "kafka-18-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "pzero",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "pone",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-18",
+        "type": "diagram",
+        "narration": "Inside a standard consumer group, one worker reads the partitions assigned to it. Another worker can own different partitions. A partition is assigned to at most one active member of that group at a time under normal group assignment. Several partitions can belong to one worker. The group's assignment distributes the work.",
+        "estimatedDurationSec": 24.8,
+        "props": {
+          "objectVersion": 1,
+          "title": "Share partitions in one group",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "pzero",
+              "label": "Partition 0",
+              "kind": "queue"
+            },
+            {
+              "id": "pone",
+              "label": "Partition 1",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "pzero",
+              "to": "pone"
+            },
+            {
+              "from": "pone",
+              "to": "ship"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "pzero",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "pone",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Share partitions in one group",
+          "steps": [
+            {
+              "label": "One group member",
+              "phrase": "one worker reads",
+              "summary": "One group member",
+              "note": "One group member"
+            },
+            {
+              "label": "Two group members",
+              "phrase": "Another worker can own",
+              "summary": "Two group members",
+              "note": "Two group members"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "pzero",
+              "cells": [
+                {
+                  "text": "Worker A",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Worker A",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "pone",
+              "cells": [
+                {
+                  "text": "Worker A",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Worker B",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "ship",
+              "cells": [
+                {
+                  "text": "One active worker",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Two active workers",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "pzero",
+              "phrase": "one worker reads"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "pone",
+              "phrase": "Another worker can own"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-19",
+      "selectedCandidateId": "kafka-19-a",
+      "alternateCandidateId": "kafka-19-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "shippair",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "shipd",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "shippair",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "shipd",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Countable units expose the capacity limit more directly than text.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-19",
+        "type": "diagram",
+        "narration": "With three partitions and one consumer, one worker handles all three assigned logs. With three workers in the group, those three workers share the partitions in a balanced example. Adding a fourth worker cannot create another active partition assignment. At least one member will have no partition to process. Partition count bounds this type of parallelism.",
+        "estimatedDurationSec": 26.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "Three partitions, extra worker",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "shippair",
+              "label": "Workers B and C",
+              "kind": "server"
+            },
+            {
+              "id": "shipd",
+              "label": "Worker D (idle)",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "ship",
+              "to": "shippair"
+            },
+            {
+              "from": "shippair",
+              "to": "shipd"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "shippair",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "shipd",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Three partitions, extra worker",
+          "steps": [
+            {
+              "label": "One active worker",
+              "phrase": "one worker handles all",
+              "summary": "One active worker",
+              "note": "One active worker"
+            },
+            {
+              "label": "Three active workers",
+              "phrase": "three workers share",
+              "summary": "Three active workers",
+              "note": "Three active workers"
+            },
+            {
+              "label": "Fourth idle",
+              "phrase": "Adding a fourth",
+              "summary": "Fourth idle",
+              "note": "Fourth idle"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "ship",
+              "cells": [
+                {
+                  "text": "3 assigned",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1 assigned",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "1 assigned",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "shippair",
+              "cells": [
+                {
+                  "text": "0 assigned",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "2 assigned",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "2 assigned",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "shipd",
+              "cells": [
+                {
+                  "text": "0 assigned",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "0 assigned",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "0 assigned",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "one worker handles all"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shippair",
+              "phrase": "three workers share"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "shipd",
+              "phrase": "Adding a fourth"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-20",
+      "selectedCandidateId": "kafka-20-a",
+      "alternateCandidateId": "kafka-20-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-20",
+        "type": "diagram",
+        "narration": "When new events arrive faster than a group makes progress, consumer lag grows. Imagine the end position is one hundred twenty and the committed next position is one hundred. The illustrative difference is twenty records, not twenty seconds. When the worker catches up, the difference falls. Monitor lag per partition, and investigate processing time as well.",
+        "estimatedDurationSec": 26.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "Lag is a signal",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "log",
+              "to": "ship"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Lag is a signal",
+          "steps": [
+            {
+              "label": "Lag 20 records",
+              "phrase": "new events arrive faster",
+              "summary": "Lag 20 records",
+              "note": "Lag 20 records"
+            },
+            {
+              "label": "Caught up",
+              "phrase": "the worker catches up",
+              "summary": "Caught up",
+              "note": "Caught up"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "log",
+              "cells": [
+                {
+                  "text": "Log end 120",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Log end 120",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "ship",
+              "cells": [
+                {
+                  "text": "Committed next 100",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Committed next 120",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "new events arrive faster"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "the worker catches up"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-21",
+      "selectedCandidateId": "kafka-21-a",
+      "alternateCandidateId": "kafka-21-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "role": "document",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Visible directed event delivery is more informative than a static account of the route.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-21",
+        "type": "diagram",
+        "narration": "Consider our order event again. The worker reads the record from its assigned partition. After successful processing it records its progress by committing the next offset from which it should resume. That commit is separate from the business effect unless a system deliberately makes them atomic. This gap creates the second failure problem.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Read and commit",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "offset",
+              "label": "Committed offset",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "log",
+              "to": "ship"
+            },
+            {
+              "from": "ship",
+              "to": "offset"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "offset",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Read and commit",
+          "phases": [
+            {
+              "phrase": "The worker reads",
+              "summary": "Fetch order",
+              "note": "Fetch order",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Fetch order",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Orders topic to Shipping worker"
+                }
+              ]
+            },
+            {
+              "phrase": "records its progress",
+              "summary": "Commit next offset",
+              "note": "Commit next offset",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Commit next offset",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Shipping worker to Committed offset"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "The worker reads"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "offset",
+              "phrase": "records its progress"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-22",
+      "selectedCandidateId": "kafka-22-a",
+      "alternateCandidateId": "kafka-22-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "role": "document",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Relative event order is the key claim; a time lane makes the ordering visible.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-22",
+        "type": "diagram",
+        "narration": "If the consumer commits the next offset before shipping the order, then the worker crashes before completing the operation, a replacement may resume after the unprocessed record. The data may still exist in Kafka, but the normal committed position skips it. This is an at most once processing tradeoff: avoiding replay can risk missing work.",
+        "estimatedDurationSec": 26.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Commit first, lose work",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "offset",
+              "label": "Committed offset",
+              "kind": "document"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "offset",
+              "to": "ship"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "offset",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Commit first, lose work",
+          "steps": [
+            {
+              "label": "Offset first",
+              "phrase": "commits the next offset",
+              "summary": "Offset first",
+              "note": "Offset first"
+            },
+            {
+              "label": "Effect missing",
+              "phrase": "the worker crashes",
+              "summary": "Effect missing",
+              "note": "Effect missing"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "offset",
+              "cells": [
+                {
+                  "text": "Committed",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Committed",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "ship",
+              "cells": [
+                {
+                  "text": "Not shipped",
+                  "tone": "failure"
+                },
+                {
+                  "text": "Crash before ship",
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "offset",
+              "phrase": "commits the next offset"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "the worker crashes"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-23",
+      "selectedCandidateId": "kafka-23-a",
+      "alternateCandidateId": "kafka-23-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "role": "document",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-23",
+        "type": "diagram",
+        "narration": "Instead, shipping creates a shipment and commits its database transaction before committing its Kafka offset. Now the worker fails in between those operations. On recovery a new worker reads the same record again from the old committed position. Without duplicate handling, it may create another shipment. At least once processing allows replay.",
+        "estimatedDurationSec": 24.8,
+        "props": {
+          "objectVersion": 1,
+          "title": "Act first, repeat work",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "receipt",
+              "label": "Shipment ledger",
+              "kind": "database"
+            },
+            {
+              "id": "offset",
+              "label": "Committed offset",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "ship",
+              "to": "receipt"
+            },
+            {
+              "from": "receipt",
+              "to": "offset"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "receipt",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "offset",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Act first, repeat work",
+          "phases": [
+            {
+              "phrase": "shipping creates a shipment",
+              "summary": "Effect happens",
+              "note": "Shipping worker: Running • Shipment ledger: Shipment saved • Committed offset: Old position",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Effect happens",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Shipping worker",
+                      "Running"
+                    ],
+                    [
+                      "Shipment ledger",
+                      "Shipment saved"
+                    ],
+                    [
+                      "Committed offset",
+                      "Old position"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "the worker fails",
+              "summary": "Crash before commit",
+              "note": "Shipping worker: Offline • Shipment ledger: Shipment saved • Committed offset: Old position",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Crash before commit",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Shipping worker",
+                      "Offline"
+                    ],
+                    [
+                      "Shipment ledger",
+                      "Shipment saved"
+                    ],
+                    [
+                      "Committed offset",
+                      "Old position"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "a new worker reads",
+              "summary": "Replay same event",
+              "note": "Shipping worker: Replacement • Shipment ledger: Shipment saved • Committed offset: Replay E42",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Replay same event",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Shipping worker",
+                      "Replacement"
+                    ],
+                    [
+                      "Shipment ledger",
+                      "Shipment saved"
+                    ],
+                    [
+                      "Committed offset",
+                      "Replay E42"
+                    ]
+                  ],
+                  "highlightRows": [
+                    3
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "shipping creates a shipment"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "receipt",
+              "phrase": "the worker fails"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "offset",
+              "phrase": "a new worker reads"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-24",
+      "selectedCandidateId": "kafka-24-a",
+      "alternateCandidateId": "kafka-24-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Keep real illustrative code visible so the viewer can inspect the configuration or transaction.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-24",
+        "type": "diagram",
+        "narration": "To make replay safe, use the stable event identifier as a deduplication key. In the same transaction, record that identifier and create the shipment row, with a unique constraint that prevents a second successful insert for the same event. If the identifier already exists, the worker can finish without repeating that database effect.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Make replay harmless",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "receipt",
+              "label": "Shipment ledger",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "ship",
+              "to": "receipt"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "receipt",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Make replay harmless",
+          "steps": [
+            {
+              "label": "Deduplication key",
+              "phrase": "use the stable event identifier",
+              "summary": "Deduplication key",
+              "note": "Deduplication key"
+            },
+            {
+              "label": "Atomic state change",
+              "phrase": "the same transaction",
+              "summary": "Atomic state change",
+              "note": "Atomic state change"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "ship",
+              "cells": [
+                {
+                  "text": "Event E42",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Retry E42",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "receipt",
+              "cells": [
+                {
+                  "text": "Check unique key",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "No second row",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "use the stable event identifier"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "receipt",
+              "phrase": "the same transaction"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-25",
+      "selectedCandidateId": "kafka-25-a",
+      "alternateCandidateId": "kafka-25-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "role": "document",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-25",
+        "type": "diagram",
+        "narration": "On the replay, the duplicate is recognized and the stored shipment remains unchanged. The worker then commits the next position. We now have a repeatable processing strategy with one logical database outcome. Sending an email or calling an outside carrier is a separate side effect. Those operations need their own idempotency or coordination.",
+        "estimatedDurationSec": 25.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "One shipment, then commit",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "receipt",
+              "label": "Shipment ledger",
+              "kind": "database"
+            },
+            {
+              "id": "offset",
+              "label": "Committed offset",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "ship",
+              "to": "receipt"
+            },
+            {
+              "from": "receipt",
+              "to": "offset"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "receipt",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "offset",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "One shipment, then commit",
+          "phases": [
+            {
+              "phrase": "the duplicate is recognized",
+              "summary": "No new shipment",
+              "note": "Shipping worker: Replay E42 • Shipment ledger: One shipment • Committed offset: Old position",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "No new shipment",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Shipping worker",
+                      "Replay E42"
+                    ],
+                    [
+                      "Shipment ledger",
+                      "One shipment"
+                    ],
+                    [
+                      "Committed offset",
+                      "Old position"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "commits the next position",
+              "summary": "Progress saved",
+              "note": "Shipping worker: Done • Shipment ledger: One shipment • Committed offset: Next position",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Progress saved",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Shipping worker",
+                      "Done"
+                    ],
+                    [
+                      "Shipment ledger",
+                      "One shipment"
+                    ],
+                    [
+                      "Committed offset",
+                      "Next position"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "the duplicate is recognized"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "receipt",
+              "phrase": "commits the next position"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-26",
+      "selectedCandidateId": "kafka-26-a",
+      "alternateCandidateId": "kafka-26-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "producer",
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-26",
+        "type": "diagram",
+        "narration": "There is another form of duplication. Suppose an acknowledgement is lost after the producer successfully appends a record. If the same producer retries that send, Kafka's idempotent producer can prevent a duplicate append within its supported producer session. This does not deduplicate separate business requests by event identifier, or make a consumer's external side effects atomic.",
+        "estimatedDurationSec": 26.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "Producer retries are different",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "producer",
+              "label": "Order producer",
+              "kind": "server"
+            },
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "producer",
+              "to": "log"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "producer",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Producer retries are different",
+          "phases": [
+            {
+              "phrase": "an acknowledgement is lost",
+              "summary": "Uncertain send",
+              "note": "Order producer: Uncertain • Orders topic: One append",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Uncertain send",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Uncertain"
+                    ],
+                    [
+                      "Orders topic",
+                      "One append"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "the same producer retries",
+              "summary": "Idempotent append",
+              "note": "Order producer: Retry • Orders topic: One append",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Idempotent append",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Order producer",
+                      "Retry"
+                    ],
+                    [
+                      "Orders topic",
+                      "One append"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "producer",
+              "phrase": "an acknowledgement is lost"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "the same producer retries"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-27",
+      "selectedCandidateId": "kafka-27-a",
+      "alternateCandidateId": "kafka-27-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "outlog",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "outlog",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "role": "document",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Visible directed event delivery is more informative than a static account of the route.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-27",
+        "type": "diagram",
+        "narration": "For a workflow that reads an input record, transforms it, and writes an output record back to Kafka, transactions can go further. The application writes the output and commits its input offsets as part of one Kafka transaction. Both become committed together, rather than managing unrelated commits with an unprotected crash window.",
+        "estimatedDurationSec": 24.8,
+        "props": {
+          "objectVersion": 1,
+          "title": "Transactions within Kafka",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "outlog",
+              "label": "Output topic",
+              "kind": "queue"
+            },
+            {
+              "id": "offset",
+              "label": "Committed offset",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "log",
+              "to": "ship"
+            },
+            {
+              "from": "ship",
+              "to": "outlog"
+            },
+            {
+              "from": "ship",
+              "to": "offset"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "outlog",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "offset",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Transactions within Kafka",
+          "phases": [
+            {
+              "phrase": "reads an input record",
+              "summary": "Read input",
+              "note": "Read input",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Read input",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Orders topic to Shipping worker"
+                }
+              ]
+            },
+            {
+              "phrase": "writes the output",
+              "summary": "Stage output",
+              "note": "Stage output",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Stage output",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Shipping worker to Output topic"
+                }
+              ]
+            },
+            {
+              "phrase": "commits its input offsets",
+              "summary": "Stage offset",
+              "note": "Stage offset",
+              "panels": [
+                {
+                  "type": "statement",
+                  "title": "Stage offset",
+                  "tone": "accent",
+                  "body": "Illustrative transfer: Shipping worker to Committed offset"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "reads an input record"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "outlog",
+              "phrase": "writes the output"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "offset",
+              "phrase": "commits its input offsets"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-28",
+      "selectedCandidateId": "kafka-28-a",
+      "alternateCandidateId": "kafka-28-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "outlog",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "outlog",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "offset",
+          "assetId": "contextual:document",
+          "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+          "role": "document",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-28",
+        "type": "diagram",
+        "narration": "If the transaction aborts, a consumer using read committed isolation cannot see its aborted output, and that transactional offset update does not take effect. When the transaction commits, the output and the offset advance together. This is a powerful Kafka to Kafka guarantee. It does not automatically extend to your external database, payment provider, or shipping carrier.",
+        "estimatedDurationSec": 27.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "The visibility boundary",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "outlog",
+              "label": "Output topic",
+              "kind": "queue"
+            },
+            {
+              "id": "offset",
+              "label": "Committed offset",
+              "kind": "document"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "outlog",
+              "to": "offset"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "outlog",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "offset",
+              "assetId": "contextual:document",
+              "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "The visibility boundary",
+          "phases": [
+            {
+              "phrase": "the transaction aborts",
+              "summary": "Abort both",
+              "note": "Output topic: Not visible • Committed offset: Old position",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Abort both",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Output topic",
+                      "Not visible"
+                    ],
+                    [
+                      "Committed offset",
+                      "Old position"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "the transaction commits",
+              "summary": "Commit both",
+              "note": "Output topic: Visible • Committed offset: Next position",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Commit both",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Output topic",
+                      "Visible"
+                    ],
+                    [
+                      "Committed offset",
+                      "Next position"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "outlog",
+              "phrase": "the transaction aborts"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "offset",
+              "phrase": "the transaction commits"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-29",
+      "selectedCandidateId": "kafka-29-a",
+      "alternateCandidateId": "kafka-29-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "shop",
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "role": "browser",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-29",
+        "type": "diagram",
+        "narration": "Kafka is useful when independent workflows need to react to a durable stream, replay history, or process high volumes of events. When an immediate answer matters, a request and response interface may still be necessary. In many real systems both coexist. Design the boundary around what the customer needs now and what can finish later.",
+        "estimatedDurationSec": 26.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Where the pattern belongs",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "shop",
+              "label": "Online checkout",
+              "kind": "browser"
+            },
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "shop",
+              "to": "log"
+            },
+            {
+              "from": "log",
+              "to": "ship"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "shop",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Where the pattern belongs",
+          "steps": [
+            {
+              "label": "Event driven",
+              "phrase": "independent workflows need",
+              "summary": "Event driven",
+              "note": "Event driven"
+            },
+            {
+              "label": "Request response",
+              "phrase": "When an immediate answer matters",
+              "summary": "Request response",
+              "note": "Request response"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "shop",
+              "cells": [
+                {
+                  "text": "Accepted order",
+                  "tone": "success"
+                },
+                {
+                  "text": "Sync answer",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "log",
+              "cells": [
+                {
+                  "text": "Durable stream",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Not required",
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "nodeId": "ship",
+              "cells": [
+                {
+                  "text": "Independent",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Direct",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "shop",
+              "phrase": "independent workflows need"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "When an immediate answer matters"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-30",
+      "selectedCandidateId": "kafka-30-a",
+      "alternateCandidateId": "kafka-30-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "leader",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "receipt",
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "role": "database",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "alternateTreatment": "state-sequence-v1",
+      "alternateScene": {
+        "id": "kafka-30",
+        "type": "diagram",
+        "narration": "Before trusting this architecture, test the broker failure after an acknowledged write. Then test the worker crash immediately after the shipment transaction commits. Finally check business uniqueness, not just the number of records in the log. Watch partition health and lag. If this kind of engineering breakdown helps, subscribe for the next system design episode.",
+        "estimatedDurationSec": 26.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Your production checklist",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "leader",
+              "label": "Broker leader",
+              "kind": "database"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "receipt",
+              "label": "Shipment ledger",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "leader",
+              "to": "ship"
+            },
+            {
+              "from": "ship",
+              "to": "receipt"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "leader",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "receipt",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "state-sequence-v1",
+          "presentation": "layered-actors-v1",
+          "motion": "action-only-v1",
+          "intro": "Your production checklist",
+          "steps": [
+            {
+              "label": "Broker recovery",
+              "phrase": "test the broker failure",
+              "summary": "Broker recovery",
+              "note": "Broker recovery"
+            },
+            {
+              "label": "Consumer recovery",
+              "phrase": "test the worker crash",
+              "summary": "Consumer recovery",
+              "note": "Consumer recovery"
+            },
+            {
+              "label": "Business result",
+              "phrase": "check business uniqueness",
+              "summary": "Business result",
+              "note": "Business result"
+            }
+          ],
+          "rows": [
+            {
+              "nodeId": "leader",
+              "cells": [
+                {
+                  "text": "Failover",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "Healthy",
+                  "tone": "success"
+                },
+                {
+                  "text": "Healthy",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "ship",
+              "cells": [
+                {
+                  "text": "Waiting",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Replay",
+                  "tone": "pending"
+                },
+                {
+                  "text": "Recovered",
+                  "tone": "success"
+                }
+              ]
+            },
+            {
+              "nodeId": "receipt",
+              "cells": [
+                {
+                  "text": "One row",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "One row",
+                  "tone": "neutral"
+                },
+                {
+                  "text": "One row",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "leader",
+              "phrase": "test the broker failure"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "test the worker crash"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "receipt",
+              "phrase": "check business uniqueness"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    },
+    {
+      "sceneId": "kafka-31",
+      "selectedCandidateId": "kafka-31-a",
+      "alternateCandidateId": "kafka-31-b",
+      "family": "framepilot-contextual-v1",
+      "selected": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+        },
+        {
+          "nodeId": "parcel",
+          "assetId": "contextual:package",
+          "sha256": "811a9798d38abf1972f85909953b35aac2a44a17fd5018d11673643fbc2dafc8"
+        }
+      ],
+      "nodes": [
+        {
+          "nodeId": "log",
+          "assetId": "contextual:queue",
+          "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+          "role": "queue",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "ship",
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "role": "server",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        },
+        {
+          "nodeId": "parcel",
+          "assetId": "contextual:package",
+          "sha256": "811a9798d38abf1972f85909953b35aac2a44a17fd5018d11673643fbc2dafc8",
+          "role": "generic",
+          "license": "MIT",
+          "sourceVerifiedInExport": true
+        }
+      ],
+      "reason": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "alternateTreatment": "comparison-v2",
+      "alternateScene": {
+        "id": "kafka-31",
+        "type": "diagram",
+        "narration": "Return to our customer. Under our stated durability assumptions, the durable log preserves the accepted event. The recovered worker continues from its committed position and safely handles any replay. The shipment leaves once because the application controls the business effect. Kafka provides the event foundation. Your architecture decides what survival means.",
+        "estimatedDurationSec": 24.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "The order reaches its destination",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "log",
+              "label": "Orders topic",
+              "kind": "queue"
+            },
+            {
+              "id": "ship",
+              "label": "Shipping worker",
+              "kind": "server"
+            },
+            {
+              "id": "parcel",
+              "label": "Parcel",
+              "kind": "generic"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "log",
+              "to": "ship"
+            },
+            {
+              "from": "ship",
+              "to": "parcel"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "log",
+              "assetId": "contextual:queue",
+              "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29"
+            },
+            {
+              "nodeId": "ship",
+              "assetId": "contextual:worker",
+              "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45"
+            },
+            {
+              "nodeId": "parcel",
+              "assetId": "contextual:package",
+              "sha256": "811a9798d38abf1972f85909953b35aac2a44a17fd5018d11673643fbc2dafc8"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "The order reaches its destination",
+          "phases": [
+            {
+              "phrase": "the durable log preserves",
+              "summary": "Original event",
+              "note": "Orders topic: E42 retained • Shipping worker: Recovering • Parcel: One shipment",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Original event",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Orders topic",
+                      "E42 retained"
+                    ],
+                    [
+                      "Shipping worker",
+                      "Recovering"
+                    ],
+                    [
+                      "Parcel",
+                      "One shipment"
+                    ]
+                  ],
+                  "highlightRows": [
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "The recovered worker continues",
+              "summary": "Recovered processing",
+              "note": "Orders topic: Retained • Shipping worker: Replay checked • Parcel: One shipment",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Recovered processing",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Orders topic",
+                      "Retained"
+                    ],
+                    [
+                      "Shipping worker",
+                      "Replay checked"
+                    ],
+                    [
+                      "Parcel",
+                      "One shipment"
+                    ]
+                  ],
+                  "highlightRows": [
+                    2
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "The shipment leaves",
+              "summary": "One shipment",
+              "note": "Orders topic: Retained • Shipping worker: Complete • Parcel: Dispatched",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "One shipment",
+                  "tone": "accent",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Actor",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "Orders topic",
+                      "Retained"
+                    ],
+                    [
+                      "Shipping worker",
+                      "Complete"
+                    ],
+                    [
+                      "Parcel",
+                      "Dispatched"
+                    ]
+                  ],
+                  "highlightRows": [
+                    3
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "log",
+              "phrase": "the durable log preserves"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "ship",
+              "phrase": "The recovered worker continues"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "parcel",
+              "phrase": "The shipment leaves"
+            }
+          ]
+        }
+      },
+      "rejection": "Selected treatment makes the mechanism more immediately visible and readable; see rationale.",
+      "rights": "Source-verified contextual family; final rights and artwork review pending."
+    }
+  ]
+}

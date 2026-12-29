@@ -1,0 +1,1332 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "sceneId": "kafka-01",
+      "chapter": "The order that survived a crash",
+      "title": "One order, two problems",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "flow-v2",
+      "actors": [
+        {
+          "id": "shop",
+          "label": "Online checkout",
+          "kind": "browser"
+        },
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Online checkout, Order producer, Orders topic, Shipping worker. Locked camera; no decorative motion.",
+      "initialState": "Illustrative actors present; future transfers are introduced only at their authored phase.",
+      "visibleBeats": [
+        {
+          "phrase": "The checkout publishes",
+          "change": "Order accepted",
+          "focus": "producer"
+        },
+        {
+          "phrase": "the broker stores",
+          "change": "Record appended",
+          "focus": "log"
+        },
+        {
+          "phrase": "the shipping worker reads",
+          "change": "Shipping starts",
+          "focus": "ship"
+        }
+      ],
+      "selectionRationale": "Visible directed event delivery is more informative than a static account of the route.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-02",
+      "chapter": "The order that survived a crash",
+      "title": "The missing confirmation",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "receipt",
+          "label": "Shipment ledger",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Broker leader, Shipping worker, Shipment ledger. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the broker disappears",
+          "change": "Broker failure",
+          "focus": "leader"
+        },
+        {
+          "phrase": "the worker disappears",
+          "change": "Worker failure",
+          "focus": "ship"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-03",
+      "chapter": "A log, not just a queue",
+      "title": "A durable event stream",
+      "wordCount": 52,
+      "plannedDurationSec": 24.8,
+      "treatment": "flow-v2",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "bill",
+          "label": "Billing group",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Orders topic, Shipping worker, Billing group. Locked camera; no decorative motion.",
+      "initialState": "Illustrative actors present; future transfers are introduced only at their authored phase.",
+      "visibleBeats": [
+        {
+          "phrase": "appends a record",
+          "change": "Append once",
+          "focus": "log"
+        },
+        {
+          "phrase": "Shipping reads it",
+          "change": "Shipping reads",
+          "focus": "ship"
+        },
+        {
+          "phrase": "billing can independently read",
+          "change": "Billing reads",
+          "focus": "bill"
+        }
+      ],
+      "selectionRationale": "Visible directed event delivery is more informative than a static account of the route.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-04",
+      "chapter": "A log, not just a queue",
+      "title": "The event envelope",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "event",
+          "label": "Order event",
+          "kind": "document"
+        },
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        }
+      ],
+      "composition": "Landscape; focal Order event, Orders topic. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "The order identifier",
+          "change": "Routing identity",
+          "focus": "event"
+        },
+        {
+          "phrase": "The event identifier",
+          "change": "Event identity",
+          "focus": "log"
+        }
+      ],
+      "selectionRationale": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-05",
+      "chapter": "A log, not just a queue",
+      "title": "Retention is a policy",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Orders topic, Shipping worker. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "while the record is retained",
+          "change": "Within retention",
+          "focus": "log"
+        },
+        {
+          "phrase": "once retention removes it",
+          "change": "After expiration",
+          "focus": "ship"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-06",
+      "chapter": "How one stream scales",
+      "title": "Split the topic",
+      "wordCount": 54,
+      "plannedDurationSec": 25.8,
+      "treatment": "flow-v2",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "pzero",
+          "label": "Partition 0",
+          "kind": "queue"
+        },
+        {
+          "id": "pone",
+          "label": "Partition 1",
+          "kind": "queue"
+        },
+        {
+          "id": "ptwo",
+          "label": "Partition 2",
+          "kind": "queue"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Partition 0, Partition 1, Partition 2. Locked camera; no decorative motion.",
+      "initialState": "Illustrative actors present; future transfers are introduced only at their authored phase.",
+      "visibleBeats": [
+        {
+          "phrase": "the first order goes",
+          "change": "Partition zero",
+          "focus": "pzero"
+        },
+        {
+          "phrase": "The next key selects",
+          "change": "Partition one",
+          "focus": "pone"
+        },
+        {
+          "phrase": "a third key can select",
+          "change": "Partition two",
+          "focus": "ptwo"
+        }
+      ],
+      "selectionRationale": "Visible directed event delivery is more informative than a static account of the route.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-07",
+      "chapter": "How one stream scales",
+      "title": "Millions of events, divided",
+      "wordCount": 56,
+      "plannedDurationSec": 26.7,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "pzero",
+          "label": "Partition 0",
+          "kind": "queue"
+        },
+        {
+          "id": "pone",
+          "label": "Partition 1",
+          "kind": "queue"
+        },
+        {
+          "id": "ptwo",
+          "label": "Partition 2",
+          "kind": "queue"
+        }
+      ],
+      "composition": "Landscape; focal Partition 0, Partition 1, Partition 2. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "all three million events",
+          "change": "All to one partition",
+          "focus": "pzero"
+        },
+        {
+          "phrase": "a perfectly balanced split",
+          "change": "Even workload split",
+          "focus": "pone"
+        }
+      ],
+      "selectionRationale": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-08",
+      "chapter": "How one stream scales",
+      "title": "Ordering inside a partition",
+      "wordCount": 51,
+      "plannedDurationSec": 24.3,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "pzero",
+          "label": "Partition 0",
+          "kind": "queue"
+        },
+        {
+          "id": "pone",
+          "label": "Partition 1",
+          "kind": "queue"
+        }
+      ],
+      "composition": "Landscape; focal Partition 0, Partition 1. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the confirmation comes before",
+          "change": "One ordered stream",
+          "focus": "pzero"
+        },
+        {
+          "phrase": "The other partition",
+          "change": "No global order",
+          "focus": "pone"
+        }
+      ],
+      "selectionRationale": "Relative event order is the key claim; a time lane makes the ordering visible.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-09",
+      "chapter": "How one stream scales",
+      "title": "Choose your key carefully",
+      "wordCount": 57,
+      "plannedDurationSec": 27.2,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "pzero",
+          "label": "Partition 0",
+          "kind": "queue"
+        },
+        {
+          "id": "pone",
+          "label": "Partition 1",
+          "kind": "queue"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Partition 0, Partition 1. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the same order key",
+          "change": "Preserve local order",
+          "focus": "producer"
+        },
+        {
+          "phrase": "A very popular key",
+          "change": "Hot partition risk",
+          "focus": "pzero"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-10",
+      "chapter": "How one stream scales",
+      "title": "Parallel logs, separate offsets",
+      "wordCount": 56,
+      "plannedDurationSec": 26.7,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "pzero",
+          "label": "Partition 0",
+          "kind": "queue"
+        },
+        {
+          "id": "pone",
+          "label": "Partition 1",
+          "kind": "queue"
+        }
+      ],
+      "composition": "Landscape; focal Partition 0, Partition 1. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "The first partition",
+          "change": "Same number",
+          "focus": "pzero"
+        },
+        {
+          "phrase": "the second partition",
+          "change": "Different records",
+          "focus": "pone"
+        }
+      ],
+      "selectionRationale": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-11",
+      "chapter": "What a broker failure really means",
+      "title": "Copies of one partition",
+      "wordCount": 54,
+      "plannedDurationSec": 25.8,
+      "treatment": "flow-v2",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        },
+        {
+          "id": "followa",
+          "label": "Replica A",
+          "kind": "database"
+        },
+        {
+          "id": "followb",
+          "label": "Replica B",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Broker leader, Replica A, Replica B. Locked camera; no decorative motion.",
+      "initialState": "Illustrative actors present; future transfers are introduced only at their authored phase.",
+      "visibleBeats": [
+        {
+          "phrase": "The producer sends",
+          "change": "Leader append",
+          "focus": "leader"
+        },
+        {
+          "phrase": "The first follower fetches",
+          "change": "Follower A copies",
+          "focus": "followa"
+        },
+        {
+          "phrase": "the second follower fetches",
+          "change": "Follower B copies",
+          "focus": "followb"
+        }
+      ],
+      "selectionRationale": "Visible directed event delivery is more informative than a static account of the route.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-12",
+      "chapter": "What a broker failure really means",
+      "title": "The weak acknowledgement",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        },
+        {
+          "id": "followa",
+          "label": "Replica A",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Broker leader, Replica A. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the leader acknowledges",
+          "change": "Leader-only ack",
+          "focus": "producer"
+        },
+        {
+          "phrase": "If the leader fails",
+          "change": "Record at risk",
+          "focus": "leader"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-13",
+      "chapter": "What a broker failure really means",
+      "title": "The stronger acknowledgement",
+      "wordCount": 50,
+      "plannedDurationSec": 23.9,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        },
+        {
+          "id": "followa",
+          "label": "Replica A",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Broker leader, Replica A. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "waits for the in sync replicas",
+          "change": "Wait for copies",
+          "focus": "producer"
+        },
+        {
+          "phrase": "only then reports success",
+          "change": "Ack follows copies",
+          "focus": "leader"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-14",
+      "chapter": "What a broker failure really means",
+      "title": "A minimum of two",
+      "wordCount": 60,
+      "plannedDurationSec": 28.6,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        },
+        {
+          "id": "followa",
+          "label": "Replica A",
+          "kind": "database"
+        },
+        {
+          "id": "followb",
+          "label": "Replica B",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Broker leader, Replica A, Replica B. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "three copies are in sync",
+          "change": "Three ready",
+          "focus": "leader"
+        },
+        {
+          "phrase": "one replica leaves",
+          "change": "Two ready",
+          "focus": "followa"
+        },
+        {
+          "phrase": "only the leader remains",
+          "change": "Below minimum",
+          "focus": "followb"
+        }
+      ],
+      "selectionRationale": "Countable units expose the capacity limit more directly than text.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-15",
+      "chapter": "What a broker failure really means",
+      "title": "New leader, same retained log",
+      "wordCount": 55,
+      "plannedDurationSec": 26.2,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        },
+        {
+          "id": "followa",
+          "label": "Replica A",
+          "kind": "database"
+        },
+        {
+          "id": "followb",
+          "label": "Replica B",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Broker leader, Replica A, Replica B. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the old leader fails",
+          "change": "Leader fails",
+          "focus": "leader"
+        },
+        {
+          "phrase": "a surviving eligible replica becomes leader",
+          "change": "Eligible election",
+          "focus": "followa"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-16",
+      "chapter": "What a broker failure really means",
+      "title": "A durability choice, not magic",
+      "wordCount": 56,
+      "plannedDurationSec": 26.7,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Broker leader. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "Enable producer idempotence",
+          "change": "Producer configuration",
+          "focus": "producer"
+        },
+        {
+          "phrase": "set the minimum",
+          "change": "Topic configuration",
+          "focus": "leader"
+        }
+      ],
+      "selectionRationale": "Keep real illustrative code visible so the viewer can inspect the configuration or transaction.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-17",
+      "chapter": "Consumers scale differently",
+      "title": "Two independent subscriptions",
+      "wordCount": 59,
+      "plannedDurationSec": 28.1,
+      "treatment": "flow-v2",
+      "actors": [
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "bill",
+          "label": "Billing group",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Orders topic, Shipping worker, Billing group. Locked camera; no decorative motion.",
+      "initialState": "Illustrative actors present; future transfers are introduced only at their authored phase.",
+      "visibleBeats": [
+        {
+          "phrase": "Shipping fetches",
+          "change": "Shipping group",
+          "focus": "ship"
+        },
+        {
+          "phrase": "Billing fetches",
+          "change": "Billing group",
+          "focus": "bill"
+        }
+      ],
+      "selectionRationale": "Visible directed event delivery is more informative than a static account of the route.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-18",
+      "chapter": "Consumers scale differently",
+      "title": "Share partitions in one group",
+      "wordCount": 52,
+      "plannedDurationSec": 24.8,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "pzero",
+          "label": "Partition 0",
+          "kind": "queue"
+        },
+        {
+          "id": "pone",
+          "label": "Partition 1",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Partition 0, Partition 1, Shipping worker. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "one worker reads",
+          "change": "One group member",
+          "focus": "pzero"
+        },
+        {
+          "phrase": "Another worker can own",
+          "change": "Two group members",
+          "focus": "pone"
+        }
+      ],
+      "selectionRationale": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-19",
+      "chapter": "Consumers scale differently",
+      "title": "Three partitions, extra worker",
+      "wordCount": 56,
+      "plannedDurationSec": 26.7,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "shippair",
+          "label": "Workers B and C",
+          "kind": "server"
+        },
+        {
+          "id": "shipd",
+          "label": "Worker D (idle)",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Shipping worker, Workers B and C, Worker D (idle). Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "one worker handles all",
+          "change": "One active worker",
+          "focus": "ship"
+        },
+        {
+          "phrase": "three workers share",
+          "change": "Three active workers",
+          "focus": "shippair"
+        },
+        {
+          "phrase": "Adding a fourth",
+          "change": "Fourth idle",
+          "focus": "shipd"
+        }
+      ],
+      "selectionRationale": "Countable units expose the capacity limit more directly than text.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-20",
+      "chapter": "Consumers scale differently",
+      "title": "Lag is a signal",
+      "wordCount": 56,
+      "plannedDurationSec": 26.7,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Orders topic, Shipping worker. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "new events arrive faster",
+          "change": "Lag 20 records",
+          "focus": "log"
+        },
+        {
+          "phrase": "the worker catches up",
+          "change": "Caught up",
+          "focus": "ship"
+        }
+      ],
+      "selectionRationale": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-21",
+      "chapter": "The crucial crash window",
+      "title": "Read and commit",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "flow-v2",
+      "actors": [
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "offset",
+          "label": "Committed offset",
+          "kind": "document"
+        }
+      ],
+      "composition": "Landscape; focal Orders topic, Shipping worker, Committed offset. Locked camera; no decorative motion.",
+      "initialState": "Illustrative actors present; future transfers are introduced only at their authored phase.",
+      "visibleBeats": [
+        {
+          "phrase": "The worker reads",
+          "change": "Fetch order",
+          "focus": "ship"
+        },
+        {
+          "phrase": "records its progress",
+          "change": "Commit next offset",
+          "focus": "offset"
+        }
+      ],
+      "selectionRationale": "Visible directed event delivery is more informative than a static account of the route.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-22",
+      "chapter": "The crucial crash window",
+      "title": "Commit first, lose work",
+      "wordCount": 55,
+      "plannedDurationSec": 26.2,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "offset",
+          "label": "Committed offset",
+          "kind": "document"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Committed offset, Shipping worker. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "commits the next offset",
+          "change": "Offset first",
+          "focus": "offset"
+        },
+        {
+          "phrase": "the worker crashes",
+          "change": "Effect missing",
+          "focus": "ship"
+        }
+      ],
+      "selectionRationale": "Relative event order is the key claim; a time lane makes the ordering visible.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-23",
+      "chapter": "The crucial crash window",
+      "title": "Act first, repeat work",
+      "wordCount": 52,
+      "plannedDurationSec": 24.8,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "receipt",
+          "label": "Shipment ledger",
+          "kind": "database"
+        },
+        {
+          "id": "offset",
+          "label": "Committed offset",
+          "kind": "document"
+        }
+      ],
+      "composition": "Landscape; focal Shipping worker, Shipment ledger, Committed offset. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "shipping creates a shipment",
+          "change": "Effect happens",
+          "focus": "ship"
+        },
+        {
+          "phrase": "the worker fails",
+          "change": "Crash before commit",
+          "focus": "receipt"
+        },
+        {
+          "phrase": "a new worker reads",
+          "change": "Replay same event",
+          "focus": "offset"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-24",
+      "chapter": "The crucial crash window",
+      "title": "Make replay harmless",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "receipt",
+          "label": "Shipment ledger",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Shipping worker, Shipment ledger. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "use the stable event identifier",
+          "change": "Deduplication key",
+          "focus": "ship"
+        },
+        {
+          "phrase": "the same transaction",
+          "change": "Atomic state change",
+          "focus": "receipt"
+        }
+      ],
+      "selectionRationale": "Keep real illustrative code visible so the viewer can inspect the configuration or transaction.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-25",
+      "chapter": "The crucial crash window",
+      "title": "One shipment, then commit",
+      "wordCount": 53,
+      "plannedDurationSec": 25.3,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "receipt",
+          "label": "Shipment ledger",
+          "kind": "database"
+        },
+        {
+          "id": "offset",
+          "label": "Committed offset",
+          "kind": "document"
+        }
+      ],
+      "composition": "Landscape; focal Shipping worker, Shipment ledger, Committed offset. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the duplicate is recognized",
+          "change": "No new shipment",
+          "focus": "ship"
+        },
+        {
+          "phrase": "commits the next position",
+          "change": "Progress saved",
+          "focus": "receipt"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-26",
+      "chapter": "The crucial crash window",
+      "title": "Producer retries are different",
+      "wordCount": 56,
+      "plannedDurationSec": 26.7,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "producer",
+          "label": "Order producer",
+          "kind": "server"
+        },
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        }
+      ],
+      "composition": "Landscape; focal Order producer, Orders topic. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "an acknowledgement is lost",
+          "change": "Uncertain send",
+          "focus": "producer"
+        },
+        {
+          "phrase": "the same producer retries",
+          "change": "Idempotent append",
+          "focus": "log"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-27",
+      "chapter": "Exactly once and the real design",
+      "title": "Transactions within Kafka",
+      "wordCount": 52,
+      "plannedDurationSec": 24.8,
+      "treatment": "flow-v2",
+      "actors": [
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "outlog",
+          "label": "Output topic",
+          "kind": "queue"
+        },
+        {
+          "id": "offset",
+          "label": "Committed offset",
+          "kind": "document"
+        }
+      ],
+      "composition": "Landscape; focal Orders topic, Shipping worker, Output topic, Committed offset. Locked camera; no decorative motion.",
+      "initialState": "Illustrative actors present; future transfers are introduced only at their authored phase.",
+      "visibleBeats": [
+        {
+          "phrase": "reads an input record",
+          "change": "Read input",
+          "focus": "ship"
+        },
+        {
+          "phrase": "writes the output",
+          "change": "Stage output",
+          "focus": "outlog"
+        },
+        {
+          "phrase": "commits its input offsets",
+          "change": "Stage offset",
+          "focus": "offset"
+        }
+      ],
+      "selectionRationale": "Visible directed event delivery is more informative than a static account of the route.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-28",
+      "chapter": "Exactly once and the real design",
+      "title": "The visibility boundary",
+      "wordCount": 57,
+      "plannedDurationSec": 27.2,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "outlog",
+          "label": "Output topic",
+          "kind": "queue"
+        },
+        {
+          "id": "offset",
+          "label": "Committed offset",
+          "kind": "document"
+        }
+      ],
+      "composition": "Landscape; focal Output topic, Committed offset. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the transaction aborts",
+          "change": "Abort both",
+          "focus": "outlog"
+        },
+        {
+          "phrase": "the transaction commits",
+          "change": "Commit both",
+          "focus": "offset"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-29",
+      "chapter": "Exactly once and the real design",
+      "title": "Where the pattern belongs",
+      "wordCount": 55,
+      "plannedDurationSec": 26.2,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "shop",
+          "label": "Online checkout",
+          "kind": "browser"
+        },
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        }
+      ],
+      "composition": "Landscape; focal Online checkout, Orders topic, Shipping worker. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "independent workflows need",
+          "change": "Event driven",
+          "focus": "shop"
+        },
+        {
+          "phrase": "When an immediate answer matters",
+          "change": "Request response",
+          "focus": "log"
+        }
+      ],
+      "selectionRationale": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-30",
+      "chapter": "Exactly once and the real design",
+      "title": "Your production checklist",
+      "wordCount": 55,
+      "plannedDurationSec": 26.2,
+      "treatment": "comparison-v2",
+      "actors": [
+        {
+          "id": "leader",
+          "label": "Broker leader",
+          "kind": "database"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "receipt",
+          "label": "Shipment ledger",
+          "kind": "database"
+        }
+      ],
+      "composition": "Landscape; focal Broker leader, Shipping worker, Shipment ledger. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "test the broker failure",
+          "change": "Broker recovery",
+          "focus": "leader"
+        },
+        {
+          "phrase": "test the worker crash",
+          "change": "Consumer recovery",
+          "focus": "ship"
+        },
+        {
+          "phrase": "check business uniqueness",
+          "change": "Business result",
+          "focus": "receipt"
+        }
+      ],
+      "selectionRationale": "Exact example data is easier to inspect in a compact record than in a generic state badge.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    },
+    {
+      "sceneId": "kafka-31",
+      "chapter": "Exactly once and the real design",
+      "title": "The order reaches its destination",
+      "wordCount": 51,
+      "plannedDurationSec": 24.5,
+      "treatment": "state-sequence-v1",
+      "actors": [
+        {
+          "id": "log",
+          "label": "Orders topic",
+          "kind": "queue"
+        },
+        {
+          "id": "ship",
+          "label": "Shipping worker",
+          "kind": "server"
+        },
+        {
+          "id": "parcel",
+          "label": "Parcel",
+          "kind": "generic"
+        }
+      ],
+      "composition": "Landscape; focal Orders topic, Shipping worker, Parcel. Locked camera; no decorative motion.",
+      "initialState": "First phase illustrates the initial case; later phase changes show the causal consequence.",
+      "visibleBeats": [
+        {
+          "phrase": "the durable log preserves",
+          "change": "Original event",
+          "focus": "log"
+        },
+        {
+          "phrase": "The recovered worker continues",
+          "change": "Recovered processing",
+          "focus": "ship"
+        },
+        {
+          "phrase": "The shipment leaves",
+          "change": "One shipment",
+          "focus": "parcel"
+        }
+      ],
+      "selectionRationale": "Retain the same actors and expose the before/after state in aligned columns rather than isolated evidence cards.",
+      "continuity": "E42 is the representative order event; partition/broker/consumer identities retained across the related teaching sequence. Explicit conceptual cuts are not a persistent simulation.",
+      "review": "Inspect start, each spoken beat, final hold, mobile-sized labels, captions and absence of premature effects."
+    }
+  ]
+}
