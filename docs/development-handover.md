@@ -250,3 +250,6 @@ Technical regression gate: PASS (typecheck, lint, Vitest and Python tests). Stat
 ## 2026-12-28 — Personalized publishing thumbnails
 
 Owner superseded the previous text-only publishing policy. All four repository skills, AGENTS.md, README.md and production-handoff.md now require rendered owner-photo thumbnails for every requested new video, landscape and portrait. Canonical details: framepilot-youtube-publishing/SKILL.md. Keep photos and covers outside Git and the seven-file production package. No application changes, paid services or publication. Repository documentation updates only; global Mac links require pulling and checking the installer. No actual thumbnail or runtime test performed in this update.
+
+## Session continuity supplement — 2026-12-29
+See [session continuity](session-continuity.md) for the consolidated owner production and publishing decisions. Kafka source-qualified recovery remains distinct from native measured export and publication; the owner has requested publishing metadata, chapters and cards, but exact final export identity and publication status must be recovered from actual evidence. Do not infer completion from chat packaging.
