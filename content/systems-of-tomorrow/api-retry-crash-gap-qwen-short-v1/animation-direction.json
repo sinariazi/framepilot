@@ -1,0 +1,487 @@
+[
+  {
+    "sceneId": "charge-01",
+    "selectedCandidateId": "charge-01-primary",
+    "anchors": [
+      {
+        "type": "highlight",
+        "nodeId": "checkout",
+        "phrase": "You authorize one payment. The API charges your card."
+      },
+      {
+        "type": "highlight",
+        "nodeId": "processor",
+        "phrase": "The reply disappears, and an unsafe retry creates a second charge."
+      }
+    ],
+    "executableConceptualDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative example, not telemetry",
+      "phases": [
+        {
+          "phrase": "You authorize one payment. The API charges your card.",
+          "summary": "First charge",
+          "note": "One intended purchase",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 1,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 1,
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "The reply disappears, and an unsafe retry creates a second charge.",
+          "summary": "Duplicate charge",
+          "note": "The response was lost",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 2,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 2,
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "timing": "Exact unique ordered spoken phrases; canonical measured caption windows; no invented cue IDs or timestamps.",
+    "review": "At phone size distinguish two requests from two charges; second unit appears only on the retry phrase."
+  },
+  {
+    "sceneId": "charge-02",
+    "selectedCandidateId": "charge-02-primary",
+    "anchors": [
+      {
+        "type": "highlight",
+        "nodeId": "api",
+        "phrase": "The fix starts before you send the request. Generate an idempotency key."
+      },
+      {
+        "type": "highlight",
+        "nodeId": "api",
+        "phrase": "When you retry, send the same key with the same payment details."
+      }
+    ],
+    "executableConceptualDetail": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "framing": "foreground-v1",
+      "initialActorIds": [
+        "checkout",
+        "api"
+      ],
+      "intro": "One checkout operation",
+      "groups": [],
+      "actors": [
+        {
+          "nodeId": "checkout",
+          "role": "Client",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "api",
+          "role": "Endpoint",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "req-a",
+          "label": "K-A",
+          "nodeId": "checkout",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "req-b",
+          "label": "K-B",
+          "nodeId": "checkout",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "phrase": "The fix starts before you send the request. Generate an idempotency key.",
+          "summary": "First attempt",
+          "note": "K represents one purchase",
+          "type": "transfer",
+          "from": "checkout",
+          "to": "api",
+          "tokenIds": [
+            "req-a"
+          ]
+        },
+        {
+          "phrase": "When you retry, send the same key with the same payment details.",
+          "summary": "Same identity",
+          "note": "A and B are different attempts",
+          "type": "transfer",
+          "from": "checkout",
+          "to": "api",
+          "tokenIds": [
+            "req-b"
+          ]
+        }
+      ]
+    },
+    "timing": "Exact unique ordered spoken phrases; canonical measured caption windows; no invented cue IDs or timestamps.",
+    "review": "Both routes arrive at the API; K-B not visible before retry; K is operation identity, suffix is attempt identity."
+  },
+  {
+    "sceneId": "charge-03",
+    "selectedCandidateId": "charge-03-primary",
+    "anchors": [
+      {
+        "type": "highlight",
+        "nodeId": "ledger",
+        "phrase": "But two attempts can arrive together. Both might see no saved result."
+      },
+      {
+        "type": "highlight",
+        "nodeId": "ledger",
+        "phrase": "An atomic claim of the key lets only one attempt start the operation."
+      }
+    ],
+    "executableConceptualDetail": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative payment operation",
+      "steps": [
+        {
+          "label": "Race for key",
+          "phrase": "But two attempts can arrive together. Both might see no saved result.",
+          "summary": "Race for key",
+          "note": "A and B see no result"
+        },
+        {
+          "label": "Atomic claim",
+          "phrase": "An atomic claim of the key lets only one attempt start the operation.",
+          "summary": "Atomic claim",
+          "note": "One local owner, other waits"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "api",
+          "cells": [
+            {
+              "text": "A + B arrive",
+              "tone": "pending"
+            },
+            {
+              "text": "A owns operation",
+              "tone": "success"
+            }
+          ]
+        },
+        {
+          "nodeId": "ledger",
+          "cells": [
+            {
+              "text": "K absent",
+              "tone": "neutral"
+            },
+            {
+              "text": "K claimed atomically",
+              "tone": "success"
+            }
+          ]
+        }
+      ],
+      "mechanism": {
+        "version": 1,
+        "composition": {
+          "version": 1,
+          "layout": "open",
+          "focus": [
+            "api",
+            "ledger"
+          ]
+        },
+        "links": [
+          {
+            "from": "api",
+            "to": "ledger",
+            "phases": [
+              {
+                "mode": "pass",
+                "packets": 2
+              },
+              {
+                "mode": "pass",
+                "packets": 1
+              }
+            ]
+          }
+        ],
+        "occupancy": []
+      }
+    },
+    "timing": "Exact unique ordered spoken phrases; canonical measured caption windows; no invented cue IDs or timestamps.",
+    "review": "The second phase shows exactly one claimed operation, not two. No external charge has yet been asserted."
+  },
+  {
+    "sceneId": "charge-04",
+    "selectedCandidateId": "charge-04-primary",
+    "anchors": [
+      {
+        "type": "highlight",
+        "nodeId": "processor",
+        "phrase": "Now the processor charges successfully, but your service crashes before saving the result."
+      },
+      {
+        "type": "highlight",
+        "nodeId": "api",
+        "phrase": "Your local claim cannot prove what happened remotely."
+      }
+    ],
+    "executableConceptualDetail": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative payment operation",
+      "steps": [
+        {
+          "label": "Charge then crash",
+          "phrase": "Now the processor charges successfully, but your service crashes before saving the result.",
+          "summary": "Charge then crash",
+          "note": "Processor charged; no local result"
+        },
+        {
+          "label": "Remote uncertainty",
+          "phrase": "Your local claim cannot prove what happened remotely.",
+          "summary": "Remote uncertainty",
+          "note": "Local claim is not a receipt"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "api",
+          "cells": [
+            {
+              "text": "Crashed before save",
+              "tone": "failure"
+            },
+            {
+              "text": "Outcome unknown",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "processor",
+          "cells": [
+            {
+              "text": "Charge committed",
+              "tone": "success"
+            },
+            {
+              "text": "Charge committed",
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "timing": "Exact unique ordered spoken phrases; canonical measured caption windows; no invented cue IDs or timestamps.",
+    "review": "The processor remains charged while the local record becomes uncertain; no second charge shown."
+  },
+  {
+    "sceneId": "charge-05",
+    "selectedCandidateId": "charge-05-primary",
+    "anchors": [
+      {
+        "type": "highlight",
+        "nodeId": "worker",
+        "phrase": "Use the same processor key if the provider supports idempotency."
+      },
+      {
+        "type": "highlight",
+        "nodeId": "processor",
+        "phrase": "Recover the original result, rather than starting a fresh charge."
+      }
+    ],
+    "executableConceptualDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative example, not telemetry",
+      "phases": [
+        {
+          "phrase": "Use the same processor key if the provider supports idempotency.",
+          "summary": "Same provider key",
+          "note": "Within provider guarantees",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Recovery lookup",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "K",
+                  "Check status"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Recover the original result, rather than starting a fresh charge.",
+          "summary": "Recover original",
+          "note": "No new charge in this branch",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Recovery lookup",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "K",
+                  "Charge C1"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "timing": "Exact unique ordered spoken phrases; canonical measured caption windows; no invented cue IDs or timestamps.",
+    "review": "The same key remains visible; result changes from check to original C1, not a fresh receipt."
+  },
+  {
+    "sceneId": "charge-06",
+    "selectedCandidateId": "charge-06-primary",
+    "anchors": [
+      {
+        "type": "highlight",
+        "nodeId": "processor",
+        "phrase": "Two requests, one charge, within the provider’s documented retry guarantees."
+      },
+      {
+        "type": "highlight",
+        "nodeId": "checkout",
+        "phrase": "That is idempotency: repeat delivery without repeating the intended effect."
+      }
+    ],
+    "executableConceptualDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative example, not telemetry",
+      "phases": [
+        {
+          "phrase": "Two requests, one charge, within the provider’s documented retry guarantees.",
+          "summary": "One business effect",
+          "note": "Two attempts, one completed charge",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 2,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 1,
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "That is idempotency: repeat delivery without repeating the intended effect.",
+          "summary": "Safe retry",
+          "note": "Not a guarantee beyond contract",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 2,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 1,
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "timing": "Exact unique ordered spoken phrases; canonical measured caption windows; no invented cue IDs or timestamps.",
+    "review": "The held end state clearly displays two requests and one charge, without claiming universal exactly-once delivery."
+  }
+]

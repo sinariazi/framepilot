@@ -1,0 +1,432 @@
+[
+  {
+    "sceneId": "charge-01",
+    "title": "One purchase, two charges",
+    "selectedCandidateId": "charge-01-primary",
+    "candidates": [
+      {
+        "id": "charge-01-primary",
+        "family": "comparison-v2",
+        "direction": "Full-width countable units: one request and charge, then a second distinct event. Concrete numerical hook rather than title card.",
+        "feasibility": "Executable in the bound native source contract; actual portrait preview pending"
+      },
+      {
+        "id": "charge-01-alternative",
+        "family": "flow-v2",
+        "direction": "Traveling request and response",
+        "feasibility": "Eligible alternative; not selected",
+        "rejectionReason": "Would hide the two business effects in small tokens."
+      }
+    ],
+    "focalSubject": "Full-width countable units: one request and charge, then a second distinct event. Concrete numerical hook rather than title card.",
+    "initialVisibleState": "Illustrative example, not telemetry",
+    "visualBeats": [
+      {
+        "phrase": "You authorize one payment. The API charges your card.",
+        "visibleChange": "First charge",
+        "visualEvidence": {
+          "phrase": "You authorize one payment. The API charges your card.",
+          "summary": "First charge",
+          "note": "One intended purchase",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 1,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 1,
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "phrase": "The reply disappears, and an unsafe retry creates a second charge.",
+        "visibleChange": "Duplicate charge",
+        "visualEvidence": {
+          "phrase": "The reply disappears, and an unsafe retry creates a second charge.",
+          "summary": "Duplicate charge",
+          "note": "The response was lost",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 2,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 2,
+                  "tone": "failure"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "finalImageAndPhoneReview": "At phone size distinguish two requests from two charges; second unit appears only on the retry phrase.",
+    "portrait": "Native portrait; vertical composition with short labels; reserve caption band; verify 360px-wide readability, no clipping or unused dominant panels in actual preview.",
+    "continuity": "Illustrative unsafe branch; all counts are events. No customer data.",
+    "camera": "Stable stage; native action-only measured motion, no discretionary camera moves."
+  },
+  {
+    "sceneId": "charge-02",
+    "title": "Reuse the operation key",
+    "selectedCandidateId": "charge-02-primary",
+    "candidates": [
+      {
+        "id": "charge-02-primary",
+        "family": "flow-v2",
+        "direction": "Two role-distinct actors with foreground framing and two separately introduced request tokens sharing K.",
+        "feasibility": "Executable in the bound native source contract; actual portrait preview pending"
+      },
+      {
+        "id": "charge-02-alternative",
+        "family": "state-sequence-v1",
+        "direction": "Compare two request records",
+        "feasibility": "Eligible alternative; not selected",
+        "rejectionReason": "A state list cannot convey the retry traveling to the same endpoint."
+      }
+    ],
+    "focalSubject": "Two role-distinct actors with foreground framing and two separately introduced request tokens sharing K.",
+    "initialVisibleState": "One checkout operation",
+    "visualBeats": [
+      {
+        "phrase": "The fix starts before you send the request. Generate an idempotency key.",
+        "visibleChange": "First attempt",
+        "visualEvidence": {
+          "phrase": "The fix starts before you send the request. Generate an idempotency key.",
+          "summary": "First attempt",
+          "note": "K represents one purchase",
+          "type": "transfer",
+          "from": "checkout",
+          "to": "api",
+          "tokenIds": [
+            "req-a"
+          ]
+        }
+      },
+      {
+        "phrase": "When you retry, send the same key with the same payment details.",
+        "visibleChange": "Same identity",
+        "visualEvidence": {
+          "phrase": "When you retry, send the same key with the same payment details.",
+          "summary": "Same identity",
+          "note": "A and B are different attempts",
+          "type": "transfer",
+          "from": "checkout",
+          "to": "api",
+          "tokenIds": [
+            "req-b"
+          ]
+        }
+      }
+    ],
+    "finalImageAndPhoneReview": "Both routes arrive at the API; K-B not visible before retry; K is operation identity, suffix is attempt identity.",
+    "portrait": "Native portrait; vertical composition with short labels; reserve caption band; verify 360px-wide readability, no clipping or unused dominant panels in actual preview.",
+    "continuity": "Safe design branch; K-A and K-B are illustrative attempt labels, not different actual keys.",
+    "camera": "Stable stage; native action-only measured motion, no discretionary camera moves."
+  },
+  {
+    "sceneId": "charge-03",
+    "title": "Two requests race",
+    "selectedCandidateId": "charge-03-primary",
+    "candidates": [
+      {
+        "id": "charge-03-primary",
+        "family": "state-sequence-v1",
+        "direction": "Open mechanism with one API-to-store route and changing claim state; distinction between read and durable claim.",
+        "feasibility": "Executable in the bound native source contract; actual portrait preview pending"
+      },
+      {
+        "id": "charge-03-alternative",
+        "family": "comparison-v2",
+        "direction": "Record table showing contenders",
+        "feasibility": "Eligible alternative; not selected",
+        "rejectionReason": "A table alone makes the arbitration relationship less obvious."
+      }
+    ],
+    "focalSubject": "Open mechanism with one API-to-store route and changing claim state; distinction between read and durable claim.",
+    "initialVisibleState": "Illustrative payment operation",
+    "visualBeats": [
+      {
+        "phrase": "But two attempts can arrive together. Both might see no saved result.",
+        "visibleChange": "Race for key",
+        "visualEvidence": {
+          "label": "Race for key",
+          "phrase": "But two attempts can arrive together. Both might see no saved result.",
+          "summary": "Race for key",
+          "note": "A and B see no result"
+        }
+      },
+      {
+        "phrase": "An atomic claim of the key lets only one attempt start the operation.",
+        "visibleChange": "Atomic claim",
+        "visualEvidence": {
+          "label": "Atomic claim",
+          "phrase": "An atomic claim of the key lets only one attempt start the operation.",
+          "summary": "Atomic claim",
+          "note": "One local owner, other waits"
+        }
+      }
+    ],
+    "finalImageAndPhoneReview": "The second phase shows exactly one claimed operation, not two. No external charge has yet been asserted.",
+    "portrait": "Native portrait; vertical composition with short labels; reserve caption band; verify 360px-wide readability, no clipping or unused dominant panels in actual preview.",
+    "continuity": "Same K; store owns claim, not external payment guarantee.",
+    "camera": "Stable stage; native action-only measured motion, no discretionary camera moves."
+  },
+  {
+    "sceneId": "charge-04",
+    "title": "The crash gap",
+    "selectedCandidateId": "charge-04-primary",
+    "candidates": [
+      {
+        "id": "charge-04-primary",
+        "family": "state-sequence-v1",
+        "direction": "Two actors with explicit distinct local and processor state, rather than inventing a cross-service transaction.",
+        "feasibility": "Executable in the bound native source contract; actual portrait preview pending"
+      },
+      {
+        "id": "charge-04-alternative",
+        "family": "comparison-v2",
+        "direction": "Side-by-side code and result",
+        "feasibility": "Eligible alternative; not selected",
+        "rejectionReason": "A static code block would obscure which system actually committed."
+      }
+    ],
+    "focalSubject": "Two actors with explicit distinct local and processor state, rather than inventing a cross-service transaction.",
+    "initialVisibleState": "Illustrative payment operation",
+    "visualBeats": [
+      {
+        "phrase": "Now the processor charges successfully, but your service crashes before saving the result.",
+        "visibleChange": "Charge then crash",
+        "visualEvidence": {
+          "label": "Charge then crash",
+          "phrase": "Now the processor charges successfully, but your service crashes before saving the result.",
+          "summary": "Charge then crash",
+          "note": "Processor charged; no local result"
+        }
+      },
+      {
+        "phrase": "Your local claim cannot prove what happened remotely.",
+        "visibleChange": "Remote uncertainty",
+        "visualEvidence": {
+          "label": "Remote uncertainty",
+          "phrase": "Your local claim cannot prove what happened remotely.",
+          "summary": "Remote uncertainty",
+          "note": "Local claim is not a receipt"
+        }
+      }
+    ],
+    "finalImageAndPhoneReview": "The processor remains charged while the local record becomes uncertain; no second charge shown.",
+    "portrait": "Native portrait; vertical composition with short labels; reserve caption band; verify 360px-wide readability, no clipping or unused dominant panels in actual preview.",
+    "continuity": "A possible safe-design failure after claim; processor outcome is known to viewer, unknown to API.",
+    "camera": "Stable stage; native action-only measured motion, no discretionary camera moves."
+  },
+  {
+    "sceneId": "charge-05",
+    "title": "Recover, do not recharge",
+    "selectedCandidateId": "charge-05-primary",
+    "candidates": [
+      {
+        "id": "charge-05-primary",
+        "family": "comparison-v2",
+        "direction": "One short, full-width record lookup, moving from pending to original receipt C1.",
+        "feasibility": "Executable in the bound native source contract; actual portrait preview pending"
+      },
+      {
+        "id": "charge-05-alternative",
+        "family": "flow-v2",
+        "direction": "Packet goes to processor",
+        "feasibility": "Eligible alternative; not selected",
+        "rejectionReason": "Transport alone does not distinguish an original result from a new charge."
+      }
+    ],
+    "focalSubject": "One short, full-width record lookup, moving from pending to original receipt C1.",
+    "initialVisibleState": "Illustrative example, not telemetry",
+    "visualBeats": [
+      {
+        "phrase": "Use the same processor key if the provider supports idempotency.",
+        "visibleChange": "Same provider key",
+        "visualEvidence": {
+          "phrase": "Use the same processor key if the provider supports idempotency.",
+          "summary": "Same provider key",
+          "note": "Within provider guarantees",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Recovery lookup",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "K",
+                  "Check status"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "phrase": "Recover the original result, rather than starting a fresh charge.",
+        "visibleChange": "Recover original",
+        "visualEvidence": {
+          "phrase": "Recover the original result, rather than starting a fresh charge.",
+          "summary": "Recover original",
+          "note": "No new charge in this branch",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Recovery lookup",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "K",
+                  "Charge C1"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "finalImageAndPhoneReview": "The same key remains visible; result changes from check to original C1, not a fresh receipt.",
+    "portrait": "Native portrait; vertical composition with short labels; reserve caption band; verify 360px-wide readability, no clipping or unused dominant panels in actual preview.",
+    "continuity": "Recovery worker reconciles the original operation; assumes provider supports the relevant key and query semantics.",
+    "camera": "Stable stage; native action-only measured motion, no discretionary camera moves."
+  },
+  {
+    "sceneId": "charge-06",
+    "title": "Retry delivery, not payment",
+    "selectedCandidateId": "charge-06-primary",
+    "candidates": [
+      {
+        "id": "charge-06-primary",
+        "family": "comparison-v2",
+        "direction": "Return to the opening countable units with one charge instead of two. Hold the resolved comparison.",
+        "feasibility": "Executable in the bound native source contract; actual portrait preview pending"
+      },
+      {
+        "id": "charge-06-alternative",
+        "family": "comparison-v2",
+        "direction": "Closing text statement",
+        "feasibility": "Eligible alternative; not selected",
+        "rejectionReason": "Would lose the visual contrast with the opening count."
+      }
+    ],
+    "focalSubject": "Return to the opening countable units with one charge instead of two. Hold the resolved comparison.",
+    "initialVisibleState": "Illustrative example, not telemetry",
+    "visualBeats": [
+      {
+        "phrase": "Two requests, one charge, within the provider’s documented retry guarantees.",
+        "visibleChange": "One business effect",
+        "visualEvidence": {
+          "phrase": "Two requests, one charge, within the provider’s documented retry guarantees.",
+          "summary": "One business effect",
+          "note": "Two attempts, one completed charge",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 2,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 1,
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "phrase": "That is idempotency: repeat delivery without repeating the intended effect.",
+        "visibleChange": "Safe retry",
+        "visualEvidence": {
+          "phrase": "That is idempotency: repeat delivery without repeating the intended effect.",
+          "summary": "Safe retry",
+          "note": "Not a guarantee beyond contract",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Requests vs charges",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "event",
+              "rows": [
+                {
+                  "label": "Requests",
+                  "count": 2,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Charges",
+                  "count": 1,
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "finalImageAndPhoneReview": "The held end state clearly displays two requests and one charge, without claiming universal exactly-once delivery.",
+    "portrait": "Native portrait; vertical composition with short labels; reserve caption band; verify 360px-wide readability, no clipping or unused dominant panels in actual preview.",
+    "continuity": "Intentional opening/closing unit-stack visual callback, not redundant template repetition.",
+    "camera": "Stable stage; native action-only measured motion, no discretionary camera moves."
+  }
+]

@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "title": "Why Retrying an API Can Charge You Twice",
+  "sourceRevision": "5f323aabcce1b0d7fc803376bc9ecfc84fa1a670",
+  "contextExportedAt": "2026-12-29T22:00:02.340Z",
+  "contextCanonicalSha256": "216d3350fbc075a1acdf0d8e284d7b4c0172843e9678633ecf7e115dbf35e29b",
+  "contextFileDigests": {
+    "artwork": {
+      "name": "artwork-inventory.json",
+      "sha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d"
+    },
+    "storyboardWire": {
+      "name": "storyboard-wire-schema.json",
+      "sha256": "7b9934eb878bd87ca3ae8b8d3da9c4407b0d503832dca044f54c19fc7727dd3c"
+    }
+  },
+  "editorialStyle": {
+    "version": 4,
+    "sha256": "b02bea18396c48a1d5f5ec285712ed763ee604881eff10ac853c090db7c2b965",
+    "status": "approved"
+  },
+  "channelEditVersion": 2,
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "profile": "qwen-sina-clone-en-us-1.0-authored-v1",
+  "voiceId": "sina_clone_v1",
+  "speed": 1,
+  "runtimeEvidence": "Owner-reported native Studio/Worker running with qualified Qwen runtime environment and accepted long-form output; fresh export confirms approved style and enabled CLI flag. Native identity not verified in this source-only session; recheck local runtime, style and theme before import.",
+  "plannedSeconds": 60,
+  "wordCountMethod": "Intl.Segmenter(en, word)",
+  "words": 130,
+  "planningBasis": "Prior actual Qwen 762 words / 334.9 seconds inclusive of scene pauses; ~136.5 WPM is evidence, not universal rate. 130 words planned, measure actual Short.",
+  "scenes": 6,
+  "composedScenes": 6,
+  "families": {
+    "comparison-v2": 3,
+    "flow-v2": 1,
+    "state-sequence-v1": 2
+  },
+  "distinctTreatments": [
+    "Countable unit-stack hook and callback",
+    "Foreground routed request flow",
+    "Connected open claim mechanism",
+    "Two-system guided state contrast",
+    "Responsive recovery record"
+  ],
+  "sceneBudgets": [
+    {
+      "sceneId": "charge-01",
+      "words": 20,
+      "plannedSeconds": 9.2
+    },
+    {
+      "sceneId": "charge-02",
+      "words": 24,
+      "plannedSeconds": 11.0
+    },
+    {
+      "sceneId": "charge-03",
+      "words": 25,
+      "plannedSeconds": 11.5
+    },
+    {
+      "sceneId": "charge-04",
+      "words": 21,
+      "plannedSeconds": 9.7
+    },
+    {
+      "sceneId": "charge-05",
+      "words": 20,
+      "plannedSeconds": 9.2
+    },
+    {
+      "sceneId": "charge-06",
+      "words": 20,
+      "plannedSeconds": 9.4
+    }
+  ],
+  "validation": {
+    "nativeCreateRequestSchema": "passed using exact GitHub 5f323aab schemas: every non-fixture/non-test schema source blob matched",
+    "freshExportWire": "passed against authoredStoryboard using Draft 2020-12",
+    "styleThemeArtworkWireHashes": "matched",
+    "narrationCopy": "matched",
+    "durationSum": "60.0",
+    "exactRoleEligibilityAndConnectedGraphs": "passed",
+    "uniqueSceneIdsAndOrderedAnchors": "passed",
+    "focusedRegression": "2 files, 10 tests passed (authored-storyboard and narration-settings)",
+    "sourceStaticReview": "12 synthetic end-phase states reviewed at 360px portrait with actual 1440px content viewport, original pinned data-URI art; native Img replaced only in scratch by static image, HTML text approximated as SVG; not browser, measured captions or production render. Initial nonresponsive stand-in had overlapping footer; correct responsive viewport separated them. Source-only sample retained outside Git.",
+    "actualCaptionWindows": "not measured",
+    "actualVisualReview": "not performed"
+  },
+  "compositionAudit": {
+    "duplicateTopology": "All scenes use two actors but distinct visual treatments; opener and closer unit stacks intentionally repeat framing to show opposite business outcomes. Flow token counts change, claim uses connected link, crash states distinguish systems, recovery record uses responsive cells. Two state scenes use different treatments.",
+    "limitations": "Some labels/footers remain small on phone; recovery panel retains intentional empty space below one row; no actual native caption placement or motion sample. Review phone-width playback before final export. No new renderer capability claimed.",
+    "selectedAssetCount": 5,
+    "paidInferenceRequests": 0,
+    "reviewChecks": [
+      "Opening and closing countable units differ and are clearly illustrative",
+      "Retry token hidden before second phase",
+      "Atomic claim shows one owner; not a remote guarantee",
+      "Remote committed state survives local uncertainty",
+      "Provider key mapped to original result, no universal lookup endpoint",
+      "All actual speech, captions, measured actions, mastering and mobile playback reviewed before publication"
+    ]
+  },
+  "priorProduction": "Why Retrying a Payment Can Charge You Twice exists as a distinct earlier project; no historical package or project changed. This film focuses on concurrent claim and remote crash recovery.",
+  "publication": "HOLD — no native media/render/listening/rights/publication approval for this Short.",
+  "files": {
+    "animation-direction.json": "a7f967fb784eecd7db561092cb733aafdde2f81d28cb5e3aac715034ca561c62",
+    "artwork-selection.json": "3a3db7ebc794e0dc620bcf09338d8cf3a8db73cda558a4c78cd092eb88a3b605",
+    "narration.md": "9eba3c4cc18829a956bfc1c5d7486b129b8be0e9970a5e5c9401af1062b00fb2",
+    "research.md": "d95faad79a8aa5d1b39793d789368fbbdb2cc859395f27b9577e7a2507dce249",
+    "scene-direction.json": "89b51a1cc404e7b1ae33cba14a1c553851315f440d012c93ba36f79a5aecd252",
+    "storyboard.json": "70e887c329752c91354631b861036c5e3ed549cdc1c08ab89641bf797a6f8bde"
+  }
+}

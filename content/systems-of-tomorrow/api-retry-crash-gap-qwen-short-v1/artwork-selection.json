@@ -1,0 +1,292 @@
+[
+  {
+    "sceneId": "charge-01",
+    "selectedCandidateId": "charge-01-primary",
+    "family": "comparison-v2",
+    "chosen": [
+      {
+        "nodeId": "checkout",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "role": "browser",
+        "inventoryEvidence": {
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "concept": "Online storefront in a browser",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "browser",
+            "computer"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Checkout uses role-specific original composed artwork, not a generic stock glyph."
+      },
+      {
+        "nodeId": "processor",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "role": "server",
+        "inventoryEvidence": {
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Payment processor uses role-specific original composed artwork, not a generic stock glyph."
+      }
+    ],
+    "essentialMissingAssets": [],
+    "rightsReview": "Inventory eligibility checked; final rights and actual use review pending."
+  },
+  {
+    "sceneId": "charge-02",
+    "selectedCandidateId": "charge-02-primary",
+    "family": "flow-v2",
+    "chosen": [
+      {
+        "nodeId": "checkout",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "role": "browser",
+        "inventoryEvidence": {
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "concept": "Online storefront in a browser",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "browser",
+            "computer"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Checkout uses role-specific original composed artwork, not a generic stock glyph."
+      },
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "role": "api",
+        "inventoryEvidence": {
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+          "concept": "API gateway with routed ports",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "api",
+            "tool"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Payment API uses role-specific original composed artwork, not a generic stock glyph."
+      }
+    ],
+    "essentialMissingAssets": [],
+    "rightsReview": "Inventory eligibility checked; final rights and actual use review pending."
+  },
+  {
+    "sceneId": "charge-03",
+    "selectedCandidateId": "charge-03-primary",
+    "family": "state-sequence-v1",
+    "chosen": [
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "role": "api",
+        "inventoryEvidence": {
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+          "concept": "API gateway with routed ports",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "api",
+            "tool"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Payment API uses role-specific original composed artwork, not a generic stock glyph."
+      },
+      {
+        "nodeId": "ledger",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "role": "database",
+        "inventoryEvidence": {
+          "assetId": "contextual:database",
+          "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+          "concept": "Persistent database with storage tiers",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "database"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Operation store uses role-specific original composed artwork, not a generic stock glyph."
+      }
+    ],
+    "essentialMissingAssets": [],
+    "rightsReview": "Inventory eligibility checked; final rights and actual use review pending."
+  },
+  {
+    "sceneId": "charge-04",
+    "selectedCandidateId": "charge-04-primary",
+    "family": "state-sequence-v1",
+    "chosen": [
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "role": "api",
+        "inventoryEvidence": {
+          "assetId": "contextual:gateway",
+          "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+          "concept": "API gateway with routed ports",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "api",
+            "tool"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Payment API uses role-specific original composed artwork, not a generic stock glyph."
+      },
+      {
+        "nodeId": "processor",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "role": "server",
+        "inventoryEvidence": {
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Payment processor uses role-specific original composed artwork, not a generic stock glyph."
+      }
+    ],
+    "essentialMissingAssets": [],
+    "rightsReview": "Inventory eligibility checked; final rights and actual use review pending."
+  },
+  {
+    "sceneId": "charge-05",
+    "selectedCandidateId": "charge-05-primary",
+    "family": "comparison-v2",
+    "chosen": [
+      {
+        "nodeId": "worker",
+        "assetId": "contextual:worker",
+        "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+        "role": "server",
+        "inventoryEvidence": {
+          "assetId": "contextual:worker",
+          "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+          "concept": "Worker processing module with task and output ports",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server",
+            "ai-agent",
+            "tool"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Recovery worker uses role-specific original composed artwork, not a generic stock glyph."
+      },
+      {
+        "nodeId": "processor",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "role": "server",
+        "inventoryEvidence": {
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Payment processor uses role-specific original composed artwork, not a generic stock glyph."
+      }
+    ],
+    "essentialMissingAssets": [],
+    "rightsReview": "Inventory eligibility checked; final rights and actual use review pending."
+  },
+  {
+    "sceneId": "charge-06",
+    "selectedCandidateId": "charge-06-primary",
+    "family": "comparison-v2",
+    "chosen": [
+      {
+        "nodeId": "checkout",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "role": "browser",
+        "inventoryEvidence": {
+          "assetId": "contextual:storefront",
+          "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+          "concept": "Online storefront in a browser",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "browser",
+            "computer"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Checkout uses role-specific original composed artwork, not a generic stock glyph."
+      },
+      {
+        "nodeId": "processor",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "role": "server",
+        "inventoryEvidence": {
+          "assetId": "contextual:service",
+          "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+          "concept": "Application compute server rack",
+          "family": "framepilot-contextual-v1",
+          "roles": [
+            "server"
+          ],
+          "license": "MIT",
+          "sourceVerifiedInExport": true,
+          "editorialApproval": "not established"
+        },
+        "rationale": "Payment processor uses role-specific original composed artwork, not a generic stock glyph."
+      }
+    ],
+    "essentialMissingAssets": [],
+    "rightsReview": "Inventory eligibility checked; final rights and actual use review pending."
+  }
+]
