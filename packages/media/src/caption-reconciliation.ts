@@ -4,6 +4,7 @@ import { CaptionError, validateCaptions } from "./captions.ts";
 import { validateCaptionRecord, type CaptionSource } from "./caption-record.ts";
 import {
   captionEquivalence,
+  exactRecognitionTexts,
   technicalRecognitionTexts,
 } from "./caption-equivalence.ts";
 
@@ -191,6 +192,8 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
   function align(
     tokens: readonly string[],
     splits: ReadonlyMap<number, string>,
+    comparisonTexts: readonly string[] = recognized,
+    exactOnly = false,
   ) {
     if (tokens.length > 400 || tokens.length < raw.cues.length)
       return undefined;
@@ -204,7 +207,7 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
         captionEquivalence(scriptText(tokens, splits, 0, i + 1)).tokens.length,
     );
     for (const [cueIndex, cue] of raw.cues.entries()) {
-      const rawForm = captionEquivalence(recognized[cueIndex]!);
+      const rawForm = captionEquivalence(comparisonTexts[cueIndex]!);
       const original = rawForm.value;
       const originalWords = normalizedWords(cue.text);
       if (!original) reject("Empty normalized cue.");
@@ -246,6 +249,11 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
             Math.abs(form.tokens.length - rawForm.tokens.length) > window ||
             JSON.stringify(form.protectedValues) !==
               JSON.stringify(rawForm.protectedValues)
+          )
+            continue;
+          if (
+            exactOnly &&
+            JSON.stringify(form.tokens) !== JSON.stringify(rawForm.tokens)
           )
             continue;
           const candidate = form.value;
@@ -310,6 +318,23 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
       if (!splitUsed) best = undefined;
     }
   }
+  let exactUsed = false;
+  if (!best) {
+    const comparisonTexts = exactRecognitionTexts(source.transcript, rawTexts);
+    if (
+      comparisonTexts.some(
+        (text, i) => normalized(text) !== normalized(rawTexts[i]!),
+      )
+    ) {
+      // Keep the existing path and version for all previously accepted
+      // output. New substitutions may only authorize a fully exact match.
+      tokens = script;
+      splits = new Map();
+      best = align(tokens, splits, comparisonTexts, true);
+      exactUsed = !!best;
+      splitUsed = false;
+    }
+  }
   if (!best) reject("No sufficiently close monotonic alignment.");
   let start = 0;
   const cues = raw.cues.map((cue, i) => {
@@ -318,15 +343,17 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     start = end;
     return { ...cue, text };
   });
-  const version = usedClockEquivalence
-    ? "script-reconcile-v6"
-    : splitUsed
-      ? "script-reconcile-v5"
-      : usedTechnicalHomophone
-        ? "script-reconcile-v4"
-        : best.usedEquivalence
-          ? "script-reconcile-v3"
-          : VERSION;
+  const version = exactUsed
+    ? "script-reconcile-v7"
+    : usedClockEquivalence
+      ? "script-reconcile-v6"
+      : splitUsed
+        ? "script-reconcile-v5"
+        : usedTechnicalHomophone
+          ? "script-reconcile-v4"
+          : best.usedEquivalence
+            ? "script-reconcile-v3"
+            : VERSION;
   const corrected = validateCaptionRecord(
     {
       ...raw,

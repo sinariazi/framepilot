@@ -238,3 +238,85 @@ export function captionEquivalence(text: string) {
     value: comparable.join(""),
   };
 }
+
+// A last-resort, exact-only recognition comparison. Do not feed these
+// substitutions into fuzzy alignment. The caller must prove a unique full
+// script alignment with equal canonical tokens at every measured cue.
+export function exactRecognitionTexts(
+  approved: string,
+  rawTexts: readonly string[],
+): readonly string[] {
+  const cueWords = rawTexts.map((text) => text.trim().split(/\s+/));
+  const flat = cueWords.flatMap((tokens, cue) =>
+    tokens.map((word, index) => ({ word, cue, index })),
+  );
+  const tokens = flat.map(({ word }) => word.toLowerCase());
+  function replace(i: number, replacement: string) {
+    const { word, cue, index } = flat[i]!;
+    cueWords[cue]![index] = replacement + (/[,.!?;:]$/.exec(word)?.[0] ?? "");
+  }
+  // Match a raw phrase even across adjacent measured cues. No punctuation
+  // inside the phrase; optional punctuation on the final word only.
+  function matches(i: number, phrase: readonly string[]) {
+    return phrase.every((word, j) =>
+      j === phrase.length - 1
+        ? tokens[i + j]?.replace(/[,.!?;:]$/, "") === word
+        : tokens[i + j] === word,
+    );
+  }
+  for (let i = 0; i < flat.length; i++) {
+    // Exact positive integer coefficients followed by a supported scale.
+    // Do not consume decimals, signs, separators, or split numeric phrases.
+    const coefficient = /^[1-9]\d{0,2}$/.test(tokens[i]!)
+      ? Number(tokens[i])
+      : 0;
+    const factor = scale(tokens[i + 1]?.replace(/[,.!?;:]$/, ""));
+    if (coefficient && factor && flat[i]!.cue === flat[i + 1]!.cue) {
+      // Keep neighboring scale/number tokens protected by the caller.
+      const last = flat[i + 1]!;
+      const punctuation = /[,.!?;:]$/.exec(last.word)?.[0] ?? "";
+      cueWords[flat[i]!.cue]![flat[i]!.index] =
+        String(coefficient * factor) + punctuation;
+      cueWords[last.cue]![last.index] = "";
+    }
+    // Standard spelling variation, directional to approved British spelling.
+    if (/\backnowledgements?\b/i.test(approved)) {
+      if (/^acknowledgments?[,.!?;:]?$/.test(tokens[i]!))
+        replace(
+          i,
+          tokens[i]!.startsWith("acknowledgments")
+            ? "acknowledgements"
+            : "acknowledgement",
+        );
+    }
+    // The singular/hyphenated ASR form of this specific setting name.
+    if (
+      /\ball acknowledgements setting\b/i.test(approved) &&
+      matches(i, ["all-acknowledgement", "setting"])
+    ) {
+      replace(i, "all acknowledgements");
+    }
+    // A recognized technical phrase, not a global proper-name or
+    // singular/plural equivalence. Preserve the cue containing each word.
+    if (
+      /\bin sync replicas\b/i.test(approved) &&
+      matches(i, ["nsync", "replica"])
+    ) {
+      replace(i, "in sync");
+      replace(i + 1, "replicas");
+    }
+    if (
+      /\bwrites can still succeed\b/i.test(approved) &&
+      matches(i, ["rights", "can", "still", "succeed"])
+    ) {
+      replace(i, "writes");
+    }
+    if (
+      /\ball acknowledgements write must fail\b/i.test(approved) &&
+      matches(i - 2, ["all", "acknowledgments", "right", "must", "fail"])
+    ) {
+      replace(i, "write");
+    }
+  }
+  return cueWords.map((tokens) => tokens.filter(Boolean).join(" "));
+}

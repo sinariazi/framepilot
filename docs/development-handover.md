@@ -1,5 +1,11 @@
 # FramePilot development handover
 
+## 2026-12-29 · Kafka production — caption recovery source-qualified
+
+- The real 31-scene, 802-second planned Kafka documentary was imported and approved on Mac main `09984f48`. Project `2f590284-d7d9-450d-8d42-12f28ab5beea`, revision `ad2cd92d-e521-4483-8c23-2272d7bbadb0`. Owner UI showed 31/31 caption checkpoints and four holds at 90%; owner provided actual records for scenes 7, 13, 14, 16.
+- Shared exact-only fallback v7: all four actual checkpoint replays failed before the change and passed reconciliation, batch review and anchors after it. 153 focused Vitest tests passed; focused TypeScript, lint and format passed in isolated source workspace. Raw captions and original cue times preserved; no engine/render, channel/style, storyboard or database change.
+- Next: qualify on the Mac, stop/restart the idle native processes from updated source, retry Media on the same approved revision without reimport or new planning. Verify actual stored WAV/checkpoint identity, full preparation and actual listening/visual review; publication remains HOLD. See [caption alignment](caption-alignment.md#exact-measured-recognition-variants-script-reconcile-v7). No new inference or publication from this update.
+
 ## 2026-12-27 · Active production handoff after preservation and cleanup
 
 - Owner suspended The Human Paradox and further illustrated animation development until Systems of Tomorrow realizes profit and the owner explicitly authorizes resumption. See [suspension record](human-paradox-suspension.md); historical “Next” paragraphs below are not current instructions.

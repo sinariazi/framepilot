@@ -954,12 +954,255 @@ describe("script-grounded clock recognition", () => {
       expect(result.reviewRequired).toBe(true);
     },
   );
-  it.each(["1240", "11:41", "1150", "11.41", "12.40", "11.50"])("rejects incorrect clock %s", (clock) => {
-    const { source, record } = fixture(script, [
-      `At ${clock}, Alex is ready for bed.`,
-      "Then a message arrives from a friend. Can we talk tomorrow?",
-      "Suddenly, sleep has become an optional feature.",
-    ]);
+  it.each(["1240", "11:41", "1150", "11.41", "12.40", "11.50"])(
+    "rejects incorrect clock %s",
+    (clock) => {
+      const { source, record } = fixture(script, [
+        `At ${clock}, Alex is ready for bed.`,
+        "Then a message arrives from a friend. Can we talk tomorrow?",
+        "Suddenly, sleep has become an optional feature.",
+      ]);
+      expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+    },
+  );
+});
+
+describe("exact measured recognition variants", () => {
+  // Actual four held Kafka scenes: exact approved narration, raw cue texts,
+  // measured boundaries and anchor phrases. Synthetic fixture asset identity;
+  // audio bytes stay on the owner’s Mac.
+  const cases = [
+    {
+      sceneId: "kafka-07",
+      sceneNumber: 7,
+      script:
+        "Imagine three million incoming events per minute. In one hypothetical skewed case, all three million events go to the same partition. In a perfectly balanced split across our three partitions, each receives one million per minute. This is workload arithmetic, not a measured Kafka throughput benchmark. Hardware, replication, batch size and processing cost determine achievable capacity.",
+      texts: [
+        "Imagine 3 million incoming events per minute.",
+        "In one hypothetical skewed case, all 3 million events go to the",
+        "same partition.",
+        "In a perfectly balanced split across our three partitions, each",
+        "receives 1 million per minute.",
+        "This is workload arithmetic, not a measured Kafka throughput",
+        "benchmark.",
+        "Hardware, replication, batch size, and processing cost",
+        "determine achievable capacity.",
+      ],
+      times: [0, 3240, 7460, 8880, 12490, 14880, 18580, 19640, 23640, 25600],
+      durationMs: 25897,
+      anchors: [
+        {
+          type: "highlight",
+          nodeId: "pzero",
+          phrase: "all three million events",
+        },
+        {
+          type: "highlight",
+          nodeId: "pone",
+          phrase: "a perfectly balanced split",
+        },
+      ],
+    },
+    {
+      sceneId: "kafka-13",
+      sceneNumber: 13,
+      script:
+        "Instead, configure the producer so it waits for the in sync replicas to acknowledge the append. In our simple picture, the leader and its eligible follower both have the record. The producer only then reports success. This is the all acknowledgements setting. The actual set of in sync replicas matters.",
+      texts: [
+        "Instead, configure the producer so it waits for the NSYNC",
+        "replica to acknowledge the append.",
+        "In our simple picture, the leader and its eligible follower",
+        "both have the record.",
+        "The producer only then reports success.",
+        "This is the all-acknowledgement setting, the actual set of NSYNC",
+        "replica matters.",
+      ],
+      times: [0, 3500, 6200, 9950, 11520, 14720, 18660, 19960],
+      durationMs: 20210,
+      anchors: [
+        {
+          type: "highlight",
+          nodeId: "producer",
+          phrase: "waits for the in sync replicas",
+        },
+        {
+          type: "highlight",
+          nodeId: "leader",
+          phrase: "only then reports success",
+        },
+      ],
+    },
+    {
+      sceneId: "kafka-14",
+      sceneNumber: 14,
+      script:
+        "Suppose the replication factor is three and the minimum in sync replica count is two, using the conventional in sync replica policy. Initially three copies are in sync. When one replica leaves the set, writes can still succeed with two. If only the leader remains in sync, the all acknowledgements write must fail instead of pretending it is safely replicated.",
+      texts: [
+        "Suppose the replication factor is 3, and the minimum in sync",
+        "replica count is 2,",
+        "using the conventional in sync replica policy.",
+        "Initially three copies are in sync.",
+        "When one replica leaves the set, rights can still succeed with",
+        "2.",
+        "If only the leader remains in sync, the all acknowledgments",
+        "right must fail",
+        "instead of pretending it is safely replicated.",
+      ],
+      times: [0, 3880, 5740, 9080, 11680, 15740, 16240, 19840, 20880, 23680],
+      durationMs: 23862,
+      anchors: [
+        {
+          type: "highlight",
+          nodeId: "leader",
+          phrase: "three copies are in sync",
+        },
+        {
+          type: "highlight",
+          nodeId: "followa",
+          phrase: "one replica leaves",
+        },
+        {
+          type: "highlight",
+          nodeId: "followb",
+          phrase: "only the leader remains",
+        },
+      ],
+    },
+    {
+      sceneId: "kafka-16",
+      sceneNumber: 16,
+      script:
+        "Here is the illustrative configuration behind that choice. Enable producer idempotence, allow retries, and request all acknowledgements. Then set the minimum in sync replica count on the topic or broker configuration, with enough replicas. These settings address particular failure modes. They do not promise survival if every relevant copy is destroyed or retention deletes the event.",
+      texts: [
+        "Here is the illustrative configuration behind that choice.",
+        "Enable producer idempotence, allow retries, and request all",
+        "acknowledgments.",
+        "Then set the minimum in sync replica count on the topic or",
+        "broker configuration with enough replicas.",
+        "These settings address particular failure modes.",
+        "They do not promise survival if every relevant copy is",
+        "destroyed or retention deletes the event.",
+      ],
+      times: [0, 3860, 8300, 9740, 13660, 16640, 19880, 23800, 26080],
+      durationMs: 26150,
+      anchors: [
+        {
+          type: "highlight",
+          nodeId: "producer",
+          phrase: "Enable producer idempotence",
+        },
+        {
+          type: "highlight",
+          nodeId: "leader",
+          phrase: "set the minimum",
+        },
+      ],
+    },
+  ] as const;
+  it.each(cases)(
+    "recovers $sceneId with unchanged raw timing and anchors",
+    (c) => {
+      const { source, record } = fixture(c.script, [...c.texts], [...c.times]);
+      source.asset.durationMs = record.audioDurationMs = c.durationMs;
+      source.sceneId = record.sceneId = c.sceneId;
+      const before = structuredClone(record);
+      const result = reconcileCaptionRecord(record, source);
+      expect(result.version).toBe("script-reconcile-v7");
+      expect(result.corrected.cues.map((cue) => cue.text).join(" ")).toBe(
+        c.script,
+      );
+      expect(result.raw).toEqual(before);
+      expect(record).toEqual(before);
+      expect(
+        result.corrected.cues.map((cue) => [cue.id, cue.startMs, cue.endMs]),
+      ).toEqual(before.cues.map((cue) => [cue.id, cue.startMs, cue.endMs]));
+      expect(result.timingChanged).toBe(false);
+      expect(result.reviewRequired).toBe(true);
+      const scene = {
+        id: c.sceneId,
+        type: "diagram",
+        narration: c.script,
+        authoredMotion: {
+          version: 1,
+          anchors: c.anchors.map((a) => ({ ...a })),
+        },
+      } as Scene;
+      const reviewed = reviewMeasuredCaptionBatch(
+        [{ scene, sceneIndex: c.sceneNumber, source, record }],
+        true,
+      )[0]!.result;
+      expect(reviewed.status).toBe("ready");
+      if (reviewed.status !== "ready") throw Error(reviewed.issue.reason);
+      expect(reviewed.reconciliation?.corrected.cues).toEqual(
+        result.corrected.cues,
+      );
+      expect(
+        resolveCaptionAnchors(
+          result.corrected.cues,
+          scene.type === "diagram" ? scene.authoredMotion!.anchors : [],
+        ),
+      ).toHaveLength(c.anchors.length);
+    },
+  );
+  it.each([
+    [
+      "The team handled seven thousand requests.",
+      ["The team handled 7 thousand requests."],
+    ],
+    [
+      "Please send the acknowledgements.",
+      ["Please send the", "acknowledgments."],
+    ],
+    [
+      "The service waits for in sync replicas to respond.",
+      ["The service waits for NSYNC", "replica to respond."],
+    ],
+  ] as const)(
+    "supports exact variants outside the observed video: %s",
+    (script, raw) => {
+      const { source, record } = fixture(script, [...raw]);
+      const result = reconcileCaptionRecord(record, source);
+      expect(result.corrected.cues.map((c) => c.text).join(" ")).toBe(script);
+    },
+  );
+  it.each([
+    [
+      "Imagine three million incoming events.",
+      ["Imagine 4 million incoming events."],
+    ],
+    [
+      "Imagine three million incoming events.",
+      ["Imagine 3 thousand incoming events."],
+    ],
+    [
+      "Imagine three million incoming events.",
+      ["Imagine -3 million incoming events."],
+    ],
+    [
+      "Imagine three million incoming events.",
+      ["Imagine 3.5 million incoming events."],
+    ],
+    [
+      "The system does not need acknowledgements.",
+      ["The system does need", "acknowledgments."],
+    ],
+    [
+      "The system waits for acknowledgement.",
+      ["The system waits for", "acknowledgments."],
+    ],
+    ["The write must fail.", ["The", "right", "must fail."]],
+    [
+      "The producer requests all acknowledgements.",
+      ["The producer requests all", "acknowledgments.", "Always."],
+    ],
+    [
+      "The leader waits for in sync replicas.",
+      ["The leader waits for NSYNC", "replica never."],
+    ],
+  ] as const)("retains real recognition holds: %s", (script, raw) => {
+    const { source, record } = fixture(script, [...raw]);
+    const before = structuredClone(record);
     expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+    expect(record).toEqual(before);
   });
 });

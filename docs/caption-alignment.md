@@ -177,3 +177,40 @@ preparation; preserve checkpoints and verify their identity, then inspect
 the actual output. Never edit stored raw caption rows or regenerate a
 film to work around this false HOLD. Genuine recognition mismatches
 remain reviewable HOLDs.
+
+## Exact measured recognition variants (script-reconcile-v7)
+
+On 2026-12-29 the owner-reported Kafka documentary (project
+`2f590284-d7d9-450d-8d42-12f28ab5beea`, approved revision
+`ad2cd92d-e521-4483-8c23-2272d7bbadb0`, source `09984f48`) stopped
+at 90% with all 31 caption checkpoints stored. Four actual held records
+were exported read-only: scenes 7, 13, 14 and 16. The exact narration,
+raw cue text, measured boundaries, and authored anchors are retained in
+the regression. The owner supplied metadata, not WAV bytes.
+
+The existing reconciliation paths take precedence. Only a failed ordinary
+and applicable compound alignment can try the shared v7 comparison:
+positive bounded integer coefficients followed by thousand/million,
+standard acknowledgments/acknowledgements spelling, and narrowly
+contextual observed in-sync-replica and technical write/right recognition
+variants. A new success requires identical canonical tokens per cue and
+a unique full-script monotonic alignment. All protected values, cue IDs
+and times, original edit limits, computational bound, reviewed speech
+identity and authored anchors remain enforced. The raw record is never
+rewritten; the derived caption provider records script-reconcile-v7.
+Earlier successful versions remain unchanged. The new fallback is not a
+general ASR substitution or permission to waive a genuine hold.
+
+Source evidence: all four exact reported records reproduced HOLD before
+the change and passed shared reconciliation/batch review and authored
+anchor resolution after it (same raw records and cue boundaries).
+153/153 focused Vitest tests (reconciliation and phrasing), focused
+TypeScript and lint/format checks passed in an isolated source workspace
+with current relevant source and existing dependencies. This is not a
+native Mac qualification, actual WAV verification or export approval.
+Run native media typecheck/lint and focused tests, ensure jobs idle,
+restart the native Studio/Worker from the qualified source, retry the
+same approved revision via normal Media preparation. Check checkpoint
+reuse and the full result; preview and review actual narrated export,
+including the four repaired scenes. No regeneration, migration,
+publication or paid inference was performed by this source correction.
