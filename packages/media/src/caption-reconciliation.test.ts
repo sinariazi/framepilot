@@ -1,3 +1,15 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CaptionRecoveryRequestSchema } from "@framepilot/schemas";
+import {
+  captionRecoveryEvidence,
+  makeCaptionRecovery,
+  verifyCaptionRecovery,
+  readCaptionRecovery,
+  saveCaptionRecovery,
+  hasCaptionRecovery,
+} from "./caption-recovery.ts";
 import { reviewMeasuredCaptionBatch } from "./caption-review.ts";
 import type { Scene } from "@framepilot/schemas";
 import { resolveCaptionAnchors } from "@framepilot/schemas";
@@ -1244,5 +1256,176 @@ describe("exact measured recognition variants", () => {
     const before = structuredClone(record);
     expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
     expect(record).toEqual(before);
+  });
+});
+
+describe("explicit owner-verified caption recovery", () => {
+  it.each(["kokoro-onnx-v1.0", "qwen3-tts-1.7b-base-4bit-mlx-v1"])(
+    "preserves raw cues and restores exact approved meaning for %s",
+    async (provider) => {
+      const { source, record } = fixture(
+        "Two requests, one charge. Keep the same idempotency key.",
+        ["To request one charge.", "Keep the same Importancy key."],
+        [0, 5200, 10500],
+      );
+      source.asset.provenance = { source: "generated", provider };
+      const before = structuredClone(record);
+      const scene = {
+        id: source.sceneId,
+        narration: source.transcript,
+        type: "diagram",
+        authoredMotion: {
+          version: 1,
+          anchors: [
+            {
+              type: "highlight",
+              nodeId: "api",
+              phrase: "Two requests, one charge.",
+            },
+            {
+              type: "highlight",
+              nodeId: "api",
+              phrase: "Keep the same idempotency key.",
+            },
+          ],
+        },
+      } as Scene;
+      const input = { scene, sceneIndex: 1, source, record };
+      expect(reviewMeasuredCaptionBatch([input], true)[0]!.result.status).toBe(
+        "held",
+      );
+      const { rawCues, ...evidence } = captionRecoveryEvidence(record, source);
+      expect(rawCues).toEqual(record.cues);
+      const request = {
+        ...evidence,
+        sceneId: source.sceneId,
+        confirmed: true as const,
+        texts: ["Two requests, one charge.", "Keep the same idempotency key."],
+      };
+      const receipt = makeCaptionRecovery("rev", record, source, request);
+      expect(receipt.rawRecord).toEqual(before);
+      const reviewed = reviewMeasuredCaptionBatch(
+        [{ ...input, recovery: { revisionId: "rev", receipt } }],
+        true,
+      )[0]!.result;
+      expect(reviewed.status).toBe("ready");
+      if (reviewed.status !== "ready") throw new Error("expected ready");
+      expect(reviewed.cues).toEqual(
+        before.cues.map((cue, i) => ({ ...cue, text: request.texts[i] })),
+      );
+      expect(record).toEqual(before);
+      expect(() =>
+        makeCaptionRecovery("rev", record, source, {
+          ...request,
+          texts: ["Three requests, one charge.", request.texts[1]!],
+        }),
+      ).toThrow(/complete approved script/);
+      expect(() =>
+        makeCaptionRecovery("rev", record, source, {
+          ...request,
+          texts: [
+            "Two requests, one charge.",
+            "Do not keep the same idempotency key.",
+          ],
+        }),
+      ).toThrow(/complete approved script/);
+      expect(() =>
+        verifyCaptionRecovery("other-rev", record, source, receipt),
+      ).toThrow(/changed/);
+      expect(() =>
+        verifyCaptionRecovery(
+          "rev",
+          {
+            ...record,
+            cues: record.cues.map((c) => ({ ...c, endMs: c.endMs - 1 })),
+          },
+          source,
+          receipt,
+        ),
+      ).toThrow(/changed/);
+      expect(() =>
+        makeCaptionRecovery("rev", record, source, {
+          ...request,
+          audioSha256: "b".repeat(64),
+        }),
+      ).toThrow(/changed/);
+      expect(() =>
+        CaptionRecoveryRequestSchema.parse({ ...request, confirmed: false }),
+      ).toThrow();
+      const dir = await mkdtemp(join(tmpdir(), "caption-recovery-test-"));
+      try {
+        expect(await hasCaptionRecovery(dir, "rev")).toBe(false);
+        await saveCaptionRecovery(dir, "rev", record, source, receipt);
+        expect(await hasCaptionRecovery(dir, "rev")).toBe(true);
+        expect(await readCaptionRecovery(dir, "rev", record, source)).toEqual(
+          receipt,
+        );
+        expect(
+          await readCaptionRecovery(dir, "other-rev", record, source),
+        ).toBeUndefined();
+        await saveCaptionRecovery(dir, "rev", record, source, receipt);
+        const other = makeCaptionRecovery("rev", record, source, {
+          ...request,
+          texts: [
+            "Two requests,",
+            "one charge. Keep the same idempotency key.",
+          ],
+        });
+        await expect(
+          saveCaptionRecovery(dir, "rev", record, source, other),
+        ).rejects.toThrow(/different review/);
+        expect(await readCaptionRecovery(dir, "rev", record, source)).toEqual(
+          receipt,
+        );
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("fails closed for unsupported sources and keeps authored anchor holds", () => {
+    const { source, record } = fixture("Two requests, one charge.", [
+      "To request one charge.",
+    ]);
+    const { rawCues: _raw, ...evidence } = captionRecoveryEvidence(
+      record,
+      source,
+    );
+    expect(_raw).toHaveLength(1);
+    const receipt = makeCaptionRecovery("rev", record, source, {
+      ...evidence,
+      sceneId: source.sceneId,
+      confirmed: true,
+      texts: [source.transcript],
+    });
+    const scene = {
+      type: "diagram",
+      id: source.sceneId,
+      narration: source.transcript,
+      authoredMotion: {
+        version: 1,
+        anchors: [
+          { type: "highlight", nodeId: "api", phrase: "Three requests" },
+        ],
+      },
+    } as Scene;
+    expect(
+      reviewMeasuredCaptionBatch(
+        [
+          {
+            scene,
+            sceneIndex: 1,
+            source,
+            record,
+            recovery: { revisionId: "rev", receipt },
+          },
+        ],
+        true,
+      )[0]!.result.status,
+    ).toBe("held");
+    source.asset.provenance = { source: "generated", provider: "unknown" };
+    expect(() => verifyCaptionRecovery("rev", record, source, receipt)).toThrow(
+      /Unsupported/,
+    );
   });
 });

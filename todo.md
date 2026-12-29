@@ -2,7 +2,9 @@
 
 ## Active queue
 
-Updated 2026-12-29 · Systems of Tomorrow · production first · caption recovery
+Updated 2026-12-29 · Systems of Tomorrow · owner-verified caption recovery
+
+- [ ] **Current — owner-verified caption recovery for the API retry Short.** Revision `a9b46828-148f-45ac-af81-53323cb94088`: six raw checkpoints, two HOLDs; owner confirms correct pronunciation. Shared recovery source and 204 focused tests passed, including both Qwen/Kokoro and reconstructed actual transcript fixtures. Next: native source qualification, restart idle Studio/Worker, verify each timed cue in the failed Media panel, save both receipts, retry the same revision without inference, inspect measured manifest/export and perform editorial review. See [caption alignment](docs/caption-alignment.md#explicit-owner-verified-caption-recovery-v1). No change to prior approved exports.
 
 - [ ] **Owner-approved Qwen cloned narration — source integration candidate.** Native 8-scene/687-word benchmark and owner listening approval retained. Feature branch now has the explicit authored profile, native configuration/fingerprint, shared Worker preview/regeneration, bounded batch media/cache checkpoints before Whisper and Studio display; 49 focused TS tests, 4 Python contract tests and scoped source typecheck pass. Next: native MLX smoke and isolated API/DB qualification, one actual Studio media/export with caption/listening review, then separate activation/merge decision. No historical media/default change. See [narration quality](docs/narration-quality.md#qwen-voice-candidate--owner-approved-listening-integration-in-progress).
 

@@ -32,6 +32,8 @@ import {
   BrandProductionResponseSchema,
   BrandExportDetailResponseSchema,
   CaptionEditRequestSchema,
+  CaptionRecoveryRequestSchema,
+  CaptionRecoveryResponseSchema,
   IllustrationEditRequestSchema,
   IllustrationEditCapabilitySchema,
   IllustrationAssetListResponseSchema,
@@ -107,6 +109,11 @@ import {
   validateCaptionRecord,
   shouldReconcileSceneCaptions,
   reviewMeasuredCaption,
+  captionRecoveryEvidence,
+  makeCaptionRecovery,
+  readCaptionRecovery,
+  saveCaptionRecovery,
+  CaptionError,
 } from "@framepilot/media";
 import { isDeepStrictEqual } from "node:util";
 import { illustrationResponse } from "./illustration-response.ts";
@@ -1166,6 +1173,7 @@ export function createLocalApi(
           action === "fork" ||
           action === "manifest" ||
           action === "captions" ||
+          action === "caption-recovery" ||
           action === "illustration" ||
           action === "media-regeneration" ||
           action === "jobs" ||
@@ -1659,6 +1667,90 @@ export function createLocalApi(
             202,
           );
         }
+        if (action === "caption-recovery") {
+          const parsed = CaptionRecoveryRequestSchema.safeParse(
+            await readJson(request),
+          );
+          if (!parsed.success) throw invalid();
+          if (
+            state.revision.status !== "approved" ||
+            state.media?.status !== "failed" ||
+            state.manifestId ||
+            !state.revision.storyboard ||
+            state.preparedScenes !== state.revision.storyboard.scenes.length
+          )
+            throw conflict();
+          const sceneIndex = state.revision.storyboard.scenes.findIndex(
+            (scene) => scene.id === parsed.data.sceneId,
+          );
+          const scene = state.revision.storyboard.scenes[sceneIndex];
+          const review =
+            process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1" ||
+            isMixedAuthoredVisualPolicy(
+              state.revision.brief.documentaryVisualPolicy,
+            );
+          if (!scene || !shouldReconcileSceneCaptions(scene, review))
+            throw conflict();
+          const row = await service.mediaRecord(resourceId, scene.id);
+          if (!row?.captions) throw conflict();
+          try {
+            const store = await LocalAssetStore.openExisting(getDataDir());
+            const source = await loadCaptionSource(
+              scene,
+              row.speech,
+              state.revision.brief.language,
+              store,
+            );
+            if (!(await service.matchesRegisteredAsset(source.asset)))
+              throw conflict();
+            const record = validateCaptionRecord(row.captions, source);
+            const input = { scene, sceneIndex: sceneIndex + 1, source, record };
+            if (reviewMeasuredCaption(input, review).status !== "held")
+              throw conflict();
+            const receipt = makeCaptionRecovery(
+              resourceId,
+              record,
+              source,
+              parsed.data,
+            );
+            if (
+              reviewMeasuredCaption(
+                {
+                  ...input,
+                  recovery: { revisionId: resourceId, receipt },
+                },
+                review,
+              ).status !== "ready"
+            )
+              throw invalid();
+            // The immutable receipt cannot affect any completed manifest, even
+            // if another tab concurrently submits a new preparation job.
+            const current = await service.get(resourceId);
+            if (
+              current.media?.id !== state.media.id ||
+              current.media?.status !== "failed" ||
+              current.manifestId
+            )
+              throw conflict();
+            await saveCaptionRecovery(
+              getDataDir(),
+              resourceId,
+              record,
+              source,
+              receipt,
+            );
+            return json(
+              CaptionRecoveryResponseSchema.parse({ saved: true }),
+              201,
+            );
+          } catch (error) {
+            if (error instanceof CaptionError) {
+              if (error.code === "STALE") throw conflict();
+              throw invalid();
+            }
+            throw error;
+          }
+        }
         if (action === "captions") {
           const parsed = CaptionEditRequestSchema.safeParse(
             await readJson(request, maxStoryboardBytes),
@@ -1698,13 +1790,18 @@ export function createLocalApi(
         const captionIssues: NonNullable<
           import("@framepilot/schemas").RevisionDetailResponse["captionIssues"]
         > = [];
+        const captionRecoveredScenes: string[] = [];
         if (
           state.media?.status === "failed" &&
           !state.manifestId &&
           state.revision.storyboard &&
           state.preparedScenes > 0
         ) {
-          const review = process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1" || isMixedAuthoredVisualPolicy(state.revision.brief.documentaryVisualPolicy);
+          const review =
+            process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1" ||
+            isMixedAuthoredVisualPolicy(
+              state.revision.brief.documentaryVisualPolicy,
+            );
           const store = await LocalAssetStore.openExisting(getDataDir()).catch(
             () => undefined,
           );
@@ -1721,15 +1818,48 @@ export function createLocalApi(
                 store,
               );
               const record = validateCaptionRecord(row.captions, source);
+              const receipt = await readCaptionRecovery(
+                getDataDir(),
+                resourceId,
+                record,
+                source,
+              );
               const result = reviewMeasuredCaption(
-                { scene, sceneIndex: i + 1, source, record },
+                {
+                  scene,
+                  sceneIndex: i + 1,
+                  source,
+                  record,
+                  ...(receipt
+                    ? { recovery: { revisionId: resourceId, receipt } }
+                    : {}),
+                },
                 review,
               );
-              if (result.status === "held")
+              if (result.status === "held") {
+                let recovery;
+                if (
+                  !receipt &&
+                  state.preparedScenes ===
+                    state.revision.storyboard.scenes.length &&
+                  (await service.matchesRegisteredAsset(source.asset))
+                ) {
+                  try {
+                    recovery = captionRecoveryEvidence(record, source);
+                  } catch (error) {
+                    if (
+                      !(error instanceof CaptionError) ||
+                      error.code !== "INVALID_INPUT"
+                    )
+                      throw error;
+                  }
+                }
                 captionIssues.push({
                   ...result.issue,
                   audioAssetId: source.asset.id,
+                  ...(recovery ? { recovery } : {}),
                 });
+              } else if (receipt) captionRecoveredScenes.push(scene.id);
             } catch {
               captionIssues.push({
                 sceneId: scene.id,
@@ -1764,6 +1894,9 @@ export function createLocalApi(
             exportId: state.exportId,
             preparedScenes: state.preparedScenes,
             ...(captionIssues.length ? { captionIssues } : {}),
+            ...(captionRecoveredScenes.length
+              ? { captionRecoveredScenes }
+              : {}),
           }),
         );
       } catch (error) {

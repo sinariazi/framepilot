@@ -8,6 +8,7 @@ import { durationCorrectionPlan } from "../../../lib/duration-correction";
 import { DurationComparison } from "./duration-comparison";
 import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
+import { CaptionRecoveryEditor } from "./caption-recovery-editor";
 import { IllustrationEditor } from "./illustration-editor";
 import { MediaRegeneration } from "./media-regeneration";
 import { ExportPanel } from "./export-panel";
@@ -630,6 +631,14 @@ export function MediaPanel({
           )}
           {job?.status === "failed" && (
             <div className="notice error" role="alert">
+              {state.captionRecoveredScenes?.length ? (
+                <p>
+                  {state.captionRecoveredScenes.length} scene(s) have verified
+                  captions saved. Retry media preparation after resolving all
+                  remaining issues; retained narration and raw captions will be
+                  reused.
+                </p>
+              ) : null}
               {state.captionIssues?.length ? (
                 <>
                   <strong>
@@ -663,10 +672,18 @@ export function MediaPanel({
                           }
                         />
                       )}
+                      {issue.recovery && (
+                        <CaptionRecoveryEditor
+                          key={issue.recovery.rawSha256}
+                          revisionId={id}
+                          issue={{ ...issue, recovery: issue.recovery }}
+                          onSaved={() => act("refresh")}
+                        />
+                      )}
                     </details>
                   ))}
                 </>
-              ) : (
+              ) : state.captionRecoveredScenes?.length ? null : (
                 <>
                   <strong>{job.errorCode ?? "Media preparation failed"}</strong>
                   <p>

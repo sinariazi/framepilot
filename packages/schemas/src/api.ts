@@ -22,7 +22,11 @@ import {
 
 import { VideoManifestSchema } from "./manifest.ts";
 import { MAX_RENDER_ELAPSED_MS } from "./render-limits.ts";
-import { AssetSchema, NarrationSettingsSchema } from "./media.ts";
+import {
+  AssetSchema,
+  CaptionSchema,
+  NarrationSettingsSchema,
+} from "./media.ts";
 import {
   SceneProposalRequestSchema,
   SceneProposalRecordSchema,
@@ -198,6 +202,48 @@ export const JobEventsResponseSchema = z.strictObject({
   jobId: IdSchema,
   events: z.array(JobEventSchema),
 });
+const CaptionRecoveryHashSchema = z.string().regex(/^[a-f0-9]{64}$/);
+export const CaptionRecoveryRequestSchema = z.strictObject({
+  sceneId: IdSchema,
+  audioAssetId: IdSchema,
+  audioSha256: CaptionRecoveryHashSchema,
+  rawSha256: CaptionRecoveryHashSchema,
+  confirmed: z.literal(true),
+  texts: z.array(z.string().trim().min(1).max(120)).min(1).max(64),
+});
+export type CaptionRecoveryRequest = z.infer<
+  typeof CaptionRecoveryRequestSchema
+>;
+export const CaptionRecoveryReceiptSchema = CaptionRecoveryRequestSchema.extend(
+  {
+    schemaVersion: z.literal(1),
+    revisionId: IdSchema,
+    reviewedAt: TimestampSchema,
+    rawRecord: z.strictObject({
+      schemaVersion: z.literal(1),
+      sceneId: IdSchema,
+      narrationHash: CaptionRecoveryHashSchema,
+      language: z.string().min(1).max(100),
+      audioAssetId: IdSchema,
+      audioSha256: CaptionRecoveryHashSchema,
+      audioDurationMs: z.number().int().positive(),
+      provider: z.string().min(1).max(100),
+      cues: z.array(CaptionSchema).min(1).max(64),
+    }),
+  },
+);
+export type CaptionRecoveryReceipt = z.infer<
+  typeof CaptionRecoveryReceiptSchema
+>;
+export const CaptionRecoveryResponseSchema = z.strictObject({
+  saved: z.literal(true),
+});
+export const CaptionRecoveryEvidenceSchema = z.strictObject({
+  audioAssetId: IdSchema,
+  audioSha256: CaptionRecoveryHashSchema,
+  rawSha256: CaptionRecoveryHashSchema,
+  rawCues: z.array(CaptionSchema).min(1).max(64),
+});
 export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   theme: ThemeSchema,
   sourceRevisionId: IdSchema.nullable(),
@@ -214,6 +260,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   manifestId: IdSchema.nullable(),
   exportId: IdSchema.nullable(),
   preparedScenes: z.number().int().min(0).max(120),
+  captionRecoveredScenes: z.array(IdSchema).max(120).optional(),
   captionIssues: z
     .array(
       z.strictObject({
@@ -228,6 +275,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
         script: z.string().max(2400),
         rawTranscript: z.string().max(90300),
         audioAssetId: IdSchema.optional(),
+        recovery: CaptionRecoveryEvidenceSchema.optional(),
       }),
     )
     .max(120)

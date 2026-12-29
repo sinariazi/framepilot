@@ -54,6 +54,8 @@ import {
   generateCaptionRecord,
   validateCaptionRecord,
   reviewMeasuredCaptionBatch,
+  readCaptionRecovery,
+  hasCaptionRecovery,
   type MeasuredCaptionInput,
   SpeechError,
   CaptionError,
@@ -961,7 +963,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
           studioWhisperModel(root).modelPath,
           settings.voiceId,
         );
-        if (speechProvider instanceof QwenSpeechProvider) {
+        const recoveringCaptions = await hasCaptionRecovery(
+          config.dataDir,
+          job.input.revisionId,
+        );
+        if (
+          !recoveringCaptions &&
+          speechProvider instanceof QwenSpeechProvider
+        ) {
           phase = "qwen-speech-batches";
           await prepareQwenSpeech(
             speechProvider,
@@ -1011,6 +1020,77 @@ export function productionHandlers(service: WorkflowService): Handlers {
           );
           const speechHit =
             !!source && (await service.matchesRegisteredAsset(source.asset));
+          if (recoveringCaptions) {
+            phase = "caption-recovery-checkpoints";
+            const retained = await service.mediaRecord(
+              job.input.revisionId,
+              scene.id,
+            );
+            if (
+              !source ||
+              !speechHit ||
+              !retained ||
+              !isDeepStrictEqual(retained.speech, speech)
+            )
+              throw new PermanentJobError(
+                "Caption recovery requires the exact retained speech and unchanged runtime.",
+              );
+            const captionKey = captionCacheKey({
+              sceneId: scene.id,
+              narration: scene.narration,
+              language,
+              audioId: source.asset.id,
+              audioSha256: source.asset.sha256,
+              durationMs: source.asset.durationMs,
+              provider: captionProvider.id,
+              fingerprint: fingerprints.caption,
+            });
+            const caption = checkedCaption(
+              await service.cached(job.input.projectId, "caption", captionKey),
+              source,
+              captionProvider.id,
+            );
+            const retainedCaption = checkedCaption(
+              retained.captions,
+              source,
+              captionProvider.id,
+            );
+            if (
+              !caption ||
+              !retainedCaption ||
+              !isDeepStrictEqual(caption, retainedCaption)
+            )
+              throw new PermanentJobError(
+                "Caption recovery requires the exact retained raw caption checkpoint.",
+              );
+            const receipt = await readCaptionRecovery(
+              config.dataDir,
+              job.input.revisionId,
+              retainedCaption,
+              source,
+            );
+            inputs.push({
+              scene,
+              sceneIndex: i + 1,
+              source,
+              record: retainedCaption,
+              ...(receipt
+                ? { recovery: { revisionId: job.input.revisionId, receipt } }
+                : {}),
+            });
+            console.log(
+              JSON.stringify({
+                event: "media.cache",
+                revisionId: job.input.revisionId,
+                sceneId: scene.id,
+                speech: "hit",
+                caption: "hit",
+                audioAssetId: source.asset.id,
+              }),
+            );
+            await progress(Math.floor(((i + 1) * 90) / board.scenes.length));
+            continue;
+          }
           if (!speechHit) {
             if (speechProvider instanceof QwenSpeechProvider)
               throw new WorkflowError(
@@ -1101,6 +1181,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
         sceneIndex = undefined;
         phase = "caption-review";
         signal.throwIfAborted();
+        if (recoveringCaptions && !inputs.some((input) => input.recovery))
+          throw new PermanentJobError(
+            "Caption recovery receipts no longer match the retained checkpoints.",
+          );
         const reviewed = reviewMeasuredCaptionBatch(
           inputs,
           authoredReview || mixedAuthored,
@@ -1131,7 +1215,20 @@ export function productionHandlers(service: WorkflowService): Handlers {
           ({ input, result }, i) => {
             if (result.status === "held")
               throw new Error("Unresolved caption review.");
-            const { reconciliation, cues, groupedCaptionTails } = result;
+            const { reconciliation, cues, groupedCaptionTails, manualReview } =
+              result;
+            if (manualReview)
+              console.log(
+                JSON.stringify({
+                  event: "media.caption.owner-verified",
+                  revisionId: job.input.revisionId,
+                  sceneId: input.scene.id,
+                  audioAssetId: manualReview.audioAssetId,
+                  rawSha256: manualReview.rawSha256,
+                  correctedSha256: hash(JSON.stringify(cues)),
+                  reviewedAt: manualReview.reviewedAt,
+                }),
+              );
             if (reconciliation)
               console.log(
                 JSON.stringify({

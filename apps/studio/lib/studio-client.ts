@@ -44,6 +44,9 @@ import {
   ProjectPurgeBatchPlanSchema,
   ProjectPurgeBatchResultSchema,
   RevisionDetailResponseSchema,
+  CaptionRecoveryRequestSchema,
+  CaptionRecoveryResponseSchema,
+  type CaptionRecoveryRequest,
   type CreateProjectRequest,
   type Project,
 } from "@framepilot/schemas";
@@ -138,6 +141,19 @@ export const getRevision = (id: string, signal?: AbortSignal) =>
     "revisions/" + encodeURIComponent(IdSchema.parse(id)),
     RevisionDetailResponseSchema,
     { signal },
+  );
+export const saveCaptionRecovery = (
+  id: string,
+  input: CaptionRecoveryRequest,
+) =>
+  apiRequest(
+    "revisions/" + encodeURIComponent(IdSchema.parse(id)) + "/caption-recovery",
+    CaptionRecoveryResponseSchema,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(CaptionRecoveryRequestSchema.parse(input)),
+    },
   );
 export const createProject = (input: CreateProjectRequest) =>
   apiRequest("projects", CreateProjectResponseSchema, {

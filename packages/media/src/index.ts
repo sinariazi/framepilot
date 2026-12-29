@@ -18,3 +18,5 @@ export * from "./caption-reconciliation.ts";
 
 export * from "./caption-review.ts";
 export * from "./qwen.ts";
+
+export * from "./caption-recovery.ts";

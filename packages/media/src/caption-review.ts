@@ -1,4 +1,8 @@
-import { resolveCaptionAnchors, type Scene } from "@framepilot/schemas";
+import {
+  resolveCaptionAnchors,
+  type Scene,
+  type CaptionRecoveryReceipt,
+} from "@framepilot/schemas";
 import { groupAuthoredCaptionTails } from "./caption-phrasing.ts";
 import { CaptionError } from "./captions.ts";
 import {
@@ -11,11 +15,14 @@ import {
   shouldReconcileSceneCaptions,
 } from "./caption-reconciliation.ts";
 
+import { verifyCaptionRecovery } from "./caption-recovery.ts";
+
 export interface MeasuredCaptionInput {
   scene: Scene;
   sceneIndex: number;
   source: CaptionSource;
   record: CaptionRecord;
+  recovery?: { revisionId: string; receipt: CaptionRecoveryReceipt };
 }
 
 export function reviewMeasuredCaption(
@@ -35,8 +42,16 @@ export function reviewMeasuredCaption(
     script: scene.narration,
     rawTranscript: raw.cues.map((c) => c.text).join(" "),
   });
+  const recovered = input.recovery
+    ? verifyCaptionRecovery(
+        input.recovery.revisionId,
+        raw,
+        source,
+        input.recovery.receipt,
+      )
+    : undefined;
   let reconciliation: ReturnType<typeof reconcileCaptionRecord> | undefined;
-  if (shouldReconcileSceneCaptions(scene, authoredReview)) {
+  if (!recovered && shouldReconcileSceneCaptions(scene, authoredReview)) {
     try {
       reconciliation = reconcileCaptionRecord(raw, source);
     } catch (error) {
@@ -50,7 +65,7 @@ export function reviewMeasuredCaption(
       } as const;
     }
   }
-  const corrected = reconciliation?.corrected.cues ?? raw.cues;
+  const corrected = recovered ?? reconciliation?.corrected.cues ?? raw.cues;
   const cues =
     authoredReview && reconciliation
       ? groupAuthoredCaptionTails(scene, corrected, source.asset.durationMs)
@@ -70,6 +85,7 @@ export function reviewMeasuredCaption(
     status: "ready",
     cues,
     reconciliation,
+    manualReview: input.recovery?.receipt,
     groupedCaptionTails: corrected.length - cues.length,
   } as const;
 }

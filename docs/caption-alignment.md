@@ -214,3 +214,58 @@ same approved revision via normal Media preparation. Check checkpoint
 reuse and the full result; preview and review actual narrated export,
 including the four repaired scenes. No regeneration, migration,
 publication or paid inference was performed by this source correction.
+
+## Explicit owner-verified caption recovery (v1)
+
+The API retry crash-gap Short (project `6e4d1e21-95d8-4a4b-8a52-2114ba01d4f0`,
+approved revision `a9b46828-148f-45ac-af81-53323cb94088`) stored six of six
+raw checkpoints and held scenes charge-02 and charge-06. Both Base and
+Small English recognized the technical word or numerical phrase incorrectly;
+the owner listened to the exported saved scene WAVs and confirmed the
+intended pronunciation. No new automatic lexical or numeric exception is
+authorized by that review.
+
+The ordinary failed Media panel now exposes a cue-by-cue recovery editor
+only for an approved, unfrozen revision with all raw checkpoints present.
+Listen to the exact saved recording, correct each cue within its measured
+window, and explicitly confirm the full corrected text. The concatenated
+cue text must match the complete approved script exactly (apart from
+whitespace); no changed numbers, negation, words, cue IDs, or timestamps
+are accepted. Automatic reconciliation remains unchanged. An explicit human
+confirmation is not automatic ASR evidence or word-level forced alignment;
+actual playback review remains mandatory. If correct text cannot fit the
+existing windows or the voice actually said something else, leave HOLD and
+use a normal successor draft or an independently qualified timing recovery.
+
+A versioned immutable receipt contains the revision/scene IDs, exact audio
+asset ID and digest, hashed validated raw caption record, the original raw
+record, corrected cue texts and listening confirmation. It is published
+atomically, without overwriting existing evidence, in
+`<dataDir>/caption-recovery/<hashed-revision>/<hashed-checkpoint>.json`.
+Include this private directory in data-root backups. Receipts are kept as
+local review evidence (not source files or new registered exports); current
+video purge does not reclaim them. No database migration or raw-checkpoint
+rewrite is needed. A different review of an already accepted exact checkpoint
+requires a new revision or the ordinary immutable post-prepare caption
+editor; do not edit the receipt manually.
+
+On Retry media preparation the worker detects the receipt directory and
+requires every retained speech and raw caption record to match the verified
+current-runtime cache and registered WAV. It skips Qwen batches, Kokoro
+synthesis, Whisper alignment and checkpoint writes entirely in this mode.
+Missing/stale cache, changed runtime/settings, or stale receipt holds rather
+than regenerates. Corrected cues retain original measured windows; the
+existing anchor review, timeline and choreography compilation and manifest
+validation still run. The ordinary immutable manifest and later export
+remain separate from the owner verification. Historical revisions, voice
+settings, channel style, renderer and previous exports are not modified.
+
+Source qualification: 204 tests in seven suites (reconciliation, actual
+reported transcript fixtures with reconstructed cue boundaries, phrasing,
+Qwen batching, caption operations, mocked local API and recovery API with a
+synthetic PCM fixture) passed. Scoped media/schema/API/client TypeScript
+check and TypeScript ESLint recommended checks passed. Native Mac
+whole-workspace checks, live isolated DB/browser interactions, exact
+checkpoint receipt binding and actual rendered output are pending. The
+owner must verify timed captions in Studio rather than relying on the
+synthetic cue timestamps in tests. No paid inference or live data mutation.
