@@ -182,3 +182,21 @@ API/DB qualification, actual Studio preview/media/export and owner
 editorial review remain pending. The prior five-minute benchmark is not
 an authored Studio export. No new paid inference requests or production
 activation.
+
+### Qwen production acceptance — 2026-12-29
+
+- Model: Qwen3-TTS 1.7B Base 4-bit MLX.
+- First production: Why Distributed Systems Fail in Unexpected Ways.
+- Channel: Systems of Tomorrow.
+- Production: 15 scenes, 762 words, 334.9 seconds.
+- Owner voice similarity review: Very similar.
+- Owner naturalness review: Natural.
+- Owner-reported voice issues: None.
+- Native runtime, API integration, caption reconciliation and export: Passed.
+- Full regression: 256 test files, 2869 passed, 2 skipped.
+- Paid inference requests: Zero.
+- Approved for new authored productions.
+- Historical narration configurations remain immutable.
+- Private voice references remain outside Git.
+- Channel default activation and publication approval are separate decisions.
+- Visual composition improvements remain outstanding.

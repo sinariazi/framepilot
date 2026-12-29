@@ -1,0 +1,1408 @@
+[
+  {
+    "sceneId": "booking-01",
+    "title": "Did the booking succeed?",
+    "treatment": "state-sequence-v1",
+    "chosen": "Opening question contrasts two independent views without asserting a commit.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Did the booking succeed?",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative booking system",
+      "steps": [
+        {
+          "label": "Confirm",
+          "phrase": "You click confirm on the last available seat, and the booking page starts waiting.",
+          "summary": "Confirm",
+          "note": "One seat, one intended purchase"
+        },
+        {
+          "label": "Timeout",
+          "phrase": "The screen reports a timeout, but the database may already have saved your reservation.",
+          "summary": "Timeout",
+          "note": "The response has not arrived"
+        },
+        {
+          "label": "Unknown outcome",
+          "phrase": "You could be looking at a successful purchase disguised as an error. How can we tell what really happened?",
+          "summary": "Unknown outcome",
+          "note": "The database outcome is not known to the browser"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "browser",
+          "cells": [
+            {
+              "text": "Waiting",
+              "tone": "pending"
+            },
+            {
+              "text": "Timeout",
+              "tone": "failure"
+            },
+            {
+              "text": "Outcome unknown",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "db",
+          "cells": [
+            {
+              "text": "Available",
+              "tone": "neutral"
+            },
+            {
+              "text": "May be reserved",
+              "tone": "pending"
+            },
+            {
+              "text": "Not yet verified",
+              "tone": "pending"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-02",
+    "title": "The normal booking path",
+    "treatment": "flow-v2",
+    "chosen": "Trace the request and response, showing only the return leg to the API while the narration describes the complete path.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "The normal booking path",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "framing": "foreground-v1",
+      "initialActorIds": [
+        "browser",
+        "api",
+        "db"
+      ],
+      "intro": "Illustrative booking system",
+      "groups": [],
+      "actors": [
+        {
+          "nodeId": "browser",
+          "role": "Booking page",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "api",
+          "role": "Booking API",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "db",
+          "role": "Booking database",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "req",
+          "label": "K42",
+          "nodeId": "browser",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "ok",
+          "label": "OK",
+          "nodeId": "db",
+          "introducedInPhase": 3
+        }
+      ],
+      "phases": [
+        {
+          "phrase": "First, your browser sends a reservation request to the booking service, identifying the seat and intended purchase.",
+          "summary": "Request",
+          "note": "Request K42",
+          "type": "transfer",
+          "from": "browser",
+          "to": "api",
+          "tokenIds": [
+            "req"
+          ]
+        },
+        {
+          "phrase": "The service asks its database to reserve the seat, and the database commits if the seat is available.",
+          "summary": "Commit reservation",
+          "note": "Reservation committed",
+          "type": "transfer",
+          "from": "api",
+          "to": "db",
+          "tokenIds": [
+            "req"
+          ]
+        },
+        {
+          "phrase": "The confirmation returns to the service, which can then answer the customer.",
+          "summary": "Return confirmation",
+          "note": "Response reaches the API",
+          "type": "transfer",
+          "from": "db",
+          "to": "api",
+          "tokenIds": [
+            "ok"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-03",
+    "title": "Same timeout, different worlds",
+    "treatment": "state-sequence-v1",
+    "chosen": "Alternative histories, not successive database mutations in one execution.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Same timeout, different worlds",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative booking system",
+      "steps": [
+        {
+          "label": "Before commit",
+          "phrase": "Imagine the connection breaks before the service reaches the database. The seat stays free, but the browser sees an error.",
+          "summary": "Before commit",
+          "note": "Possible history A"
+        },
+        {
+          "label": "After commit",
+          "phrase": "In another possible history, the database commits first, and the confirmation is lost.",
+          "summary": "After commit",
+          "note": "Possible history B"
+        },
+        {
+          "label": "Same observation",
+          "phrase": "Both histories look identical to the customer. A timeout alone cannot tell them apart.",
+          "summary": "Same observation",
+          "note": "The browser sees the same symptom"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "browser",
+          "cells": [
+            {
+              "text": "Timeout",
+              "tone": "failure"
+            },
+            {
+              "text": "Timeout",
+              "tone": "failure"
+            },
+            {
+              "text": "Unknown",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "db",
+          "cells": [
+            {
+              "text": "Seat free",
+              "tone": "neutral"
+            },
+            {
+              "text": "Seat reserved",
+              "tone": "success"
+            },
+            {
+              "text": "Two possible histories",
+              "tone": "pending"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-04",
+    "title": "A retry can duplicate work",
+    "treatment": "comparison-v2",
+    "chosen": "Use concrete illustrative records to distinguish business side effects.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "A retry can duplicate work",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative records, not live data",
+      "phases": [
+        {
+          "phrase": "A tempting fix is to repeat the request whenever an answer goes missing. The first attempt may already have finished.",
+          "summary": "First attempt",
+          "note": "One intended purchase",
+          "panels": [
+            {
+              "type": "records",
+              "title": "A retry can duplicate work",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Attempt",
+                "Booking",
+                "Charge"
+              ],
+              "rows": [
+                [
+                  "A",
+                  "B42",
+                  "P42"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "If the service treats the retry as a new purchase, it may create another booking or charge.",
+          "summary": "New attempt",
+          "note": "Unsafe implementation shown",
+          "panels": [
+            {
+              "type": "records",
+              "title": "A retry can duplicate work",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Attempt",
+                "Booking",
+                "Charge"
+              ],
+              "rows": [
+                [
+                  "A",
+                  "B42",
+                  "P42"
+                ],
+                [
+                  "B",
+                  "B43",
+                  "P43"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Preventing double seat allocation does not automatically prevent every other duplicate side effect.",
+          "summary": "Separate guarantees",
+          "note": "Seat uniqueness is not payment uniqueness",
+          "panels": [
+            {
+              "type": "records",
+              "title": "A retry can duplicate work",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Attempt",
+                "Booking",
+                "Charge"
+              ],
+              "rows": [
+                [
+                  "Seat",
+                  "Unique",
+                  "Not enforced"
+                ],
+                [
+                  "Payment",
+                  "Independent",
+                  "Duplicate risk"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-05",
+    "title": "One operation, two attempts",
+    "treatment": "flow-v2",
+    "chosen": "Keep tokens distinct while preserving one logical operation identity.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "One operation, two attempts",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "framing": "foreground-v1",
+      "initialActorIds": [
+        "browser",
+        "api"
+      ],
+      "intro": "Illustrative booking system",
+      "groups": [],
+      "actors": [
+        {
+          "nodeId": "browser",
+          "role": "Booking page",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "api",
+          "role": "Booking API",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "a",
+          "label": "K42-A",
+          "nodeId": "browser",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "b",
+          "label": "K42-B",
+          "nodeId": "browser",
+          "introducedInPhase": 3
+        }
+      ],
+      "phases": [
+        {
+          "phrase": "Instead, choose an operation identity before sending the request. Call our example booking key forty two.",
+          "summary": "Create key",
+          "note": "K42 identifies one intended purchase",
+          "type": "hold"
+        },
+        {
+          "phrase": "The first attempt carries that key to the service, along with the seat and purchase parameters.",
+          "summary": "Attempt A",
+          "note": "Same payload and operation identity",
+          "type": "transfer",
+          "from": "browser",
+          "to": "api",
+          "tokenIds": [
+            "a"
+          ]
+        },
+        {
+          "phrase": "If the connection fails, the next attempt carries the same key and intent, not another booking.",
+          "summary": "Attempt B",
+          "note": "Different attempt, identical intent",
+          "type": "transfer",
+          "from": "browser",
+          "to": "api",
+          "tokenIds": [
+            "b"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-06",
+    "title": "A durable result for each key",
+    "treatment": "comparison-v2",
+    "chosen": "Stable record reveals identity, replay and conflicting intent.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "A durable result for each key",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative records, not live data",
+      "phases": [
+        {
+          "phrase": "Save the request key and booking result in the same local transaction as the reservation, so they commit together.",
+          "summary": "Store result",
+          "note": "Key and booking commit together",
+          "panels": [
+            {
+              "type": "records",
+              "title": "A durable result for each key",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "Seat",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "K42",
+                  "7A",
+                  "B42"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "When a duplicate request arrives, look up the existing result and return it instead of reserving again.",
+          "summary": "Replay result",
+          "note": "Return B42 without another insert",
+          "panels": [
+            {
+              "type": "records",
+              "title": "A durable result for each key",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "Seat",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "K42",
+                  "7A",
+                  "B42"
+                ],
+                [
+                  "Retry",
+                  "7A",
+                  "B42"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "If the same key arrives with different parameters, reject the conflict rather than silently accepting a different purchase.",
+          "summary": "Reject mismatch",
+          "note": "Same key, different seat is a conflict",
+          "panels": [
+            {
+              "type": "records",
+              "title": "A durable result for each key",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "Seat",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "K42",
+                  "7A",
+                  "B42"
+                ],
+                [
+                  "K42",
+                  "8A",
+                  "Conflict"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-07",
+    "title": "Concurrent requests need a guard",
+    "treatment": "state-sequence-v1",
+    "chosen": "State board exposes check-then-act race and database arbitration.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Concurrent requests need a guard",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative booking system",
+      "steps": [
+        {
+          "label": "Race",
+          "phrase": "Two copies of the request can arrive almost simultaneously, before either has observed a saved result.",
+          "summary": "Race",
+          "note": "Both attempts initially see no result"
+        },
+        {
+          "label": "Atomic guard",
+          "phrase": "A database uniqueness constraint and transaction can arbitrate ownership of the operation key, instead of checking outside the transaction.",
+          "summary": "Atomic guard",
+          "note": "One transaction wins the unique key"
+        },
+        {
+          "label": "Read result",
+          "phrase": "The losing attempt waits or reads the committed outcome. It must not repeat the side effect.",
+          "summary": "Read result",
+          "note": "Never treat the conflict as a new operation"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "api",
+          "cells": [
+            {
+              "text": "A and B arrive",
+              "tone": "pending"
+            },
+            {
+              "text": "One winner",
+              "tone": "accent"
+            },
+            {
+              "text": "Replay result",
+              "tone": "success"
+            }
+          ]
+        },
+        {
+          "nodeId": "db",
+          "cells": [
+            {
+              "text": "Key absent",
+              "tone": "neutral"
+            },
+            {
+              "text": "Unique key K42",
+              "tone": "success"
+            },
+            {
+              "text": "B42 committed",
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-08",
+    "title": "Retries can amplify an outage",
+    "treatment": "comparison-v2",
+    "chosen": "Numeric worked example with explicit maximum assumptions.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Retries can amplify an outage",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative records, not live data",
+      "phases": [
+        {
+          "phrase": "Even a safe retry can hurt availability. Suppose three layers each make up to three attempts, including the original call.",
+          "summary": "Three layers",
+          "note": "Illustrative maximum, not observed traffic",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Retries can amplify an outage",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Layer",
+                "Attempts"
+              ],
+              "rows": [
+                [
+                  "Client",
+                  "3"
+                ],
+                [
+                  "API",
+                  "3"
+                ],
+                [
+                  "Dependency",
+                  "3"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Independent retries can generate twenty seven calls to the deepest service under persistent failure.",
+          "summary": "Multiplication",
+          "note": "3 × 3 × 3 = 27 total leaf calls",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Retries can amplify an outage",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Layer",
+                "Attempts"
+              ],
+              "rows": [
+                [
+                  "Original intent",
+                  "1"
+                ],
+                [
+                  "Leaf calls (max)",
+                  "27"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "That extra work lands where capacity is already scarce. Retry safety and retry volume are different problems.",
+          "summary": "Resource pressure",
+          "note": "No duplicate effect does not mean no load",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Retries can amplify an outage",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Layer",
+                "Attempts"
+              ],
+              "rows": [
+                [
+                  "Side effects",
+                  "Controlled"
+                ],
+                [
+                  "Load",
+                  "Still elevated"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-09",
+    "title": "Backoff, jitter and a limit",
+    "treatment": "state-sequence-v1",
+    "chosen": "Controller state changes explain load protection independent of side effects.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Backoff, jitter and a limit",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative booking system",
+      "steps": [
+        {
+          "label": "Bound attempts",
+          "phrase": "Do not retry forever. Give the operation a deadline and concentrate retries at one responsible layer.",
+          "summary": "Bound attempts",
+          "note": "One retry owner and deadline"
+        },
+        {
+          "label": "Spread retries",
+          "phrase": "Increase the wait after failures and add randomness, so clients do not all return at the same instant.",
+          "summary": "Spread retries",
+          "note": "Backoff with jitter"
+        },
+        {
+          "label": "Stop retrying",
+          "phrase": "When the retry budget expires, stop creating new work. Surface an honest pending state or a known failure.",
+          "summary": "Stop retrying",
+          "note": "A finite budget protects capacity"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "browser",
+          "cells": [
+            {
+              "text": "Waiting",
+              "tone": "pending"
+            },
+            {
+              "text": "Wait varies",
+              "tone": "pending"
+            },
+            {
+              "text": "Pending status",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "breaker",
+          "cells": [
+            {
+              "text": "Budget set",
+              "tone": "accent"
+            },
+            {
+              "text": "Backoff + jitter",
+              "tone": "accent"
+            },
+            {
+              "text": "Budget exhausted",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "nodeId": "booking",
+          "cells": [
+            {
+              "text": "Under load",
+              "tone": "failure"
+            },
+            {
+              "text": "Less synchronized",
+              "tone": "pending"
+            },
+            {
+              "text": "No new attempts",
+              "tone": "neutral"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-10",
+    "title": "One transaction is not the whole system",
+    "treatment": "state-sequence-v1",
+    "chosen": "Two service states preserve the distinction between local commit and business completion.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "One transaction is not the whole system",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative booking system",
+      "steps": [
+        {
+          "label": "Reservation saved",
+          "phrase": "So far, the booking database has been our source of truth. A purchase may require a separate payment service.",
+          "summary": "Reservation saved",
+          "note": "Booking and payment are separate domains"
+        },
+        {
+          "label": "Payment uncertain",
+          "phrase": "The reservation can succeed while payment is uncertain, because these systems do not share one ordinary local transaction.",
+          "summary": "Payment uncertain",
+          "note": "No single local commit spans both"
+        },
+        {
+          "label": "Workflow status",
+          "phrase": "Model the purchase as durable intermediate states. Confirm the whole booking only after the required outcomes are known.",
+          "summary": "Workflow status",
+          "note": "Pending until both outcomes are known"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "booking",
+          "cells": [
+            {
+              "text": "Reserved",
+              "tone": "success"
+            },
+            {
+              "text": "Reserved",
+              "tone": "success"
+            },
+            {
+              "text": "Awaiting payment",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "payment",
+          "cells": [
+            {
+              "text": "Not started",
+              "tone": "neutral"
+            },
+            {
+              "text": "Outcome unknown",
+              "tone": "pending"
+            },
+            {
+              "text": "Reconcile",
+              "tone": "accent"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-11",
+    "title": "Dual writes can leave a gap",
+    "treatment": "comparison-v2",
+    "chosen": "Show the missing record and atomic local pair.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Dual writes can leave a gap",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative records, not live data",
+      "phases": [
+        {
+          "phrase": "The payment service needs to learn about a new reservation. Separate database and message writes leave a failure gap.",
+          "summary": "Dual write gap",
+          "note": "Crash can occur between database and message",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Dual writes can leave a gap",
+              "tone": "failure",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Record",
+                "State"
+              ],
+              "rows": [
+                [
+                  "Booking B42",
+                  "Committed"
+                ],
+                [
+                  "Event E42",
+                  "Missing"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Instead, store an outbox event in the same transaction as the booking. Both commit, or neither does.",
+          "summary": "Atomic outbox",
+          "note": "The local transaction covers both records",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Dual writes can leave a gap",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Record",
+                "State"
+              ],
+              "rows": [
+                [
+                  "Booking B42",
+                  "Committed"
+                ],
+                [
+                  "Outbox E42",
+                  "Committed"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "A background process can later publish committed events, even if the original service crashes before sending them.",
+          "summary": "Recover event",
+          "note": "Committed event remains available to a relay",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Dual writes can leave a gap",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Record",
+                "State"
+              ],
+              "rows": [
+                [
+                  "Outbox E42",
+                  "Ready to relay"
+                ],
+                [
+                  "Service",
+                  "Restarted"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-12",
+    "title": "Duplicate event delivery is possible",
+    "treatment": "flow-v2",
+    "chosen": "Repeated publish and consumer delivery; attempts share event identity.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Duplicate event delivery is possible",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "framing": "foreground-v1",
+      "initialActorIds": [
+        "outbox",
+        "queue",
+        "worker"
+      ],
+      "intro": "Illustrative booking system",
+      "groups": [],
+      "actors": [
+        {
+          "nodeId": "outbox",
+          "role": "Outbox record",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "queue",
+          "role": "Event broker",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "worker",
+          "role": "Recovery worker",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "event",
+          "label": "E42-A",
+          "nodeId": "outbox",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "repeat",
+          "label": "E42-B",
+          "nodeId": "outbox",
+          "introducedInPhase": 2
+        }
+      ],
+      "phases": [
+        {
+          "phrase": "The relay reads the committed event and sends it to the message broker.",
+          "summary": "Publish event",
+          "note": "Event E42 is committed",
+          "type": "transfer",
+          "from": "outbox",
+          "to": "queue",
+          "tokenIds": [
+            "event"
+          ]
+        },
+        {
+          "phrase": "If the relay crashes after publishing but before recording progress, it may publish that event again.",
+          "summary": "Repeat publish",
+          "note": "Second publication carries E42",
+          "type": "transfer",
+          "from": "outbox",
+          "to": "queue",
+          "tokenIds": [
+            "repeat"
+          ]
+        },
+        {
+          "phrase": "Both copies can reach the worker. Use durable deduplication: the outbox closes the write gap, not the duplicate delivery problem.",
+          "summary": "Deduplicate",
+          "note": "Consumer must enforce its own rule",
+          "type": "transfer",
+          "from": "queue",
+          "to": "worker",
+          "tokenIds": [
+            "event",
+            "repeat"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-13",
+    "title": "Recovery is a business process",
+    "treatment": "state-sequence-v1",
+    "chosen": "Conditional recovery routes, not automatic rollback across services.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Recovery is a business process",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative booking system",
+      "steps": [
+        {
+          "label": "Query outcome",
+          "phrase": "A recovery worker queries the payment service using the original purchase identity, rather than starting a fresh charge.",
+          "summary": "Query outcome",
+          "note": "Do not create a fresh charge"
+        },
+        {
+          "label": "Compensate if needed",
+          "phrase": "If payment is confirmed, finalize the reservation. If cancellation is necessary, compensation may release the seat or request a refund.",
+          "summary": "Compensate if needed",
+          "note": "Branch according to verified payment status"
+        },
+        {
+          "label": "Track recovery",
+          "phrase": "Compensation can also fail, so it needs durable state and its own retry rules.",
+          "summary": "Track recovery",
+          "note": "Compensation is another operation"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "booking",
+          "cells": [
+            {
+              "text": "Pending",
+              "tone": "pending"
+            },
+            {
+              "text": "Confirm or release",
+              "tone": "accent"
+            },
+            {
+              "text": "Track final outcome",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "payment",
+          "cells": [
+            {
+              "text": "Verify K42",
+              "tone": "accent"
+            },
+            {
+              "text": "Status known",
+              "tone": "success"
+            },
+            {
+              "text": "Refund if required",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "worker",
+          "cells": [
+            {
+              "text": "Reconcile",
+              "tone": "accent"
+            },
+            {
+              "text": "Choose recovery path",
+              "tone": "accent"
+            },
+            {
+              "text": "Persist progress",
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-14",
+    "title": "Make uncertainty observable",
+    "treatment": "comparison-v2",
+    "chosen": "Illustrative trace records distinguish attempt and durable outcome.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Make uncertainty observable",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Illustrative records, not live data",
+      "phases": [
+        {
+          "phrase": "When investigating an incident, separate the logical operation identity from the identity of each network attempt.",
+          "summary": "Correlate attempts",
+          "note": "One logical ID, multiple attempt IDs",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Make uncertainty observable",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Record",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "K42 / A",
+                  "First try"
+                ],
+                [
+                  "K42 / B",
+                  "Retry"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Correlate traces and durable workflow records to learn what committed, where work stopped, and whether reconciliation remains outstanding.",
+          "summary": "Inspect state",
+          "note": "Durable business state plus diagnostic trace",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Make uncertainty observable",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Record",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "Booking B42",
+                  "Reserved"
+                ],
+                [
+                  "Payment",
+                  "Pending"
+                ],
+                [
+                  "Recovery",
+                  "Outstanding"
+                ]
+              ],
+              "highlightRows": [
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Test by deliberately losing replies and restarting workers. A happy path test cannot establish that recovery is correct.",
+          "summary": "Inject failures",
+          "note": "Verify outcomes under lost replies and restarts",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Make uncertainty observable",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Record",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "Lost reply",
+                  "Expected retry"
+                ],
+                [
+                  "Worker restart",
+                  "Resume state"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "booking-15",
+    "title": "Return to the customer",
+    "treatment": "state-sequence-v1",
+    "chosen": "Return to the opening perspective; illustrate the successful recovery branch.",
+    "alternative": "Static title card; rejected because it cannot show the changing evidence.",
+    "hierarchy": "Return to the customer",
+    "continuity": "Same illustrative booking K42 throughout; no measured telemetry.",
+    "camera": "Stable horizontal stage; action only.",
+    "executable": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "Illustrative booking system",
+      "steps": [
+        {
+          "label": "Pending, not failed",
+          "phrase": "Back at the booking page, the timeout no longer has to mean failure. Show that the result is being checked.",
+          "summary": "Pending, not failed",
+          "note": "Communicate uncertainty honestly"
+        },
+        {
+          "label": "Verified outcome",
+          "phrase": "Once both outcomes are verified, the customer receives one confirmed reservation, or an accurate explanation of what happened.",
+          "summary": "Verified outcome",
+          "note": "Confirm only verified required outcomes"
+        },
+        {
+          "label": "Recoverable design",
+          "phrase": "Reliable distributed systems do not eliminate uncertainty. They preserve enough identity and state to resolve it.",
+          "summary": "Recoverable design",
+          "note": "Identity, state, bounded recovery"
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "browser",
+          "cells": [
+            {
+              "text": "Checking status",
+              "tone": "pending"
+            },
+            {
+              "text": "One confirmation",
+              "tone": "success"
+            },
+            {
+              "text": "Outcome known",
+              "tone": "success"
+            }
+          ]
+        },
+        {
+          "nodeId": "booking",
+          "cells": [
+            {
+              "text": "Reservation held",
+              "tone": "pending"
+            },
+            {
+              "text": "Booking confirmed",
+              "tone": "success"
+            },
+            {
+              "text": "Durable result",
+              "tone": "success"
+            }
+          ]
+        },
+        {
+          "nodeId": "payment",
+          "cells": [
+            {
+              "text": "Checking outcome",
+              "tone": "pending"
+            },
+            {
+              "text": "Payment confirmed",
+              "tone": "success"
+            },
+            {
+              "text": "Durable identity",
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

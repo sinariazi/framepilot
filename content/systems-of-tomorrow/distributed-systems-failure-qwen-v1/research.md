@@ -1,0 +1,13 @@
+# Research: Why Distributed Systems Fail in Unexpected Ways
+
+Reviewed 2026-12-29. Mechanism Lab; the booking, seat, operation key K42, event E42, result B42 and payment records are fictional explanatory data, not a real vendor system or measured telemetry.
+
+| Scenes | Source | Supported claim and qualification |
+|---|---|---|
+| 1–5 | Malcolm Featonby, Amazon Builders' Library, [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) | A client can be uncertain about the result when a response is missing; retrying non-idempotent work may produce another side effect. A caller-supplied request identity allows semantic deduplication. Retention and conflicting-intent rules depend on the implementation. |
+| 6–7 | Same Builders' Library article; [PostgreSQL constraints, unique constraints](https://www.postgresql.org/docs/current/ddl-constraints.html) | The application can persist a request identity with its local mutation; uniqueness protects the selected key, not unrelated remote operations. Concurrent losers must handle conflict/transaction semantics correctly. |
+| 8–9 | [AWS Well-Architected REL05-BP03: Control and limit retry calls](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel05-bp03.html) | Retry multiplicative load, limit at a responsible layer, backoff and jitter. Three layers with three total attempts each yield up to 27 deepest calls under the stated persistent-failure assumptions, not a measured performance result. |
+| 10–13 | [AWS Prescriptive Guidance: Transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) | Separate database and message writes can diverge; writing an outbox record in the local transaction gives a durable publication obligation. Relays and brokers can produce repeats. Idempotent consumers, workflow recovery and compensation have their own durability and failure semantics. An outbox is not exactly-once delivery or a cross-service transaction. |
+| 14–15 | Builders' Library and Well-Architected guidance above; original illustrative incident review checklist | Correlate logical operation and attempts, look at durable business state, and test lost replies and process restarts. Traces help investigate but are not the business source of truth. Final scene is the successfully recovered branch, not a guarantee of success. |
+
+No vendor logo, copied artwork, source footage, real transaction or external data collection is used. Technical descriptions are original paraphrases. Asset registry identifies selected contextual artwork as MIT; attribution and actual output rights remain a final review requirement.

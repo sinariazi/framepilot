@@ -1,0 +1,586 @@
+[
+  {
+    "sceneId": "booking-01",
+    "chosen": [
+      {
+        "nodeId": "browser",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "concept": "Online storefront in a browser",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "browser",
+          "computer"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking page"
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "concept": "Persistent database with storage tiers",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "database"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking database"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-02",
+    "chosen": [
+      {
+        "nodeId": "browser",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "concept": "Online storefront in a browser",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "browser",
+          "computer"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking page"
+      },
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "concept": "API gateway with routed ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking API"
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "concept": "Persistent database with storage tiers",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "database"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking database"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-03",
+    "chosen": [
+      {
+        "nodeId": "browser",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "concept": "Online storefront in a browser",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "browser",
+          "computer"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking page"
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "concept": "Persistent database with storage tiers",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "database"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking database"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-04",
+    "chosen": [
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "concept": "API gateway with routed ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking API"
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "concept": "Persistent database with storage tiers",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "database"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking database"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-05",
+    "chosen": [
+      {
+        "nodeId": "browser",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "concept": "Online storefront in a browser",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "browser",
+          "computer"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking page"
+      },
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "concept": "API gateway with routed ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking API"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-06",
+    "chosen": [
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "concept": "API gateway with routed ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking API"
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "concept": "Persistent database with storage tiers",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "database"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking database"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-07",
+    "chosen": [
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "concept": "API gateway with routed ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking API"
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "concept": "Persistent database with storage tiers",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "database"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking database"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-08",
+    "chosen": [
+      {
+        "nodeId": "browser",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "concept": "Online storefront in a browser",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "browser",
+          "computer"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking page"
+      },
+      {
+        "nodeId": "breaker",
+        "assetId": "contextual:breaker",
+        "sha256": "f60595cc770d62c72e1ccd15b6465fa3371a53a47c6965b3d4c3a09db7b4d2b7",
+        "concept": "Circuit breaker control module",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Retry controller"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-09",
+    "chosen": [
+      {
+        "nodeId": "browser",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "concept": "Online storefront in a browser",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "browser",
+          "computer"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking page"
+      },
+      {
+        "nodeId": "breaker",
+        "assetId": "contextual:breaker",
+        "sha256": "f60595cc770d62c72e1ccd15b6465fa3371a53a47c6965b3d4c3a09db7b4d2b7",
+        "concept": "Circuit breaker control module",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Retry controller"
+      },
+      {
+        "nodeId": "booking",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "concept": "Application compute server rack",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking service"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-10",
+    "chosen": [
+      {
+        "nodeId": "booking",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "concept": "Application compute server rack",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking service"
+      },
+      {
+        "nodeId": "payment",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "concept": "Application compute server rack",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Payment service"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-11",
+    "chosen": [
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "concept": "Persistent database with storage tiers",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "database"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking database"
+      },
+      {
+        "nodeId": "outbox",
+        "assetId": "contextual:document",
+        "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+        "concept": "Structured record or request document",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "document"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Outbox record"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-12",
+    "chosen": [
+      {
+        "nodeId": "outbox",
+        "assetId": "contextual:document",
+        "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+        "concept": "Structured record or request document",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "document"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Outbox record"
+      },
+      {
+        "nodeId": "queue",
+        "assetId": "contextual:queue",
+        "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+        "concept": "Message broker housing, no depicted occupancy",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "queue"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Event broker"
+      },
+      {
+        "nodeId": "worker",
+        "assetId": "contextual:worker",
+        "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+        "concept": "Worker processing module with task and output ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server",
+          "ai-agent",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Recovery worker"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-13",
+    "chosen": [
+      {
+        "nodeId": "booking",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "concept": "Application compute server rack",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking service"
+      },
+      {
+        "nodeId": "payment",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "concept": "Application compute server rack",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Payment service"
+      },
+      {
+        "nodeId": "worker",
+        "assetId": "contextual:worker",
+        "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+        "concept": "Worker processing module with task and output ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server",
+          "ai-agent",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Recovery worker"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-14",
+    "chosen": [
+      {
+        "nodeId": "api",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "concept": "API gateway with routed ports",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "api",
+          "tool"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking API"
+      },
+      {
+        "nodeId": "log",
+        "assetId": "contextual:document",
+        "sha256": "c6dc17b31db199e732877f299de03be8babff77fd310ed527e6168273b50f86b",
+        "concept": "Structured record or request document",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "document"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Trace records"
+      }
+    ]
+  },
+  {
+    "sceneId": "booking-15",
+    "chosen": [
+      {
+        "nodeId": "browser",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "concept": "Online storefront in a browser",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "browser",
+          "computer"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking page"
+      },
+      {
+        "nodeId": "booking",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "concept": "Application compute server rack",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Booking service"
+      },
+      {
+        "nodeId": "payment",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "concept": "Application compute server rack",
+        "family": "framepilot-contextual-v1",
+        "roles": [
+          "server"
+        ],
+        "license": "MIT",
+        "sourceVerifiedInExport": true,
+        "editorialApproval": "not established",
+        "rationale": "Payment service"
+      }
+    ]
+  }
+]

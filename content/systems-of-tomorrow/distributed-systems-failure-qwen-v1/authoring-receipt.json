@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "title": "Why Distributed Systems Fail in Unexpected Ways",
+  "sourceRevision": "b382d2f341c6589c7d382eeb61102a4e003bcb6e",
+  "contextExportedAt": "2026-12-29T14:36:51.729Z",
+  "contextCanonicalSha256": "511a67c1b5316d5e0e39fad8bf3a1577da2a1d35cf2af23deecb4ab5e42c24c8",
+  "contextFileDigests": {
+    "artwork": {
+      "name": "artwork-inventory.json",
+      "sha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d"
+    },
+    "storyboardWire": {
+      "name": "storyboard-wire-schema.json",
+      "sha256": "7b9934eb878bd87ca3ae8b8d3da9c4407b0d503832dca044f54c19fc7727dd3c"
+    }
+  },
+  "editorialStyle": {
+    "version": 3,
+    "sha256": "c17cfc7527778e2f8a41d5d188bea927ec90a866edd799561fda757b5354647f",
+    "status": "approved"
+  },
+  "theme": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "profile": "qwen-sina-clone-en-us-1.0-authored-v1",
+  "voiceId": "sina_clone_v1",
+  "speed": 1,
+  "runtimeSha256": "4ea780238d44e3ec8c613804e931fefa6ca8681f0ba1c6affcfe3a3c585ca717",
+  "runtimeEvidence": "Owner-reported native Studio and Worker running; Qwen smoke and isolated API passed on Mac; this exact film not yet imported or rendered.",
+  "plannedSeconds": 350,
+  "words": 762,
+  "planningWpm": 132,
+  "chapters": [
+    "01\u201304 Uncertain outcome",
+    "05\u201307 Operation identity",
+    "08\u201309 Retry pressure",
+    "10\u201313 Distributed workflow recovery",
+    "14\u201315 Observability and payoff"
+  ],
+  "scenes": 15,
+  "composedScenes": 15,
+  "families": {
+    "state-sequence-v1": 7,
+    "flow-v2": 3,
+    "comparison-v2": 5
+  },
+  "validation": {
+    "nativeCreateRequestSchema": "passed (retrieved Qwen feature source; local API fix affects mapping only)",
+    "freshExportWire": "passed",
+    "themeStyleInventoryCanonicalHashes": "matched",
+    "narrationCopy": "matched",
+    "durationSum": "350.0",
+    "uniqueSceneIdsAndAnchors": "passed",
+    "artworkRoleEligibility": "passed",
+    "actualCaptionWindows": "not measured",
+    "actualVisualReview": "not performed",
+    "focusedRuntimeRegression": "not rerun; content only and prior Mac qualification retained"
+  },
+  "reviewChecks": [
+    "Opening browser timeout vs unknown database",
+    "Alternative histories clearly labeled",
+    "No duplicate event before introduction",
+    "Record-panel legibility at phone width",
+    "Numerical retry example not real telemetry",
+    "No future response visible before spoken phase",
+    "Whole-film narration, exact voice, caption accuracy, mastering, and preview/export playback"
+  ],
+  "limitations": [
+    "Historical artwork editorial HOLD remains recorded in export; user rendered prior Kafka and authorized private new production. No final visual approval inferred.",
+    "Private first production of clone, no calibration guarantee. Past recognition seat/seed needs listening and transcript review.",
+    "No repository push or approval. No paid inference."
+  ],
+  "files": {
+    "animation-direction.json": "7886610f5a34caf0e8b8ffe102f89221e1b3ab6e02ce2bae8adac00b41bf761b",
+    "artwork-selection.json": "aba7ed80cc7d7039a9be50b51dcea2b0268eb21de41896d9a35ff72637a1afc1",
+    "narration.md": "f9431c7281beb2122384999da2b6cc8585e53d5ba26949afcf6322b475ac4021",
+    "research.md": "6299400c3ebdb5698677ca441cfbbde4fdbae113a4763a978d3fa998e26e4e13",
+    "scene-direction.json": "0f271ab4bb5605a733624bf41638357e716227536f7a2952a29aab0174df9300",
+    "storyboard.json": "8fbfaa3fcc0deefaa38d7ef144eff6ecc917d9e62a8dab4119cd9d6c8b136f46"
+  }
+}
