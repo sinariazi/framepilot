@@ -1,5 +1,47 @@
 # FramePilot development handover
 
+## 2026-12-30 — Corroborated Qwen segment recovery
+
+Verified remote parent `be756c9457067357f7135607f89820090b94de5a` (all
+1,510 archived source blobs matched the recursive remote tree; only the
+archive-omitted generated Studio Next declaration retained directly from
+the remote base). Actual native job `9280f524-d9ff-4f34-8ec1-f2401e2c828c`
+for project `f3607b6d-5840-4953-a668-cc567dda4afc` / revision
+`55266c25-e24c-424c-a765-895fec711dd8` restored 12 speech/caption rows,
+completed 18 segment attempts without a memory stop, yet held Scene 10.
+Owner-provided receipt transcript evidence distinguishes one-exact
+recognizer disagreements from unresolved errors on “oldest queue age.”
+
+Implemented the versioned shared decision and bounded deeper split in
+`packages/media/src/automatic-caption-recovery.ts`,
+`apps/worker/src/segmented-speech-recovery.ts` and the existing automatic
+review orchestration. Preserve v1 identity/decision/raw receipts, independently
+exact recognition plus constrained corroboration, immutable primary aggregate,
+ordinary reconciliation/anchors, lease check and assembled-asset receipt.
+No model download, script rewrite, new fingerprint input, schema migration,
+native production mutation, paid inference, or historical asset deletion.
+See [production reliability](production-reliability.md#corroborated-segment-recovery-v2--native-follow-up).
+
+Source checks on the exact mirror (Linux Node 24, cached pinned dependencies;
+Mac supported Node 22 remains a native verification): 240/240 Vitest tests
+across 12 focused media/worker suites (`artifact-cache`,
+`automatic-narration-recovery`, `caption-checkpoints`, `qwen-batch`,
+`segmented-speech-recovery`, `automatic-caption-recovery`, `caption-phrasing`,
+`caption-reconciliation`, `caption-recovery-fixtures`, `captions`, `qwen`,
+`speech`); media and worker package TypeScript checks, package-relative
+focused ESLint, 7/7 sealed authoring tests and 3/3 importer gate tests passed.
+Actual transcript fixtures with synthetic PCM/timing and 18 v1 receipts
+reuse previous audio and request just two new clips from the mock;
+repeat returns the same assembly asset. This is not a native listening
+or export result. Next: stop idle apps normally, fast-forward main, verify
+skill links, schema 029, current Qwen runtime digest and idle resources.
+Run the focused native tests; start one native Studio/Worker pair with
+qualified local-only flags and retry that exact existing revision once.
+Observe restored decisions and any two additional clips; complete actual
+preview/export and independent editorial listening or retain the HOLD.
+No automatic publication.
+
+
 ## 2026-12-30 — Corrected 15-concept authored package and preventive gate
 
 The requested new Systems of Tomorrow documentary is source-validated against parent 7b99dab10f1b84b80acfef7bdf05ebfea5316e5b and the current owner-exported style V4, Qwen Sina profile and artwork/wire digests. Corrected causal phase anchors, opening/final evidence, sidecar actor meaning and obsolete personal skill voice guidance. The new read-only composed-package gate passes twelve scenes, 1,815 words and 780 planned seconds; six adversarial mutations (checksum tampering, direction anchor drift, missing final state, artwork drift, animation drift and mismatched profile) were rejected. The durable regression suite `node --experimental-strip-types --test scripts/validate-authored-package.test.mjs` passed 7/7 using the exact pinned schema closure. The existing importer now enforces the explicitly sealed gate before any local API call; `python3 -B scripts/test-import-authored-package-gate.py` passed 3/3 including legacy compatibility and failed-gate no-API behavior. The valid sealed preflight also ran directly against the same schema closure. Longest planned gap is 57 spoken words; actual measured hold/readability remains unresolved. Native schema and exported wire pass. No shared renderer, media, storage, old packages or approved revisions changed; zero inference. Next: verify current native Studio/Worker, import once, review and approve script, measure local media, review actual preview/export and exact audio before publication. No Mac import/render or active runtime verification done.

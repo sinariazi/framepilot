@@ -5,6 +5,10 @@ import {
   eligibleAutomaticCaptionRecovery,
   reviewAutomaticCaptionRecovery,
   reviewFreshCaptionRecovery,
+  reviewSegmentedCaptionRecovery,
+  SEGMENT_RECOGNITION_POLICY,
+  SPEECH_SEGMENT_POLICY,
+  type SegmentRecognitionEvidence,
   reviewMeasuredCaptionBatch,
   generateCaptionRecord,
   captionRecoveryEvidence,
@@ -58,7 +62,11 @@ export async function reviewCaptionsWithAutomaticRecovery(
           input: MeasuredCaptionInput;
           independent: MeasuredCaptionInput["record"];
           speech: unknown;
-          provenance: unknown;
+          provenance: {
+            policy: string;
+            decisionPolicy: typeof SEGMENT_RECOGNITION_POLICY;
+            receipts: readonly SegmentRecognitionEvidence[];
+          };
           commit: () => Promise<void>;
         }
       | undefined
@@ -155,18 +163,23 @@ export async function reviewCaptionsWithAutomaticRecovery(
           );
           continue;
         }
-        const accepted = reviewFreshCaptionRecovery(
-          input,
-          segmented.input,
-          segmented.independent,
-          authoredReview,
-        );
+        const accepted =
+          segmented.provenance.policy === SPEECH_SEGMENT_POLICY &&
+          segmented.provenance.decisionPolicy === SEGMENT_RECOGNITION_POLICY
+            ? reviewSegmentedCaptionRecovery(
+                input,
+                segmented.input,
+                segmented.independent,
+                segmented.provenance.receipts,
+                authoredReview,
+              )
+            : undefined;
         const evidenceSha256 = await saveEvidence(
           options.dataDir,
           options.revisionId,
           {
             schemaVersion: 1,
-            method: "segmented-speech-dual-exact-script-v1",
+            method: SEGMENT_RECOGNITION_POLICY,
             revisionId: options.revisionId,
             sceneId: input.scene.id,
             originalAudio: input.source.asset,

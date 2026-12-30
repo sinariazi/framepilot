@@ -3,7 +3,10 @@ import { link, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
+  aggregateSegmentRecognition,
   assemblePcmSegments,
+  corroboratedSegmentRecognition,
+  SEGMENT_RECOGNITION_POLICY,
   exactRecognition,
   generateCaptionRecord,
   inspectPcmWav,
@@ -22,6 +25,7 @@ import {
   type MeasuredCaptionInput,
   type SpeechProvider,
   type SceneSpeechSettings,
+  type SceneSpeechRecord,
 } from "@framepilot/media";
 import { isQwenDeferCode } from "@framepilot/runtime";
 import { checkedSpeech } from "./artifact-cache.ts";
@@ -30,6 +34,7 @@ const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 const spacing = (s: string) => s.trim().replace(/\s+/gu, " ");
 const missing = (e: unknown) => (e as NodeJS.ErrnoException)?.code === "ENOENT";
 const MAX_ADAPTIVE_PASSES = 6;
+const MAX_DEEP_SPLITS = 3;
 type Receipt = {
   identity: string;
   source: CaptionSource;
@@ -175,7 +180,15 @@ export async function recoverSegmentedSpeech(
     const second = exactRecognition(receipt.alternate, receipt.source);
     if ((first && second) !== receipt.accepted)
       throw new Error("Segment recovery checkpoint decision mismatch.");
-    return { receipt, bytes };
+    return {
+      receipt,
+      bytes,
+      decision: corroboratedSegmentRecognition(
+        receipt.primary,
+        receipt.alternate,
+        receipt.source,
+      ),
+    };
   }
 
   async function attempt(text: string, position: string) {
@@ -184,7 +197,19 @@ export async function recoverSegmentedSpeech(
     // change cannot create an unlimited new attempt budget.
     const path = join(dir, digest(position) + ".json");
     const saved = await readReceipt<Receipt>(path);
-    if (saved) return checkReceipt(saved, identity, text);
+    if (saved) {
+      const restored = await checkReceipt(saved, identity, text);
+      console.log(
+        JSON.stringify({
+          event: "media.caption.segment-restored",
+          revisionId: options.revisionId,
+          sceneId: input.scene.id,
+          position,
+          decision: restored.decision ?? "held",
+        }),
+      );
+      return restored;
+    }
     const stagePath = path + ".speech.json";
     const staged = await readReceipt<{
       identity: string;
@@ -288,13 +313,16 @@ export async function recoverSegmentedSpeech(
     };
     signal.throwIfAborted();
     await publishReceipt(path, receipt);
+    const decision = corroboratedSegmentRecognition(first, second, source);
     console.log(
       JSON.stringify({
         event: "media.caption.segment-recovery",
         revisionId: options.revisionId,
         sceneId: input.scene.id,
         position,
-        accepted,
+        accepted: !!decision,
+        legacyDualExact: accepted,
+        decision: decision ?? "held",
       }),
     );
     return checkReceipt(receipt, identity, text);
@@ -303,10 +331,11 @@ export async function recoverSegmentedSpeech(
   const verified: NonNullable<Awaited<ReturnType<typeof attempt>>>[] = [];
   let adaptive = 0;
   let held = false;
+  let deepSplits = 0;
   for (const [i, text] of plan.entries()) {
     signal.throwIfAborted();
     const first = await attempt(text, String(i));
-    if (first?.receipt.accepted) {
+    if (first?.decision) {
       verified.push(first);
       continue;
     }
@@ -317,12 +346,32 @@ export async function recoverSegmentedSpeech(
     }
     adaptive++;
     const smaller = splitFailedSpeechSegment(text);
-    const children = [];
+    const children: typeof verified = [];
+    let completed = 0;
     for (const [j, part] of smaller.entries()) {
       const result = await attempt(part, i + "." + j);
-      if (result?.receipt.accepted) children.push(result);
+      if (result?.decision) {
+        children.push(result);
+        completed++;
+        continue;
+      }
+      // A second clause split is permitted only for an unresolved, completed
+      // child with a real boundary. Keep spent v1 reservations and never loop.
+      const pieces = splitFailedSpeechSegment(part);
+      if (!result || pieces.length !== 2 || deepSplits >= MAX_DEEP_SPLITS)
+        continue;
+      deepSplits++;
+      const grandchildren = [];
+      for (const [k, piece] of pieces.entries()) {
+        const child = await attempt(piece, i + "." + j + "." + k);
+        if (child?.decision) grandchildren.push(child);
+      }
+      if (grandchildren.length === pieces.length) {
+        children.push(...grandchildren);
+        completed++;
+      }
     }
-    if (children.length === smaller.length) verified.push(...children);
+    if (completed === smaller.length) verified.push(...children);
     else held = true;
   }
   if (
@@ -332,25 +381,51 @@ export async function recoverSegmentedSpeech(
   )
     return undefined;
   const assembled = assemblePcmSegments(verified.map((v) => v.bytes));
-  const speech = await synthesizeScene(
-    {
-      id: provider.id,
-      async synthesize() {
-        return {
-          bytes: assembled.bytes,
-          description: {
-            kind: "audio",
-            mimeType: "audio/wav",
-            durationMs: assembled.durationMs,
-            provenance: { source: "generated", provider: provider.id },
-          },
-        };
-      },
-    },
-    store,
-    input.scene,
-    settings,
+  // Reuse the identical assembled asset on a later retry; never register a
+  // second candidate merely because review or a later workflow phase held.
+  const assembledSha256 = createHash("sha256")
+    .update(assembled.bytes)
+    .digest("hex");
+  const assemblyIdentity = digest(
+    JSON.stringify([
+      SEGMENT_RECOGNITION_POLICY,
+      fingerprint,
+      assembledSha256,
+      verified.map((v) => [
+        v.receipt.identity,
+        v.receipt.source.asset.id,
+        v.receipt.source.asset.sha256,
+      ]),
+    ]),
   );
+  const assemblyPath = join(dir, "assembly-" + assemblyIdentity + ".json");
+  const savedAssembly = await readReceipt<{
+    identity: string;
+    speech: SceneSpeechRecord;
+  }>(assemblyPath);
+  if (savedAssembly && savedAssembly.identity !== assemblyIdentity)
+    throw new Error("Segment assembly checkpoint identity mismatch.");
+  const speech =
+    savedAssembly?.speech ??
+    (await synthesizeScene(
+      {
+        id: provider.id,
+        async synthesize() {
+          return {
+            bytes: assembled.bytes,
+            description: {
+              kind: "audio",
+              mimeType: "audio/wav",
+              durationMs: assembled.durationMs,
+              provenance: { source: "generated", provider: provider.id },
+            },
+          };
+        },
+      },
+      store,
+      input.scene,
+      settings,
+    ));
   const source = await checkedSpeech(
     speech,
     input.scene,
@@ -360,44 +435,50 @@ export async function recoverSegmentedSpeech(
     settings.speed,
     store,
   );
-  if (!source) throw new Error("Assembled speech failed validation.");
+  if (
+    !source ||
+    source.asset.sha256 !== assembledSha256 ||
+    source.asset.durationMs !== assembled.durationMs ||
+    source.asset.provenance.source !== "generated" ||
+    source.asset.provenance.provider !== provider.id
+  )
+    throw new Error("Assembled speech failed validation.");
+  signal.throwIfAborted();
+  if (!savedAssembly)
+    await publishReceipt(assemblyPath, { identity: assemblyIdentity, speech });
 
-  // Each recognizer measured the exact constituent WAV. Translate by the
-  // exact PCM offset, retaining its raw text and measured timing.
-  function aggregate(field: "primary" | "alternate", id: string) {
-    return validateCaptionRecord(
-      {
-        schemaVersion: 1,
-        sceneId: source!.sceneId,
-        narrationHash: source!.narrationHash,
-        language: source!.language,
-        audioAssetId: source!.asset.id,
-        audioSha256: source!.asset.sha256,
-        audioDurationMs: source!.asset.durationMs,
-        provider: id,
-        cues: verified.flatMap((v, i) =>
-          v.receipt[field].cues.map((cue, j) => ({
-            ...cue,
-            id: "seg-" + i + "-" + j,
-            startMs: cue.startMs + assembled.offsetsMs[i]!,
-            endMs: cue.endMs + assembled.offsetsMs[i]!,
-          })),
-        ),
-      },
-      source!,
-    );
-  }
+  // Preserve the actual primary and secondary records, including raw text.
+  // Never label a mixed selection as a single Whisper model.
+  const receipts = verified.map((v, i) => ({
+    ...v.receipt,
+    decision: v.decision!,
+    offsetMs: assembled.offsetsMs[i]!,
+  }));
+  const fresh = {
+    ...input,
+    source,
+    record: aggregateSegmentRecognition(
+      receipts,
+      source,
+      "primary",
+      primary.id,
+    ),
+  };
+  const independent = aggregateSegmentRecognition(
+    receipts,
+    source,
+    "alternate",
+    alternate.id,
+  );
   return {
-    input: { ...input, source, record: aggregate("primary", primary.id) },
-    independent: aggregate("alternate", alternate.id),
+    input: fresh,
+    independent,
     speech,
     provenance: {
       policy: SPEECH_SEGMENT_POLICY,
+      decisionPolicy: SEGMENT_RECOGNITION_POLICY,
       fingerprint,
-      receipts: verified.map((v, i) => ({
-        ...v.receipt,
-        offsetMs: assembled.offsetsMs[i],
-      })),
-    },
+      receipts,
+    } as const,
   };
 }

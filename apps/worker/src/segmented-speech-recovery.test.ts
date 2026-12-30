@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, readdir, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  rm,
+  readdir,
+  readFile,
+  writeFile,
+  mkdir,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -12,6 +19,11 @@ import {
   planSpeechSegments,
   splitFailedSpeechSegment,
   reviewFreshCaptionRecovery,
+  reviewSegmentedCaptionRecovery,
+  reviewMeasuredCaption,
+  corroboratedSegmentRecognition,
+  exactRecognition,
+  SPEECH_SEGMENT_POLICY,
   generateCaptionRecord,
   type CaptionProvider,
   type SpeechProvider,
@@ -174,7 +186,7 @@ describe("shared segmented Qwen recovery", () => {
       ).toBe("ready");
       const calls = f.synthesize.mock.calls.length;
       const again = await recoverSegmentedSpeech(f.input, f.options);
-      expect(again!.speech.asset.sha256).toBe(result!.speech.asset.sha256);
+      expect(again!.speech.asset).toEqual(result!.speech.asset);
       expect(f.synthesize).toHaveBeenCalledTimes(calls);
       await expect(
         recoverSegmentedSpeech(f.input, {
@@ -243,4 +255,283 @@ describe("shared segmented Qwen recovery", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+});
+
+// Actual observed Base/Small transcript differences (text only); PCM/timing
+// in this fixture are synthetic. Seed the *old* immutable receipt format.
+it("reuses v1 receipts, accepts corroborated recognition, and retries only the last ambiguous clause", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fp-segments-native-evidence-"));
+  try {
+    const f = await fixture(dir);
+    const plan = planSpeechSegments(scene.narration);
+    const options = f.options;
+    const key = hash(
+      JSON.stringify([
+        SPEECH_SEGMENT_POLICY,
+        options.revisionId,
+        scene.id,
+        f.input.source.asset.sha256,
+      ]),
+    );
+    const root = join(dir, "caption-segment-recovery", key);
+    await mkdir(root, { recursive: true });
+    const fingerprint = hash(
+      JSON.stringify({
+        policy: SPEECH_SEGMENT_POLICY,
+        revision: options.revisionId,
+        original: f.input.source.asset.sha256,
+        narration: f.input.source.narrationHash,
+        provider: QWEN_ID,
+        voice: options.settings.voiceId,
+        language: options.settings.language,
+        speed: options.settings.speed,
+        primary: options.primary.id,
+        alternate: options.alternate.id,
+        fingerprints: options.fingerprints,
+      }),
+    );
+    const actual: Record<string, [string, string]> = {
+      "1": [
+        "metrics describe measured behavior such as latency, error rates, queue, age, and resource saturation.",
+        "Metrics describe measured behavior, such as latency, error rates, Q, age, and resource saturation.",
+      ],
+      "1.0": [
+        "Metrics describe measure behavior such as latency.",
+        "Metrics describe measured behavior such as latency.",
+      ],
+      "1.1": [
+        "error rates, Q, H, and resource saturation.",
+        "Error rates, Q, age and resource saturation.",
+      ],
+      "6": [
+        "If a browser requests reached the application and the database call takes most of its time, the trace helps us decide what to investigate.",
+        "If a browser request reaches the application and the database call takes most of its time, the trace helps us decide what to investigate.",
+      ],
+      "6.0": [
+        "If a browser requests reaches the application, and the database call takes most of its time.",
+        "If a browser request reaches the application and the database call takes most of its time,",
+      ],
+      "7": [
+        "It narrows the search, which correlated telemetry engineers can test a specific hypothesis and watch whether the change actually helps.",
+        "It narrows the search. With correlated telemetry, engineers can test a specific hypothesis and watch whether the change actually helps.",
+      ],
+      "8": [
+        "Check cache hit rates, observe replication lag, track oldest QH and verify payment outcomes.",
+        "Check cash hit rates. Observe replication lag. Track oldest QH and verify payment outcomes.",
+      ],
+      "8.0": [
+        "Check cache hit rates, observe replication lag,",
+        "check cash hit rates, observe replication lag.",
+      ],
+      "8.1": [
+        "track all this QH and verify payment outcomes.",
+        "track all the QH and verify payment outcomes.",
+      ],
+    };
+    let n = 0;
+    async function seed(position: string, transcript: string) {
+      const asset = await options.store.put(
+        wav(undefined, 1400 + n++),
+        pcmDescription,
+      );
+      if (asset.kind !== "audio") throw Error("fixture");
+      const source = {
+        ...f.input.source,
+        asset,
+        transcript,
+        narrationHash: hash(transcript),
+      };
+      const recognition = actual[position] ?? [transcript, transcript];
+      const primary = await generateCaptionRecord(
+        { id: options.primary.id, align: async () => cues(recognition[0]!) },
+        options.store,
+        source,
+      );
+      const alternate = await generateCaptionRecord(
+        { id: options.alternate.id, align: async () => cues(recognition[1]!) },
+        options.store,
+        source,
+      );
+      const payload = {
+        identity: hash(JSON.stringify([fingerprint, position, transcript])),
+        source,
+        primary,
+        alternate,
+        accepted:
+          exactRecognition(primary, source) &&
+          exactRecognition(alternate, source),
+      };
+      await writeFile(
+        join(root, hash(position) + ".json"),
+        JSON.stringify({ payload, sha256: hash(JSON.stringify(payload)) }) +
+          "\n",
+      );
+    }
+    for (const [i, transcript] of plan.entries()) {
+      await seed(String(i), transcript);
+      if ([1, 6, 7, 8].includes(i)) {
+        for (const [j, part] of splitFailedSpeechSegment(
+          transcript,
+        ).entries()) {
+          await seed(i + "." + j, part);
+        }
+      }
+    }
+    expect(n).toBe(18);
+    const baseline = await readFile(join(root, hash("1") + ".json"), "utf8");
+    const result = await recoverSegmentedSpeech(f.input, options);
+    expect(result).toBeDefined();
+    expect(f.synthesize.mock.calls.map(([r]) => r.text)).toEqual([
+      "track oldest queue age",
+      "and verify payment outcomes.",
+    ]);
+    expect(await readFile(join(root, hash("1") + ".json"), "utf8")).toBe(
+      baseline,
+    );
+    expect(result!.provenance.receipts.map((r) => r.decision)).toContain(
+      "primary-exact-corroborated",
+    );
+    expect(result!.provenance.receipts.map((r) => r.decision)).toContain(
+      "alternate-exact-corroborated",
+    );
+    expect(result!.input.record.provider).toBe(options.primary.id);
+    expect(
+      result!.input.record.cues.some((cue) =>
+        cue.text.includes("requests reached"),
+      ),
+    ).toBe(true);
+    expect(reviewMeasuredCaption(result!.input, true).status).toBe("ready");
+    expect(
+      reviewSegmentedCaptionRecovery(
+        f.input,
+        result!.input,
+        result!.independent,
+        result!.provenance.receipts,
+        true,
+      )?.status,
+    ).toBe("ready");
+    const invalid = result!.provenance.receipts.map((r, i) =>
+      i === 1 ? { ...r, offsetMs: r.offsetMs + 1 } : r,
+    );
+    expect(
+      reviewSegmentedCaptionRecovery(
+        f.input,
+        result!.input,
+        result!.independent,
+        invalid,
+        true,
+      ),
+    ).toBeUndefined();
+    const restored = await recoverSegmentedSpeech(f.input, options);
+    expect(restored!.speech.asset).toEqual(result!.speech.asset);
+    expect(f.synthesize).toHaveBeenCalledTimes(2);
+    // Altered primary aggregate cannot borrow accepted constituent evidence.
+    const tampered = {
+      ...result!.input,
+      record: {
+        ...result!.input.record,
+        cues: result!.input.record.cues.map((cue, i) =>
+          i === 0 ? { ...cue, text: "Incorrect replacement text." } : cue,
+        ),
+      },
+    };
+    expect(
+      reviewSegmentedCaptionRecovery(
+        f.input,
+        tampered,
+        result!.independent,
+        result!.provenance.receipts,
+        true,
+      ),
+    ).toBeUndefined();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it("requires at least one exact recognizer; refuses omissions, changed meaning, numbers and negation", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fp-segments-guard-"));
+  try {
+    const f = await fixture(dir);
+    async function check(
+      transcript: string,
+      primary: string,
+      alternate: string,
+    ) {
+      const source = {
+        ...f.input.source,
+        transcript,
+        narrationHash: hash(transcript),
+      };
+      const rec = async (id: string, text: string) =>
+        generateCaptionRecord(
+          { id, align: async () => cues(text) },
+          f.options.store,
+          source,
+        );
+      return corroboratedSegmentRecognition(
+        await rec(f.options.primary.id, primary),
+        await rec(f.options.alternate.id, alternate),
+        source,
+      );
+    }
+    expect(
+      await check(
+        "Monitor queue age alongside latency.",
+        "Monitor queue age alongside latency.",
+        "Monitor Q age alongside latency.",
+      ),
+    ).toBe("primary-exact-corroborated");
+    expect(
+      await check(
+        "Check cache hit rates before scaling.",
+        "Check cash hit rates before scaling.",
+        "Check cache hit rates before scaling.",
+      ),
+    ).toBe("alternate-exact-corroborated");
+    expect(
+      await check(
+        "Track oldest queue age and verify payment outcomes.",
+        "Track all this QH and verify payment outcomes.",
+        "Track all the QH and verify payment outcomes.",
+      ),
+    ).toBeUndefined();
+    expect(
+      await check(
+        "The database rejects duplicate writes.",
+        "The database accepts duplicate writes.",
+        "The database rejects duplicate writes.",
+      ),
+    ).toBeUndefined();
+    expect(
+      await check(
+        "Never retry after five minutes.",
+        "Retry after five minutes.",
+        "Never retry after five minutes.",
+      ),
+    ).toBeUndefined();
+    expect(
+      await check(
+        "Wait five seconds before retrying.",
+        "Wait nine seconds before retrying.",
+        "Wait five seconds before retrying.",
+      ),
+    ).toBeUndefined();
+    expect(
+      await check(
+        "Monitor queue age alongside latency.",
+        "Monitor QH alongside latency.",
+        "Monitor queue age alongside latency.",
+      ),
+    ).toBeUndefined();
+    expect(
+      await check(
+        "Read this cue for the next scene.",
+        "Read this queue for the next scene.",
+        "Read this cue for the next scene.",
+      ),
+    ).toBeUndefined();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

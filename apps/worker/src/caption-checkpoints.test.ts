@@ -20,6 +20,8 @@ import {
   QWEN_ID,
   QWEN_VOICE,
   captionRecoveryEvidence,
+  aggregateSegmentRecognition,
+  SEGMENT_RECOGNITION_POLICY,
   makeCaptionRecovery,
   saveCaptionRecovery,
   eligibleAutomaticCaptionRecovery,
@@ -661,15 +663,41 @@ it.each([true, false])(
         })),
       };
       const commit = vi.fn(async () => {});
-      const segmented = vi.fn(async () => ({
-        input: { ...original, source: freshSource, record: exact },
-        independent: {
-          ...exact,
-          provider: "whisper-cpp-small.en",
-          cues: accept ? exact.cues : record.cues,
+      const receipts = [
+        {
+          source: freshSource,
+          primary: exact,
+          alternate: {
+            ...exact,
+            provider: "whisper-cpp-small.en",
+            cues: accept ? exact.cues : record.cues,
+          },
+          offsetMs: 0,
         },
+      ];
+      const segmented = vi.fn(async () => ({
+        input: {
+          ...original,
+          source: freshSource,
+          record: aggregateSegmentRecognition(
+            receipts,
+            freshSource,
+            "primary",
+            exact.provider,
+          ),
+        },
+        independent: aggregateSegmentRecognition(
+          receipts,
+          freshSource,
+          "alternate",
+          receipts[0]!.alternate.provider,
+        ),
         speech: { asset: freshSource.asset },
-        provenance: { policy: "english-segments-v1" },
+        provenance: {
+          policy: "english-segments-v1",
+          decisionPolicy: SEGMENT_RECOGNITION_POLICY,
+          receipts,
+        } as const,
         commit,
       }));
       const result = await reviewCaptionsWithAutomaticRecovery(

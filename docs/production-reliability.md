@@ -125,13 +125,11 @@ synthesis and recognition use existing readiness/limits. A Qwen process
 is launched separately per missing segment to bound peak resource use;
 this trades model-load time for isolation. No new dependency or model.
 
-Both recognizers must independently match each segment exactly, including
+The original v1 decision required both recognizers to independently match each segment exactly, including
 protected values and negation. Assemble only complete accepted segments.
 Concatenate validated 24 kHz mono PCM with 100 ms inter-segment silence
 plus at most one millisecond rounding padding; offset each measured cue
-by the actual sample position, not estimated timing. Validate aggregate
-script, protected values, and normal authored anchor review with both
-measured records. Evidence contains constituent asset hashes, raw records,
+by the actual sample position, not estimated timing. The original v1 policy validated aggregate script, protected values and normal authored anchor review with both measured records. Evidence contains constituent asset hashes, raw records,
 offsets and decision; only accepted assembly replaces the one scene via
 the existing lease-fenced checkpoint. Original and other scenes remain
 untouched. No claim of independent recognition of the complete assembled
@@ -153,4 +151,67 @@ start the single native pair with local-only flags, retry existing revision
 once. Expect retained scene IDs and per-segment events. Inspect any HOLD,
 then actual final preview/export and independent listening. Source tests use
 real Scene 10 approved text with synthetic PCM and recognition; actual
-segment speech and full video rendering are still unqualified.
+segment speech and full video rendering were still unqualified at that source checkpoint.
+
+## Corroborated segment recovery v2 — native follow-up
+
+Native job `9280f524-d9ff-4f34-8ec1-f2401e2c828c` at
+`be756c9457067357f7135607f89820090b94de5a` restored all 12 original
+checkpoints and completed 18 segment synthesis attempts (10 initial, 8
+children). Peak reported swap was 3,426.81 MiB, lowest pressure-free
+54%, scratch at least 66.21 GiB. No Qwen resource failure; seven of ten
+initial passages resolved, but Scene 10 remained held. The supplied
+private segment receipts show actual Base/Small disagreements: exact
+Base versus “Q age,” exact Small versus “requests reached,” exact Base
+versus “cash hit rates.” Both recognizers disagreed on “oldest queue age”
+(“all this QH”/“all the QH”). The latter is not evidence of correct speech.
+
+The Qwen-only ordinary authored successor changes the *decision*, not
+the v1 segment identity, audio, text or receipt. Every original receipt
+checksum, identity, raw recognizer record, v1 dual-exact decision and
+PCM are validated unchanged. `segment-corroboration-v2` accepts dual
+exact recognition as before, or one independently exact recognizer
+with the other corroborating the same sequence: at most two positional
+differences (also no more than one fourth of 4–40 tokens), only regular
+English inflection endings on a common stem of at least four letters,
+or the attested direction-specific “queue age” (Q/cue age) and “cache hit
+rates” (cash hit rates) homophones. Protected values, negation, token
+count and both provider identities must match. No acceptance when both
+recognizers are inexact, arbitrary substitution, missing words, or
+an unrecognized protected conflict. Recognition is evidence, not proof
+of listening or pronunciation.
+
+The existing six adaptive first splits remain bounded. At most three
+still-unresolved completed children with a real clause boundary may
+get one additional two-part split (six new maximum calls). No additional
+same-text blind retries, no script change, no fresh model or resource
+threshold changes. Restored decisions are logged as
+`media.caption.segment-restored`; new attempts distinguish
+`legacyDualExact` from the v2 acceptance. The actual fixture predicts
+only two more clips for this scene: “track oldest queue age” and “and
+verify payment outcomes.” They must independently qualify; this is not
+a claim that actual synthesis will pass.
+
+The final primary and independent aggregates preserve actual raw
+recognizer identities and measured cue text/offsets. Validate the entire
+approved text partition, both aggregate records against their constituents,
+exact sample-derived offsets and final duration. The unchanged ordinary
+authored reconciliation and anchor gate must pass on the primary aggregate
+before saving automatic evidence and lease-fenced replacement. This
+deliberately avoids an invented mixed recognizer ID or a new checkpoint
+schema. A private content-bound assembly receipt allows retry with the
+same verified asset ID instead of duplicate WAV writes. No change to
+ordinary fresh whole-scene, owner-verified, Kokoro or historical paths.
+
+Source qualification uses supplied transcript text, synthetic PCM/timing
+and checksum-valid v1-format receipts: all 18 prior segments are preserved,
+only two new clips synthesized by the test double, and a repeat reuses the
+same assembly asset; invalid timestamps, mismatched aggregate, stale,
+corrupt, semantic and dual-inexact cases held. Actual native synthesis,
+full preview/export and independent listening still pending. No new
+fingerprint or schema migration; the prior Qwen and Whisper fingerprint
+inputs are unchanged. Stop idle native Studio/Worker; fast-forward,
+run the focused tests and restart one native pair with the existing
+qualified local-only environment. Retry the same revision once. If a
+new short clip is still ambiguous, inspect its exact WAV and evidence;
+do not erase reservations, blindly retry or auto-approve.
