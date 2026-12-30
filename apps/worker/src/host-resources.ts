@@ -1,3 +1,4 @@
+import { QwenBatchFailure } from "@framepilot/media";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -150,14 +151,40 @@ export async function withHostResources(
             ...response,
           }),
         );
-        if (response.phase !== "preflight" || !response.ready)
+        if (response.phase !== "preflight" || !response.ready) {
+          if (
+            job.input.kind === "prepare-media" &&
+            job.input.narrationSettings?.voiceId === "sina_clone_v1" &&
+            response.phase === "preflight"
+          ) {
+            if (response.reasons.includes("Host disk free below 25 GiB"))
+              throw new QwenBatchFailure("QWEN_DISK");
+            if (
+              response.reasons.includes(
+                "Host memory-pressure free percentage below 25",
+              )
+            )
+              throw new QwenBatchFailure("QWEN_MEMORY");
+            if (
+              response.reasons.includes(
+                "Ollama still has resident models; release idle models safely",
+              )
+            )
+              throw new QwenBatchFailure("QWEN_BUSY");
+            throw new QwenBatchFailure("QWEN_DIAGNOSTICS");
+          }
           throw new PermanentJobError(
             "Host resource preparation blocked production.",
           );
+        }
         ready = true;
         break;
       } catch (error) {
-        if (error instanceof PermanentJobError) throw error;
+        if (
+          error instanceof PermanentJobError ||
+          error instanceof QwenBatchFailure
+        )
+          throw error;
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
       await sleep(500, undefined, { signal });
@@ -166,6 +193,11 @@ export async function withHostResources(
       console.error(
         JSON.stringify({ event: "host.resources.unavailable", jobId: job.id }),
       );
+      if (
+        job.input.kind === "prepare-media" &&
+        job.input.narrationSettings?.voiceId === "sina_clone_v1"
+      )
+        throw new QwenBatchFailure("QWEN_DIAGNOSTICS");
       throw new PermanentJobError("Host resource manager unavailable.");
     }
     monitor = (async () => {

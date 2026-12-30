@@ -56,7 +56,7 @@ async function main() {
     const existing = await workflow.createNativeVideo(request);
     const before = await workflow.get(existing.revisionId);
     const oldLedger = (await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")).rows;
-    assert.deepEqual(await migrate(pool), [26, 27, 28]);
+    assert.deepEqual(await migrate(pool), [26, 27, 28, 29]);
     assert.deepEqual(await migrate(pool), []);
     assert.deepEqual((await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")).rows.slice(0,25), oldLedger);
     assert.deepEqual(await channels.get(channel.channel.id), channel);
@@ -110,7 +110,7 @@ async function main() {
     assert.deepEqual(await native.get(ref.presetId, 1), savedTheme);
     assert.deepEqual(await channels.get(channel.channel.id), updated);
     assert.deepEqual(await workflow.get(existing.revisionId), before);
-    console.log(JSON.stringify({ passed: true, migrated: [26,27,28], videoTrash: true, projectPurge: true, priorLedgerPreserved: true,
+    console.log(JSON.stringify({ passed: true, migrated: [26,27,28,29], videoTrash: true, projectPurge: true, priorLedgerPreserved: true,
       legacyNativeProjectPreserved: true, oldPresetPreserved: true, exactStyleVersioning: true,
       immutability: true, concurrentAppend: true, staleRosterRejected: true,
       ordinaryCreationUnchanged: true, jobsCreated: 0, productionMutation: false }));

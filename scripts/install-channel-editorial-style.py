@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit additive local schema maintenance (026–028); no image rebuild."""
+"""Explicit additive local schema maintenance (026–029); no image rebuild. 029 is native-only."""
 import argparse
 import importlib.util
 import json
@@ -27,7 +27,7 @@ import { loadRuntimeConfig } from "@framepilot/runtime";
 import { createPool, migrate } from "./src/index.ts";
 const [name,port,oid,targetText] = process.argv.slice(1);
 const target=Number(targetText);
-assert.ok([26,27,28].includes(target));
+assert.ok([26,27,28,29].includes(target));
 assert.match(name,/^(framepilot|fp_style_shadow_[a-f0-9]{12})$/);
 const url = new URL(loadRuntimeConfig().databaseUrl);
 assert.ok(["localhost","127.0.0.1","[::1]"].includes(url.hostname));
@@ -63,9 +63,12 @@ def normalized(rows):
 def verify_additive(before, after, expected, target):
     require(after["ledger"][:target-1] == before["ledger"]
             and normalized(after["ledger"]) == expected, "Ledger changed unexpectedly")
-    name = {26: "creator_channel_editorial_styles", 27: "project_trash", 28: "project_purge_receipts"}[target]
-    require(set(after["tables"]) == set(before["tables"]) | {name}
-            and after["tables"][name]["rows"] == 0, "Unexpected new table contents")
+    if target == 29:
+        require(set(after["tables"]) == set(before["tables"]), "Unexpected table roster")
+    else:
+        name = {26: "creator_channel_editorial_styles", 27: "project_trash", 28: "project_purge_receipts"}[target]
+        require(set(after["tables"]) == set(before["tables"]) | {name}
+                and after["tables"][name]["rows"] == 0, "Unexpected new table contents")
     for table, record in before["tables"].items():
         if table != "framepilot_migrations":
             require(after["tables"][table] == record, "Historical table changed: " + table)
@@ -79,13 +82,101 @@ def migrate_exact(database, port, target):
                     database, port, oid, str(target)], cwd=ROOT, timeout=180, check=True)
 
 
+def install_native_qwen(qualification):
+    # Explicit native maintenance. Do not start/stop applications automatically,
+    # use stale app-image assumptions or target another database.
+    target = 29
+    require(run("git", "branch", "--show-current") == "main"
+            and not run("git", "status", "--porcelain")
+            and subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", "HEAD"],
+                               cwd=ROOT, check=False).returncode == 0, "Expected clean non-divergent local main")
+    require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux"
+            and not any(os.environ.get(k) for k in ("DOCKER_HOST", "DOCKER_CONTEXT", "COMPOSE_FILE")),
+            "Expected native Apple Silicon and local Docker Desktop")
+    source = run("git", "rev-parse", "HEAD")
+    qualification = qualification.resolve()
+    require(qualification.parent == (ROOT / "tmp").resolve()
+            and qualification.name.startswith("qwen-recovery-qualification-"), "Unexpected qualification directory")
+    require(json.loads((qualification / "qualification-summary.json").read_text()) ==
+            {"passed": True, "sourceRevision": source, "qwenUpgradeFrom28": True,
+             "productionDatabaseNotTargeted": True}, "Run exact-source isolated Qwen qualification first")
+    require((qualification / "production-before.txt").read_bytes() ==
+            (qualification / "production-after.txt").read_bytes(), "Isolated database container identity changed")
+    require(run("docker", "compose", "ps", "--status", "running", "--services") == "db",
+            "Only PostgreSQL may be running in Compose")
+    processes = run("ps", "-ax", "-o", "command=")
+    require(not re.search(r"next dev|next-server|tsx(?:/dist/cli\.mjs)? src/index\.ts|tsx/dist/loader\.mjs src/index\.ts", processes),
+            "Stop native Studio and Worker normally before migration")
+    old = a.info(DB)
+    require(old["State"]["Running"] and old["State"]["Health"]["Status"] == "healthy"
+            and len(old["Mounts"]) == 1 and old["Mounts"][0]["Name"] == "framepilot_postgres_data",
+            "Unexpected live database")
+    bindings = old["HostConfig"]["PortBindings"]["5432/tcp"]
+    require(len(bindings) == 1 and bindings[0]["HostIp"] == "127.0.0.1"
+            and re.fullmatch(r"[0-9]+", bindings[0]["HostPort"]), "Unexpected database exposure")
+    port = bindings[0]["HostPort"]
+    a.idle(ROLE, True)
+    expected = ledger_expected(target)
+    baseline = a.inventory(ROLE)
+    if normalized(baseline["ledger"]) == expected:
+        print("Migration 029 already installed; no changes.")
+        return
+    require(normalized(baseline["ledger"]) == expected[:28], "Expected exact schema 28")
+    db_size = int(a.sql(ROLE, "SELECT pg_database_size(current_database())"))
+    require(shutil.disk_usage(ROOT).free >= 25*2**30 + 3*db_size, "Insufficient safe database scratch")
+    require(not (ROOT / "data/.native-illustration.lock").exists(), "Native media writer active")
+    backup = ROOT / "backups"
+    require(backup.is_dir() and not backup.is_symlink(), "Missing private backup root")
+    out = Path(tempfile.mkdtemp(prefix="schema-29-native-migration-", dir=backup))
+    print("Migration evidence:", out, flush=True)
+    save(out / "database-before.json", baseline)
+    media = a.r.media_inventory(ROOT / "data")
+    dump = out / "database.dump"
+    with dump.open("xb") as stream:
+        subprocess.run(["docker", "exec", DB, "pg_dump", "-Fc", "-U", ROLE, "-d", ROLE],
+                       stdout=stream, timeout=300, check=True)
+    require(dump.stat().st_size > 0, "Empty database backup")
+    save(out / "backup-sha256.json", {"database.dump": digest(dump)})
+    shadow = "fp_style_shadow_" + secrets.token_hex(6)
+    require(shadow not in a.oids(), "Shadow database already exists")
+    a.sql("postgres", f'CREATE DATABASE "{shadow}" TEMPLATE template0 OWNER "{ROLE}"')
+    try:
+        with dump.open("rb") as stream:
+            subprocess.run(["docker", "exec", "-i", DB, "pg_restore", "--single-transaction",
+                            "--exit-on-error", "-U", ROLE, "-d", shadow],
+                           stdin=stream, timeout=300, check=True)
+        require(a.inventory(shadow) == baseline, "Restored database differs")
+        migrate_exact(shadow, port, target)
+        upgraded = a.inventory(shadow)
+        verify_additive(baseline, upgraded, expected, target)
+        save(out / "shadow-upgraded.json", upgraded)
+        require(a.inventory(ROLE) == baseline and a.r.media_inventory(ROOT / "data") == media,
+                "Production changed during rehearsal")
+        a.idle(ROLE, True)
+        migrate_exact(ROLE, port, target)
+        after = a.inventory(ROLE)
+        verify_additive(baseline, after, expected, target)
+        require(a.r.media_inventory(ROOT / "data") == media and a.info(DB)["Id"] == old["Id"],
+                "Media or database runtime changed unexpectedly")
+        save(out / "database-after.json", after)
+    finally:
+        a.sql("postgres", f'DROP DATABASE "{shadow}"')
+    save(out / "migration-summary.json", {"passed": True, "sourceRevision": source,
+         "migration": target, "oldTablesPreserved": True, "mediaPreserved": True,
+         "databaseContainerReused": True, "newInferenceRequests": 0})
+    print("SCHEMA 029 ACTIVE — native apps remain stopped; verify new runtime before starting production.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", required=True)
     parser.add_argument("--qualification", type=Path, required=True)
-    parser.add_argument("--target", type=int, choices=(26,27,28), default=26)
+    parser.add_argument("--target", type=int, choices=(26,27,28,29), default=26)
     args = parser.parse_args()
     target = args.target
+    if target == 29:
+        install_native_qwen(args.qualification)
+        return
     require(run("git", "branch", "--show-current") == "main"
             and not run("git", "status", "--porcelain")
             and run("git", "rev-parse", "HEAD") == run("git", "rev-parse", "origin/main"),

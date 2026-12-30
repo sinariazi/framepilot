@@ -1,3 +1,5 @@
+import { QwenBatchFailure } from "@framepilot/media";
+import { isQwenDeferCode } from "@framepilot/runtime";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   DurableJobQueue,
@@ -148,15 +150,30 @@ export async function runWorker(
         } else if (options.signal.aborted)
           await queue.fail(lease, "INTERRUPTED", true);
         else if (failed) {
-          const permanent =
-            failure instanceof PermanentJobError ||
-            failure instanceof WorkflowError;
-          if (!(failure instanceof LeaseLostError))
-            await queue.fail(
-              lease,
-              permanent ? "PERMANENT_FAILURE" : "HANDLER_FAILED",
-              !permanent,
-            );
+          if (failure instanceof QwenBatchFailure) {
+            // Defer only ordinary authored prepare-media preflight failures.
+            // Mid-synthesis stops and deterministic errors require operator
+            // action; do not loop through the same failing generation.
+            if (
+              job.input.kind === "prepare-media" &&
+              job.input.narrationSettings?.voiceId === "sina_clone_v1" &&
+              isQwenDeferCode(failure.reason)
+            ) {
+              await queue.deferQwen(lease, failure.reason);
+            } else {
+              await queue.fail(lease, failure.reason, false);
+            }
+          } else {
+            const permanent =
+              failure instanceof PermanentJobError ||
+              failure instanceof WorkflowError;
+            if (!(failure instanceof LeaseLostError))
+              await queue.fail(
+                lease,
+                permanent ? "PERMANENT_FAILURE" : "HANDLER_FAILED",
+                !permanent,
+              );
+          }
         } else {
           try {
             await queue.complete(lease, publication || undefined);

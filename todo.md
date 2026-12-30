@@ -2,7 +2,7 @@
 
 ## Active queue
 
-- [ ] **Requested system design documentary — corrected authored input.** Seven-file package `content/systems-of-tomorrow/system-design-15-concepts-v1/` passes native schema, exported wire and sealed cross-file gate; six negative checks rejected. Verify active native runtime, import once, owner review, measured local media and complete actual export review. No speculative shared renderer changes; earlier caption recovery tasks and historical reviews remain intact.
+- [ ] **P0 — Qwen resumable media / requested system design documentary.** Existing project `f3607b6d-5840-4953-a668-cc567dda4afc`, approved revision `55266c25-e24c-424c-a765-895fec711dd8`; original media job `dd6b6bdd-0235-4c8a-93c5-17cf8504e5df` failed three times at Qwen synthesis. Actual standalone first batch (5 scenes, 713 words) exited 0; swap 3,877 → 4,186.19 MiB crosses 4,096 MiB next-batch baseline. Five WAVs are diagnostic evidence, not registered production assets. Shared recovery candidate: fixed provider codes, lease-fenced partial prefix checkpoint, deferred baseline constraints, terminal active-synthesis errors, health and Studio progress, migration 029. Run exact-source isolated qualification, obtain explicit native migration approval and qualify the changed private runtime fingerprint before retrying the same revision. Then Whisper alignment, measured choreography, actual preview/export, listening and editorial review. No new import, paid inference, voice/profile/style change, historical mutation or automatic publication. See [narration quality](docs/narration-quality.md#qwen-resumable-media-and-resource-deferral-2026-12-30).
 
 Updated 2026-12-29 · Systems of Tomorrow · owner-verified caption recovery
 

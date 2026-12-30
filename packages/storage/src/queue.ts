@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { IdSchema, JobInputSchema, type JobInput } from "@framepilot/schemas";
+import {
+  QWEN_FAILURES,
+  isQwenDeferCode,
+  type QwenFailureCode,
+  type QwenDeferCode,
+} from "@framepilot/runtime";
 import { transaction } from "./database.ts";
 import {
   lockWorkloadDecision,
@@ -21,7 +27,7 @@ export type JobKind = JobInput["kind"];
 export type QueueStatus =
   "queued" | "running" | "completed" | "failed" | "cancelled";
 export type FailureCode =
-  "HANDLER_FAILED" | "INTERRUPTED" | "PERMANENT_FAILURE";
+  "HANDLER_FAILED" | "INTERRUPTED" | "PERMANENT_FAILURE" | QwenFailureCode;
 type ErrorCode = FailureCode | "LEASE_EXPIRED";
 export type QueueJobRow = {
   id: string;
@@ -257,7 +263,10 @@ export class DurableJobQueue {
     });
   }
   async fail(lease: Lease, code: FailureCode, retryable: boolean) {
-    if (!["HANDLER_FAILED", "INTERRUPTED", "PERMANENT_FAILURE"].includes(code))
+    if (
+      !["HANDLER_FAILED", "INTERRUPTED", "PERMANENT_FAILURE"].includes(code) &&
+      !Object.hasOwn(QWEN_FAILURES, code)
+    )
       throw new Error("Invalid failure code.");
     const r = await this.pool.query<QueueJobRow>(
       "UPDATE jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN $3::boolean AND attempt<max_attempts THEN 'queued' ELSE 'failed' END,progress=CASE WHEN cancel_requested_at IS NULL AND $3 AND attempt<max_attempts THEN 0 ELSE progress END,available_at=clock_timestamp()+LEAST(60000,1000*power(2,attempt-1)) * interval '1 millisecond',finished_at=CASE WHEN cancel_requested_at IS NULL AND $3 AND attempt<max_attempts THEN NULL ELSE clock_timestamp() END,error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN NULL ELSE $4 END," +
@@ -266,6 +275,21 @@ export class DurableJobQueue {
         ownedLease +
         " RETURNING *",
       [...leaseValues(lease), retryable, code],
+    );
+    return owned(r.rows[0]);
+  }
+  // Temporary Qwen preflight failures do not spend a synthesis attempt.
+  // Release the global slot; another job can run and cancellation stays fenced.
+  // Only the four lightweight starting-resource failures may use this path.
+  async deferQwen(lease: Lease, code: QwenDeferCode) {
+    if (!isQwenDeferCode(code)) throw new Error("Invalid Qwen defer code.");
+    const r = await this.pool.query<QueueJobRow>(
+      "UPDATE jobs SET status='queued',attempt=attempt-1,available_at=clock_timestamp()+interval '60 seconds',finished_at=NULL,error_code=$3," +
+        clearLease +
+        ",updated_at=clock_timestamp() WHERE " +
+        validLease +
+        " AND kind='prepare-media' AND input->'narrationSettings'->>'voiceId'='sina_clone_v1' RETURNING *",
+      [...leaseValues(lease), code],
     );
     return owned(r.rows[0]);
   }

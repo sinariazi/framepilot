@@ -4,6 +4,8 @@ import {
   QWEN_VOICE,
   QwenSpeechProvider,
   validateQwenRequest,
+  classifyQwenChild,
+  QwenBatchFailure,
 } from "./qwen.ts";
 
 describe("Qwen candidate contract", () => {
@@ -24,6 +26,18 @@ describe("Qwen candidate contract", () => {
     ]) {
       expect(() => validateQwenRequest({ ...request, ...change })).toThrow();
     }
+  });
+  it("classifies only fixed child protocol codes, never private stderr", () => {
+    expect(classifyQwenChild({ code: 70, stderr: "/secret" })).toBe(
+      "QWEN_SWAP",
+    );
+    expect(classifyQwenChild({ code: 75 })).toBe("QWEN_SWAP_GROWTH");
+    expect(classifyQwenChild({ code: "EACCES" })).toBe("QWEN_RUNTIME");
+    expect(classifyQwenChild({ killed: true, signal: "SIGKILL" })).toBe(
+      "QWEN_TIMEOUT",
+    );
+    expect(classifyQwenChild({ code: 1 })).toBe("QWEN_SYNTHESIS");
+    expect(new QwenBatchFailure("QWEN_SWAP").completed).toEqual([]);
   });
   const options = {
     pythonPath: "/private/python",

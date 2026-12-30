@@ -72,16 +72,50 @@ function isolatedApi() {
 describe("permanent video deletion HTTP boundary", () => {
   it("rejects malformed, unconfirmed and cross-origin purge requests before accessing storage", async () => {
     const api = isolatedApi();
-    const post = (body: unknown) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    for (const route of ["project-trash/test/purge", "project-trash/actions/purge-all"]) {
-      await api.reject(route, 400, "INVALID_REQUEST", post({ digest: "a".repeat(64) }));
-      await api.reject(route, 400, "INVALID_REQUEST", post({ digest: "invalid", confirmation: "DELETE PERMANENTLY" }));
-      await api.reject(route, 400, "INVALID_REQUEST", post({ digest: "a".repeat(64), confirmation: "DELETE PERMANENTLY", path: "/tmp" }));
+    const post = (body: unknown) => ({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    for (const route of [
+      "project-trash/test/purge",
+      "project-trash/actions/purge-all",
+    ]) {
+      await api.reject(
+        route,
+        400,
+        "INVALID_REQUEST",
+        post({ digest: "a".repeat(64) }),
+      );
+      await api.reject(
+        route,
+        400,
+        "INVALID_REQUEST",
+        post({ digest: "invalid", confirmation: "DELETE PERMANENTLY" }),
+      );
+      await api.reject(
+        route,
+        400,
+        "INVALID_REQUEST",
+        post({
+          digest: "a".repeat(64),
+          confirmation: "DELETE PERMANENTLY",
+          path: "/tmp",
+        }),
+      );
       await api.reject(route, 405, "METHOD_NOT_ALLOWED", { method: "DELETE" });
-      await api.reject(route, 403, "FORBIDDEN", { ...post({ digest: "a".repeat(64), confirmation: "DELETE PERMANENTLY" }), headers: { "content-type": "application/json", origin: "http://remote.example" } });
+      await api.reject(route, 403, "FORBIDDEN", {
+        ...post({ digest: "a".repeat(64), confirmation: "DELETE PERMANENTLY" }),
+        headers: {
+          "content-type": "application/json",
+          origin: "http://remote.example",
+        },
+      });
       await api.reject(route + "?force=true", 400, "INVALID_REQUEST");
     }
-    await api.reject("project-purge-receipts/test", 405, "METHOD_NOT_ALLOWED", { method: "DELETE" });
+    await api.reject("project-purge-receipts/test", 405, "METHOD_NOT_ALLOWED", {
+      method: "DELETE",
+    });
   });
 });
 
@@ -125,7 +159,9 @@ describe("Trash visibility HTTP boundary", () => {
         "NOT_FOUND",
       );
       expect(query).toHaveBeenCalledExactlyOnceWith(
-        expect.stringContaining("FROM " + segments[0] + " r JOIN project_trash"),
+        expect.stringContaining(
+          "FROM " + segments[0] + " r JOIN project_trash",
+        ),
         [segments[1]],
       );
     }
@@ -415,6 +451,7 @@ describe("local HTTP boundary without live database", () => {
       manifestId: null,
       exportId: null,
       preparedScenes: 0,
+      preparedSpeechScenes: 0,
     });
     const response = {
       jobId: "b81ead2a-0f38-47f0-b900-45170a980eed",

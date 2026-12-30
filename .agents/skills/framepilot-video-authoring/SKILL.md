@@ -210,3 +210,18 @@ Own the creative correction, not the owner's approval or runtime: inspect the en
 For newly authored composed conceptual packages use `authoringGateVersion: 1` in the receipt, sidecar scene arrays keyed by sceneId, explicit selected candidate, openingState, finalState, readHoldRationale and progression phrase list. The artwork selections copy the exact nodeId/assetId/sha256 bindings; animation sidecar copies authoredMotion and executableDetail exactly. Receipt records channel.id/theme/authoredPacingProfileId, checks.canonicalSpokenWordCount and fileSha256 for all six payloads. Run `node --experimental-strip-types scripts/validate-authored-package.mjs content/CHANNEL/SLUG` before import; correct every failing check, rehash and rerun. This combines the current native request schema with cross-file integrity, selected profile, exact narration, scene count/duration and ordered phrase checks. Scope: newly sealed composed conceptual detail phases/steps, not historic or unrelated illustrated/legacy contracts. Never retrofit an approved historical revision or loosen a gate to pass. Other supported formats retain their existing contract.
 
 When real audiovisual evidence is unavailable, state what was actually checked and exactly what remains, but do not knowingly hand over a defective authored package. Correct all observable authoring faults; if actual timing/geometry/recognition fails, recover the exact project/revision and measured evidence, isolate authoring vs shared runtime, fix the narrowest boundary and test the failing case plus previous behavior. Preserve old cuts and receipts. No automatic approval, engine bypass, or claim that a schema gate can eliminate all editorial/runtime failures.
+
+
+## Qwen multi-batch recovery
+
+For ordinary authored Qwen media, follow the current
+`docs/narration-quality.md` provider-specific preflight and recovery gate.
+Preserve existing resource limits, exact fingerprint and approved
+revision/profile. Validate and retain only canonical lease-fenced audio
+checkpoints; standalone WAVs are diagnostic evidence, not registered
+provenance. Interpret resource deferral separately from active synthesis
+failure; do not blindly retry, bypass safeguards, switch voices or
+regenerate an approved script. Require isolated migration 029 and native
+fingerprint qualification before activating the recovery candidate,
+then actual complete narrated export and independent editorial review.
+Do not infer Mac deployment from source tests.

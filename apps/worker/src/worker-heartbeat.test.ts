@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import { DurableJobQueue, LeaseLostError } from "@framepilot/storage";
+import { QwenBatchFailure } from "@framepilot/media";
 import { runWorker } from "./worker.ts";
 
 const job = {
@@ -17,6 +18,7 @@ function queueFixture() {
     acknowledgeCancellation: vi.fn().mockResolvedValue(false),
     complete: vi.fn().mockResolvedValue(undefined),
     fail: vi.fn().mockResolvedValue(undefined),
+    deferQwen: vi.fn().mockResolvedValue(undefined),
   };
   return queue;
 }
@@ -28,6 +30,41 @@ const options = () => ({
 });
 
 describe("production heartbeat faults", () => {
+  it("defers a Qwen baseline failure without spending a retry, but stops a synthesis failure", async () => {
+    const queue = queueFixture();
+    queue.claim.mockResolvedValue({
+      ...job,
+      input: {
+        kind: "prepare-media",
+        narrationSettings: { voiceId: "sina_clone_v1", speed: 1 },
+      },
+    });
+    const handler = vi.fn(async () => {
+      throw new QwenBatchFailure("QWEN_SWAP");
+    });
+    await runWorker(
+      queue as unknown as DurableJobQueue,
+      { "prepare-media": handler },
+      options(),
+    );
+    expect(queue.deferQwen).toHaveBeenCalledWith(
+      { id: job.id, token: job.leaseToken },
+      "QWEN_SWAP",
+    );
+    expect(queue.fail).not.toHaveBeenCalled();
+    handler.mockRejectedValueOnce(new QwenBatchFailure("QWEN_SWAP_GROWTH"));
+    await runWorker(
+      queue as unknown as DurableJobQueue,
+      { "prepare-media": handler },
+      options(),
+    );
+    expect(queue.fail).toHaveBeenCalledWith(
+      { id: job.id, token: job.leaseToken },
+      "QWEN_SWAP_GROWTH",
+      false,
+    );
+    expect(queue.deferQwen).toHaveBeenCalledTimes(1);
+  });
   it("recovers one transient fault without interrupting the handler", async () => {
     const queue = queueFixture();
     queue.heartbeat.mockRejectedValueOnce(new Error("temporary fault"));

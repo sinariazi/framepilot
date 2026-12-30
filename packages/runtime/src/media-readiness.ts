@@ -1,6 +1,14 @@
+import { execFile } from "node:child_process";
+import { tmpdir } from "node:os";
+import { promisify } from "node:util";
+import {
+  QWEN_FAILURES,
+  qwenExitCode,
+  isQwenDeferCode,
+} from "./qwen-failure.ts";
 import { constants } from "node:fs";
 import { access, stat } from "node:fs/promises";
-import { delimiter, resolve } from "node:path";
+import { delimiter, resolve, isAbsolute, basename } from "node:path";
 import { findWorkspaceRoot } from "./config.ts";
 import type { HealthCheck } from "./types.ts";
 
@@ -50,6 +58,63 @@ export function studioWhisperModel(
   } as const;
 }
 
+// Use the very same adapter baseline as synthesis, without model loading.
+const exec = promisify(execFile);
+export async function qwenReadiness(
+  root: string,
+  env: NodeJS.ProcessEnv,
+): Promise<HealthCheck> {
+  const base = { id: "qwen", label: "Qwen narration prerequisites" };
+  const python = env.FRAMEPILOT_QWEN_PYTHON_PATH;
+  const model = env.FRAMEPILOT_QWEN_MODEL_PATH;
+  const reference = env.FRAMEPILOT_QWEN_REFERENCE_PATH;
+  const script = resolve(root, "packages/media/python/qwen_synthesize_v1.py");
+  if (
+    process.platform !== "darwin" ||
+    process.arch !== "arm64" ||
+    !python ||
+    !model ||
+    !reference ||
+    ![python, model, reference].every(isAbsolute) ||
+    basename(model) !== "37e955a1deb861c088ae5f3a67043185f3d1a60c" ||
+    !/^[a-f0-9]{64}$/.test(env.FRAMEPILOT_QWEN_RUNTIME_SHA256 ?? "") ||
+    !(await usableFile(python, true)) ||
+    !(await usableFile(script)) ||
+    !(await usableFile(reference))
+  ) {
+    return {
+      ...base,
+      status: "unavailable",
+      detail:
+        "Native Qwen configuration, approved paths or runtime fingerprint is missing. See docs/narration-quality.md.",
+    };
+  }
+  try {
+    await exec(python, [script, "--check", model, reference, tmpdir()], {
+      timeout: 25000,
+      maxBuffer: 64 * 1024,
+      env,
+    });
+    return {
+      ...base,
+      status: "ok",
+      detail:
+        "Approved reference and starting resource limits passed. Model synthesis and exact runtime fingerprint are verified separately by the worker.",
+    };
+  } catch (error) {
+    const reason = qwenExitCode((error as { code?: unknown })?.code);
+    const detail =
+      reason === "QWEN_SYNTHESIS"
+        ? QWEN_FAILURES.QWEN_DIAGNOSTICS
+        : QWEN_FAILURES[reason];
+    return {
+      ...base,
+      status: isQwenDeferCode(reason) ? "warning" : "unavailable",
+      detail,
+    };
+  }
+}
+
 // Lightweight prerequisites only: do not load models or contend with the worker.
 export async function mediaReadiness(
   root = findWorkspaceRoot(),
@@ -91,5 +156,8 @@ export async function mediaReadiness(
         ? "Executable and model accessible; alignment not tested."
         : "Missing or inaccessible Whisper CLI or model. See docs/caption-alignment.md.",
     },
+    ...(env.FRAMEPILOT_ENABLE_QWEN_NARRATION === "1"
+      ? [await qwenReadiness(root, env)]
+      : []),
   ];
 }

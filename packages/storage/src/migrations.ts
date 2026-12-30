@@ -136,7 +136,10 @@ const migrations = [
   },
   {
     version: 26,
-    file: new URL("../migrations/026_channel_editorial_styles.sql", import.meta.url),
+    file: new URL(
+      "../migrations/026_channel_editorial_styles.sql",
+      import.meta.url,
+    ),
   },
   {
     version: 27,
@@ -145,6 +148,13 @@ const migrations = [
   {
     version: 28,
     file: new URL("../migrations/028_project_purge.sql", import.meta.url),
+  },
+  {
+    version: 29,
+    file: new URL(
+      "../migrations/029_qwen_job_diagnostics.sql",
+      import.meta.url,
+    ),
   },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {

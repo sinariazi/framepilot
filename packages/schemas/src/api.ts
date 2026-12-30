@@ -65,6 +65,18 @@ export const JobStageSchema = z.strictObject({
       "INTERRUPTED",
       "PERMANENT_FAILURE",
       "LEASE_EXPIRED",
+      "QWEN_SWAP",
+      "QWEN_MEMORY",
+      "QWEN_DISK",
+      "QWEN_BUSY",
+      "QWEN_DIAGNOSTICS",
+      "QWEN_SWAP_GROWTH",
+      "QWEN_MEMORY_DURING",
+      "QWEN_DISK_DURING",
+      "QWEN_RUNTIME",
+      "QWEN_TIMEOUT",
+      "QWEN_AUDIO",
+      "QWEN_SYNTHESIS",
     ])
     .optional(),
   cancelRequestedAt: TimestampSchema.optional(),
@@ -260,6 +272,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   manifestId: IdSchema.nullable(),
   exportId: IdSchema.nullable(),
   preparedScenes: z.number().int().min(0).max(120),
+  preparedSpeechScenes: z.number().int().min(0).max(120).optional(),
   captionRecoveredScenes: z.array(IdSchema).max(120).optional(),
   captionIssues: z
     .array(

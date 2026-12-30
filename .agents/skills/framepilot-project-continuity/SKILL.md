@@ -147,3 +147,18 @@ Read docs/session-continuity.md alongside the active queue before production. At
 ## Prevent repeated authoring failures
 
 Use the new composed-package sealed gate in the authoring skill and `scripts/validate-authored-package.mjs` for newly sealed data. Separate data defects (repair before import; preserve approved parents), measured media/caption defects (same-revision verified checkpoint recovery), and reproduced renderer defects (shared scope with regression). A warning or missing Mac evidence is not a reproduced bug; do not make a speculative engine change. Track actual failing evidence and verify the corrected boundary with negative and positive checks. Before every handoff, compare the installed personal skill with the current repo manifest; obsolete voice/profile prose never overrides the live approved export. A source-only commit is not a native deployment; no automatic push or publication.
+
+
+## Qwen multi-batch recovery
+
+For ordinary authored Qwen media, follow the current
+`docs/narration-quality.md` provider-specific preflight and recovery gate.
+Preserve existing resource limits, exact fingerprint and approved
+revision/profile. Validate and retain only canonical lease-fenced audio
+checkpoints; standalone WAVs are diagnostic evidence, not registered
+provenance. Interpret resource deferral separately from active synthesis
+failure; do not blindly retry, bypass safeguards, switch voices or
+regenerate an approved script. Require isolated migration 029 and native
+fingerprint qualification before activating the recovery candidate,
+then actual complete narrated export and independent editorial review.
+Do not infer Mac deployment from source tests.

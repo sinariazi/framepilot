@@ -1,6 +1,9 @@
 import type { Scene } from "@framepilot/schemas";
 import {
   QwenSpeechProvider,
+  QwenBatchFailure,
+  type ProducedMedia,
+  type AudioDescription,
   synthesizeScene,
   type AssetStore,
 } from "@framepilot/media";
@@ -75,27 +78,41 @@ export async function prepareQwenSpeech(
       missing.push({ scene, key });
   }
   let complete = scenes.length - missing.length;
+  await progress(Math.floor((complete * 40) / scenes.length));
   for (const batch of qwenSceneBatches(missing)) {
     signal.throwIfAborted();
     const started = performance.now();
-    const produced = await provider.synthesizeBatch(
-      batch.map(({ scene }) => ({
-        text: scene.narration,
-        language,
-        voiceId,
-        speed,
+    let produced: readonly ProducedMedia<AudioDescription>[];
+    let failure: QwenBatchFailure | undefined;
+    try {
+      produced = await provider.synthesizeBatch(
+        batch.map(({ scene }) => ({
+          text: scene.narration,
+          language,
+          voiceId,
+          speed,
+          signal,
+        })),
         signal,
-      })),
-      signal,
-    );
-    // The local model process has exited at this point. Use the existing
-    // canonical scene asset/record validator and lease-fenced checkpoint.
-    if (produced.length !== batch.length)
+      );
+    } catch (error) {
+      if (!(error instanceof QwenBatchFailure)) throw error;
+      failure = error;
+      produced = error.completed;
+    }
+    // The local model process has exited. Retain only the validated ordered
+    // prefix via the normal lease-fenced scene asset and cache validator.
+    if (
+      produced.length > batch.length ||
+      (!failure && produced.length !== batch.length)
+    )
       throw new WorkflowError("Incomplete Qwen speech batch.");
     const amortizedSynthesisMs = Math.round(
       (performance.now() - started) / batch.length,
     );
-    for (const [i, { scene, key }] of batch.entries()) {
+    for (const [i, { scene, key }] of batch
+      .slice(0, produced.length)
+      .entries()) {
       signal.throwIfAborted();
       const speech = await synthesizeScene(
         {
@@ -133,6 +150,7 @@ export async function prepareQwenSpeech(
       });
       await progress(Math.floor((++complete * 40) / scenes.length));
     }
+    if (failure) throw failure;
   }
   // Caption alignment must not start until all missing audio is checkpointed.
   await progress(40);

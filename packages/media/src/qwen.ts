@@ -4,6 +4,11 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
+import {
+  QWEN_FAILURES,
+  qwenExitCode,
+  type QwenFailureCode,
+} from "@framepilot/runtime";
 import { LIMITS } from "@framepilot/schemas";
 import { SpeechError } from "./kokoro.ts";
 import { MAX_ASSET_BYTES } from "./store.ts";
@@ -47,6 +52,24 @@ export function validateQwenRequest(request: SpeechRequest) {
 }
 
 const run = promisify(execFile);
+
+export class QwenBatchFailure extends SpeechError {
+  constructor(
+    readonly reason: QwenFailureCode,
+    readonly completed: readonly ProducedMedia<AudioDescription>[] = [],
+  ) {
+    super("SYNTHESIS_FAILED", QWEN_FAILURES[reason]);
+    this.name = "QwenBatchFailure";
+    Object.defineProperty(this, "completed", { enumerable: false });
+  }
+}
+
+export function classifyQwenChild(error: unknown): QwenFailureCode {
+  const info = error as { killed?: boolean; signal?: string; code?: unknown };
+  return info?.killed && info.signal === "SIGKILL"
+    ? "QWEN_TIMEOUT"
+    : qwenExitCode(info?.code);
+}
 
 // The caller owns job scheduling and durable scene checkpoints. A batch
 // completes entirely before the caller starts Whisper or another heavy job.
@@ -106,10 +129,7 @@ export class QwenSpeechProvider implements SpeechProvider {
     if (signal?.aborted)
       throw new SpeechError("ABORTED", "Qwen synthesis cancelled.");
     if (process.platform !== "darwin" || process.arch !== "arm64") {
-      throw new SpeechError(
-        "UNAVAILABLE",
-        "Qwen requires native Apple Silicon.",
-      );
+      throw new QwenBatchFailure("QWEN_RUNTIME");
     }
     try {
       for (const path of [
@@ -128,10 +148,7 @@ export class QwenSpeechProvider implements SpeechProvider {
       )
         throw new Error();
     } catch {
-      throw new SpeechError(
-        "UNAVAILABLE",
-        "Qwen runtime, qualified snapshot or approved reference is missing or changed.",
-      );
+      throw new QwenBatchFailure("QWEN_RUNTIME");
     }
     const dir = await mkdtemp(join(tmpdir(), "framepilot-qwen-"));
     try {
@@ -140,6 +157,7 @@ export class QwenSpeechProvider implements SpeechProvider {
         mode: 0o600,
         flag: "wx",
       });
+      let failure: QwenFailureCode | undefined;
       try {
         await run(
           this.options.pythonPath,
@@ -166,18 +184,26 @@ export class QwenSpeechProvider implements SpeechProvider {
       } catch (error) {
         if (signal?.aborted)
           throw new SpeechError("ABORTED", "Qwen synthesis cancelled.");
-        const info = error as {
-          killed?: boolean;
-          signal?: string;
-          code?: string;
-        };
-        if (info.killed && info.signal === "SIGKILL")
-          throw new SpeechError("TIMEOUT", "Qwen synthesis timed out.");
-        if (info.code === "ENOENT" || info.code === "EACCES")
-          throw new SpeechError("UNAVAILABLE", "Unable to start Qwen runtime.");
-        throw new SpeechError(
-          "SYNTHESIS_FAILED",
-          "Qwen failed or exceeded its host resource budget.",
+        failure = classifyQwenChild(error);
+        // Only allowlisted markers; raw stderr may contain private paths/text.
+        const stderr = (error as { stderr?: unknown })?.stderr;
+        const diagnostic =
+          typeof stderr === "string"
+            ? stderr
+                .split("\n")
+                .filter((line) =>
+                  /^Qwen (scene [1-9]\d{0,2}, segment [1-9]\d{0,3}|synthesis stopped: (?:[A-Za-z]{1,60}|\d{1,3})|resource stop: \d{1,3})$/.test(
+                    line,
+                  ),
+                )
+                .slice(-2)
+            : [];
+        console.error(
+          JSON.stringify({
+            event: "qwen.child.failed",
+            reason: failure,
+            diagnostic,
+          }),
         );
       }
       const output: ProducedMedia<AudioDescription>[] = [];
@@ -213,12 +239,13 @@ export class QwenSpeechProvider implements SpeechProvider {
             },
           });
         } catch {
-          throw new SpeechError(
-            "INVALID_AUDIO",
-            "Qwen did not produce bounded, non-silent, unclipped 24 kHz mono PCM WAV.",
-          );
+          // A failed child may have atomically finalized a verified prefix.
+          // Never consume incomplete .partial files, skip holes, or accept
+          // an invalid prefix. The caller must checkpoint under its lease.
+          throw new QwenBatchFailure(failure ?? "QWEN_AUDIO", output);
         }
       }
+      if (failure) throw new QwenBatchFailure(failure, output);
       return output;
     } finally {
       await rm(dir, { recursive: true, force: true });

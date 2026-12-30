@@ -233,3 +233,80 @@ available under their own eligibility and runtime gates. The actual
 first Qwen long-form export corresponds to roughly 136.5 words/minute
 including scene pauses; this is film evidence, not a universal pacing
 rate. Qualify actual Shorts separately. No publication approval implied.
+
+
+## Qwen resumable media and resource deferral (2026-12-30)
+
+Observed at Mac source `310e4532`, Systems of Tomorrow project
+`f3607b6d-5840-4953-a668-cc567dda4afc`, revision
+`55266c25-e24c-424c-a765-895fec711dd8`. Job
+`dd6b6bdd-0235-4c8a-93c5-17cf8504e5df` failed three attempts at
+qwen-speech-batches; original Python exception was discarded. Short native
+smoke passed (18.56 s audio/12.995 s wall, runtime fingerprint
+`4ea780238d44e3ec8c613804e931fefa6ca8681f0ba1c6affcfe3a3c585ca717`).
+Standalone production first batch: 5 scenes, 4,533 characters, 713
+words, exit 0, 304.4 s valid 24 kHz mono 16-bit PCM, swap 3,877 →
+4,186.19 MiB and memory-pressure free 67 → 63%. It passed the active
+growth limit but is ineligible for another batch at that reading. Source
+defect reproduced at the sequential baseline boundary; original error
+not conclusively identified. The diagnostic files do not carry a
+canonical job/asset/cache receipt; retain privately, do not register
+them under a new runtime fingerprint or bypass Whisper.
+
+Candidate behavior (not installed):
+- The same native adapter checks its existing 25% memory, 25 GiB scratch,
+  <= 4,096 MiB baseline swap and <= 1,024 MiB growth limits. The starting
+  resource codes are stable and sanitized. Busy Qwen/Ollama, initial
+  memory, swap or scratch constraints defer the existing ordinary Qwen
+  media job for 60 s without spending an attempt, releasing the lease
+  and global execution slot. Cancellation remains available. A high-swap
+  Mac may remain queued until resources genuinely recover; no automatic
+  purge, forced model termination, swap-limit increase or reboot.
+- Active resource breach, unknown diagnostics, invalid PCM, runtime
+  failure and synthesis/timeout failures stop rather than repeat a
+  potentially deterministic failure. Atomically finalized, valid prefix
+  WAVs are validated and checkpointed through the original lease before
+  propagating the failure. No partial WAV, hole, cancelled/stale lease or
+  arbitrary external audio is published. A retry of the same approved
+  revision uses exact registered identity and cache key, then continues
+  missing scenes. Captions start only after every speech record exists.
+- Keep the measured existing max eight scenes/4,800 characters batch
+  boundary; observed five-scene synthesis completed successfully.
+  Smaller batches or changes to the resource budget require actual
+  multi-batch Mac evidence, not speculative configuration increases.
+- Health runs the same native lightweight adapter baseline only when
+  Qwen is enabled; it does not load the model or certify the runtime
+  fingerprint. Studio reports the specific durable code and stored
+  speech/caption counts. Migration 029 broadens only the two job-error
+  constraints; earlier migrations, rows and historical media stay intact.
+
+Native rollout (after exact source review and local commit, no automatic push):
+1. Stop idle Studio and Worker normally; PostgreSQL alone in Docker.
+   Run `bash scripts/qualify-qwen-recovery.sh` for focused checks and
+   isolated migration 28 → 29/queue lease, resource defer, cancellation
+   and failure tests. Retain the exact source receipt.
+2. After explicit owner maintenance approval, use the existing
+   `scripts/install-channel-editorial-style.py --apply --target 29
+   --qualification <exact qwen-recovery-qualification directory>`.
+   Native branch verifies source and idle exclusive DB, takes a private
+   backup, restores/migrates a shadow database, checks old rows, sequences,
+   ledger and media, and then migrates the unchanged live database.
+   It leaves native app processes stopped. Never run a live migration
+   merely on pull or against the production DB for a test.
+3. The adapter/provider source changed and therefore the private fingerprint
+   must change. With native apps idle, use the existing
+   `pnpm --filter @framepilot/worker exec tsx src/qwen-runtime-smoke.ts`.
+   Inspect PCM and stable fingerprint; explicitly update the private
+   `FRAMEPILOT_QWEN_RUNTIME_SHA256` only after successful native
+   qualification. Do not silently accept the new digest or import old
+   diagnostic WAVs as new provenance.
+4. Start native Studio/Worker from the reviewed checkout; confirm health
+   and selected provider, single worker. Open the existing project and
+   retry media once. Observe completed narration count, deferred state,
+   same-revision cache hits and captions; if swap remains over the limit,
+   close heavy apps or perform controlled restart only when needed. Finish
+   actual measured preview/export and independent listening/editorial
+   approval before publication. No new paid calls, no duplicate project.
+
+Source-only tests do not establish native database migration, actual
+long-form synthesis, caption quality, renderer correctness or publication.

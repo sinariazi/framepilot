@@ -56,6 +56,20 @@ const stage = (status: NonNullable<typeof state.media>["status"]) => ({
   progress: 5,
 });
 describe("media preparation policy", () => {
+  it("shows a resource wait instead of a generic queued state", () => {
+    expect(
+      mediaStatus({
+        ...state,
+        media: { ...stage("queued"), errorCode: "QWEN_SWAP" },
+      }),
+    ).toBe("Waiting for Qwen host resources");
+    expect(
+      canCancelMedia({
+        ...state,
+        media: { ...stage("queued"), errorCode: "QWEN_SWAP" },
+      }),
+    ).toBe(true);
+  });
   it("allows approved generated or forked narrated revisions", () => {
     expect(canPrepareMedia(state)).toBe(true);
     expect(

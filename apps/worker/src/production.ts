@@ -53,6 +53,7 @@ import {
 } from "@framepilot/ai";
 import {
   QwenSpeechProvider,
+  QwenBatchFailure,
   WhisperCaptionProvider,
   LocalAssetStore,
   synthesizeScene,
@@ -821,6 +822,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
                   ? "workflow"
                   : "unexpected",
             code: error instanceof AiError ? error.code : undefined,
+            ...(error instanceof QwenBatchFailure
+              ? {
+                  qwenReason: error.reason,
+                  completedPrefix: error.completed.length,
+                }
+              : {}),
             aborted: signal.aborted,
           }),
         );
@@ -1455,6 +1462,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
             ...(error instanceof UnsupportedArchitectureArtworkError ||
             error instanceof AutomaticChoreographyError
               ? { sceneId: error.sceneId }
+              : {}),
+            ...(error instanceof QwenBatchFailure
+              ? {
+                  qwenReason: error.reason,
+                  completedPrefix: error.completed.length,
+                }
               : {}),
             aborted: signal.aborted,
           }),

@@ -35,6 +35,7 @@ import {
   canCancelMedia,
   mediaActive,
   mediaStatus,
+  qwenMediaIssue,
   matchesMediaManifest,
 } from "../../../lib/media-state";
 
@@ -611,6 +612,13 @@ export function MediaPanel({
                 <span>{job.progress}%</span>
               </div>
               <p className="muted small">
+                {state.preparedSpeechScenes !== undefined && (
+                  <>
+                    {state.preparedSpeechScenes}/
+                    {state.revision.storyboard?.scenes.length ?? 0} scenes with
+                    stored narration.{" "}
+                  </>
+                )}
                 {state.preparedScenes}/
                 {state.revision.storyboard?.scenes.length ?? 0} scenes with
                 stored caption checkpoints.{" "}
@@ -620,8 +628,18 @@ export function MediaPanel({
           )}
           {job?.status === "queued" && !job.cancelRequestedAt && (
             <p className="muted">
-              Waiting for the local worker or execution slot. Start the worker
-              if needed.
+              {qwenMediaIssue(job.errorCode) ? (
+                <>
+                  {qwenMediaIssue(job.errorCode)} Retained narration is safe.
+                  The worker will recheck in approximately one minute; cancel if
+                  needed.
+                </>
+              ) : (
+                <>
+                  Waiting for the local worker or execution slot. Start the
+                  worker if needed.
+                </>
+              )}
             </p>
           )}
           {active && job?.cancelRequestedAt && (
@@ -685,12 +703,15 @@ export function MediaPanel({
                 </>
               ) : state.captionRecoveredScenes?.length ? null : (
                 <>
-                  <strong>{job.errorCode ?? "Media preparation failed"}</strong>
+                  <strong>
+                    {qwenMediaIssue(job.errorCode) ??
+                      job.errorCode ??
+                      "Media preparation failed"}
+                  </strong>
                   <p>
-                    Check the worker, selected speech runtime and model/voice
-                    files, Whisper model and CLI, FFmpeg and local disk. Retry
-                    after resolving the issue. Existing valid cached media may
-                    be reused.
+                    {qwenMediaIssue(job.errorCode)
+                      ? "Resolve the specific local Qwen issue, then retry the same approved revision. Verified narration checkpoints are retained."
+                      : "Check the worker, selected speech runtime and model/voice files, Whisper model and CLI, FFmpeg and local disk. Retry after resolving the issue. Existing valid cached media may be reused."}
                   </p>
                   <p>
                     Setup: <code>docs/local-speech.md</code> and{" "}

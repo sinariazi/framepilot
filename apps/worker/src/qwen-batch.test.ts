@@ -52,8 +52,13 @@ describe("authored Qwen isolation", () => {
 
 describe("Qwen durable speech batches", () => {
   it("checkpoints missing scenes once and reuses their exact registered audio on retry", async () => {
-    const { LocalAssetStore, QwenSpeechProvider, QWEN_ID, QWEN_SNAPSHOT } =
-      await import("@framepilot/media");
+    const {
+      LocalAssetStore,
+      QwenSpeechProvider,
+      QWEN_ID,
+      QWEN_SNAPSHOT,
+      QwenBatchFailure,
+    } = await import("@framepilot/media");
     const { SceneSchema } = await import("@framepilot/schemas");
     const { mkdtemp, rm } = await import("node:fs/promises");
     const { tmpdir } = await import("node:os");
@@ -144,6 +149,36 @@ describe("Qwen durable speech batches", () => {
         signal: new AbortController().signal,
       };
       const progress = async () => {};
+      // A child finalized the first scene before its guard stopped the batch.
+      // The first attempt must retain that exact prefix; the second must
+      // request only the missing scene even if the original batch was longer.
+      batch.mockRejectedValueOnce(
+        new QwenBatchFailure("QWEN_SWAP_GROWTH", [
+          {
+            bytes: sample,
+            description: {
+              kind: "audio",
+              mimeType: "audio/wav",
+              durationMs: 1000,
+              provenance: { source: "generated", provider: QWEN_ID },
+            },
+          },
+        ]),
+      );
+      await expect(
+        prepareQwenSpeech(
+          provider,
+          store,
+          service,
+          job,
+          scenes,
+          settings,
+          "a".repeat(64),
+          progress,
+        ),
+      ).rejects.toMatchObject({ reason: "QWEN_SWAP_GROWTH" });
+      expect(service.checkpoint).toHaveBeenCalledTimes(1);
+      expect(batch.mock.calls[0]?.[0]).toHaveLength(2);
       await prepareQwenSpeech(
         provider,
         store,
@@ -154,8 +189,10 @@ describe("Qwen durable speech batches", () => {
         "a".repeat(64),
         progress,
       );
-      expect(batch).toHaveBeenCalledTimes(1);
+      expect(batch).toHaveBeenCalledTimes(2);
       expect(service.checkpoint).toHaveBeenCalledTimes(2);
+      expect(batch.mock.calls[1]?.[0]).toHaveLength(1);
+      expect(batch.mock.calls[1]?.[0][0]?.text).toBe(scenes[1]?.narration);
       await prepareQwenSpeech(
         provider,
         store,
@@ -166,8 +203,52 @@ describe("Qwen durable speech batches", () => {
         "a".repeat(64),
         progress,
       );
-      expect(batch).toHaveBeenCalledTimes(1);
+      expect(batch).toHaveBeenCalledTimes(2);
       expect(service.checkpoint).toHaveBeenCalledTimes(2);
+      const longer = Array.from({ length: 6 }, (_, i) =>
+        SceneSchema.parse({
+          id: "long-" + i,
+          type: "typography",
+          estimatedDurationSec: 60,
+          narration: ("A useful result " + i + ". ").repeat(45),
+          props: { headline: "Long " + i, animation: "fade-up" },
+        }),
+      );
+      // Actual batch partition: first process succeeds, next baseline fails.
+      const produce = batch.getMockImplementation()!;
+      batch
+        .mockImplementationOnce(produce)
+        .mockRejectedValueOnce(new QwenBatchFailure("QWEN_SWAP"));
+      await expect(
+        prepareQwenSpeech(
+          provider,
+          store,
+          service,
+          job,
+          longer,
+          settings,
+          "a".repeat(64),
+          progress,
+        ),
+      ).rejects.toMatchObject({ reason: "QWEN_SWAP" });
+      const completed = batch.mock.calls[2]![0].length;
+      expect(completed).toBeGreaterThan(0);
+      expect(completed).toBeLessThan(longer.length);
+      expect(service.checkpoint).toHaveBeenCalledTimes(2 + completed);
+      await prepareQwenSpeech(
+        provider,
+        store,
+        service,
+        job,
+        longer,
+        settings,
+        "a".repeat(64),
+        progress,
+      );
+      expect(batch.mock.calls[4]![0].map((r) => r.text)).toEqual(
+        longer.slice(completed).map((scene) => scene.narration),
+      );
+      expect(service.checkpoint).toHaveBeenCalledTimes(2 + longer.length);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

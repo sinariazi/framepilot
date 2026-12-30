@@ -66,21 +66,69 @@ def measure(directory):
     return int(free[1]), mib, shutil.disk_usage(directory).free / 2**30
 
 
-def over_budget(sample, initial):
+class QwenStop(RuntimeError):
+    """Fixed exit protocol; no private request text or paths."""
+    def __init__(self, code):
+        super().__init__(f"Qwen stopped (code {code})")
+        self.code = code
+
+
+def baseline_code(sample):
     free, swap, disk = sample
-    return free < 25 or swap - initial[1] > 1024 or disk < 25
+    if free < 25:
+        return 71
+    if swap > 4096:
+        return 70
+    if disk < 25:
+        return 72
+    return None
+
+
+def budget_code(sample, initial):
+    free, swap, disk = sample
+    if free < 25:
+        return 76
+    if swap - initial[1] > 1024:
+        return 75
+    if disk < 25:
+        return 77
+    return None
+
+
+def over_budget(sample, initial):
+    return budget_code(sample, initial) is not None
 
 
 def guard(directory, initial, stop):
     bad = 0
     while not stop.wait(2):
         try:
-            bad = bad + 1 if over_budget(measure(directory), initial) else 0
+            code = budget_code(measure(directory), initial)
+            bad = bad + 1 if code else 0
         except Exception:
-            bad = 2
+            code, bad = 74, 2
         if bad >= 2:
-            print("Qwen host resource budget exceeded", file=sys.stderr, flush=True)
-            os._exit(75)
+            print(f"Qwen resource stop: {code}", file=sys.stderr, flush=True)
+            os._exit(code)
+
+
+def checked_baseline(directory):
+    ollama = shutil.which("ollama")
+    try:
+        if not ollama:
+            raise RuntimeError("Missing Ollama")
+        loaded = subprocess.check_output(
+            [ollama, "ps"], text=True, timeout=12
+        ).strip().splitlines()
+        initial = measure(directory)
+    except Exception as error:
+        raise QwenStop(74) from error
+    if len(loaded) != 1:
+        raise QwenStop(73)
+    code = baseline_code(initial)
+    if code:
+        raise QwenStop(code)
+    return initial
 
 
 def validate_request(data):
@@ -118,6 +166,7 @@ def generate(model_path, reference, grouped, out):
             w.setsampwidth(2)
             w.setframerate(RATE)
             for part_index, text in enumerate(parts):
+                print(f"Qwen scene {index + 1}, segment {part_index + 1}", file=sys.stderr, flush=True)
                 chunks = []
                 for result in model.generate(
                     text=text, ref_audio=ref, ref_text=REFERENCE_TEXT,
@@ -152,32 +201,43 @@ def main():
     os.umask(0o077)
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
                       HF_HUB_DISABLE_TELEMETRY="1")
-    model_path, reference, request, out = map(Path, sys.argv[1:])
-    if model_path.name != SNAPSHOT or not model_path.is_dir():
-        raise RuntimeError("Unapproved model snapshot")
-    if hashlib.sha256(reference.read_bytes()).hexdigest() != REFERENCE_SHA:
-        raise RuntimeError("Unapproved reference")
-    grouped = validate_request(json.loads(request.read_text()))
+    checking = len(sys.argv) == 5 and sys.argv[1] == "--check"
+    if checking:
+        model_path, reference, out = map(Path, sys.argv[2:])
+        grouped = None
+    else:
+        model_path, reference, request, out = map(Path, sys.argv[1:])
+        grouped = validate_request(json.loads(request.read_text()))
+    try:
+        if model_path.name != SNAPSHOT or not model_path.is_dir():
+            raise ValueError("Unapproved model snapshot")
+        if hashlib.sha256(reference.read_bytes()).hexdigest() != REFERENCE_SHA:
+            raise ValueError("Unapproved reference")
+    except (OSError, ValueError) as error:
+        raise QwenStop(80) from error
     # Cross-process lock; released on exit, including forced cancellation.
     lock_dir = Path.home() / "Library/Application Support/FramePilot"
     lock_dir.mkdir(parents=True, exist_ok=True)
     with (lock_dir / "qwen-narration.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        ollama = shutil.which("ollama")
-        if not ollama or len(subprocess.check_output(
-            [ollama, "ps"], text=True, timeout=12
-        ).strip().splitlines()) != 1:
-            raise RuntimeError("Ollama must be idle before Qwen synthesis")
-        initial = measure(out)
-        if initial[0] < 25 or initial[1] > 4096 or initial[2] < 25:
-            raise RuntimeError("Unsuitable Qwen host baseline")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise QwenStop(73) from error
+        initial = checked_baseline(out)
+        if checking:
+            print("Qwen prerequisites and starting resource limits passed.")
+            return
         stop = threading.Event()
         monitor = threading.Thread(target=guard, args=(out, initial, stop), daemon=True)
         monitor.start()
         try:
             generate(model_path, reference, grouped, out)
-            if over_budget(measure(out), initial):
-                raise RuntimeError("Post-generation resource budget exceeded")
+            try:
+                code = budget_code(measure(out), initial)
+            except Exception as error:
+                raise QwenStop(74) from error
+            if code:
+                raise QwenStop(code)
         finally:
             stop.set()
             monitor.join(timeout=12)
@@ -186,6 +246,10 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except QwenStop as error:
+        print(f"Qwen synthesis stopped: {error.code}", file=sys.stderr)
+        sys.exit(error.code)
     except Exception as error:
+        # Do not log request content or private paths.
         print(f"Qwen synthesis stopped: {type(error).__name__}", file=sys.stderr)
         sys.exit(1)

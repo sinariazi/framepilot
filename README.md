@@ -26,7 +26,7 @@ Guided visual direction and persistent actor compositions are engineering-qualif
 
 [Capability catalog and current operation](docs/capability-catalog.md) is the authoritative feature inventory: existing UI routes, source owners, qualification scope, opt-in gates and remaining gaps. Read it before proposing a new feature or following historical run instructions.
 
-Michael and the owner-approved Qwen clone are available for explicit opt-in authored narration. Systems of Tomorrow uses the approved Qwen preference after the versioned local style activation; new packages bind the exact profile from fresh context. Review each actual export by ear. See [narration quality](docs/narration-quality.md).
+Michael and the owner-approved Qwen clone are available for explicit opt-in authored narration. Systems of Tomorrow uses the approved Qwen preference after the versioned local style activation; new packages bind the exact profile from fresh context. Review each actual export by ear. See [narration quality](docs/narration-quality.md). For Qwen long-form resource deferral and same-revision recovery, follow the pending [native qualification and migration gate](docs/narration-quality.md#qwen-resumable-media-and-resource-deferral-2026-12-30); do not change voice or bypass checkpoints.
 
 ## Project status
 

@@ -975,8 +975,8 @@ export class WorkflowService {
           }
         : null,
     );
-    const count = await this.pool.query<{ count: string }>(
-      "SELECT count(*) FROM workflow_scene_media WHERE revision_id=$1 AND captions IS NOT NULL",
+    const count = await this.pool.query<{ count: string; speech_count: string }>(
+      "SELECT count(*) FILTER (WHERE captions IS NOT NULL) AS count, count(*) AS speech_count FROM workflow_scene_media WHERE revision_id=$1",
       [revisionId],
     );
     return {
@@ -1025,6 +1025,7 @@ export class WorkflowService {
       manifestId: run.manifest_id,
       exportId: run.export_id,
       preparedScenes: Number(count.rows[0]?.count ?? 0),
+      preparedSpeechScenes: Number(count.rows[0]?.speech_count ?? 0),
     };
   }
   // The application API only exposes jobs belonging to a persisted workflow.

@@ -9,6 +9,12 @@ describe("media prerequisite checks", () => {
     const root = await mkdtemp(join(tmpdir(), "framepilot-readiness-"));
     try {
       const env = { PATH: "", WHISPER_PATH: join(root, "secret-cli") };
+      const qwen = await mediaReadiness(root, {
+        ...env,
+        FRAMEPILOT_ENABLE_QWEN_NARRATION: "1",
+      });
+      expect(qwen[2]).toMatchObject({ id: "qwen", status: "unavailable" });
+      expect(JSON.stringify(qwen)).not.toContain(root);
       const missing = await mediaReadiness(root, env);
       expect(missing.map((check) => check.status)).toEqual([
         "unavailable",

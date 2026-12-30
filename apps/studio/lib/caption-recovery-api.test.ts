@@ -130,6 +130,7 @@ it("allows only explicitly verified exact-script recovery on a failed unfrozen r
       manifestId: null,
       exportId: null,
       preparedScenes: request.authoredStoryboard!.scenes.length,
+      preparedSpeechScenes: request.authoredStoryboard!.scenes.length,
     } satisfies Awaited<ReturnType<WorkflowService["get"]>>;
     const get = vi
       .spyOn(WorkflowService.prototype, "get")

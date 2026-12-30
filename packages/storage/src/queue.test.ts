@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { QWEN_FAILURES, QWEN_DEFER_CODES } from "@framepilot/runtime";
+import { JobStageSchema } from "@framepilot/schemas";
 import { describe, expect, it } from "vitest";
 import {
   boundedInt,
@@ -7,6 +10,25 @@ import {
   type QueueJob,
 } from "./queue.ts";
 describe("queue contracts", () => {
+  it("accepts every fixed Qwen diagnostic in API and both SQL constraints", async () => {
+    const sql = await readFile(
+      new URL("../migrations/029_qwen_job_diagnostics.sql", import.meta.url),
+      "utf8",
+    );
+    for (const code of Object.keys(QWEN_FAILURES)) {
+      expect(JobStageSchema.shape.errorCode.parse(code)).toBe(code);
+      expect(sql.split("'" + code + "'")).toHaveLength(3);
+    }
+    expect(QWEN_DEFER_CODES).toEqual([
+      "QWEN_SWAP",
+      "QWEN_MEMORY",
+      "QWEN_DISK",
+      "QWEN_BUSY",
+    ]);
+    expect(() =>
+      JobStageSchema.shape.errorCode.parse("arbitrary stderr"),
+    ).toThrow();
+  });
   it("defaults to a 30 second lease", () =>
     expect(
       validateClaim({ workerId: "worker-1", kinds: ["render"] }).leaseMs,

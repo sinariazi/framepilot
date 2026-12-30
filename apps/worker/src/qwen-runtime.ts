@@ -6,6 +6,7 @@ import {
   QWEN_ID,
   QWEN_REFERENCE_SHA256,
   QwenSpeechProvider,
+  QwenBatchFailure,
   type QwenOptions,
 } from "@framepilot/media";
 import { artifactHash, WorkflowError } from "@framepilot/storage";
@@ -25,7 +26,7 @@ export function qwenOptions(root: string): QwenOptions {
     !referencePath ||
     ![pythonPath, modelPath, referencePath].every(isAbsolute)
   )
-    throw new WorkflowError("Qwen private runtime is not configured.");
+    throw new QwenBatchFailure("QWEN_RUNTIME");
   return {
     pythonPath,
     modelPath,
@@ -109,9 +110,15 @@ export async function verifiedQwenFingerprint(
 ) {
   const expected = process.env.FRAMEPILOT_QWEN_RUNTIME_SHA256;
   if (!expected || !/^[a-f0-9]{64}$/.test(expected))
-    throw new WorkflowError("Qwen qualified runtime fingerprint is missing.");
-  const actual = await computeQwenFingerprint(root, signal);
-  if (actual !== expected)
-    throw new WorkflowError("Qwen qualified runtime fingerprint changed.");
+    throw new QwenBatchFailure("QWEN_RUNTIME");
+  let actual: string;
+  try {
+    actual = await computeQwenFingerprint(root, signal);
+  } catch (error) {
+    signal.throwIfAborted();
+    if (error instanceof QwenBatchFailure) throw error;
+    throw new QwenBatchFailure("QWEN_RUNTIME");
+  }
+  if (actual !== expected) throw new QwenBatchFailure("QWEN_RUNTIME");
   return actual;
 }

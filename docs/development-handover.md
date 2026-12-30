@@ -276,3 +276,27 @@ See [session continuity](session-continuity.md) for the consolidated owner produ
 ## Qwen channel preference — 2026-12-29
 
 The owner approved the actual 15-scene, 762-word, 334.9-second Systems of Tomorrow export’s cloned voice. Source now exposes the approved style’s exact eligible authored profile in exported context and supports a version-checked, explicit approved narration preference append using the existing immutable repository. Local activation is pending until the Mac CLI receipt and fresh context are observed. No prior revisions, omitted-profile semantics, other channels, models, reference files or rendering paths changed. Next requested actual Short requires listening/pacing review; no paid inference or publication approval.
+
+
+### 2026-12-30 — Qwen multi-batch recovery candidate
+
+Mac evidence: source `310e4532`, project/revision/job IDs and exact measured
+first-batch resource readings in [narration quality](narration-quality.md#qwen-resumable-media-and-resource-deferral-2026-12-30).
+Remote main readback remained `7b99dab1`, owner local main ahead by three
+authored-package commits. Candidate developed against exact local parent
+contents fetched by commit; no branch update, live DB modification, new
+inference or media import. Shared provider, batch checkpoint, lease queue,
+health, schema/API/Studio, additive migration 029 and existing maintenance
+helper changed, plus focused regressions and qualification script. Actual
+native isolated DB, migration, fresh fingerprint and same-revision media
+production remain held until owner completes the documented gates.
+
+Source verification against the exact authored parent: 38 modified
+existing files match parent Git blob IDs; 13 targeted Vitest files
+(131 tests) and 5 Python adapter tests passed. Runtime, schemas, media,
+storage and worker TypeScript checks and changed-file ESLint passed in
+a Linux Node 24 cached-dependency checkout. Studio typecheck and lint
+remain environment-blocked (missing cached Rough.js and Next ESLint
+dependency); the native Node 22 gate must pass with the actual locked
+dependencies. No native PostgreSQL, MLX or final render run in this
+checkout. Patch application is qualified separately against the parent.

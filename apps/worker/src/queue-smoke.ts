@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -15,6 +15,7 @@ import {
   DurableJobQueue,
   leaseFor,
   repositories,
+  transaction,
   LeaseLostError,
 } from "@framepilot/storage";
 
@@ -63,8 +64,50 @@ async function main() {
       "SELECT current_database() AS name",
     );
     assert.equal(db.rows[0]?.name, "framepilot_test");
-    const applied = await migrate(pool);
-    assert.deepEqual(await migrate(pool), []);
+    const upgrade = process.env.FRAMEPILOT_QWEN_UPGRADE_TEST === "1";
+    if (upgrade) {
+      // Only a freshly created isolated queue-test DB may run this gate.
+      assert.equal(
+        (
+          await pool.query(
+            "SELECT 1 FROM pg_tables WHERE schemaname='public' LIMIT 1",
+          )
+        ).rowCount,
+        0,
+      );
+      const dir = new URL(
+        "../../../packages/storage/migrations/",
+        import.meta.url,
+      );
+      const files = (await readdir(dir))
+        .filter(
+          (name) =>
+            /^\d{3}_.*\.sql$/.test(name) && Number(name.slice(0, 3)) <= 28,
+        )
+        .sort();
+      assert.deepEqual(
+        files.map((name) => Number(name.slice(0, 3))),
+        Array.from({ length: 28 }, (_, i) => i + 1),
+      );
+      await transaction(pool, async (db) => {
+        await db.query(
+          "CREATE TABLE framepilot_migrations (version integer PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())",
+        );
+        for (const file of files) {
+          const sql = await readFile(new URL(file, dir), "utf8");
+          await db.query(sql);
+          await db.query(
+            "INSERT INTO framepilot_migrations(version,sha256) VALUES ($1,$2)",
+            [
+              Number(file.slice(0, 3)),
+              createHash("sha256").update(sql).digest("hex"),
+            ],
+          );
+        }
+      });
+    }
+    let applied = upgrade ? [] : await migrate(pool);
+    if (!upgrade) assert.deepEqual(await migrate(pool), []);
     const brief = CreativeBriefSchema.parse(
       JSON.parse(
         await readFile(
@@ -92,6 +135,30 @@ async function main() {
       kinds: ["prepare-media"] as const,
       leaseMs: 1000,
     };
+    if (upgrade) {
+      const historical = await q.enqueue(input, 1);
+      const oldClaim = await q.claim(options);
+      assert.equal(oldClaim?.id, historical.id);
+      await q.fail(leaseFor(oldClaim!), "HANDLER_FAILED", false);
+      const before = await q.get(historical.id);
+      const events = await q.events(historical.id);
+      const originalLedger = (
+        await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")
+      ).rows;
+      applied = await migrate(pool);
+      assert.deepEqual(applied, [29]);
+      assert.deepEqual(await migrate(pool), []);
+      assert.deepEqual(
+        (
+          await pool.query(
+            "SELECT * FROM framepilot_migrations ORDER BY version",
+          )
+        ).rows.slice(0, 28),
+        originalLedger,
+      );
+      assert.deepEqual(await q.get(historical.id), before);
+      assert.deepEqual(await q.events(historical.id), events);
+    }
     const first = await q.enqueue(input, 2);
     const second = await q.enqueue(input, 1);
     const results = await Promise.all([
@@ -219,6 +286,61 @@ async function main() {
       "failed",
     );
 
+    // Actual DB constraints, event history, lease fencing and retry accounting.
+    const qwen = await q.enqueue(
+      {
+        ...input,
+        kind: "prepare-media",
+        narrationSettings: { voiceId: "sina_clone_v1", speed: 1 },
+      },
+      1,
+    );
+    const qwenClaim = await q.claim(options);
+    assert.equal(qwenClaim?.id, qwen.id);
+    const qwenLease = leaseFor(qwenClaim!);
+    await q.progress(qwenLease, 16);
+    const deferred = await q.deferQwen(qwenLease, "QWEN_SWAP");
+    assert.equal(deferred.status, "queued");
+    assert.equal(deferred.attempt, 0);
+    assert.equal(deferred.progress, 16);
+    assert.equal(deferred.errorCode, "QWEN_SWAP");
+    assert.ok(Date.parse(deferred.availableAt) > Date.now() + 50000);
+    assert.equal(await q.claim(options), undefined);
+    await assert.rejects(q.progress(qwenLease, 20), LeaseLostError);
+    assert.equal((await q.events(qwen.id)).at(-1)?.errorCode, "QWEN_SWAP");
+    // Simulate arrival of the delayed execution time in this isolated test DB.
+    await pool.query(
+      "UPDATE jobs SET available_at=clock_timestamp() WHERE id=$1",
+      [qwen.id],
+    );
+    const qwenResumed = await q.claim(options);
+    assert.equal(qwenResumed?.id, qwen.id);
+    assert.equal(qwenResumed?.attempt, 1);
+    assert.equal(qwenResumed?.errorCode, undefined);
+    const stopped = await q.fail(
+      leaseFor(qwenResumed!),
+      "QWEN_SWAP_GROWTH",
+      false,
+    );
+    assert.equal(stopped.status, "failed");
+    assert.equal(stopped.errorCode, "QWEN_SWAP_GROWTH");
+    assert.equal(
+      (await q.events(qwen.id)).at(-1)?.errorCode,
+      "QWEN_SWAP_GROWTH",
+    );
+    const qwenCancelled = await q.enqueue({
+      ...input,
+      kind: "prepare-media",
+      narrationSettings: { voiceId: "sina_clone_v1", speed: 1 },
+    });
+    const cancelDeferred = await q.claim(options);
+    assert.equal(cancelDeferred?.id, qwenCancelled.id);
+    await q.deferQwen(leaseFor(cancelDeferred!), "QWEN_BUSY");
+    assert.equal(
+      (await other.requestCancel(qwenCancelled.id)).status,
+      "cancelled",
+    );
+
     const expired = await q.enqueue(input, 1);
     const finalLease = await q.claim(options);
     assert.equal(finalLease?.id, expired.id);
@@ -285,6 +407,8 @@ async function main() {
           publicationRollback: true,
           atomicPublication: true,
           retryExhaustion: true,
+          qwenResourceDeferral: true,
+          qwenUpgradeFrom28: upgrade,
           expiredFinalAttempt: true,
           queuedCancellation: true,
           runningCancellation: true,
