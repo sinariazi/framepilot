@@ -101,7 +101,7 @@ export function reviewFreshCaptionRecovery(
   return result.status === "ready" ? result : undefined;
 }
 
-function exactRecognition(record: CaptionRecord, source: CaptionSource) {
+export function exactRecognition(record: CaptionRecord, source: CaptionSource) {
   captionRecoveryEvidence(record, source);
   return (
     isDeepStrictEqual(tokens(text(record)), tokens(source.transcript)) &&

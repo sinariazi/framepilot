@@ -24,6 +24,7 @@ import {
   restoreCaptionCheckpoints,
 } from "./caption-checkpoints.ts";
 import { reviewCaptionsWithAutomaticRecovery } from "./automatic-caption-recovery.ts";
+import { recoverSegmentedSpeech } from "./segmented-speech-recovery.ts";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
 import {
   planMeasuredChoreography,
@@ -1181,67 +1182,104 @@ export function productionHandlers(service: WorkflowService): Handlers {
             !job.input.automaticPrivateExport &&
             !recoveringCaptions &&
             authoredProfile
-              ? {
-                  regenerate: async (input, alternate) => {
-                    // Same exact approved text, voice, provider and pace.
-                    // No rewriting, billing, or changes to other scenes.
-                    const speech = await synthesizeScene(
-                      speechProvider,
-                      store,
-                      input.scene,
-                      {
-                        ...settings,
-                        language: brief.language,
+              ? speechProvider instanceof QwenSpeechProvider
+                ? {
+                    segmented: async (input, alternate) => {
+                      const result = await recoverSegmentedSpeech(input, {
+                        dataDir: config.dataDir,
+                        revisionId: job.input.revisionId,
+                        store,
+                        provider: speechProvider,
+                        primary: captionProvider,
+                        alternate: alternate.provider,
+                        settings: {
+                          ...settings,
+                          language: brief.language,
+                          signal,
+                        },
+                        fingerprints: {
+                          ...fingerprints,
+                          alternate: alternate.modelSha256,
+                        },
                         signal,
-                      },
-                    );
-                    const source = await checkedSpeech(
-                      speech,
-                      input.scene,
-                      brief.language,
-                      speechProvider.id,
-                      settings.voiceId,
-                      settings.speed,
-                      store,
-                    );
-                    if (!source)
-                      throw new WorkflowError(
-                        "Fresh narration failed validation.",
+                        beforeInference,
+                      });
+                      if (!result) return undefined;
+                      return {
+                        ...result,
+                        commit: async () => {
+                          await service.checkpoint(
+                            job,
+                            input.scene.id,
+                            result.speech,
+                            result.input.record,
+                            result.input.source.asset,
+                          );
+                        },
+                      };
+                    },
+                  }
+                : {
+                    regenerate: async (input, alternate) => {
+                      // Same exact approved text, voice, provider and pace.
+                      // No rewriting, billing, or changes to other scenes.
+                      const speech = await synthesizeScene(
+                        speechProvider,
+                        store,
+                        input.scene,
+                        {
+                          ...settings,
+                          language: brief.language,
+                          signal,
+                        },
                       );
-                    await beforeInference?.();
-                    const record = await generateCaptionRecord(
-                      captionProvider,
-                      store,
-                      source,
-                      signal,
-                    );
-                    await beforeInference?.();
-                    const independent = await generateCaptionRecord(
-                      alternate,
-                      store,
-                      source,
-                      signal,
-                    );
-                    return {
-                      input: { ...input, source, record },
-                      independent,
-                      speech: {
-                        record: speech,
-                        runtimeSha256: fingerprints.speech,
-                        captionFingerprint: fingerprints.caption,
-                      },
-                      commit: async () => {
-                        await service.checkpoint(
-                          job,
-                          input.scene.id,
-                          speech,
-                          record,
-                          source.asset,
+                      const source = await checkedSpeech(
+                        speech,
+                        input.scene,
+                        brief.language,
+                        speechProvider.id,
+                        settings.voiceId,
+                        settings.speed,
+                        store,
+                      );
+                      if (!source)
+                        throw new WorkflowError(
+                          "Fresh narration failed validation.",
                         );
-                      },
-                    };
-                  },
-                }
+                      await beforeInference?.();
+                      const record = await generateCaptionRecord(
+                        captionProvider,
+                        store,
+                        source,
+                        signal,
+                      );
+                      await beforeInference?.();
+                      const independent = await generateCaptionRecord(
+                        alternate,
+                        store,
+                        source,
+                        signal,
+                      );
+                      return {
+                        input: { ...input, source, record },
+                        independent,
+                        speech: {
+                          record: speech,
+                          runtimeSha256: fingerprints.speech,
+                          captionFingerprint: fingerprints.caption,
+                        },
+                        commit: async () => {
+                          await service.checkpoint(
+                            job,
+                            input.scene.id,
+                            speech,
+                            record,
+                            source.asset,
+                          );
+                        },
+                      };
+                    },
+                  }
               : {}),
             alternate: async (primary) => {
               if (alternateModels.has(primary))

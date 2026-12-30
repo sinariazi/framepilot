@@ -225,3 +225,8 @@ regenerate an approved script. Require isolated migration 029 and native
 fingerprint qualification before activating the recovery candidate,
 then actual complete narrated export and independent editorial review.
 Do not infer Mac deployment from source tests.
+
+
+## Speech suitability review
+
+Before sealing a new authored package, inspect the source gate speechAdvisories. Prefer short natural sentences, clearly spoken technical terms and unambiguous terminology; spell out notation only where it preserves meaning. Rephrase acoustic ambiguity before owner approval, and synchronize narration, storyboard and motion anchors and reseal. Advisories are not audio proof. Never change approved narration on retry; follow shared segmented recovery and measured review in docs/production-reliability.md.

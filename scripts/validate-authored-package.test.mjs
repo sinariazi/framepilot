@@ -14,7 +14,9 @@ const run = (root) => spawnSync(process.execPath, ["--experimental-strip-types",
 test("sealed real authored package passes the source-only gate", () => {
   const result = run(fixture);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).status, "PASS");
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.status, "PASS");
+  assert(report.speechAdvisories.some((entry) => entry.sceneId === "sd15-10" && entry.advisory.includes("ambiguous technical phrasing")));
 });
 
 const cases = [

@@ -162,3 +162,8 @@ regenerate an approved script. Require isolated migration 029 and native
 fingerprint qualification before activating the recovery candidate,
 then actual complete narrated export and independent editorial review.
 Do not infer Mac deployment from source tests.
+
+
+## Segmented narration recovery
+
+When an ordinary authored Qwen scene is held after independent recognition, consult docs/production-reliability.md. Preserve original registered media and prior attempt evidence; use the bounded shared segment recovery, exact-text dual recognition, lease-fenced assembly and measured anchor review. Resume staged speech/recognition checkpoints; do not loop synthesis, bypass protected meaning, silently rewrite text, or misrepresent source recognition fixtures as real listening evidence. Check whether the native fingerprint inputs actually changed before asking the owner to requalify or modify private settings.

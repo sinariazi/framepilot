@@ -22,3 +22,5 @@ export * from "./qwen.ts";
 export * from "./caption-recovery.ts";
 
 export * from "./automatic-caption-recovery.ts";
+export * from "./speech-segment-plan.ts";
+export * from "./pcm-segment-assembly.ts";

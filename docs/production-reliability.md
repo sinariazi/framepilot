@@ -93,3 +93,64 @@ actual Scene 10 metadata, not new MLX synthesis or Whisper playback. No live
 database or media changed by source qualification. This policy reduces
 unnecessary regeneration; it cannot guarantee model pronunciation,
 recognizer accuracy, resource availability or editorial quality.
+
+
+## Segmented recovery successor
+
+Actual worker evidence at `f3eac961`: all 12 checkpoints restored; Small
+rejected the original Scene 10. A new complete scene was synthesized
+with swap 2,212.69 → 2,469.75 MiB, free pressure 61%, scratch 67.24 GiB.
+Both fresh recognizers still disagreed with “oldest queue age.” The
+transcripts do not prove which words the actual audio contained.
+
+In the existing ordinary authored Qwen path, after independent recovery
+fails, use `english-segments-v1` instead of another full-scene synthesis.
+The earlier whole-scene attempt reservation remains intact; other providers
+retain previous behavior. Initial recovery of a legacy scene generates a
+new candidate partition (no unsafe cutting of original caption windows).
+The partition preserves every approved word and punctuation, prefers
+sentence and clause boundaries, bounds each segment to 28 words and the
+initial plan to 18 segments. Up to six failed segments may each get one
+shorter clause partition (or one fresh same-text realization if there is
+no eligible boundary). Other verified segments are not synthesized again.
+This is recovery, not a change to the initial ordinary narration path.
+
+Speech, primary recognition, alternate recognition and final segment
+decision have exclusive private receipts tied to revision, original audio,
+exact text, voice, speed and provider fingerprints. On interruption after
+staging, reuse measured speech and any completed recognition. An unresolved
+synthesis reservation without staged audio stays held; a starting-resource
+deferral with no produced speech can release its reservation. Sequential
+synthesis and recognition use existing readiness/limits. A Qwen process
+is launched separately per missing segment to bound peak resource use;
+this trades model-load time for isolation. No new dependency or model.
+
+Both recognizers must independently match each segment exactly, including
+protected values and negation. Assemble only complete accepted segments.
+Concatenate validated 24 kHz mono PCM with 100 ms inter-segment silence
+plus at most one millisecond rounding padding; offset each measured cue
+by the actual sample position, not estimated timing. Validate aggregate
+script, protected values, and normal authored anchor review with both
+measured records. Evidence contains constituent asset hashes, raw records,
+offsets and decision; only accepted assembly replaces the one scene via
+the existing lease-fenced checkpoint. Original and other scenes remain
+untouched. No claim of independent recognition of the complete assembled
+WAV; independent recognition is on the constituent clips. Final listening
+must establish natural joins, pronunciation and pace.
+
+The sealed source gate now emits advisory speech risks (long sentences,
+notation/acronyms, observed ambiguous technical phrasing and segment
+budget). Authors should address these before approval without changing
+technical meaning. These are not runtime pronunciation proofs; historical
+packages and approved scripts are unchanged.
+
+The four files used in the existing native Qwen fingerprint are unchanged.
+No new fingerprint acceptance or schema migration is necessary for this
+source change. Verify current fingerprint via the normal production path;
+do not overwrite the owner's private runtime digest. Native qualification:
+stop idle Studio/Worker, pull reviewed source, run focused source checks,
+start the single native pair with local-only flags, retry existing revision
+once. Expect retained scene IDs and per-segment events. Inspect any HOLD,
+then actual final preview/export and independent listening. Source tests use
+real Scene 10 approved text with synthetic PCM and recognition; actual
+segment speech and full video rendering are still unqualified.

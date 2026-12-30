@@ -50,6 +50,19 @@ export async function reviewCaptionsWithAutomaticRecovery(
     store: AssetStore;
     signal: AbortSignal;
     beforeInference?: () => Promise<void>;
+    segmented?: (
+      input: MeasuredCaptionInput,
+      alternate: { provider: CaptionProvider; modelSha256: string },
+    ) => Promise<
+      | {
+          input: MeasuredCaptionInput;
+          independent: MeasuredCaptionInput["record"];
+          speech: unknown;
+          provenance: unknown;
+          commit: () => Promise<void>;
+        }
+      | undefined
+    >;
     regenerate?: (
       input: MeasuredCaptionInput,
       alternate: CaptionProvider,
@@ -129,6 +142,58 @@ export async function reviewCaptionsWithAutomaticRecovery(
       );
       if (recovered) {
         entry.result = recovered;
+      } else if (options.segmented && !regenerated) {
+        regenerated = true;
+        const segmented = await options.segmented(input, alternate);
+        if (!segmented) {
+          console.log(
+            JSON.stringify({
+              event: "media.caption.segmented-recovery-held",
+              revisionId: options.revisionId,
+              sceneId: input.scene.id,
+            }),
+          );
+          continue;
+        }
+        const accepted = reviewFreshCaptionRecovery(
+          input,
+          segmented.input,
+          segmented.independent,
+          authoredReview,
+        );
+        const evidenceSha256 = await saveEvidence(
+          options.dataDir,
+          options.revisionId,
+          {
+            schemaVersion: 1,
+            method: "segmented-speech-dual-exact-script-v1",
+            revisionId: options.revisionId,
+            sceneId: input.scene.id,
+            originalAudio: input.source.asset,
+            originalPrimary: input.record,
+            originalIndependent: candidate,
+            freshSpeech: segmented.speech,
+            freshPrimary: segmented.input.record,
+            freshIndependent: segmented.independent,
+            segmentProvenance: segmented.provenance,
+            accepted: !!accepted,
+          },
+        );
+        options.signal.throwIfAborted();
+        if (accepted) {
+          await segmented.commit();
+          entry.input = segmented.input;
+          entry.result = accepted;
+        }
+        console.log(
+          JSON.stringify({
+            event: "media.caption.segmented-recovery",
+            revisionId: options.revisionId,
+            sceneId: input.scene.id,
+            evidenceSha256,
+            accepted: !!accepted,
+          }),
+        );
       } else if (options.regenerate && !regenerated) {
         // Reserve once for this revision and original audio, even across
         // process restarts or manual retries. A crash leaves a review hold.

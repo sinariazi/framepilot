@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { CreateNativeVideoRequestSchema } from "../packages/schemas/src/creator-native-theme.ts";
 
+import { speechAuthoringAdvisories } from "../packages/media/src/speech-segment-plan.ts";
+
 const files = [
   "animation-direction.json", "artwork-selection.json", "authoring-receipt.json",
   "narration.md", "research.md", "scene-direction.json", "storyboard.json",
@@ -53,12 +55,14 @@ const narration = read("narration.md").toString("utf8");
 let position = 0;
 let totalWords = 0;
 let longestGapWords = 0;
+const speechAdvisories = [];
 for (const scene of scenes) {
   const prefix = `${scene.id}: `;
   const start = narration.indexOf(scene.narration, position);
   assert(start >= position, prefix + "Narration missing or out of order");
   position = start + scene.narration.length;
   const spoken = words(scene.narration);
+  for (const advisory of speechAuthoringAdvisories(scene.narration)) speechAdvisories.push({ sceneId: scene.id, advisory });
   totalWords += spoken.length;
   const dir = directions.get(scene.id);
   const art = artworks.get(scene.id);
@@ -90,4 +94,4 @@ for (const scene of scenes) {
   longestGapWords = Math.max(longestGapWords, spoken.length - previousStart);
 }
 assert.equal(totalWords, receipt.checks.canonicalSpokenWordCount, "Receipt word count mismatch");
-console.log(JSON.stringify({ status: "PASS", scenes: scenes.length, totalWords, longestPlannedAnchorGapWords: longestGapWords, note: "Source-only gate; gap is a review advisory, not measured seconds or editorial approval." }, null, 2));
+console.log(JSON.stringify({ status: "PASS", scenes: scenes.length, totalWords, longestPlannedAnchorGapWords: longestGapWords, speechAdvisories, note: "Source-only gate; gap is a review advisory, not measured seconds or editorial approval." }, null, 2));

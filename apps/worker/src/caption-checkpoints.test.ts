@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, readdir, readFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  rm,
+  readdir,
+  readFile,
+  mkdir,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -614,6 +621,78 @@ it.each([true, false])(
           )
         ).filter((p) => p.endsWith(".attempt")),
       ).toHaveLength(1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+it.each([true, false])(
+  "segmented recovery follows a previous failed whole-scene reservation and commits only verified audio (%s)",
+  async (accept) => {
+    const dir = await mkdtemp(join(tmpdir(), "fp-segment-review-"));
+    try {
+      const f = await fixture(QWEN_ID, dir, []);
+      const record = f.records[1]!;
+      record.cues[1]!.text = "Generate the importance phrase.";
+      const source = f.sources[1]!;
+      const original = {
+        scene: board.scenes[1]!,
+        sceneIndex: 2,
+        source,
+        record,
+      };
+      const evidence = join(dir, "caption-automatic-recovery", sha("revision"));
+      await mkdir(evidence, { recursive: true });
+      const old = join(
+        evidence,
+        sha("fresh-v1:" + original.scene.id + ":" + source.asset.sha256) +
+          ".attempt",
+      );
+      await writeFile(old, "reserved\n");
+      const freshSource = { ...source, asset: f.sources[0]!.asset };
+      const exact = {
+        ...record,
+        audioAssetId: freshSource.asset.id,
+        audioSha256: freshSource.asset.sha256,
+        cues: record.cues.map((cue, i) => ({
+          ...cue,
+          text: f.approvedTexts[1]![i]!,
+        })),
+      };
+      const commit = vi.fn(async () => {});
+      const segmented = vi.fn(async () => ({
+        input: { ...original, source: freshSource, record: exact },
+        independent: {
+          ...exact,
+          provider: "whisper-cpp-small.en",
+          cues: accept ? exact.cues : record.cues,
+        },
+        speech: { asset: freshSource.asset },
+        provenance: { policy: "english-segments-v1" },
+        commit,
+      }));
+      const result = await reviewCaptionsWithAutomaticRecovery(
+        [original],
+        true,
+        {
+          ...f.options,
+          store: f.store,
+          revisionId: "revision",
+          segmented,
+          alternate: async () => ({
+            provider: {
+              id: "whisper-cpp-small.en",
+              align: async () => record.cues,
+            },
+            modelSha256: "c".repeat(64),
+          }),
+        },
+      );
+      expect(segmented).toHaveBeenCalledTimes(1);
+      expect(commit).toHaveBeenCalledTimes(accept ? 1 : 0);
+      expect(result[0]!.result.status).toBe(accept ? "ready" : "held");
+      expect(await readFile(old, "utf8")).toBe("reserved\n");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
