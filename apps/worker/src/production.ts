@@ -19,6 +19,11 @@ import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { narrationProvider } from "./narration-provider.ts";
 import { prepareQwenSpeech } from "./qwen-batch.ts";
+import {
+  CaptionCheckpointError,
+  restoreCaptionCheckpoints,
+} from "./caption-checkpoints.ts";
+import { reviewCaptionsWithAutomaticRecovery } from "./automatic-caption-recovery.ts";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
 import {
   planMeasuredChoreography,
@@ -53,8 +58,6 @@ import {
   synthesizeScene,
   generateCaptionRecord,
   validateCaptionRecord,
-  reviewMeasuredCaptionBatch,
-  readCaptionRecovery,
   hasCaptionRecovery,
   type MeasuredCaptionInput,
   SpeechError,
@@ -99,6 +102,7 @@ import {
 } from "./documentary-pacing.ts";
 import {
   providerFingerprints,
+  fileDigest,
   speechFingerprint,
   voicePreviewCacheKey,
   checkedVoicePreview,
@@ -987,8 +991,41 @@ export function productionHandlers(service: WorkflowService): Handlers {
             progress,
           );
         }
-        const inputs: MeasuredCaptionInput[] = [];
-        for (const [i, scene] of board.scenes.entries()) {
+        let inputs: MeasuredCaptionInput[] = [];
+        if (recoveringCaptions) {
+          phase = "caption-recovery-checkpoints";
+          inputs = await restoreCaptionCheckpoints(
+            service,
+            job,
+            board.scenes,
+            store,
+            {
+              dataDir: config.dataDir,
+              language: brief.language,
+              voiceId: settings.voiceId,
+              speed: settings.speed,
+              speechProvider: speechProvider.id,
+              captionProvider: captionProvider.id,
+              fingerprints,
+              signal,
+            },
+          );
+          for (const input of inputs)
+            console.log(
+              JSON.stringify({
+                event: "media.caption.checkpoint-restored",
+                revisionId: job.input.revisionId,
+                sceneId: input.scene.id,
+                audioAssetId: input.source.asset.id,
+                audioSha256: input.source.asset.sha256,
+              }),
+            );
+          await progress(90);
+        }
+        for (const [i, scene] of (recoveringCaptions
+          ? []
+          : board.scenes
+        ).entries()) {
           sceneIndex = i + 1;
           phase = "speech-cache";
           signal.throwIfAborted();
@@ -1020,77 +1057,6 @@ export function productionHandlers(service: WorkflowService): Handlers {
           );
           const speechHit =
             !!source && (await service.matchesRegisteredAsset(source.asset));
-          if (recoveringCaptions) {
-            phase = "caption-recovery-checkpoints";
-            const retained = await service.mediaRecord(
-              job.input.revisionId,
-              scene.id,
-            );
-            if (
-              !source ||
-              !speechHit ||
-              !retained ||
-              !isDeepStrictEqual(retained.speech, speech)
-            )
-              throw new PermanentJobError(
-                "Caption recovery requires the exact retained speech and unchanged runtime.",
-              );
-            const captionKey = captionCacheKey({
-              sceneId: scene.id,
-              narration: scene.narration,
-              language,
-              audioId: source.asset.id,
-              audioSha256: source.asset.sha256,
-              durationMs: source.asset.durationMs,
-              provider: captionProvider.id,
-              fingerprint: fingerprints.caption,
-            });
-            const caption = checkedCaption(
-              await service.cached(job.input.projectId, "caption", captionKey),
-              source,
-              captionProvider.id,
-            );
-            const retainedCaption = checkedCaption(
-              retained.captions,
-              source,
-              captionProvider.id,
-            );
-            if (
-              !caption ||
-              !retainedCaption ||
-              !isDeepStrictEqual(caption, retainedCaption)
-            )
-              throw new PermanentJobError(
-                "Caption recovery requires the exact retained raw caption checkpoint.",
-              );
-            const receipt = await readCaptionRecovery(
-              config.dataDir,
-              job.input.revisionId,
-              retainedCaption,
-              source,
-            );
-            inputs.push({
-              scene,
-              sceneIndex: i + 1,
-              source,
-              record: retainedCaption,
-              ...(receipt
-                ? { recovery: { revisionId: job.input.revisionId, receipt } }
-                : {}),
-            });
-            console.log(
-              JSON.stringify({
-                event: "media.cache",
-                revisionId: job.input.revisionId,
-                sceneId: scene.id,
-                speech: "hit",
-                caption: "hit",
-                audioAssetId: source.asset.id,
-              }),
-            );
-            await progress(Math.floor(((i + 1) * 90) / board.scenes.length));
-            continue;
-          }
           if (!speechHit) {
             if (speechProvider instanceof QwenSpeechProvider)
               throw new WorkflowError(
@@ -1181,13 +1147,60 @@ export function productionHandlers(service: WorkflowService): Handlers {
         sceneIndex = undefined;
         phase = "caption-review";
         signal.throwIfAborted();
-        if (recoveringCaptions && !inputs.some((input) => input.recovery))
-          throw new PermanentJobError(
-            "Caption recovery receipts no longer match the retained checkpoints.",
-          );
-        const reviewed = reviewMeasuredCaptionBatch(
+        const alternateModels = new Map<
+          string,
+          { provider: WhisperCaptionProvider; modelSha256: string } | undefined
+        >();
+        const reviewed = await reviewCaptionsWithAutomaticRecovery(
           inputs,
           authoredReview || mixedAuthored,
+          {
+            dataDir: config.dataDir,
+            revisionId: job.input.revisionId,
+            store,
+            signal,
+            alternate: async (primary) => {
+              if (alternateModels.has(primary))
+                return alternateModels.get(primary);
+              const modelVariant =
+                primary === "whisper-cpp-base.en" ? "small.en" : "base.en";
+              const modelPath = resolve(
+                root,
+                "models",
+                "whisper",
+                "ggml-" + modelVariant + ".bin",
+              );
+              const expected =
+                modelVariant === "small.en"
+                  ? "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d"
+                  : "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002";
+              const digest = await fileDigest(modelPath, signal).catch(
+                () => undefined,
+              );
+              signal.throwIfAborted();
+              if (digest !== expected) {
+                alternateModels.set(primary, undefined);
+                console.log(
+                  JSON.stringify({
+                    event: "media.caption.alternate-unavailable",
+                    modelVariant,
+                  }),
+                );
+                return undefined;
+              }
+              const alternate = {
+                provider: new WhisperCaptionProvider({
+                  whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
+                  ffmpegPath: config.ffmpegPath,
+                  modelPath,
+                  modelVariant,
+                }),
+                modelSha256: digest,
+              };
+              alternateModels.set(primary, alternate);
+              return alternate;
+            },
+          },
         );
         const issues = reviewed.flatMap(({ result }) =>
           result.status === "held" ? [result.issue] : [],
@@ -1411,26 +1424,34 @@ export function productionHandlers(service: WorkflowService): Handlers {
             sceneIndex,
             phase,
             category:
-              error instanceof SpeechError
-                ? "speech"
-                : error instanceof CaptionError
-                  ? "caption"
-                  : error instanceof TimelineError
-                    ? "timeline"
-                    : error instanceof WorkflowError
-                      ? "workflow"
-                      : error instanceof UnsupportedArchitectureArtworkError
-                        ? "artwork"
-                        : error instanceof AiError
-                          ? "ai"
-                          : "unexpected",
+              error instanceof CaptionCheckpointError
+                ? "caption-checkpoint"
+                : error instanceof PermanentJobError
+                  ? "permanent"
+                  : error instanceof SpeechError
+                    ? "speech"
+                    : error instanceof CaptionError
+                      ? "caption"
+                      : error instanceof TimelineError
+                        ? "timeline"
+                        : error instanceof WorkflowError
+                          ? "workflow"
+                          : error instanceof UnsupportedArchitectureArtworkError
+                            ? "artwork"
+                            : error instanceof AiError
+                              ? "ai"
+                              : "unexpected",
             code:
+              error instanceof CaptionCheckpointError ||
               error instanceof SpeechError ||
               error instanceof CaptionError ||
               error instanceof AiError ||
               error instanceof UnsupportedArchitectureArtworkError
                 ? error.code
                 : undefined,
+            ...(error instanceof CaptionCheckpointError
+              ? { sceneId: error.sceneId }
+              : {}),
             ...(error instanceof UnsupportedArchitectureArtworkError ||
             error instanceof AutomaticChoreographyError
               ? { sceneId: error.sceneId }

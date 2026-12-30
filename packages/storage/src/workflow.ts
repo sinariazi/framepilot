@@ -444,6 +444,14 @@ const columns = {
   "prepare-brand-media": "media_job_id",
   render: "render_job_id",
 } as const;
+export function preserveMediaRetryCheckpoints(
+  saved: NarrationSettings | undefined,
+  narration: NarrationSettings,
+  frozen: boolean,
+) {
+  return !frozen && saved !== undefined && isDeepStrictEqual(saved, narration);
+}
+
 export function canRetry(status: string | null) {
   return status === null || status === "failed" || status === "cancelled";
 }
@@ -1369,7 +1377,11 @@ export class WorkflowService {
                     ? { automaticPrivateExport: true as const }
                     : {}),
                 };
-          if (!resumeAutomatic)
+          // Same-settings retries preserve exact revision checkpoints.
+          if (
+            !resumeAutomatic &&
+            !preserveMediaRetryCheckpoints(saved, narration, !!run.manifest_id)
+          )
             await client.query(
               "DELETE FROM workflow_scene_media WHERE revision_id=$1",
               [revisionId],

@@ -20,3 +20,5 @@ export * from "./caption-review.ts";
 export * from "./qwen.ts";
 
 export * from "./caption-recovery.ts";
+
+export * from "./automatic-caption-recovery.ts";

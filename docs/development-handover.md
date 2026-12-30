@@ -1,5 +1,11 @@
 # FramePilot development handover
 
+## 2026-12-30 — Correct checkpoint restoration and bounded automatic review
+
+Parent `a0a3a53a`. Native owner reported 161 focused tests, whole-workspace typecheck/lint, and saved receipts for charge-02 and charge-06. Subsequent ordinary media retries failed at scene 1, phase caption-recovery-checkpoints. Root cause: WorkflowService.submit deleted revision media rows before the recovery branch required them. Same-settings unfrozen retry now retains rows; absent rows restore only from verified current cache after all six sources and all receipts validate. Existing owner receipts authorize the two exact held scenes. The separate automatic fallback requires independently recognized exact script on another checksum-verified installed Whisper model and preserves numeric/negation safeguards and original evidence. See [caption alignment](caption-alignment.md#bounded-automatic-caption-recovery-independent-whisper-exact-script-v1).
+
+Reconstructed exact remote source and ran 213/213 focused tests in eight suites, scoped production/CLI/integration/API TypeScript, and focused ESLint/format checks. Synthetic PCM/mock storage integration exercises both narration providers; native live PostgreSQL, actual saved WAVs and export were not accessed. No new synthesis or paid inference, no migration, no historical modification. Next: stop idle native apps (database remains running), pull main, source ~/.framepilot-runtime, invoke the scoped recovery CLI for project 6e4d1e21-95d8-4a4b-8a52-2114ba01d4f0 / revision a9b46828-148f-45ac-af81-53323cb94088. Check all six checkpoint log asset IDs against previous evidence; require completed media and frozen manifest before preview/export and independent editorial review.
+
 ## 2026-12-29 — Owner-verified caption recovery candidate
 
 Main parent `d8a650e3b70b236c43b32918cf0efc9e1eb5b30d`. API retry Short project `6e4d1e21-95d8-4a4b-8a52-2114ba01d4f0`, revision `a9b46828-148f-45ac-af81-53323cb94088`, 6/6 checkpoints, held charge-02 and charge-06. Owner listened to both retained WAVs and confirmed correct pronunciation; Small English also misrecognized the phrases. Added shared explicit cue review, immutable revision/audio/raw-bound local receipts and cache-only worker recovery with existing measured anchor/timeline checks. Source: 204 focused Vitest tests and scoped schema/media/API/client TypeScript and recommended lint checks pass. No production change, new synthesis, paid inference, database migration, or historical export mutation. Next: native typecheck/lint/tests and isolated API/browser qualification, save both timed-cue reviews in Studio, retry same revision, inspect actual frozen manifest/preview/export. See [caption alignment](caption-alignment.md#explicit-owner-verified-caption-recovery-v1).
@@ -22,7 +28,6 @@ Owner approved listening to the 687-word native benchmark and authorized a dedic
 - Later local file cleanup removed 50 CLI/temp MP4s (187.29 MiB logical size), **including nine historical Systems of Tomorrow queue reference renders** under `data/cli/sot-queues-reference-20261213-191430/narrated-exports/`. Those exact removed paths cannot be relied on for playback or historical AV equivalence. Some remaining standalone CLI manifests may refer to them; references outside the database were not fully audited. No full post-cleanup playback/restore audit was performed. Do not claim all historical video evidence remains available; locate verified retained originals or ask the owner before any recovery. No further deletion planned.
 - Final owner terminal report: free space 57 GiB; `data/cli` 46 MiB, `tmp` 455 MiB, `data/exports` 330 MiB (rounded reported sizes, not a current audit). No new production or publication authorized by cleanup.
 - Next: use [the active queue](../todo.md#active-queue) and [production handoff](production-handoff.md) to create the next owner-requested Systems of Tomorrow video or resume an actual existing project. Do not restart Human Paradox, repeat fixture qualification, change technical source/style, or run new paid inference. Verify existing live state before any import. Skills and documentation changes require no app restart.
-
 
 ## 2026-12-27 · Actual Human Paradox writer Short review — HOLD
 
@@ -240,6 +245,7 @@ duplicate existing implementations. Preserve historical contracts
 and protected technical production behavior.
 
 ### Authored narrative direction v1
+
 Optional storybook direction adds title suppression, bounded actor framing,
 and solo-scene phone/notebook/clock props revealed at an existing measured
 character-action boundary. Legacy defaults and automatic provider schema are
@@ -260,6 +266,7 @@ Technical regression gate: PASS (typecheck, lint, Vitest and Python tests). Stat
 Owner superseded the previous text-only publishing policy. All four repository skills, AGENTS.md, README.md and production-handoff.md now require rendered owner-photo thumbnails for every requested new video, landscape and portrait. Canonical details: framepilot-youtube-publishing/SKILL.md. Keep photos and covers outside Git and the seven-file production package. No application changes, paid services or publication. Repository documentation updates only; global Mac links require pulling and checking the installer. No actual thumbnail or runtime test performed in this update.
 
 ## Session continuity supplement — 2026-12-29
+
 See [session continuity](session-continuity.md) for the consolidated owner production and publishing decisions. Kafka source-qualified recovery remains distinct from native measured export and publication; the owner has requested publishing metadata, chapters and cards, but exact final export identity and publication status must be recovered from actual evidence. Do not infer completion from chat packaging.
 
 ## Qwen channel preference — 2026-12-29

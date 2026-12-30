@@ -249,16 +249,62 @@ rewrite is needed. A different review of an already accepted exact checkpoint
 requires a new revision or the ordinary immutable post-prepare caption
 editor; do not edit the receipt manually.
 
-On Retry media preparation the worker detects the receipt directory and
-requires every retained speech and raw caption record to match the verified
-current-runtime cache and registered WAV. It skips Qwen batches, Kokoro
-synthesis, Whisper alignment and checkpoint writes entirely in this mode.
-Missing/stale cache, changed runtime/settings, or stale receipt holds rather
-than regenerates. Corrected cues retain original measured windows; the
-existing anchor review, timeline and choreography compilation and manifest
-validation still run. The ordinary immutable manifest and later export
-remain separate from the owner verification. Historical revisions, voice
-settings, channel style, renderer and previous exports are not modified.
+On Retry media preparation the worker detects the receipt directory.
+Same-settings retries of an unfrozen revision retain its scene checkpoints.
+An earlier retry bug deleted those rows before the recovery worker could
+read them (observed scene 1 failure). Recovery now prefers authoritative
+revision rows and restores missing rows from the exact fingerprinted
+project cache. Before any restoration, **all** scenes must validate against
+the approved narration, settings, registered non-silent WAV bytes and
+raw caption binding; every stored owner receipt must match. Restoration
+uses the existing job lease and does not write new cache artifacts or
+regenerate narration. A missing, invalid or stale checkpoint fails closed
+with a scene ID and a specific reason code. All measured anchor, timeline,
+choreography and manifest checks still apply.
+
+## Bounded automatic caption recovery (independent-whisper-exact-script-v1)
+
+After ordinary caption review, the shared worker can run at most six
+secondary recognition attempts per media job, only for eligible English
+Qwen/Kokoro reconciliation HOLDs without an owner receipt. It selects the
+other locally installed, checksum-verified Whisper Base/Small English
+model. No download or paid inference; no script prompt that could bias the
+recognition. The original transcript must already agree on protected
+values, units and negations and be within a bounded token distance (20%,
+at most six edits). The candidate must independently recognize the entire
+approved script in canonical tokens and pass the existing measured
+caption and anchor checks. A numerical discrepancy, negation mismatch,
+unavailable alternate model or failed validation remains HOLD. Owner
+receipts take precedence; no secondary recognition is necessary for the
+two already-approved scenes of the current Short.
+
+Every valid secondary result is recorded independently in
+`<dataDir>/caption-automatic-recovery/<hashed-revision>/<evidence-hash>.json`
+with primary and candidate records, exact audio/narration binding, model
+digest, decision and accepted cue timing. Raw checkpoints are never
+replaced by the secondary record. Accepted candidates use their own
+measured cues and the ordinary timeline/choreography compiler. Repeated
+jobs may repeat the bounded secondary pass; this is not guaranteed
+word-perfect recognition or automatic editorial approval.
+
+The optional scoped engineering command
+`pnpm --filter @framepilot/worker exec tsx src/recover-caption-media.ts <project-id> <revision-id>`
+runs the existing canonical prepare-media job once. Stop the idle native
+Studio and Worker first, keep PostgreSQL running, load the qualified
+private environment, and disable hosted generation/recovery. The command
+requires a failed approved unfrozen revision, receipts, and no active jobs;
+it does not import, regenerate speech, render, or publish. Restart the
+ordinary applications after recovery to inspect the manifest and preview.
+
+Source verification on reconstructed remote parent `a0a3a53a`: 213
+tests in eight focused suites passed, including six-scene mocked-storage
+integration with real synthetic PCM bytes, the actual authored scene
+contracts, Qwen and Kokoro provenance, raw evidence, missing/stale records,
+numeric and negation rejection and recomputed measured anchors/timeline.
+Scoped TypeScript (production worker and transitive source, recovery CLI,
+integration and API tests) passed. This is not a native Mac live database,
+Whisper model, actual recorded WAV, render or editorial qualification.
+No live database or historical production changes and zero paid inference.
 
 Source qualification: 204 tests in seven suites (reconciliation, actual
 reported transcript fixtures with reconstructed cue boundaries, phrasing,

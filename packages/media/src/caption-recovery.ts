@@ -123,15 +123,22 @@ function receiptPath(
   const key = digest(JSON.stringify([IdSchema.parse(sceneId), rawSha256]));
   return join(receiptDirectory(dataDir, revisionId), key + ".json");
 }
-export async function hasCaptionRecovery(dataDir: string, revisionId: string) {
+export async function captionRecoveryCount(
+  dataDir: string,
+  revisionId: string,
+) {
   try {
-    return (await readdir(receiptDirectory(dataDir, revisionId))).some((name) =>
-      /^[a-f0-9]{64}\.json$/.test(name),
-    );
+    return (await readdir(receiptDirectory(dataDir, revisionId))).filter(
+      (name) => /^[a-f0-9]{64}\.json$/.test(name),
+    ).length;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
     throw error;
   }
+}
+
+export async function hasCaptionRecovery(dataDir: string, revisionId: string) {
+  return (await captionRecoveryCount(dataDir, revisionId)) > 0;
 }
 
 export async function readCaptionRecovery(
