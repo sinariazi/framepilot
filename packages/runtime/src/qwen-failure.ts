@@ -5,7 +5,7 @@ export const QWEN_FAILURES = {
   QWEN_DISK: "Qwen scratch filesystem has less than 25 GiB free.",
   QWEN_BUSY: "Ollama or another Qwen synthesis process is active.",
   QWEN_DIAGNOSTICS: "Qwen could not verify host resource diagnostics.",
-  QWEN_SWAP_GROWTH: "Swap grew by more than 1024 MiB during synthesis.",
+  QWEN_SWAP_GROWTH: "Host swap exceeded the active synthesis resource budget.",
   QWEN_MEMORY_DURING: "Host memory pressure exceeded the synthesis budget.",
   QWEN_DISK_DURING: "Qwen scratch space fell below 25 GiB during synthesis.",
   QWEN_RUNTIME:

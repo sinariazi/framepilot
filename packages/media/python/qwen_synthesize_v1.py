@@ -23,6 +23,9 @@ REFERENCE_TEXT = (
 MAX_WORDS = 32
 CACHE_BYTES = 512 * 1024**2
 RATE = 24000
+# Preserve the previous maximum possible active swap (4096 + 1024 MiB).
+# Growth alone is not evidence of dangerous host memory pressure.
+MAX_ACTIVE_SWAP_MIB = 5120
 
 
 def segments(text):
@@ -85,10 +88,11 @@ def baseline_code(sample):
 
 
 def budget_code(sample, initial):
+    # The initial reading remains part of telemetry, not a relative kill limit.
     free, swap, disk = sample
     if free < 25:
         return 76
-    if swap - initial[1] > 1024:
+    if swap > MAX_ACTIVE_SWAP_MIB:
         return 75
     if disk < 25:
         return 77
@@ -99,12 +103,23 @@ def over_budget(sample, initial):
     return budget_code(sample, initial) is not None
 
 
-def guard(directory, initial, stop):
+def resource_report(initial, sample, peak):
+    # Fixed allowlisted numeric telemetry (no private paths or narration).
+    print(f"Qwen resources: baseline={initial[1]:.2f} swap={sample[1]:.2f} peak={peak:.2f} free={sample[0]} disk={sample[2]:.2f}", file=sys.stderr, flush=True)
+
+
+def guard(directory, initial, stop, peak):
     bad = 0
+    last_code = None
     while not stop.wait(2):
         try:
-            code = budget_code(measure(directory), initial)
-            bad = bad + 1 if code else 0
+            sample = measure(directory)
+            peak[0] = max(peak[0], sample[1])
+            code = budget_code(sample, initial)
+            bad = bad + 1 if code and code == last_code else int(code is not None)
+            last_code = code
+            if code:
+                resource_report(initial, sample, peak[0])
         except Exception:
             code, bad = 74, 2
         if bad >= 2:
@@ -228,12 +243,16 @@ def main():
             print("Qwen prerequisites and starting resource limits passed.")
             return
         stop = threading.Event()
-        monitor = threading.Thread(target=guard, args=(out, initial, stop), daemon=True)
+        peak = [initial[1]]
+        monitor = threading.Thread(target=guard, args=(out, initial, stop, peak), daemon=True)
         monitor.start()
         try:
             generate(model_path, reference, grouped, out)
             try:
-                code = budget_code(measure(out), initial)
+                sample = measure(out)
+                peak[0] = max(peak[0], sample[1])
+                resource_report(initial, sample, peak[0])
+                code = budget_code(sample, initial)
             except Exception as error:
                 raise QwenStop(74) from error
             if code:

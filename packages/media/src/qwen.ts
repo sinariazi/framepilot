@@ -53,6 +53,20 @@ export function validateQwenRequest(request: SpeechRequest) {
 
 const run = promisify(execFile);
 
+// Never forward arbitrary model stderr, including paths and narration.
+export function qwenResourceDiagnostic(stderr: unknown) {
+  return typeof stderr === "string"
+    ? stderr
+        .split("\n")
+        .filter((line) =>
+          /^Qwen resources: baseline=\d{1,8}\.\d{2} swap=\d{1,8}\.\d{2} peak=\d{1,8}\.\d{2} free=\d{1,3} disk=\d{1,8}\.\d{2}$/.test(
+            line,
+          ),
+        )
+        .at(-1)
+    : undefined;
+}
+
 export class QwenBatchFailure extends SpeechError {
   constructor(
     readonly reason: QwenFailureCode,
@@ -159,7 +173,7 @@ export class QwenSpeechProvider implements SpeechProvider {
       });
       let failure: QwenFailureCode | undefined;
       try {
-        await run(
+        const result = await run(
           this.options.pythonPath,
           [
             this.options.scriptPath,
@@ -181,6 +195,11 @@ export class QwenSpeechProvider implements SpeechProvider {
             },
           },
         );
+        const resources = qwenResourceDiagnostic(result.stderr);
+        if (resources)
+          console.log(
+            JSON.stringify({ event: "qwen.child.resources", resources }),
+          );
       } catch (error) {
         if (signal?.aborted)
           throw new SpeechError("ABORTED", "Qwen synthesis cancelled.");
@@ -203,6 +222,7 @@ export class QwenSpeechProvider implements SpeechProvider {
             event: "qwen.child.failed",
             reason: failure,
             diagnostic,
+            resources: qwenResourceDiagnostic(stderr),
           }),
         );
       }

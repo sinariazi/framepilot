@@ -8,7 +8,7 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 
 ## Start here
 
-Read [AGENTS.md](AGENTS.md), the [active queue](todo.md#active-queue), the [operating procedure](docs/production-handoff.md) and [latest engineering evidence](docs/development-handover.md) in the newest verified checkout. The Mac can be ahead of GitHub. Start with read-only checks. Never infer approval from a commit.
+Read [AGENTS.md](AGENTS.md), the [active queue](todo.md#active-queue), the [operating procedure](docs/production-handoff.md) and [latest engineering evidence](docs/development-handover.md) in the newest verified checkout. The Mac can be ahead of GitHub. Start with read-only checks. Never infer approval from a commit. See [production reliability](docs/production-reliability.md) for the shared authored media recovery contract and native acceptance gates.
 
 **Active priority: Systems of Tomorrow.** Reuse the existing technical production path; read [the channel-specific video package](content/systems-of-tomorrow/video-package.md), its visual standard and the live approved style before authoring. No new engineering cycle for supported videos.
 

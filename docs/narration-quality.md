@@ -310,3 +310,7 @@ Native rollout (after exact source review and local commit, no automatic push):
 
 Source-only tests do not establish native database migration, actual
 long-form synthesis, caption quality, renderer correctness or publication.
+
+### Successor resource policy
+
+The active relative swap growth rule above is historical. The successor preserves the 4,096 MiB starting limit, 25% pressure-free minimum, 25 GiB scratch floor and previous worst-case 5,120 MiB active absolute limit. It does not stop merely because macOS has swapped 1,024 MiB more than an initially low reading. See [production reliability](production-reliability.md) for telemetry, checkpoint preservation and rollout. Native qualification of the changed fingerprint is required.

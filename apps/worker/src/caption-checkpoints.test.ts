@@ -495,3 +495,127 @@ it("reports missing cache or corrupt retained records before restoring any rows"
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it("reuses complete registered revision rows without receipts or cache aliases after runtime change", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fp-caption-retained-"));
+  try {
+    const f = await fixture(QWEN_ID, dir, []);
+    // Populate the authoritative rows from the exact previous production cache.
+    for (const [i, scene] of board.scenes.entries()) {
+      const speech = f.cache.get(
+        speechCacheKey({
+          sceneId: scene.id,
+          narration: scene.narration,
+          language: f.options.language,
+          provider: QWEN_ID,
+          voiceId: QWEN_VOICE,
+          speed: 1,
+          fingerprint: f.options.fingerprints.speech,
+        }),
+      );
+      f.rows.set(scene.id, { speech, captions: f.records[i] });
+    }
+    f.cache.clear();
+    const options = {
+      ...f.options,
+      retainedOnly: true,
+      fingerprints: { speech: "c".repeat(64), caption: "d".repeat(64) },
+    };
+    const inputs = await restoreCaptionCheckpoints(
+      f.service,
+      job,
+      board.scenes,
+      f.store,
+      options,
+    );
+    expect(inputs.map((input) => input.source.asset.id)).toEqual(
+      f.sources.map((s) => s.asset.id),
+    );
+    expect(f.service.cached).not.toHaveBeenCalled();
+    expect(f.service.checkpoint).not.toHaveBeenCalled();
+    f.rows.delete(board.scenes[0]!.id);
+    await expect(
+      restoreCaptionCheckpoints(f.service, job, board.scenes, f.store, options),
+    ).rejects.toMatchObject({ code: "retained-checkpoint-missing" });
+    expect(f.service.checkpoint).not.toHaveBeenCalled();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it.each([true, false])(
+  "fresh speech recovery is lease-published only after dual recognition, and reserved once (%s)",
+  async (accept) => {
+    const dir = await mkdtemp(join(tmpdir(), "fp-fresh-caption-"));
+    try {
+      const f = await fixture(QWEN_ID, dir, []);
+      const record = f.records[1]!;
+      record.cues[1]!.text = "Generate the importance phrase.";
+      const source = f.sources[1]!;
+      const original = {
+        scene: board.scenes[1]!,
+        sceneIndex: 2,
+        source,
+        record,
+      };
+      // Two distinct stored fixture assets; synthetic recognition, no real TTS.
+      const freshSource = { ...source, asset: f.sources[0]!.asset };
+      const exact = {
+        ...record,
+        audioAssetId: freshSource.asset.id,
+        audioSha256: freshSource.asset.sha256,
+        cues: record.cues.map((cue, i) => ({
+          ...cue,
+          text: f.approvedTexts[1]![i]!,
+        })),
+      };
+      const commit = vi.fn(async () => {});
+      const regenerate = vi.fn(async () => ({
+        input: { ...original, source: freshSource, record: exact },
+        independent: {
+          ...exact,
+          provider: "whisper-cpp-small.en",
+          cues: accept ? exact.cues : record.cues,
+        },
+        speech: { asset: freshSource.asset },
+        commit,
+      }));
+      const options = {
+        ...f.options,
+        store: f.store,
+        revisionId: "revision",
+        regenerate,
+        alternate: async () => ({
+          provider: {
+            id: "whisper-cpp-small.en",
+            align: async () => record.cues,
+          },
+          modelSha256: "c".repeat(64),
+        }),
+      };
+      const first = await reviewCaptionsWithAutomaticRecovery(
+        [original],
+        true,
+        options,
+      );
+      expect(first[0]!.result.status).toBe(accept ? "ready" : "held");
+      expect(first[0]!.input.source.asset.id).toBe(
+        accept ? freshSource.asset.id : source.asset.id,
+      );
+      expect(commit).toHaveBeenCalledTimes(accept ? 1 : 0);
+      // Previous attempt is durable even if the caller retries with the old row.
+      await reviewCaptionsWithAutomaticRecovery([original], true, options);
+      expect(regenerate).toHaveBeenCalledTimes(1);
+      expect(commit).toHaveBeenCalledTimes(accept ? 1 : 0);
+      expect(
+        (
+          await readdir(
+            join(dir, "caption-automatic-recovery", sha("revision")),
+          )
+        ).filter((p) => p.endsWith(".attempt")),
+      ).toHaveLength(1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);

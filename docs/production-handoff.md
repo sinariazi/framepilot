@@ -203,3 +203,7 @@ Personalized thumbnails: follow the mandatory owner-photo thumbnail policy in `f
 
 ## Session-independent final handoff
 Use [session continuity](session-continuity.md) and the four current skills. Topic selection must consider actual channel inventory and performance when available. Deliver the seven-file authored package plus separate chat-only publishing materials, including three titles, detailed keyword-led description, measured chapters, tags, personalized thumbnail(s), relevant cards/end screen and optional quizzes. Keep private photos and publishing artifacts outside Git. Verify final export and approval independently; do not repeat already completed production or bypass protected history.
+
+## Authored media reliability
+
+For an existing approved revision with a media failure, follow [the shared recovery contract and native qualification steps](production-reliability.md). Do not reimport the sealed package, clear checkpoints, change voices, or start a second worker to repair one failed scene.

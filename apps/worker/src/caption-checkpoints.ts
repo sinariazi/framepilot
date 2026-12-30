@@ -46,6 +46,7 @@ export async function restoreCaptionCheckpoints(
     captionProvider: string;
     fingerprints: { speech: string; caption: string };
     signal: AbortSignal;
+    retainedOnly?: boolean;
   },
 ): Promise<MeasuredCaptionInput[]> {
   const { projectId, revisionId } = job.input;
@@ -57,6 +58,8 @@ export async function restoreCaptionCheckpoints(
       throw new CaptionCheckpointError(scene.id, code);
     };
     const retained = await service.mediaRecord(revisionId, scene.id);
+    if (options.retainedOnly && (!retained || !retained.captions))
+      fail("retained-checkpoint-missing");
     const speech = retained
       ? retained.speech
       : await service.cached(
@@ -134,7 +137,10 @@ export async function restoreCaptionCheckpoints(
     if (!retained) missing.push({ input, speech });
   }
   const expected = await captionRecoveryCount(options.dataDir, revisionId);
-  if (!expected || inputs.filter((input) => input.recovery).length !== expected)
+  if (
+    (!expected && !options.retainedOnly) ||
+    inputs.filter((input) => input.recovery).length !== expected
+  )
     throw new CaptionCheckpointError(
       "batch",
       "owner-receipt-coverage-mismatch",

@@ -48,6 +48,7 @@ export async function prepareQwenSpeech(
     voiceId: string;
     speed: number;
     signal: AbortSignal;
+    beforeInference?: () => Promise<void>;
   },
   fingerprint: string,
   progress: (value: number) => Promise<void>,
@@ -80,6 +81,8 @@ export async function prepareQwenSpeech(
   let complete = scenes.length - missing.length;
   await progress(Math.floor((complete * 40) / scenes.length));
   for (const batch of qwenSceneBatches(missing)) {
+    signal.throwIfAborted();
+    await settings.beforeInference?.();
     signal.throwIfAborted();
     const started = performance.now();
     let produced: readonly ProducedMedia<AudioDescription>[];

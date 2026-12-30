@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   eligibleAutomaticCaptionRecovery,
   reviewAutomaticCaptionRecovery,
+  reviewFreshCaptionRecovery,
   reviewMeasuredCaptionBatch,
   generateCaptionRecord,
   captionRecoveryEvidence,
@@ -48,6 +49,16 @@ export async function reviewCaptionsWithAutomaticRecovery(
     revisionId: string;
     store: AssetStore;
     signal: AbortSignal;
+    beforeInference?: () => Promise<void>;
+    regenerate?: (
+      input: MeasuredCaptionInput,
+      alternate: CaptionProvider,
+    ) => Promise<{
+      input: MeasuredCaptionInput;
+      independent: MeasuredCaptionInput["record"];
+      speech: unknown;
+      commit: () => Promise<void>;
+    }>;
     alternate: (
       primary: string,
     ) => Promise<
@@ -57,6 +68,7 @@ export async function reviewCaptionsWithAutomaticRecovery(
 ) {
   const reviewed = reviewMeasuredCaptionBatch(inputs, authoredReview);
   let attempts = 0;
+  let regenerated = false;
   for (const entry of reviewed) {
     options.signal.throwIfAborted();
     const { input, result } = entry;
@@ -74,6 +86,8 @@ export async function reviewCaptionsWithAutomaticRecovery(
       const alternate = await options.alternate(input.record.provider);
       if (!alternate || alternate.provider.id === input.record.provider)
         continue;
+      await options.beforeInference?.();
+      options.signal.throwIfAborted();
       const candidate = await generateCaptionRecord(
         alternate.provider,
         options.store,
@@ -92,7 +106,7 @@ export async function reviewCaptionsWithAutomaticRecovery(
           schemaVersion: 1,
           revisionId: options.revisionId,
           sceneId: input.scene.id,
-          method: "independent-whisper-exact-script-v1",
+          method: "independent-whisper-exact-script-v2",
           modelSha256: alternate.modelSha256,
           primary: input.record,
           primarySha256: captionRecoveryEvidence(input.record, input.source)
@@ -113,7 +127,71 @@ export async function reviewCaptionsWithAutomaticRecovery(
           accepted: !!recovered,
         }),
       );
-      if (recovered) entry.result = recovered;
+      if (recovered) {
+        entry.result = recovered;
+      } else if (options.regenerate && !regenerated) {
+        // Reserve once for this revision and original audio, even across
+        // process restarts or manual retries. A crash leaves a review hold.
+        const dir = join(
+          options.dataDir,
+          "caption-automatic-recovery",
+          hash(options.revisionId),
+        );
+        const marker = join(
+          dir,
+          hash("fresh-v1:" + input.scene.id + ":" + input.source.asset.sha256) +
+            ".attempt",
+        );
+        await options.beforeInference?.();
+        options.signal.throwIfAborted();
+        try {
+          await writeFile(marker, "reserved\n", { flag: "wx", mode: 0o600 });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "EEXIST") continue;
+          throw error;
+        }
+        regenerated = true;
+        const fresh = await options.regenerate(input, alternate.provider);
+        const accepted = reviewFreshCaptionRecovery(
+          input,
+          fresh.input,
+          fresh.independent,
+          authoredReview,
+        );
+        const evidenceSha256 = await saveEvidence(
+          options.dataDir,
+          options.revisionId,
+          {
+            schemaVersion: 1,
+            method: "fresh-speech-dual-exact-script-v1",
+            revisionId: options.revisionId,
+            sceneId: input.scene.id,
+            originalAudio: input.source.asset,
+            originalPrimary: input.record,
+            originalIndependent: candidate,
+            freshSpeech: fresh.speech,
+            freshPrimary: fresh.input.record,
+            freshIndependent: fresh.independent,
+            alternateModelSha256: alternate.modelSha256,
+            accepted: !!accepted,
+          },
+        );
+        options.signal.throwIfAborted();
+        if (accepted) {
+          await fresh.commit();
+          entry.input = fresh.input;
+          entry.result = accepted;
+        }
+        console.log(
+          JSON.stringify({
+            event: "media.caption.fresh-speech-recovery",
+            revisionId: options.revisionId,
+            sceneId: input.scene.id,
+            evidenceSha256,
+            accepted: !!accepted,
+          }),
+        );
+      }
     } catch (error) {
       options.signal.throwIfAborted();
       if (!(error instanceof CaptionError)) throw error;

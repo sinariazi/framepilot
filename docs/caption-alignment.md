@@ -315,3 +315,7 @@ whole-workspace checks, live isolated DB/browser interactions, exact
 checkpoint receipt binding and actual rendered output are pending. The
 owner must verify timed captions in Studio rather than relying on the
 synthetic cue timestamps in tests. No paid inference or live data mutation.
+
+### Successor automatic recovery
+
+For the ordinary authored path, complete retained same-settings rows are strictly verified before inference. Independent recognition admission allows at most 24 token edits and 20% of the approved tokens (protected values and negation unchanged); acceptance still requires full canonical token agreement and measured anchors. On unsuccessful independent recognition, an eligible authored scene may receive one fresh same-script candidate per job, with a durable reservation per original recording and independent exact recognition by both existing local Whisper models. The lease-fenced replacement changes only that scene; old raw evidence and audio identity remain traceable. See [production reliability](production-reliability.md). This is not permission to fabricate captions or ignore a genuine speech defect.

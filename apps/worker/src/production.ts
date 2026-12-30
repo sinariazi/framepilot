@@ -978,10 +978,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           config.dataDir,
           job.input.revisionId,
         );
-        if (
-          !recoveringCaptions &&
-          speechProvider instanceof QwenSpeechProvider
-        ) {
+        // Same-settings retries retain authoritative revision rows. Complete
+        // candidates remain usable after a resource-policy fingerprint change.
+        // Never relabel them with the current runtime cache key.
+        const retainedComplete =
+          job.input.kind === "prepare-media" &&
+          !job.input.automaticPrivateExport &&
+          (await service.get(job.input.revisionId)).preparedScenes ===
+            board.scenes.length;
+        const restoreRetained = recoveringCaptions || retainedComplete;
+        if (!restoreRetained && speechProvider instanceof QwenSpeechProvider) {
           phase = "qwen-speech-batches";
           await prepareQwenSpeech(
             speechProvider,
@@ -993,13 +999,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
               ...settings,
               language: brief.language,
               signal,
+              beforeInference,
             },
             fingerprints.speech,
             progress,
           );
         }
         let inputs: MeasuredCaptionInput[] = [];
-        if (recoveringCaptions) {
+        if (restoreRetained) {
           phase = "caption-recovery-checkpoints";
           inputs = await restoreCaptionCheckpoints(
             service,
@@ -1015,6 +1022,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
               captionProvider: captionProvider.id,
               fingerprints,
               signal,
+              retainedOnly: !recoveringCaptions,
             },
           );
           for (const input of inputs)
@@ -1029,7 +1037,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             );
           await progress(90);
         }
-        for (const [i, scene] of (recoveringCaptions
+        for (const [i, scene] of (restoreRetained
           ? []
           : board.scenes
         ).entries()) {
@@ -1070,6 +1078,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
                 "Qwen speech checkpoint is missing or changed.",
               );
             phase = "speech-synthesis";
+            await beforeInference?.();
             speech = await synthesizeScene(speechProvider, store, scene, {
               language,
               voiceId,
@@ -1112,6 +1121,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           const captionHit = !!caption;
           if (!caption) {
             phase = "caption-alignment";
+            await beforeInference?.();
             caption = await generateCaptionRecord(
               captionProvider,
               store,
@@ -1166,6 +1176,73 @@ export function productionHandlers(service: WorkflowService): Handlers {
             revisionId: job.input.revisionId,
             store,
             signal,
+            beforeInference,
+            ...(job.input.kind === "prepare-media" &&
+            !job.input.automaticPrivateExport &&
+            !recoveringCaptions &&
+            authoredProfile
+              ? {
+                  regenerate: async (input, alternate) => {
+                    // Same exact approved text, voice, provider and pace.
+                    // No rewriting, billing, or changes to other scenes.
+                    const speech = await synthesizeScene(
+                      speechProvider,
+                      store,
+                      input.scene,
+                      {
+                        ...settings,
+                        language: brief.language,
+                        signal,
+                      },
+                    );
+                    const source = await checkedSpeech(
+                      speech,
+                      input.scene,
+                      brief.language,
+                      speechProvider.id,
+                      settings.voiceId,
+                      settings.speed,
+                      store,
+                    );
+                    if (!source)
+                      throw new WorkflowError(
+                        "Fresh narration failed validation.",
+                      );
+                    await beforeInference?.();
+                    const record = await generateCaptionRecord(
+                      captionProvider,
+                      store,
+                      source,
+                      signal,
+                    );
+                    await beforeInference?.();
+                    const independent = await generateCaptionRecord(
+                      alternate,
+                      store,
+                      source,
+                      signal,
+                    );
+                    return {
+                      input: { ...input, source, record },
+                      independent,
+                      speech: {
+                        record: speech,
+                        runtimeSha256: fingerprints.speech,
+                        captionFingerprint: fingerprints.caption,
+                      },
+                      commit: async () => {
+                        await service.checkpoint(
+                          job,
+                          input.scene.id,
+                          speech,
+                          record,
+                          source.asset,
+                        );
+                      },
+                    };
+                  },
+                }
+              : {}),
             alternate: async (primary) => {
               if (alternateModels.has(primary))
                 return alternateModels.get(primary);

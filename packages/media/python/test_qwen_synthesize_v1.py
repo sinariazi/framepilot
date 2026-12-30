@@ -26,7 +26,9 @@ class QwenAdapterTest(unittest.TestCase):
         initial = (69, 0, 53)
         self.assertFalse(over_budget((25, 1024, 25), initial))
         self.assertTrue(over_budget((24, 0, 53), initial))
-        self.assertTrue(over_budget((69, 1025, 53), initial))
+        self.assertFalse(over_budget((69, 1025, 53), initial))
+        self.assertFalse(over_budget((33, 2644.69, 48), (59, 776.75, 48)))
+        self.assertTrue(over_budget((69, 5121, 53), initial))
         self.assertTrue(over_budget((69, 0, 24), initial))
 
     def test_baseline_and_between_batches(self):
@@ -39,7 +41,7 @@ class QwenAdapterTest(unittest.TestCase):
         self.assertIsNone(baseline_code(first))
         self.assertIsNone(budget_code(last, first))
         self.assertEqual(baseline_code(last), 70)
-        self.assertEqual(budget_code((60, 5000, 48), first), 75)
+        self.assertEqual(budget_code((60, 5121, 48), first), 75)
         self.assertEqual(budget_code((24, 3877, 48), first), 76)
         self.assertEqual(budget_code((60, 3877, 24), first), 77)
 

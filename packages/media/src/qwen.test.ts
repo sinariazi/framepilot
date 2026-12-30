@@ -64,3 +64,13 @@ describe("Qwen candidate contract", () => {
     });
   });
 });
+
+it("accepts only numeric Qwen telemetry, not arbitrary stderr", async () => {
+  const { qwenResourceDiagnostic } = await import("./qwen.ts");
+  const sample =
+    "Qwen resources: baseline=776.75 swap=2644.69 peak=2644.69 free=33 disk=48.00";
+  expect(qwenResourceDiagnostic("private path\n" + sample + "\nignored")).toBe(
+    sample,
+  );
+  expect(qwenResourceDiagnostic(sample + " /private")).toBeUndefined();
+});
