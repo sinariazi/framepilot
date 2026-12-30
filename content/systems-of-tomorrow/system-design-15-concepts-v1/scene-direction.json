@@ -1,0 +1,1045 @@
+[
+  {
+    "sceneId": "sd15-01",
+    "selectedCandidate": "sd15-01-a",
+    "candidates": [
+      {
+        "id": "sd15-01-a",
+        "treatment": "state-sequence-v1",
+        "selection": "selected",
+        "rationale": "Large actors and explicit state changes foreground the unresolved checkout rather than duplicating the later payment records.",
+        "propsEvidence": "storyboard.json / sd15-01",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-01-b",
+        "treatment": "comparison-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A loading spinner alone cannot show the distinction between the timeout and business outcome."
+      }
+    ],
+    "focalSubject": "The order that went wrong",
+    "openingState": {
+      "firstStepCells": {
+        "customer": {
+          "text": "Buy",
+          "tone": "accent"
+        },
+        "app": {
+          "text": "Forwarded",
+          "tone": "accent"
+        },
+        "payment": {
+          "text": "Awaiting result",
+          "tone": "pending"
+        }
+      }
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "A customer presses buy",
+        "visibleChange": "Purchase submitted",
+        "explanatoryLimit": "An illustrative checkout, not a real incident."
+      },
+      {
+        "phrase": "the payment response never arrives",
+        "visibleChange": "Payment outcome unknown",
+        "explanatoryLimit": "The same order will return in the final chapter."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "lastStepCells": {
+        "customer": {
+          "text": "Waiting",
+          "tone": "pending"
+        },
+        "app": {
+          "text": "Outcome unknown",
+          "tone": "pending"
+        },
+        "payment": {
+          "text": "Outcome unknown",
+          "tone": "pending"
+        }
+      }
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-02",
+    "selectedCandidate": "sd15-02-a",
+    "candidates": [
+      {
+        "id": "sd15-02-a",
+        "treatment": "flow-v2",
+        "selection": "selected",
+        "rationale": "Follow one page request without depicting DNS as a proxy; explicit separate token routes.",
+        "propsEvidence": "storyboard.json / sd15-02",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-02-b",
+        "treatment": "comparison-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A full internet hierarchy diagram would distract from the order lifecycle."
+      }
+    ],
+    "focalSubject": "Find the store, send the request",
+    "openingState": {
+      "initialActorIds": [
+        "customer",
+        "dns",
+        "app",
+        "db"
+      ],
+      "visibleTokenIdsBeforeFirstPhase": []
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "The domain name system, or DNS, resolves the name",
+        "visibleChange": "DNS resolves the name",
+        "explanatoryLimit": "Resolution is separate from application traffic."
+      },
+      {
+        "phrase": "the browser sends a request to the application",
+        "visibleChange": "Client requests a resource",
+        "explanatoryLimit": "The request goes to the application, not through DNS."
+      },
+      {
+        "phrase": "The application queries the database",
+        "visibleChange": "Application reads stored data",
+        "explanatoryLimit": "The database is the durable authority."
+      },
+      {
+        "phrase": "The database returns the requested record",
+        "visibleChange": "Database returns result",
+        "explanatoryLimit": "The response contains application data."
+      },
+      {
+        "phrase": "The browser receives the response",
+        "visibleChange": "Response reaches the browser",
+        "explanatoryLimit": "The baseline path is complete."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "tokenLocations": {
+        "lookup": "dns",
+        "req": "app",
+        "query": "db",
+        "result": "app",
+        "page": "customer"
+      }
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-03",
+    "selectedCandidate": "sd15-03-a",
+    "candidates": [
+      {
+        "id": "sd15-03-a",
+        "treatment": "comparison-v2",
+        "selection": "selected",
+        "rationale": "Countable capacity units distinguish vertical and horizontal resource additions; gateway represents load-balancing boundary.",
+        "propsEvidence": "storyboard.json / sd15-03",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-03-b",
+        "treatment": "flow-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A network-only picture obscures the difference between resource capacity and distributed work."
+      }
+    ],
+    "focalSubject": "Scale the work, not the problem",
+    "openingState": {
+      "firstPhasePanels": [
+        {
+          "type": "unit-stack-v1",
+          "title": "Illustrative capacity",
+          "tone": "accent",
+          "provenance": {
+            "kind": "illustrative"
+          },
+          "unit": "work slots",
+          "rows": [
+            {
+              "label": "One machine",
+              "count": 2,
+              "tone": "pending"
+            },
+            {
+              "label": "Additional instances",
+              "count": 0,
+              "tone": "neutral"
+            }
+          ]
+        }
+      ]
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "The first bottleneck might be the application itself",
+        "visibleChange": "Baseline application capacity",
+        "explanatoryLimit": "Illustrative capacity units, not throughput tests."
+      },
+      {
+        "phrase": "Vertical scaling means giving that machine more resources",
+        "visibleChange": "Vertical scaling adds capacity",
+        "explanatoryLimit": "The unit counts are a teaching model."
+      },
+      {
+        "phrase": "Horizontal scaling instead runs more instances",
+        "visibleChange": "Add independent application instances",
+        "explanatoryLimit": "Capacity is distributed, not unlimited."
+      },
+      {
+        "phrase": "The database remains a shared dependency",
+        "visibleChange": "More application capacity cannot fix all bottlenecks",
+        "explanatoryLimit": "The next change removes unnecessary work."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "lastPhasePanels": [
+        {
+          "type": "unit-stack-v1",
+          "title": "Illustrative capacity",
+          "tone": "accent",
+          "provenance": {
+            "kind": "illustrative"
+          },
+          "unit": "work slots",
+          "rows": [
+            {
+              "label": "One machine",
+              "count": 4,
+              "tone": "accent"
+            },
+            {
+              "label": "Additional instances",
+              "count": 4,
+              "tone": "pending"
+            }
+          ]
+        }
+      ]
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-04",
+    "selectedCandidate": "sd15-04-a",
+    "candidates": [
+      {
+        "id": "sd15-04-a",
+        "treatment": "flow-v2",
+        "selection": "selected",
+        "rationale": "Use separate cache lanes for images and product data. Miss behavior is narrated and not falsely animated as a performed hit.",
+        "propsEvidence": "storyboard.json / sd15-04",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-04-b",
+        "treatment": "comparison-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A cache-only state board would hide the distinct edge route."
+      }
+    ],
+    "focalSubject": "Avoid repeating expensive work",
+    "openingState": {
+      "initialActorIds": [
+        "customer",
+        "edge",
+        "app",
+        "cache"
+      ],
+      "visibleTokenIdsBeforeFirstPhase": []
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "the browser requests it from the edge",
+        "visibleChange": "Request an image at the edge",
+        "explanatoryLimit": "Static content has its own delivery path."
+      },
+      {
+        "phrase": "it returns the image without contacting the origin",
+        "visibleChange": "Edge sends a cached image",
+        "explanatoryLimit": "A hit avoids an origin fetch."
+      },
+      {
+        "phrase": "The browser asks the store for a product",
+        "visibleChange": "Dynamic request reaches application",
+        "explanatoryLimit": "CDN and application cache serve different roles."
+      },
+      {
+        "phrase": "The service checks the product cache",
+        "visibleChange": "Look up a cached product",
+        "explanatoryLimit": "The cache is not the final stock authority."
+      },
+      {
+        "phrase": "A cached product is returned",
+        "visibleChange": "Cached result returns to the service",
+        "explanatoryLimit": "Freshness limits remain."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "tokenLocations": {
+        "image": "edge",
+        "pic": "customer",
+        "prod": "app",
+        "get": "cache",
+        "cached": "app"
+      }
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-05",
+    "selectedCandidate": "sd15-05-a",
+    "candidates": [
+      {
+        "id": "sd15-05-a",
+        "treatment": "comparison-v2",
+        "selection": "selected",
+        "rationale": "Full-width record, SQL and metric evidence with exact highlighted lines rather than a fabricated speedup.",
+        "propsEvidence": "storyboard.json / sd15-05",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-05-b",
+        "treatment": "flow-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A bar chart of unmeasured latency would imply benchmark results."
+      }
+    ],
+    "focalSubject": "When the database must do real work",
+    "openingState": {
+      "firstPhasePanels": [
+        {
+          "type": "records",
+          "title": "Orders",
+          "tone": "neutral",
+          "provenance": {
+            "kind": "illustrative"
+          },
+          "columns": [
+            "Order",
+            "State"
+          ],
+          "rows": [
+            [
+              "O-17",
+              "Paid"
+            ],
+            [
+              "O-26",
+              "Pending"
+            ],
+            [
+              "O-32",
+              "Paid"
+            ],
+            [
+              "O-41",
+              "Shipped"
+            ]
+          ],
+          "highlightRows": [
+            3
+          ]
+        }
+      ]
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "Eventually the store must look up",
+        "visibleChange": "Find a specific order",
+        "explanatoryLimit": "Illustrative rows; no measured scan costs."
+      },
+      {
+        "phrase": "An index provides another access path",
+        "visibleChange": "Create an access path",
+        "explanatoryLimit": "The optimizer may choose another plan."
+      },
+      {
+        "phrase": "The query can use the order",
+        "visibleChange": "Read benefit, write cost",
+        "explanatoryLimit": "Indexing is a trade-off, not magic."
+      },
+      {
+        "phrase": "Before changing the database topology, examine",
+        "visibleChange": "Measure before distributing",
+        "explanatoryLimit": "Optimize at the current boundary first."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "lastPhasePanels": [
+        {
+          "type": "metrics",
+          "title": "Review the workload",
+          "tone": "accent",
+          "items": [
+            {
+              "label": "Query plan",
+              "meaning": "Chosen access path",
+              "tone": "accent"
+            },
+            {
+              "label": "Write cost",
+              "meaning": "Index maintenance",
+              "tone": "pending"
+            },
+            {
+              "label": "Latency",
+              "meaning": "Observed request duration",
+              "tone": "neutral"
+            }
+          ]
+        }
+      ]
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-06",
+    "selectedCandidate": "sd15-06-a",
+    "candidates": [
+      {
+        "id": "sd15-06-a",
+        "treatment": "comparison-v2",
+        "selection": "selected",
+        "rationale": "Use record sets to make copy versus partition unmistakable, including asynchronous lag.",
+        "propsEvidence": "storyboard.json / sd15-06",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-06-b",
+        "treatment": "flow-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A generic database cluster would not show the actual record difference."
+      }
+    ],
+    "focalSubject": "Replicate copies or divide the data",
+    "openingState": {
+      "firstPhasePanels": [
+        {
+          "type": "records",
+          "title": "Primary and replica",
+          "tone": "neutral",
+          "provenance": {
+            "kind": "illustrative"
+          },
+          "columns": [
+            "Location",
+            "Orders"
+          ],
+          "rows": [
+            [
+              "Primary",
+              "17, 26, 32"
+            ],
+            [
+              "Replica",
+              "17, 26, 32"
+            ]
+          ],
+          "highlightRows": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "Replication copies data to another instance",
+        "visibleChange": "Replication gives another copy",
+        "explanatoryLimit": "Illustrative order identities."
+      },
+      {
+        "phrase": "A replica may be behind the primary",
+        "visibleChange": "Replica lag changes what is visible",
+        "explanatoryLimit": "The missing row is illustrative."
+      },
+      {
+        "phrase": "Sharding solves a different problem",
+        "visibleChange": "Shards own different subsets",
+        "explanatoryLimit": "The key determines the route."
+      },
+      {
+        "phrase": "An uneven distribution creates a hot shard",
+        "visibleChange": "Copies and partitions are independent choices",
+        "explanatoryLimit": "Choose according to read or data-size pressure."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "lastPhasePanels": [
+        {
+          "type": "statement",
+          "title": "Replication",
+          "tone": "accent",
+          "body": "Copy the same dataset"
+        },
+        {
+          "type": "statement",
+          "title": "Sharding",
+          "tone": "success",
+          "body": "Split responsibility by key"
+        }
+      ]
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-07",
+    "selectedCandidate": "sd15-07-a",
+    "candidates": [
+      {
+        "id": "sd15-07-a",
+        "treatment": "flow-v2",
+        "selection": "selected",
+        "rationale": "Expose a service boundary through an order and reservation route. No silent distributed transaction claim.",
+        "propsEvidence": "storyboard.json / sd15-07",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-07-b",
+        "treatment": "comparison-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A split monolith diagram alone would repeat the previous channel video."
+      }
+    ],
+    "focalSubject": "Keep boundaries honest",
+    "openingState": {
+      "initialActorIds": [
+        "customer",
+        "gateway",
+        "orders",
+        "inventory"
+      ],
+      "visibleTokenIdsBeforeFirstPhase": []
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "Our customer submits an order to the gateway",
+        "visibleChange": "Client enters at the gateway",
+        "explanatoryLimit": "Services are introduced only for a reason."
+      },
+      {
+        "phrase": "The gateway routes the order request",
+        "visibleChange": "Gateway routes the order",
+        "explanatoryLimit": "Business logic stays in service ownership."
+      },
+      {
+        "phrase": "The order service asks inventory to reserve an item",
+        "visibleChange": "Order asks inventory to reserve",
+        "explanatoryLimit": "A network call creates an independent failure boundary."
+      },
+      {
+        "phrase": "Inventory sends back the reservation result",
+        "visibleChange": "Reservation result returns",
+        "explanatoryLimit": "The order workflow now has a decision."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "tokenLocations": {
+        "order": "orders",
+        "reserve": "inventory",
+        "result": "orders"
+      }
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-08",
+    "selectedCandidate": "sd15-08-a",
+    "candidates": [
+      {
+        "id": "sd15-08-a",
+        "treatment": "flow-v2",
+        "selection": "selected",
+        "rationale": "Explicit tokens arrive and drain only on spoken beats; no false claim that receipt equals completion.",
+        "propsEvidence": "storyboard.json / sd15-08",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-08-b",
+        "treatment": "comparison-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "Static queue icons cannot distinguish a backlog from completed jobs."
+      }
+    ],
+    "focalSubject": "Move background work off the critical path",
+    "openingState": {
+      "initialActorIds": [
+        "app",
+        "queue",
+        "worker"
+      ],
+      "visibleTokenIdsBeforeFirstPhase": []
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "A customer wants to know",
+        "visibleChange": "Order application prepares a job",
+        "explanatoryLimit": "Order durability must precede accepted status."
+      },
+      {
+        "phrase": "The application publishes a message to the queue",
+        "visibleChange": "Publish confirmation job",
+        "explanatoryLimit": "Acceptance is not job completion."
+      },
+      {
+        "phrase": "Another order creates another job",
+        "visibleChange": "Backlog grows during a burst",
+        "explanatoryLimit": "Two illustrative messages, not live queue depth."
+      },
+      {
+        "phrase": "A worker receives the first message",
+        "visibleChange": "Worker receives a pending job",
+        "explanatoryLimit": "Receive is not acknowledgement."
+      },
+      {
+        "phrase": "The second job reaches a worker",
+        "visibleChange": "Worker receives next job",
+        "explanatoryLimit": "Remaining work is processed separately."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "tokenLocations": {
+        "job1": "worker",
+        "job2": "worker"
+      }
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-09",
+    "selectedCandidate": "sd15-09-a",
+    "candidates": [
+      {
+        "id": "sd15-09-a",
+        "treatment": "comparison-v2",
+        "selection": "selected",
+        "rationale": "Use attempts versus effects as evidence, not a replay of the prior standalone retry topic; connect to whole lifecycle.",
+        "propsEvidence": "storyboard.json / sd15-09",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-09-b",
+        "treatment": "flow-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A packet-only demonstration would conflate network delivery with charge effects."
+      }
+    ],
+    "focalSubject": "Protect the payment from retries",
+    "openingState": {
+      "firstPhasePanels": [
+        {
+          "type": "records",
+          "title": "Original attempt",
+          "tone": "pending",
+          "provenance": {
+            "kind": "illustrative"
+          },
+          "columns": [
+            "Request",
+            "Effect",
+            "Reply"
+          ],
+          "rows": [
+            [
+              "A",
+              "Charged",
+              "Lost"
+            ]
+          ],
+          "highlightRows": [
+            1
+          ]
+        }
+      ]
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "the provider records the charge",
+        "visibleChange": "Original charge recorded; response uncertain",
+        "explanatoryLimit": "Illustrative payment effect and request result."
+      },
+      {
+        "phrase": "associate the intended payment with a stable idempotency key",
+        "visibleChange": "Reuse the operation identity",
+        "explanatoryLimit": "Never create a new key just because of a timeout."
+      },
+      {
+        "phrase": "An idempotent interface can return a previously recorded result",
+        "visibleChange": "Same key, same intended effect",
+        "explanatoryLimit": "Provider and persistence rules define scope."
+      },
+      {
+        "phrase": "If we cannot establish the previous result",
+        "visibleChange": "Reconcile an uncertain outcome",
+        "explanatoryLimit": "Do not promise universal exactly-once delivery."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "lastPhasePanels": [
+        {
+          "type": "statement",
+          "title": "Retry safely",
+          "tone": "success",
+          "body": "Same intended operation; verify the result"
+        },
+        {
+          "type": "statement",
+          "title": "Uncertain state",
+          "tone": "pending",
+          "body": "Reconcile before a fresh charge"
+        }
+      ]
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-10",
+    "selectedCandidate": "sd15-10-a",
+    "candidates": [
+      {
+        "id": "sd15-10-a",
+        "treatment": "comparison-v2",
+        "selection": "selected",
+        "rationale": "Contrast metrics, logs, trace and customer outcomes; no fabricated measurements.",
+        "propsEvidence": "storyboard.json / sd15-10",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-10-b",
+        "treatment": "flow-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A dashboard with invented time-series numbers would be misleading."
+      }
+    ],
+    "focalSubject": "Find the bottleneck with observability",
+    "openingState": {
+      "firstPhasePanels": [
+        {
+          "type": "metrics",
+          "title": "Signals to inspect",
+          "tone": "accent",
+          "items": [
+            {
+              "label": "Latency",
+              "meaning": "Distribution of request times",
+              "tone": "accent"
+            },
+            {
+              "label": "Errors",
+              "meaning": "Failed request rate",
+              "tone": "failure"
+            },
+            {
+              "label": "Saturation",
+              "meaning": "Resource utilization",
+              "tone": "pending"
+            }
+          ]
+        }
+      ]
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "Metrics describe measured behavior",
+        "visibleChange": "Look at relevant metrics",
+        "explanatoryLimit": "These are signal types, not live measurements."
+      },
+      {
+        "phrase": "Logs describe individual events",
+        "visibleChange": "Correlate the order identifier",
+        "explanatoryLimit": "Sanitized illustrative events."
+      },
+      {
+        "phrase": "A distributed trace follows a request",
+        "visibleChange": "Trace the slow dependency",
+        "explanatoryLimit": "Relative positions are illustrative, not elapsed seconds."
+      },
+      {
+        "phrase": "With correlated telemetry",
+        "visibleChange": "Test a hypothesis, then measure",
+        "explanatoryLimit": "Choose the next improvement from evidence."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "lastPhasePanels": [
+        {
+          "type": "metrics",
+          "title": "Verify the outcome",
+          "tone": "accent",
+          "items": [
+            {
+              "label": "Cache",
+              "meaning": "Hit rate and freshness",
+              "tone": "accent"
+            },
+            {
+              "label": "Queue",
+              "meaning": "Oldest pending age",
+              "tone": "pending"
+            },
+            {
+              "label": "Orders",
+              "meaning": "Correct business outcomes",
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-11",
+    "selectedCandidate": "sd15-11-a",
+    "candidates": [
+      {
+        "id": "sd15-11-a",
+        "treatment": "flow-v2",
+        "selection": "selected",
+        "rationale": "Close-up on the actual durable checkout path reuses actor identities. Other read paths are intentionally recapped verbally because an exact composed shot supports at most four actors.",
+        "propsEvidence": "storyboard.json / sd15-11",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-11-b",
+        "treatment": "comparison-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A 15-node master diagram would violate the composed-artwork actor limit and compromise legibility."
+      }
+    ],
+    "focalSubject": "Follow the same order safely",
+    "openingState": {
+      "initialActorIds": [
+        "gateway",
+        "orders",
+        "db",
+        "queue"
+      ],
+      "visibleTokenIdsBeforeFirstPhase": []
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "Let us replay the purchase",
+        "visibleChange": "Gateway receives the order",
+        "explanatoryLimit": "Close-up of the write path, not an entire topology."
+      },
+      {
+        "phrase": "The gateway forwards the request to the order service",
+        "visibleChange": "Route the order to its owner",
+        "explanatoryLimit": "Separate roles need not mean separate deployments."
+      },
+      {
+        "phrase": "The order database records the confirmed state",
+        "visibleChange": "Persist the confirmed order",
+        "explanatoryLimit": "Illustrative local transaction and outbox."
+      },
+      {
+        "phrase": "The database confirms the transaction",
+        "visibleChange": "Durable write confirmation",
+        "explanatoryLimit": "Database commit and network delivery differ."
+      },
+      {
+        "phrase": "A publisher sends the outbox job to the queue",
+        "visibleChange": "Publish a receipt job",
+        "explanatoryLimit": "The queue contains work, not an email already sent."
+      },
+      {
+        "phrase": "The order response returns through the gateway",
+        "visibleChange": "Return the confirmed result",
+        "explanatoryLimit": "If delivery fails, the same order remains recoverable."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "tokenLocations": {
+        "ord": "orders",
+        "write": "db",
+        "commit": "orders",
+        "mail": "queue",
+        "response": "gateway"
+      }
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  },
+  {
+    "sceneId": "sd15-12",
+    "selectedCandidate": "sd15-12-a",
+    "candidates": [
+      {
+        "id": "sd15-12-a",
+        "treatment": "comparison-v2",
+        "selection": "selected",
+        "rationale": "The final grouping resolves the central question without an unreadable dense topology.",
+        "propsEvidence": "storyboard.json / sd15-12",
+        "feasibility": "Schema and source verified; measured playback pending"
+      },
+      {
+        "id": "sd15-12-b",
+        "treatment": "flow-v2",
+        "selection": "rejected",
+        "feasibility": "Supported family, but weaker editorial fit for this scene",
+        "rationale": "A text-only subscription outro would waste the payoff."
+      }
+    ],
+    "focalSubject": "The architecture is a series of decisions",
+    "openingState": {
+      "firstPhasePanels": [
+        {
+          "type": "statement",
+          "title": "Request path",
+          "tone": "accent",
+          "body": "DNS, client-server, scaling, balancing"
+        },
+        {
+          "type": "statement",
+          "title": "Data path",
+          "tone": "success",
+          "body": "CDN, cache, index, replica, shard"
+        }
+      ]
+    },
+    "camera": "Fixed; action-only direction; use wide caption-safe native framing.",
+    "progression": [
+      {
+        "phrase": "Fifteen concepts, one store. Name resolution",
+        "visibleChange": "Request and data layers",
+        "explanatoryLimit": "Every tool solves a particular constraint."
+      },
+      {
+        "phrase": "Service boundaries, gateways and queues organize",
+        "visibleChange": "Architecture is a decision, not a checklist",
+        "explanatoryLimit": "The opening purchase is the final test."
+      }
+    ],
+    "continuity": "Same fictional store and logical actor identities; cuts deliberately reframe individual subsystems, not a single persistent graph.",
+    "review": "Check actual measured phase transitions and readable content at phone width; ensure no prematurely visible future tokens or false outcomes.",
+    "finalState": {
+      "lastPhasePanels": [
+        {
+          "type": "statement",
+          "title": "Workflow",
+          "tone": "accent",
+          "body": "Services, gateway, queue"
+        },
+        {
+          "type": "statement",
+          "title": "Correctness",
+          "tone": "success",
+          "body": "Idempotency and observability"
+        }
+      ]
+    },
+    "reviewFrameTargets": [
+      "First visible subject before first action",
+      "Each measured phase start, midpoint and end",
+      "Final state, native and phone width"
+    ],
+    "readHoldRationale": "Keep the current mechanism or evidence visible through its spoken explanation; reject if actual measured hold is unintentionally static or evidence becomes unreadable."
+  }
+]

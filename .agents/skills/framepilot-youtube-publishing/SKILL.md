@@ -57,7 +57,7 @@ At authoring handoff, show the ordinary production package/import instructions p
 A schema pass, fixture decode or an approved script is never upload approval. When an actual narrated video is supplied, assess first-frame subject, phone-width readability, stable captions/code, meaningful movement, audio intelligibility/sync, factual claims and closing payoff before recommending publication. If audio could not be heard, disclose that and require listening. Keep the final exact export identity and review result separate from historical revisions; do not describe an unverified correction as published or matched to a reference.
 
 
-For new Michael videos, confirm the actual exported narration identity and owner listening review, measured captions and mastered export before publication. Source and adapter qualification are not editorial approval.
+For every video, confirm the actual exported narration identity matches the exact approved profile and owner listening review, measured captions and mastered export before publication. Source and adapter qualification are not editorial approval.
 
 ## Mandatory personalized thumbnail policy (owner directive, 2026-12-28)
 

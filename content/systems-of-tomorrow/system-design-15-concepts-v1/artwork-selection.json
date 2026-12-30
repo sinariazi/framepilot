@@ -1,0 +1,515 @@
+[
+  {
+    "sceneId": "sd15-01",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "customer",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "semanticRole": "browser",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Customer",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "payment",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Payment service",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-02",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "customer",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "semanticRole": "browser",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Customer",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "dns",
+        "assetId": "contextual:cloud",
+        "sha256": "d9cb4122191a2f674a652e0dfda523d9db70d7bf3722459cb10d97ba158b468c",
+        "semanticRole": "cloud",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "DNS resolver",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order database",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-03",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "balancer",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "semanticRole": "api",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Load balancer",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "instances",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Application instances",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-04",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "customer",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "semanticRole": "browser",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Customer",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "edge",
+        "assetId": "contextual:cloud",
+        "sha256": "d9cb4122191a2f674a652e0dfda523d9db70d7bf3722459cb10d97ba158b468c",
+        "semanticRole": "cloud",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "CDN edge",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "cache",
+        "assetId": "contextual:cache",
+        "sha256": "b6c03a2deaa5d68df7f7003f180bbaa9c24fa3d3f730e979d9d7fa1798ffad10",
+        "semanticRole": "memory",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Product cache",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-05",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order database",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-06",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order database",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "replica",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Read replica",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "shard",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Another partition",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-07",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "customer",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "semanticRole": "browser",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Customer",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "gateway",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "semanticRole": "api",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Gateway",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "orders",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order service",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "inventory",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Inventory service",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-08",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "queue",
+        "assetId": "contextual:queue",
+        "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+        "semanticRole": "queue",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order queue",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "worker",
+        "assetId": "contextual:worker",
+        "sha256": "122a25171fae00ff10c076cf39ff81b467f85128350ceed5840c92aa9326be45",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Worker",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-09",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "payment",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Payment service",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order database",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-10",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "customer",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "semanticRole": "browser",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Customer",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order database",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-11",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "gateway",
+        "assetId": "contextual:gateway",
+        "sha256": "497e3206db5ca47da9647e5e08b53a524889fedd7a08be599707a167f8fc5bf2",
+        "semanticRole": "api",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Gateway",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "orders",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order service",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order database",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "queue",
+        "assetId": "contextual:queue",
+        "sha256": "258b8e258c7cb0e63cf940a1b3b1188db724a8d063143f6feafaf26ad2eeac29",
+        "semanticRole": "queue",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order queue",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  },
+  {
+    "sceneId": "sd15-12",
+    "bindingVersion": 2,
+    "family": "framepilot-contextual-v1",
+    "selections": [
+      {
+        "nodeId": "customer",
+        "assetId": "contextual:storefront",
+        "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8",
+        "semanticRole": "browser",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Customer",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "app",
+        "assetId": "contextual:service",
+        "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a",
+        "semanticRole": "server",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Store application",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      },
+      {
+        "nodeId": "db",
+        "assetId": "contextual:database",
+        "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2",
+        "semanticRole": "database",
+        "sourceVerifiedInExport": true,
+        "license": "MIT",
+        "rightsStatus": "Confirm publication rights; source verification is not editorial approval.",
+        "semanticMeaning": "Order database",
+        "selectionRationale": "Role-specific contextual artwork matches the named actor; does not encode operation success or failure."
+      }
+    ]
+  }
+]

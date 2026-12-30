@@ -143,3 +143,7 @@ Personalized thumbnails: follow the mandatory owner-photo thumbnail policy in `f
 
 ## Durable session continuity
 Read docs/session-continuity.md alongside the active queue before production. At every meaningful checkpoint record exact source revision, project/revision/export identity, measured evidence, approval scope, unresolved blockers and next action in the appropriate handover document. Do not rely on chat memory or assume source qualification means Mac deployment or publication. Keep private owner photo and publishing artifacts outside Git; verify accessibility independently. Recheck the four global skill links after pulling; cloud installations are separate.
+
+## Prevent repeated authoring failures
+
+Use the new composed-package sealed gate in the authoring skill and `scripts/validate-authored-package.mjs` for newly sealed data. Separate data defects (repair before import; preserve approved parents), measured media/caption defects (same-revision verified checkpoint recovery), and reproduced renderer defects (shared scope with regression). A warning or missing Mac evidence is not a reproduced bug; do not make a speculative engine change. Track actual failing evidence and verify the corrected boundary with negative and positive checks. Before every handoff, compare the installed personal skill with the current repo manifest; obsolete voice/profile prose never overrides the live approved export. A source-only commit is not a native deployment; no automatic push or publication.

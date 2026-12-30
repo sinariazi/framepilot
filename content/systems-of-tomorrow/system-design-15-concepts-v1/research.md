@@ -1,0 +1,32 @@
+# Editorial research — System Design Explained: How 15 Concepts Work Together
+
+Research cutoff: 30 December 2026. Original educational documentary, not a reconstruction of another creator's video.
+
+## Audience and packaging evidence
+
+The earlier vidIQ research in this conversation identified the broad "system design" cluster (2,107,649 estimated global monthly searches; keyword overall score 80, competition score 41), the narrower "system design concepts" query (23,075 estimated monthly searches; reported growth +60.8%), and a competitor outlier at 21.3× its baseline. These are vidIQ estimates/signals, not YouTube first-party impressions, our channel's actual CTR, a forecast, or proof of causation. The sample is small and the channel's own click/retention evidence remains limited. The documentary answers one question throughout: what happens to a single online-shop request when scale and failure are introduced? A checkout that might charge twice supplies immediate stakes without sensationalizing a real incident. The searchable promise is 15 connected concepts, not 15 disconnected definitions. No competitor script, footage, composition or thumbnail has been copied.
+
+Audience: software engineers moving toward senior architecture roles, developers preparing for system design interviews, and technically curious viewers. Prior knowledge: basic HTTP and databases; explain specialist language in place. Payoff: see which resource or correctness problem each component actually solves. The order is imaginary.
+
+## Fact-check register
+
+All links consulted 30 December 2026. Examples are original and illustrative; no benchmark or external incident reconstruction is claimed.
+
+| Scenes | Claims and limits | Technical documentation |
+|---|---|---|
+| 1–2 | DNS resolves names, and cached answers may avoid lookup; it is not the application request proxy. Client/server requests are separate from business acceptance. | [Cloudflare DNS](https://www.cloudflare.com/learning/dns/what-is-dns/); [Stripe idempotency](https://docs.stripe.com/api/idempotent_requests) |
+| 3 | Scale resources vertically or distribute work horizontally. Routing and healthy targets improve distribution, but shared dependencies can bottleneck. Example slots are abstract units, not cores, requests per second, or measured throughput. | [Azure autoscaling guidance](https://learn.microsoft.com/en-us/azure/architecture/best-practices/auto-scaling); [Gateway routing](https://learn.microsoft.com/en-us/azure/architecture/patterns/gateway-routing) |
+| 4 | Eligible edge copies can avoid origin fetches. Application cache hits avoid repeated work, but stale data is possible; stock must be checked authoritatively. | [Cloudflare CDN performance](https://www.cloudflare.com/learning/cdn/cdn-performance/); [Azure cache-aside](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside) |
+| 5 | Indexes provide access paths; planner may reject them. Storage and maintenance cost matter. SQL uses a fictional numeric order_id (displayed as O-32). | [PostgreSQL index introduction](https://www.postgresql.org/docs/current/indexes-intro.html) |
+| 6 | Asynchronous standby replay can lag; read-your-writes requires an appropriate consistency strategy. Sharding partitions logical ownership, not necessarily improving each query. IDs 17, 26, 32, 41 are invented record identifiers. | [PostgreSQL standby](https://www.postgresql.org/docs/current/warm-standby.html); [PostgreSQL hot standby](https://www.postgresql.org/docs/current/hot-standby.html); [Azure sharding](https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding) |
+| 7 | Gateway can route to services; service boundaries imply coordination and distinct failure domains. No assertion that microservices are automatically superior. | [Azure gateway routing](https://learn.microsoft.com/en-us/azure/architecture/patterns/gateway-routing); [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html) |
+| 8 | Queue buffers transient bursts, constrained by capacity, durability, retention and consumer behavior. A crash before acknowledgement can lead to redelivery depending on broker semantics. | [Azure queue-based load leveling](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling); [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html) |
+| 9 | Provider-specific idempotency can make repeated same-operation requests safe under documented scope, expiry and parameter rules. Reconcile uncertain external outcomes. A local key alone is not an exactly-once external side-effect guarantee. | [Stripe API idempotency](https://docs.stripe.com/api/idempotent_requests) |
+| 10 | Metrics, logs and traces offer complementary evidence. Illustrative trace labels and relative duration descriptions are not collected telemetry. Do not equate correlation with proven causation. | [OpenTelemetry signals](https://opentelemetry.io/docs/concepts/signals/) |
+| 11–12 | Order state and outbox record may commit in a single database transaction; broker publication happens separately and redelivery must be safe. Payment reconciliation and stock reservation assumed complete in the teaching example, not magically made atomic across services. | [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html); [Stripe idempotency](https://docs.stripe.com/api/idempotent_requests) |
+
+## Editorial decision and checks
+
+Fifteen concepts: DNS, client/server, vertical scaling, horizontal scaling, load balancing, CDN, application caching, indexing, replication, sharding, service boundaries/microservices, API gateway, message queue, idempotency and observability. Transactional outbox is a supporting pattern, not a sixteenth advertised chapter.
+
+Use only source-verified composed V2 roles with native qualified conceptual treatments; use token routes, records, state boards, code and metric examples. No invented measurements or universal SLAs. No real company names as story subjects. The final close-up intentionally reframes gateway/order/database/queue rather than a single unreadably dense graph. No overlays claiming a real payment incident or real telemetry. Keep a legible pace and ensure captions do not cover the evidence. At preview review, verify all token transfers against measured speech, confirm actual voice, adjust only this new revision if a held composition needs correction, and obtain owner approval before export/publication. No music is required.

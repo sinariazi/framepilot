@@ -2,6 +2,8 @@
 
 ## Active queue
 
+- [ ] **Requested system design documentary — corrected authored input.** Seven-file package `content/systems-of-tomorrow/system-design-15-concepts-v1/` passes native schema, exported wire and sealed cross-file gate; six negative checks rejected. Verify active native runtime, import once, owner review, measured local media and complete actual export review. No speculative shared renderer changes; earlier caption recovery tasks and historical reviews remain intact.
+
 Updated 2026-12-29 · Systems of Tomorrow · owner-verified caption recovery
 
 - [ ] **Current — restore API retry Short checkpoints.** Owner saved charge-02/06 receipts; retry deleted revision rows and failed at scene 1. Shared same-settings retention and validated missing-row restoration, plus bounded independent local recognition fallback, source-qualified (213 focused tests; scoped TypeScript/lint). Next: pull main, stop idle apps and run the [scoped recovery command](docs/caption-alignment.md#bounded-automatic-caption-recovery-independent-whisper-exact-script-v1) for the existing unfrozen revision; verify all six saved asset IDs, measured manifest and actual preview/export. No new synthesis, paid inference, migration or historical mutation. Native recovery and editorial review pending.

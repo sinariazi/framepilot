@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "packageSlug": "system-design-15-concepts-v1",
+  "title": "System Design Explained: How 15 Concepts Work Together",
+  "createdDate": "2026-12-30",
+  "source": {
+    "repository": "https://github.com/sinariazi/framepilot",
+    "verifiedMainRevision": "7b99dab10f1b84b80acfef7bdf05ebfea5316e5b",
+    "schemaSource": "packages/schemas/src/creator-native-theme.ts (CreateNativeVideoRequestSchema; source fetched via GitHub at pinned revision)",
+    "runtimeRevision": "not verified; native Studio and Worker must be confirmed on Mac",
+    "stoppedDockerImages": {
+      "studio": {
+        "tag": "framepilot-studio:main-100bdd56a558",
+        "id": "sha256:5c1d66e40309e5125303ef13d4448662cf6dad15f23d2bbdd7c05c569ecfea32",
+        "running": false,
+        "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+      },
+      "worker": {
+        "tag": "framepilot-worker:main-100bdd56a558",
+        "id": "sha256:8e7d05572fa3e882bf29fddb75f42216992c38175ddf20e3ad73ba823a4d92a1",
+        "running": false,
+        "sourceRevision": "100bdd56a558091cfd5316c09759df2ca8e75f2e"
+      }
+    }
+  },
+  "context": {
+    "exportedAt": "2026-12-30T10:20:57.636Z",
+    "canonicalSha256": "e274aeb36959ef60896e51461070ea9155f2c2defa463e80c4d19c3c46674829",
+    "wireSchemaCanonicalSha256": "7b9934eb878bd87ca3ae8b8d3da9c4407b0d503832dca044f54c19fc7727dd3c",
+    "artworkInventoryCanonicalSha256": "4cf54e71171582e6be2d83b8449467d98b1af611c356b992e9ba49bff846660d",
+    "eligibleArtworkCount": 43
+  },
+  "channel": {
+    "id": "systems-of-tomorrow",
+    "editorialStyleVersion": 4,
+    "editorialStyleStatus": "approved",
+    "editorialStyleCanonicalSha256": "b02bea18396c48a1d5f5ec285712ed763ee604881eff10ac853c090db7c2b965",
+    "theme": {
+      "presetId": "systems-of-tomorrow-architecture",
+      "presetVersion": 1,
+      "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+    },
+    "voiceId": "sina_clone_v1",
+    "voiceSpeed": 1,
+    "authoredPacingProfileId": "qwen-sina-clone-en-us-1.0-authored-v1",
+    "profileExportStatus": "enabled-in-export-process"
+  },
+  "checks": {
+    "wireJsonSchemaDraft202012": "PASS",
+    "nativeCreateRequestSchema": "PASS (actual pinned 39-source TypeScript dependency closure and two artwork catalogs; Node v24.24.0, Zod 4.6.7; not full repository build)",
+    "canonicalContextCrossFileDigests": "PASS",
+    "approvedStyleDigest": "PASS",
+    "narrationExactTextMatchesAllScenes": "PASS",
+    "sceneCount": 12,
+    "plannedSeconds": 780,
+    "canonicalSpokenWordCount": 1815,
+    "exactUniqueOrderedPhaseAnchors": "PASS",
+    "motionDetailsMatchStoryboard": "PASS",
+    "eligibleActorBindings": "PASS",
+    "actorBindingCount": 39,
+    "uniqueAssetIds": [
+      "contextual:cache",
+      "contextual:cloud",
+      "contextual:database",
+      "contextual:gateway",
+      "contextual:queue",
+      "contextual:service",
+      "contextual:storefront",
+      "contextual:worker"
+    ],
+    "artworkBindingVersion": 2,
+    "treatmentCounts": {
+      "state-sequence-v1": 1,
+      "flow-v2": 5,
+      "comparison-v2": 6
+    },
+    "paidInferenceUsed": 0,
+    "sourceCodeChanges": false,
+    "gitCommitCreated": false,
+    "gitPushPerformed": false,
+    "studioImportPerformed": false,
+    "editorialCorrection": "Source audit refined state/evidence anchors, initial/final state and per-actor meaning; actual measured composition remains pending.",
+    "sealedPackageGate": "PASS: 12 scenes, 1815 words; longest gap 57 spoken words (advisory; actual measured timing pending)"
+  },
+  "pendingGates": [
+    "Mac current checkout and actual native Studio/Worker process revision; idle runtime and resource checks; Qwen reference and flags",
+    "owner Script approval; measured cloned narration and captions; phrase-aligned timing and motion compilation",
+    "actual composed artwork/render readability, visual and technical review; audio listening; final mastering and owner publication approval",
+    "historical visual HOLD is retained; not a new preview PASS",
+    "exact chapter timestamps from measured final export"
+  ],
+  "fileSha256": {
+    "animation-direction.json": "d2ff5a930759ed47b740d7ae5290df7531a0a6d00250ca1049e8828296619f93",
+    "artwork-selection.json": "176e73b5a1f7ae6bbf28ad3f5169f1ec0d1a627126e92a791c49890358dcc4b6",
+    "narration.md": "06164644e3a0d8c865b3c56cfe3d771a6e501858d65442422fee41697d956782",
+    "research.md": "ed75c3edf0ec5940bedc1bb7a6070dd0eadf30eadfca127508ce5ac6c2055b43",
+    "scene-direction.json": "db21d0f7b42e6811a0a9cac04b2bbb8677b22025a18bafbc8a6fdb26a1a95924",
+    "storyboard.json": "3b70eacaefe54e203168ac4ca7539cf5f2b87dcc65e00b1297d321be7bdb0477"
+  },
+  "authoringGateVersion": 1
+}

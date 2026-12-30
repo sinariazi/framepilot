@@ -1,0 +1,1674 @@
+[
+  {
+    "sceneId": "sd15-01",
+    "treatment": "state-sequence-v1",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "A customer presses buy"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "the payment response never arrives"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "state-sequence-v1",
+      "presentation": "mechanism-board-v1",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "intro": "The order that went wrong",
+      "steps": [
+        {
+          "label": "Original request",
+          "phrase": "A customer presses buy",
+          "summary": "Purchase submitted",
+          "note": "An illustrative checkout, not a real incident."
+        },
+        {
+          "label": "Uncertain response",
+          "phrase": "the payment response never arrives",
+          "summary": "Payment outcome unknown",
+          "note": "The same order will return in the final chapter."
+        }
+      ],
+      "rows": [
+        {
+          "nodeId": "customer",
+          "cells": [
+            {
+              "text": "Buy",
+              "tone": "accent"
+            },
+            {
+              "text": "Waiting",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "app",
+          "cells": [
+            {
+              "text": "Forwarded",
+              "tone": "accent"
+            },
+            {
+              "text": "Outcome unknown",
+              "tone": "pending"
+            }
+          ]
+        },
+        {
+          "nodeId": "payment",
+          "cells": [
+            {
+              "text": "Awaiting result",
+              "tone": "pending"
+            },
+            {
+              "text": "Outcome unknown",
+              "tone": "pending"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-02",
+    "treatment": "flow-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "dns",
+          "phrase": "The domain name system, or DNS, resolves the name"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "the browser sends a request to the application"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "db",
+          "phrase": "The application queries the database"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "The database returns the requested record"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "The browser receives the response"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "initialActorIds": [
+        "customer",
+        "dns",
+        "app",
+        "db"
+      ],
+      "intro": "Find the store, send the request",
+      "actors": [
+        {
+          "nodeId": "customer",
+          "role": "Customer",
+          "tone": "accent"
+        },
+        {
+          "nodeId": "dns",
+          "role": "DNS resolver",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "app",
+          "role": "Store application",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "db",
+          "role": "Order database",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "lookup",
+          "label": "DNS",
+          "nodeId": "customer",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "req",
+          "label": "GET",
+          "nodeId": "customer",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "query",
+          "label": "SQL",
+          "nodeId": "app",
+          "introducedInPhase": 3
+        },
+        {
+          "id": "result",
+          "label": "ROW",
+          "nodeId": "db",
+          "introducedInPhase": 4
+        },
+        {
+          "id": "page",
+          "label": "PAGE",
+          "nodeId": "app",
+          "introducedInPhase": 5
+        }
+      ],
+      "groups": [],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "The domain name system, or DNS, resolves the name",
+          "summary": "DNS resolves the name",
+          "note": "Resolution is separate from application traffic.",
+          "from": "customer",
+          "to": "dns",
+          "tokenIds": [
+            "lookup"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "the browser sends a request to the application",
+          "summary": "Client requests a resource",
+          "note": "The request goes to the application, not through DNS.",
+          "from": "customer",
+          "to": "app",
+          "tokenIds": [
+            "req"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The application queries the database",
+          "summary": "Application reads stored data",
+          "note": "The database is the durable authority.",
+          "from": "app",
+          "to": "db",
+          "tokenIds": [
+            "query"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The database returns the requested record",
+          "summary": "Database returns result",
+          "note": "The response contains application data.",
+          "from": "db",
+          "to": "app",
+          "tokenIds": [
+            "result"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The browser receives the response",
+          "summary": "Response reaches the browser",
+          "note": "The baseline path is complete.",
+          "from": "app",
+          "to": "customer",
+          "tokenIds": [
+            "page"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-03",
+    "treatment": "comparison-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "The first bottleneck might be the application itself"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "Vertical scaling means giving that machine more resources"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "Horizontal scaling instead runs more instances"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "The database remains a shared dependency"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Scale the work, not the problem",
+      "phases": [
+        {
+          "phrase": "The first bottleneck might be the application itself",
+          "summary": "Baseline application capacity",
+          "note": "Illustrative capacity units, not throughput tests.",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Illustrative capacity",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "work slots",
+              "rows": [
+                {
+                  "label": "One machine",
+                  "count": 2,
+                  "tone": "pending"
+                },
+                {
+                  "label": "Additional instances",
+                  "count": 0,
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Vertical scaling means giving that machine more resources",
+          "summary": "Vertical scaling adds capacity",
+          "note": "The unit counts are a teaching model.",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Illustrative capacity",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "work slots",
+              "rows": [
+                {
+                  "label": "One machine",
+                  "count": 4,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Additional instances",
+                  "count": 0,
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Horizontal scaling instead runs more instances",
+          "summary": "Add independent application instances",
+          "note": "Capacity is distributed, not unlimited.",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Illustrative capacity",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "work slots",
+              "rows": [
+                {
+                  "label": "One machine",
+                  "count": 4,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Additional instances",
+                  "count": 4,
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "The database remains a shared dependency",
+          "summary": "More application capacity cannot fix all bottlenecks",
+          "note": "The next change removes unnecessary work.",
+          "panels": [
+            {
+              "type": "unit-stack-v1",
+              "title": "Illustrative capacity",
+              "tone": "accent",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "unit": "work slots",
+              "rows": [
+                {
+                  "label": "One machine",
+                  "count": 4,
+                  "tone": "accent"
+                },
+                {
+                  "label": "Additional instances",
+                  "count": 4,
+                  "tone": "pending"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-04",
+    "treatment": "flow-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "edge",
+          "phrase": "the browser requests it from the edge"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "it returns the image without contacting the origin"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "The browser asks the store for a product"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "cache",
+          "phrase": "The service checks the product cache"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "A cached product is returned"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "initialActorIds": [
+        "customer",
+        "edge",
+        "app",
+        "cache"
+      ],
+      "intro": "Avoid repeating expensive work",
+      "actors": [
+        {
+          "nodeId": "customer",
+          "role": "Customer",
+          "tone": "accent"
+        },
+        {
+          "nodeId": "edge",
+          "role": "CDN edge",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "app",
+          "role": "Store application",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "cache",
+          "role": "Product cache",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "image",
+          "label": "IMG",
+          "nodeId": "customer",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "pic",
+          "label": "PIC",
+          "nodeId": "edge",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "prod",
+          "label": "ITEM",
+          "nodeId": "customer",
+          "introducedInPhase": 3
+        },
+        {
+          "id": "get",
+          "label": "LOOK",
+          "nodeId": "app",
+          "introducedInPhase": 4
+        },
+        {
+          "id": "cached",
+          "label": "DATA",
+          "nodeId": "cache",
+          "introducedInPhase": 5
+        }
+      ],
+      "groups": [],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "the browser requests it from the edge",
+          "summary": "Request an image at the edge",
+          "note": "Static content has its own delivery path.",
+          "from": "customer",
+          "to": "edge",
+          "tokenIds": [
+            "image"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "it returns the image without contacting the origin",
+          "summary": "Edge sends a cached image",
+          "note": "A hit avoids an origin fetch.",
+          "from": "edge",
+          "to": "customer",
+          "tokenIds": [
+            "pic"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The browser asks the store for a product",
+          "summary": "Dynamic request reaches application",
+          "note": "CDN and application cache serve different roles.",
+          "from": "customer",
+          "to": "app",
+          "tokenIds": [
+            "prod"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The service checks the product cache",
+          "summary": "Look up a cached product",
+          "note": "The cache is not the final stock authority.",
+          "from": "app",
+          "to": "cache",
+          "tokenIds": [
+            "get"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "A cached product is returned",
+          "summary": "Cached result returns to the service",
+          "note": "Freshness limits remain.",
+          "from": "cache",
+          "to": "app",
+          "tokenIds": [
+            "cached"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-05",
+    "treatment": "comparison-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "Eventually the store must look up"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "An index provides another access path"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "The query can use the order"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "Before changing the database topology, examine"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "When the database must do real work",
+      "phases": [
+        {
+          "phrase": "Eventually the store must look up",
+          "summary": "Find a specific order",
+          "note": "Illustrative rows; no measured scan costs.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Orders",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Order",
+                "State"
+              ],
+              "rows": [
+                [
+                  "O-17",
+                  "Paid"
+                ],
+                [
+                  "O-26",
+                  "Pending"
+                ],
+                [
+                  "O-32",
+                  "Paid"
+                ],
+                [
+                  "O-41",
+                  "Shipped"
+                ]
+              ],
+              "highlightRows": [
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "An index provides another access path",
+          "summary": "Create an access path",
+          "note": "The optimizer may choose another plan.",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Index example",
+              "tone": "accent",
+              "language": "SQL",
+              "lines": [
+                "CREATE INDEX orders_id_idx",
+                "ON orders (order_id);",
+                "SELECT * FROM orders",
+                "WHERE order_id = 32;"
+              ],
+              "highlightLines": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "The query can use the order",
+          "summary": "Read benefit, write cost",
+          "note": "Indexing is a trade-off, not magic.",
+          "panels": [
+            {
+              "type": "code",
+              "title": "Select an order",
+              "tone": "accent",
+              "language": "SQL",
+              "lines": [
+                "CREATE INDEX orders_id_idx",
+                "ON orders (order_id);",
+                "SELECT * FROM orders",
+                "WHERE order_id = 32;"
+              ],
+              "highlightLines": [
+                3,
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Before changing the database topology, examine",
+          "summary": "Measure before distributing",
+          "note": "Optimize at the current boundary first.",
+          "panels": [
+            {
+              "type": "metrics",
+              "title": "Review the workload",
+              "tone": "accent",
+              "items": [
+                {
+                  "label": "Query plan",
+                  "meaning": "Chosen access path",
+                  "tone": "accent"
+                },
+                {
+                  "label": "Write cost",
+                  "meaning": "Index maintenance",
+                  "tone": "pending"
+                },
+                {
+                  "label": "Latency",
+                  "meaning": "Observed request duration",
+                  "tone": "neutral"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-06",
+    "treatment": "comparison-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "db",
+          "phrase": "Replication copies data to another instance"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "db",
+          "phrase": "A replica may be behind the primary"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "db",
+          "phrase": "Sharding solves a different problem"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "db",
+          "phrase": "An uneven distribution creates a hot shard"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Replicate copies or divide the data",
+      "phases": [
+        {
+          "phrase": "Replication copies data to another instance",
+          "summary": "Replication gives another copy",
+          "note": "Illustrative order identities.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Primary and replica",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Location",
+                "Orders"
+              ],
+              "rows": [
+                [
+                  "Primary",
+                  "17, 26, 32"
+                ],
+                [
+                  "Replica",
+                  "17, 26, 32"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "A replica may be behind the primary",
+          "summary": "Replica lag changes what is visible",
+          "note": "The missing row is illustrative.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "After a primary write",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Location",
+                "Orders"
+              ],
+              "rows": [
+                [
+                  "Primary",
+                  "17, 26, 32, 41"
+                ],
+                [
+                  "Replica",
+                  "17, 26, 32"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Sharding solves a different problem",
+          "summary": "Shards own different subsets",
+          "note": "The key determines the route.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Partitioned ownership",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Shard",
+                "Orders"
+              ],
+              "rows": [
+                [
+                  "A",
+                  "17, 32"
+                ],
+                [
+                  "B",
+                  "26, 41"
+                ]
+              ],
+              "highlightRows": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "An uneven distribution creates a hot shard",
+          "summary": "Copies and partitions are independent choices",
+          "note": "Choose according to read or data-size pressure.",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Replication",
+              "tone": "accent",
+              "body": "Copy the same dataset"
+            },
+            {
+              "type": "statement",
+              "title": "Sharding",
+              "tone": "success",
+              "body": "Split responsibility by key"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-07",
+    "treatment": "flow-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "gateway",
+          "phrase": "Our customer submits an order to the gateway"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "orders",
+          "phrase": "The gateway routes the order request"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "inventory",
+          "phrase": "The order service asks inventory to reserve an item"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "orders",
+          "phrase": "Inventory sends back the reservation result"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "initialActorIds": [
+        "customer",
+        "gateway",
+        "orders",
+        "inventory"
+      ],
+      "intro": "Keep boundaries honest",
+      "actors": [
+        {
+          "nodeId": "customer",
+          "role": "Customer",
+          "tone": "accent"
+        },
+        {
+          "nodeId": "gateway",
+          "role": "Gateway",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "orders",
+          "role": "Order service",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "inventory",
+          "role": "Inventory service",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "order",
+          "label": "ORD",
+          "nodeId": "customer",
+          "introducedInPhase": 1
+        },
+        {
+          "id": "reserve",
+          "label": "RES",
+          "nodeId": "orders",
+          "introducedInPhase": 3
+        },
+        {
+          "id": "result",
+          "label": "ACK",
+          "nodeId": "inventory",
+          "introducedInPhase": 4
+        }
+      ],
+      "groups": [],
+      "phases": [
+        {
+          "type": "transfer",
+          "phrase": "Our customer submits an order to the gateway",
+          "summary": "Client enters at the gateway",
+          "note": "Services are introduced only for a reason.",
+          "from": "customer",
+          "to": "gateway",
+          "tokenIds": [
+            "order"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The gateway routes the order request",
+          "summary": "Gateway routes the order",
+          "note": "Business logic stays in service ownership.",
+          "from": "gateway",
+          "to": "orders",
+          "tokenIds": [
+            "order"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The order service asks inventory to reserve an item",
+          "summary": "Order asks inventory to reserve",
+          "note": "A network call creates an independent failure boundary.",
+          "from": "orders",
+          "to": "inventory",
+          "tokenIds": [
+            "reserve"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "Inventory sends back the reservation result",
+          "summary": "Reservation result returns",
+          "note": "The order workflow now has a decision.",
+          "from": "inventory",
+          "to": "orders",
+          "tokenIds": [
+            "result"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-08",
+    "treatment": "flow-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "A customer wants to know"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "queue",
+          "phrase": "The application publishes a message to the queue"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "queue",
+          "phrase": "Another order creates another job"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "worker",
+          "phrase": "A worker receives the first message"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "worker",
+          "phrase": "The second job reaches a worker"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "initialActorIds": [
+        "app",
+        "queue",
+        "worker"
+      ],
+      "intro": "Move background work off the critical path",
+      "actors": [
+        {
+          "nodeId": "app",
+          "role": "Store application",
+          "tone": "accent"
+        },
+        {
+          "nodeId": "queue",
+          "role": "Order queue",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "worker",
+          "role": "Worker",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "job1",
+          "label": "MAIL1",
+          "nodeId": "app",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "job2",
+          "label": "MAIL2",
+          "nodeId": "app",
+          "introducedInPhase": 3
+        }
+      ],
+      "groups": [],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "A customer wants to know",
+          "summary": "Order application prepares a job",
+          "note": "Order durability must precede accepted status."
+        },
+        {
+          "type": "transfer",
+          "phrase": "The application publishes a message to the queue",
+          "summary": "Publish confirmation job",
+          "note": "Acceptance is not job completion.",
+          "from": "app",
+          "to": "queue",
+          "tokenIds": [
+            "job1"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "Another order creates another job",
+          "summary": "Backlog grows during a burst",
+          "note": "Two illustrative messages, not live queue depth.",
+          "from": "app",
+          "to": "queue",
+          "tokenIds": [
+            "job2"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "A worker receives the first message",
+          "summary": "Worker receives a pending job",
+          "note": "Receive is not acknowledgement.",
+          "from": "queue",
+          "to": "worker",
+          "tokenIds": [
+            "job1"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The second job reaches a worker",
+          "summary": "Worker receives next job",
+          "note": "Remaining work is processed separately.",
+          "from": "queue",
+          "to": "worker",
+          "tokenIds": [
+            "job2"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-09",
+    "treatment": "comparison-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "the provider records the charge"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "associate the intended payment with a stable idempotency key"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "An idempotent interface can return a previously recorded result"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "app",
+          "phrase": "If we cannot establish the previous result"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Protect the payment from retries",
+      "phases": [
+        {
+          "phrase": "the provider records the charge",
+          "summary": "Original charge recorded; response uncertain",
+          "note": "Illustrative payment effect and request result.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Original attempt",
+              "tone": "pending",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Request",
+                "Effect",
+                "Reply"
+              ],
+              "rows": [
+                [
+                  "A",
+                  "Charged",
+                  "Lost"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "associate the intended payment with a stable idempotency key",
+          "summary": "Reuse the operation identity",
+          "note": "Never create a new key just because of a timeout.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Retry comparison",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Attempt",
+                "Key",
+                "Intent"
+              ],
+              "rows": [
+                [
+                  "A",
+                  "K-41",
+                  "Pay order"
+                ],
+                [
+                  "B",
+                  "K-41",
+                  "Same order"
+                ]
+              ],
+              "highlightRows": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "An idempotent interface can return a previously recorded result",
+          "summary": "Same key, same intended effect",
+          "note": "Provider and persistence rules define scope.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Illustrative ledger",
+              "tone": "success",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Key",
+                "State",
+                "Effect"
+              ],
+              "rows": [
+                [
+                  "K-41",
+                  "Completed",
+                  "Charge A"
+                ]
+              ],
+              "highlightRows": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "If we cannot establish the previous result",
+          "summary": "Reconcile an uncertain outcome",
+          "note": "Do not promise universal exactly-once delivery.",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Retry safely",
+              "tone": "success",
+              "body": "Same intended operation; verify the result"
+            },
+            {
+              "type": "statement",
+              "title": "Uncertain state",
+              "tone": "pending",
+              "body": "Reconcile before a fresh charge"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-10",
+    "treatment": "comparison-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "Metrics describe measured behavior"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "Logs describe individual events"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "A distributed trace follows a request"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "With correlated telemetry"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "Find the bottleneck with observability",
+      "phases": [
+        {
+          "phrase": "Metrics describe measured behavior",
+          "summary": "Look at relevant metrics",
+          "note": "These are signal types, not live measurements.",
+          "panels": [
+            {
+              "type": "metrics",
+              "title": "Signals to inspect",
+              "tone": "accent",
+              "items": [
+                {
+                  "label": "Latency",
+                  "meaning": "Distribution of request times",
+                  "tone": "accent"
+                },
+                {
+                  "label": "Errors",
+                  "meaning": "Failed request rate",
+                  "tone": "failure"
+                },
+                {
+                  "label": "Saturation",
+                  "meaning": "Resource utilization",
+                  "tone": "pending"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "Logs describe individual events",
+          "summary": "Correlate the order identifier",
+          "note": "Sanitized illustrative events.",
+          "panels": [
+            {
+              "type": "records",
+              "title": "Illustrative events",
+              "tone": "neutral",
+              "provenance": {
+                "kind": "illustrative"
+              },
+              "columns": [
+                "Service",
+                "Event"
+              ],
+              "rows": [
+                [
+                  "Order",
+                  "Request received"
+                ],
+                [
+                  "Database",
+                  "Query started"
+                ],
+                [
+                  "Order",
+                  "Timed out"
+                ]
+              ],
+              "highlightRows": [
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "A distributed trace follows a request",
+          "summary": "Trace the slow dependency",
+          "note": "Relative positions are illustrative, not elapsed seconds.",
+          "panels": [
+            {
+              "type": "timeline",
+              "title": "Illustrative trace",
+              "tone": "accent",
+              "rows": [
+                {
+                  "label": "Browser",
+                  "tone": "neutral",
+                  "positions": [
+                    0.05,
+                    0.95
+                  ]
+                },
+                {
+                  "label": "Application",
+                  "tone": "accent",
+                  "positions": [
+                    0.15,
+                    0.85
+                  ]
+                },
+                {
+                  "label": "Database",
+                  "tone": "pending",
+                  "positions": [
+                    0.28,
+                    0.75
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "phrase": "With correlated telemetry",
+          "summary": "Test a hypothesis, then measure",
+          "note": "Choose the next improvement from evidence.",
+          "panels": [
+            {
+              "type": "metrics",
+              "title": "Verify the outcome",
+              "tone": "accent",
+              "items": [
+                {
+                  "label": "Cache",
+                  "meaning": "Hit rate and freshness",
+                  "tone": "accent"
+                },
+                {
+                  "label": "Queue",
+                  "meaning": "Oldest pending age",
+                  "tone": "pending"
+                },
+                {
+                  "label": "Orders",
+                  "meaning": "Correct business outcomes",
+                  "tone": "success"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-11",
+    "treatment": "flow-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "gateway",
+          "phrase": "Let us replay the purchase"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "orders",
+          "phrase": "The gateway forwards the request to the order service"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "db",
+          "phrase": "The order database records the confirmed state"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "orders",
+          "phrase": "The database confirms the transaction"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "queue",
+          "phrase": "A publisher sends the outbox job to the queue"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "gateway",
+          "phrase": "The order response returns through the gateway"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "flow-v2",
+      "direction": "guided-v1",
+      "motion": "action-only-v1",
+      "initialActorIds": [
+        "gateway",
+        "orders",
+        "db",
+        "queue"
+      ],
+      "intro": "Follow the same order safely",
+      "actors": [
+        {
+          "nodeId": "gateway",
+          "role": "Gateway",
+          "tone": "accent"
+        },
+        {
+          "nodeId": "orders",
+          "role": "Order service",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "db",
+          "role": "Order database",
+          "tone": "neutral"
+        },
+        {
+          "nodeId": "queue",
+          "role": "Order queue",
+          "tone": "neutral"
+        }
+      ],
+      "tokens": [
+        {
+          "id": "ord",
+          "label": "ORD",
+          "nodeId": "gateway",
+          "introducedInPhase": 2
+        },
+        {
+          "id": "write",
+          "label": "WRITE",
+          "nodeId": "orders",
+          "introducedInPhase": 3
+        },
+        {
+          "id": "commit",
+          "label": "ACK",
+          "nodeId": "db",
+          "introducedInPhase": 4
+        },
+        {
+          "id": "mail",
+          "label": "MAIL",
+          "nodeId": "orders",
+          "introducedInPhase": 5
+        },
+        {
+          "id": "response",
+          "label": "OK",
+          "nodeId": "orders",
+          "introducedInPhase": 6
+        }
+      ],
+      "groups": [],
+      "phases": [
+        {
+          "type": "hold",
+          "phrase": "Let us replay the purchase",
+          "summary": "Gateway receives the order",
+          "note": "Close-up of the write path, not an entire topology."
+        },
+        {
+          "type": "transfer",
+          "phrase": "The gateway forwards the request to the order service",
+          "summary": "Route the order to its owner",
+          "note": "Separate roles need not mean separate deployments.",
+          "from": "gateway",
+          "to": "orders",
+          "tokenIds": [
+            "ord"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The order database records the confirmed state",
+          "summary": "Persist the confirmed order",
+          "note": "Illustrative local transaction and outbox.",
+          "from": "orders",
+          "to": "db",
+          "tokenIds": [
+            "write"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The database confirms the transaction",
+          "summary": "Durable write confirmation",
+          "note": "Database commit and network delivery differ.",
+          "from": "db",
+          "to": "orders",
+          "tokenIds": [
+            "commit"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "A publisher sends the outbox job to the queue",
+          "summary": "Publish a receipt job",
+          "note": "The queue contains work, not an email already sent.",
+          "from": "orders",
+          "to": "queue",
+          "tokenIds": [
+            "mail"
+          ]
+        },
+        {
+          "type": "transfer",
+          "phrase": "The order response returns through the gateway",
+          "summary": "Return the confirmed result",
+          "note": "If delivery fails, the same order remains recoverable.",
+          "from": "orders",
+          "to": "gateway",
+          "tokenIds": [
+            "response"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "sceneId": "sd15-12",
+    "treatment": "comparison-v2",
+    "timing": "Measured caption compiler, no fabricated timecodes",
+    "authoredMotion": {
+      "version": 1,
+      "anchors": [
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "Fifteen concepts, one store. Name resolution"
+        },
+        {
+          "type": "highlight",
+          "nodeId": "customer",
+          "phrase": "Service boundaries, gateways and queues organize"
+        }
+      ]
+    },
+    "executableDetail": {
+      "kind": "comparison-v2",
+      "motion": "action-only-v1",
+      "intro": "The architecture is a series of decisions",
+      "phases": [
+        {
+          "phrase": "Fifteen concepts, one store. Name resolution",
+          "summary": "Request and data layers",
+          "note": "Every tool solves a particular constraint.",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Request path",
+              "tone": "accent",
+              "body": "DNS, client-server, scaling, balancing"
+            },
+            {
+              "type": "statement",
+              "title": "Data path",
+              "tone": "success",
+              "body": "CDN, cache, index, replica, shard"
+            }
+          ]
+        },
+        {
+          "phrase": "Service boundaries, gateways and queues organize",
+          "summary": "Architecture is a decision, not a checklist",
+          "note": "The opening purchase is the final test.",
+          "panels": [
+            {
+              "type": "statement",
+              "title": "Workflow",
+              "tone": "accent",
+              "body": "Services, gateway, queue"
+            },
+            {
+              "type": "statement",
+              "title": "Correctness",
+              "tone": "success",
+              "body": "Idempotency and observability"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
