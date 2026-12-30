@@ -7,6 +7,8 @@ draft content is identical; otherwise stop without overwriting it.
 """
 import argparse
 import json
+import subprocess
+import sys
 from pathlib import Path
 import urllib.parse
 import urllib.request
@@ -53,9 +55,28 @@ def projects(route):
         seen.add(cursor)
 
 
+def validate_sealed_package(path):
+    """Enforce the explicitly versioned gate before any local API call."""
+    receipt_path = path.parent / "authoring-receipt.json"
+    if not receipt_path.is_file():
+        return  # Historical single-file imports retain the original behavior.
+    receipt = json.loads(receipt_path.read_text())
+    version = receipt.get("authoringGateVersion")
+    if version is None:
+        return  # Historical seven-file packages remain importable.
+    if type(version) is not int or version != 1 or path.name != "storyboard.json":
+        raise RuntimeError("Unsupported sealed authored package gate or storyboard name")
+    validator = Path(__file__).resolve().with_name("validate-authored-package.mjs")
+    subprocess.run(
+        ["node", "--experimental-strip-types", str(validator), str(path.parent.resolve())],
+        check=True, timeout=60, stdout=sys.stderr,
+    )
+
+
 def create(path):
     if not path.is_file() or path.is_symlink() or path.stat().st_size > 2 * 1024 * 1024:
         raise RuntimeError("Expected bounded local authored storyboard JSON")
+    validate_sealed_package(path)
     request = json.loads(path.read_text())
     board = request["authoredStoryboard"]
     if request.get("automaticPrivateExport") or not board["scenes"]:
