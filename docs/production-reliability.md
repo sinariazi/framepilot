@@ -309,3 +309,19 @@ local-only settings. Retry the current approved successor once. Look for
 context-v1 positions in segment-recovery or segment-restored and an accepted
 segmented-recovery event. Inspect the final measured manifest and actual
 playback. The original parent requires no changes.
+
+## Reusing verified passages across an authored revision
+
+During segmented recovery, an eligible Qwen successor can reuse a unique,
+unchanged top-level passage from the same scene of its immediate approved
+parent with failed media. The worker checks project, language, voice, speed,
+registered original audio, raw captions and runtime/model fingerprints.
+It reads the parent receipt without changing it and rechecks the segment WAV
+and both recognitions under the current policy. An accepted local passage
+takes priority. Missing or incompatible candidates leave local recovery in
+place. Integrity failures stop recovery. No review approval is inherited.
+
+Look for media.caption.segment-inherited in worker logs. The position refers
+to the parent plan. Assembly retains source identity, original audio hash and
+parent position. The complete successor must still pass measured review.
+No schema change, Qwen runtime change or new paid provider is involved.

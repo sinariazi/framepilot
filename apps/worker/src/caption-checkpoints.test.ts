@@ -731,7 +731,7 @@ describe("approved authored successor checkpoints", () => {
   it("retains unchanged registered and reconciled media without relabeling cache keys", async () => {
     const dir = await mkdtemp(join(tmpdir(), "fp-successor-"));
     try {
-      const { retainSuccessorCheckpoints } =
+      const { retainSuccessorCheckpoints, parentSegmentSource } =
         await import("./successor-checkpoints.ts");
       const { QWEN_AUTHORED_PACING_PROFILE_ID } =
         await import("@framepilot/schemas");
@@ -795,6 +795,20 @@ describe("approved authored successor checkpoints", () => {
         f.store,
         options,
       );
+      const lookup = () =>
+        parentSegmentSource(
+          service,
+          job,
+          "parent",
+          scenes[1]!.id,
+          f.store,
+          options,
+        );
+      expect((await lookup())?.source.transcript).toBe(
+        board.scenes[1]!.narration,
+      );
+      get.mockResolvedValueOnce({ ...parent, projectId: "unrelated" });
+      expect(await lookup()).toBeUndefined();
       expect(inherited.size).toBe(scenes.length - 1);
       expect(inherited.has(scenes[1]!.id)).toBe(false);
       expect(f.service.checkpoint).toHaveBeenCalledTimes(scenes.length - 1);

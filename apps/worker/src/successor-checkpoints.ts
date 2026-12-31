@@ -34,32 +34,14 @@ export async function retainSuccessorCheckpoints(
   },
 ): Promise<Map<string, MeasuredCaptionInput>> {
   const inputs = new Map<string, MeasuredCaptionInput>();
-  if (
-    job.input.kind !== "prepare-media" ||
-    job.input.automaticPrivateExport ||
-    sourceRevisionId === job.input.revisionId
-  )
-    return inputs;
-  const parent = await service.get(sourceRevisionId);
-  if (
-    parent.revision.id !== sourceRevisionId ||
-    parent.projectId !== job.input.projectId ||
-    parent.revision.projectId !== job.input.projectId ||
-    parent.revision.status !== "approved" ||
-    parent.authoredPacingProfileId !== QWEN_AUTHORED_PACING_PROFILE_ID ||
-    parent.media?.status !== "failed" ||
-    parent.revision.brief.language !== options.language ||
-    parent.narrationSettings?.voiceId !== options.voiceId ||
-    parent.narrationSettings?.speed !== options.speed ||
-    !parent.revision.storyboard
-  )
-    return inputs;
+  const board = await eligibleParent(service, job, sourceRevisionId, options);
+  if (!board) return inputs;
   for (const [i, scene] of scenes.entries()) {
     options.signal.throwIfAborted();
     if (
       !isDeepStrictEqual(
         scene,
-        parent.revision.storyboard.scenes.find((item) => item.id === scene.id),
+        board.scenes.find((item) => item.id === scene.id),
       )
     )
       continue;
@@ -99,4 +81,79 @@ export async function retainSuccessorCheckpoints(
     inputs.set(scene.id, input);
   }
   return inputs;
+}
+
+async function eligibleParent(
+  service: Pick<WorkflowService, "get">,
+  job: QueueJob,
+  sourceRevisionId: string,
+  options: { language: string; voiceId: string; speed: number },
+) {
+  if (
+    job.input.kind !== "prepare-media" ||
+    job.input.automaticPrivateExport ||
+    sourceRevisionId === job.input.revisionId
+  )
+    return undefined;
+  const parent = await service.get(sourceRevisionId);
+  if (
+    parent.revision.id !== sourceRevisionId ||
+    parent.projectId !== job.input.projectId ||
+    parent.revision.projectId !== job.input.projectId ||
+    parent.revision.status !== "approved" ||
+    parent.authoredPacingProfileId !== QWEN_AUTHORED_PACING_PROFILE_ID ||
+    parent.media?.status !== "failed" ||
+    parent.revision.brief.language !== options.language ||
+    parent.narrationSettings?.voiceId !== options.voiceId ||
+    parent.narrationSettings?.speed !== options.speed ||
+    !parent.revision.storyboard
+  )
+    return undefined;
+  return parent.revision.storyboard;
+}
+
+// A changed scene cannot inherit the parent's full recording. Authenticate
+// its original checkpoint solely to locate independently verified passages.
+export async function parentSegmentSource(
+  service: Pick<
+    WorkflowService,
+    "get" | "mediaRecord" | "matchesRegisteredAsset"
+  >,
+  job: QueueJob,
+  revisionId: string,
+  sceneId: string,
+  store: AssetStore,
+  options: {
+    language: string;
+    voiceId: string;
+    speed: number;
+    speechProvider: string;
+    captionProvider: string;
+    signal: AbortSignal;
+  },
+) {
+  options.signal.throwIfAborted();
+  const board = await eligibleParent(service, job, revisionId, options);
+  const scene = board?.scenes.find((s) => s.id === sceneId);
+  if (!scene) return;
+  const row = await service.mediaRecord(revisionId, sceneId);
+  if (!row?.captions) return;
+  const source = await checkedSpeech(
+    row.speech,
+    scene,
+    options.language,
+    options.speechProvider,
+    options.voiceId,
+    options.speed,
+    store,
+  );
+  if (
+    !source ||
+    source.asset.provenance.source !== "generated" ||
+    source.asset.provenance.provider !== options.speechProvider ||
+    !checkedCaption(row.captions, source, options.captionProvider) ||
+    !(await service.matchesRegisteredAsset(source.asset))
+  )
+    return;
+  return { revisionId, source };
 }

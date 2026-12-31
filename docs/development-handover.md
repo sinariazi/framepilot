@@ -1,5 +1,7 @@
 # FramePilot development handover
 
+2026-12-31 — Parent passage reuse passed synthetic successor recovery with zero new synthesis on retry. Verify native recovery and measured preview before release.
+
 ## 2026-12-30 — Corroborated Qwen segment recovery
 
 Verified remote parent `be756c9457067357f7135607f89820090b94de5a` (all

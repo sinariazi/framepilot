@@ -20,7 +20,10 @@ import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { narrationProvider } from "./narration-provider.ts";
 import { prepareQwenSpeech } from "./qwen-batch.ts";
-import { retainSuccessorCheckpoints } from "./successor-checkpoints.ts";
+import {
+  parentSegmentSource,
+  retainSuccessorCheckpoints,
+} from "./successor-checkpoints.ts";
 import {
   CaptionCheckpointError,
   restoreCaptionCheckpoints,
@@ -1231,6 +1234,25 @@ export function productionHandlers(service: WorkflowService): Handlers {
                 ? {
                     segmented: async (input, alternate) => {
                       const result = await recoverSegmentedSpeech(input, {
+                        parent:
+                          run.source_revision_id &&
+                          authoredProfile === QWEN_AUTHORED_PACING_PROFILE_ID
+                            ? await parentSegmentSource(
+                                service,
+                                job,
+                                run.source_revision_id,
+                                input.scene.id,
+                                store,
+                                {
+                                  language: brief.language,
+                                  voiceId: settings.voiceId,
+                                  speed: settings.speed,
+                                  speechProvider: speechProvider.id,
+                                  captionProvider: captionProvider.id,
+                                  signal,
+                                },
+                              )
+                            : undefined,
                         dataDir: config.dataDir,
                         revisionId: job.input.revisionId,
                         store,

@@ -1,5 +1,7 @@
 # FramePilot — active delivery roadmap
 
+- [ ] Verify native successor passage reuse, complete caption review, preview and export. Synthetic regression coverage passed.
+
 ## Active queue
 
 - [ ] **P0 — Verify automatic contextual recognition on the existing revised documentary.** Native b330c252 successor retained 11 scenes and still held Scene 10 after segmentation. Stop the idle worker, fast-forward and restart one qualified worker. Retry Media once on the current approved successor. Check context-v1 decisions, final measured reconciliation, preview and export. Preserve the existing recordings and earlier revisions. See [production reliability](docs/production-reliability.md#contextual-recognition-of-retained-speech).

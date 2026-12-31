@@ -1,5 +1,7 @@
 # FramePilot capability catalog and current operating boundary
 
+Shared Qwen recovery revalidates unique unchanged parent passages in edited scenes. See [production reliability](production-reliability.md).
+
 ## Complete illustrated boards
 
 ChatGPT supplies candidates and selects one per scene. See `apps/studio/lib/editorial-draft.ts`, `apps/studio/lib/editorial-review-result.ts` and `scripts/import-authored-storyboard.py`. Complete external direction needs no model selection. An identical draft can be reused. A conflicting title must stop without overwrite. Isolated external review browser checks passed 2/2; separate 11-scene native draft, measured media and standard export completed. Those results do not prove editorial approval of a new film. See [5C evidence](development-handover.md) for scope and [active work](../todo.md#active-queue) for current priorities. The Human Paradox is suspended; do not resume its production or additional illustrated development until actual Systems of Tomorrow profit and explicit owner authorization.

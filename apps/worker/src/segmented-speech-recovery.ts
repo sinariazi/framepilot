@@ -83,6 +83,7 @@ async function publishReceipt(path: string, receipt: object) {
 export async function recoverSegmentedSpeech(
   input: MeasuredCaptionInput,
   options: {
+    parent?: { revisionId: string; source: CaptionSource } | undefined;
     dataDir: string;
     revisionId: string;
     store: AssetStore;
@@ -115,31 +116,87 @@ export async function recoverSegmentedSpeech(
     return undefined;
   // Bound attempts across process restarts and fingerprint changes. The path is
   // revision + original audio + policy. Fingerprints must match every receipt.
-  const key = digest(
-    JSON.stringify([
-      SPEECH_SEGMENT_POLICY,
-      options.revisionId,
-      input.scene.id,
-      input.source.asset.sha256,
-    ]),
-  );
-  const dir = join(options.dataDir, "caption-segment-recovery", key);
+  function scope(revisionId: string, original: CaptionSource) {
+    const key = digest(
+      JSON.stringify([
+        SPEECH_SEGMENT_POLICY,
+        revisionId,
+        input.scene.id,
+        original.asset.sha256,
+      ]),
+    );
+    const dir = join(options.dataDir, "caption-segment-recovery", key);
+
+    const fingerprint = digest(
+      JSON.stringify({
+        policy: SPEECH_SEGMENT_POLICY,
+        revision: revisionId,
+        original: original.asset.sha256,
+        narration: original.narrationHash,
+        provider: provider.id,
+        voice: settings.voiceId,
+        language: settings.language,
+        speed: settings.speed,
+        primary: primary.id,
+        alternate: alternate.id,
+        fingerprints: options.fingerprints,
+      }),
+    );
+
+    return { dir, fingerprint };
+  }
+  const { dir, fingerprint } = scope(options.revisionId, input.source);
   await mkdir(dir, { recursive: true, mode: 0o700 });
-  const fingerprint = digest(
-    JSON.stringify({
-      policy: SPEECH_SEGMENT_POLICY,
-      revision: options.revisionId,
-      original: input.source.asset.sha256,
-      narration: input.source.narrationHash,
-      provider: provider.id,
-      voice: settings.voiceId,
-      language: settings.language,
-      speed: settings.speed,
-      primary: primary.id,
-      alternate: alternate.id,
-      fingerprints: options.fingerprints,
-    }),
-  );
+  const inherited = new Map<
+    string,
+    { revisionId: string; position: string; original: string }
+  >();
+  const parent = options.parent;
+  const previous =
+    parent &&
+    parent.revisionId !== options.revisionId &&
+    parent.source.sceneId === input.scene.id &&
+    parent.source.language === settings.language &&
+    parent.source.narrationHash === digest(parent.source.transcript)
+      ? planSpeechSegments(parent.source.transcript)
+      : [];
+  async function priorClip(text: string) {
+    if (!parent || previous.length > MAX_SPEECH_SEGMENTS) return;
+    const i = previous.indexOf(text);
+    if (
+      i < 0 ||
+      previous.lastIndexOf(text) !== i ||
+      plan.indexOf(text) !== plan.lastIndexOf(text)
+    )
+      return;
+    const prior = scope(parent.revisionId, parent.source);
+    const position = String(i);
+    const identity = digest(
+      JSON.stringify([prior.fingerprint, position, text]),
+    );
+    const receipt = await readReceipt<Receipt>(
+      join(prior.dir, digest(position) + ".json"),
+    );
+    if (receipt?.identity !== identity) return;
+    const clip = await checkReceipt(receipt, identity, text);
+    if (!clip.decision) return;
+    inherited.set(identity, {
+      revisionId: parent.revisionId,
+      position,
+      original: parent.source.asset.sha256,
+    });
+    console.log(
+      JSON.stringify({
+        event: "media.caption.segment-inherited",
+        revisionId: options.revisionId,
+        sourceRevisionId: parent.revisionId,
+        sceneId: input.scene.id,
+        position,
+        decision: clip.decision,
+      }),
+    );
+    return clip;
+  }
 
   async function checkSource(source: CaptionSource, text: string) {
     signal.throwIfAborted();
@@ -219,7 +276,12 @@ export async function recoverSegmentedSpeech(
           decision: restored.decision ?? "held",
         }),
       );
-      return restored;
+      if (restored.decision || !/^\d+$/.test(position)) return restored;
+      return (await priorClip(text)) ?? restored;
+    }
+    if (/^\d+$/.test(position)) {
+      const prior = await priorClip(text);
+      if (prior) return prior;
     }
     const stagePath = path + ".speech.json";
     const staged = await readReceipt<{
@@ -556,6 +618,9 @@ export async function recoverSegmentedSpeech(
   // Never label a mixed selection as a single Whisper model.
   const receipts = verified.map((v, i) => ({
     ...v.receipt,
+    ...(inherited.has(v.receipt.identity)
+      ? { inheritedFrom: inherited.get(v.receipt.identity) }
+      : {}),
     decision: v.decision!,
     offsetMs: assembled.offsetsMs[i]!,
   }));

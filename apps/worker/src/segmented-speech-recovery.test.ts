@@ -610,3 +610,73 @@ it("keeps a missing negation held in context and caches both negative decisions"
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it("reuses unique verified parent passages after a successor hold without transferring the changed ending", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "successor-segments-"));
+  try {
+    const f = await fixture(dir, true);
+    const parent = { revisionId: "parent", source: f.input.source };
+    const exact: CaptionProvider["align"] = async ({ transcript }) =>
+      cues(transcript);
+    const original = await recoverSegmentedSpeech(f.input, {
+      ...f.options,
+      revisionId: parent.revisionId,
+      primary: { ...f.options.primary, align: exact },
+      alternate: { ...f.options.alternate, align: exact },
+    });
+    expect(original).toBeDefined();
+    const transcript = scene.narration.replace(
+      "customers experience.",
+      "customers see.",
+    );
+    expect(transcript).not.toBe(scene.narration);
+    const asset = await f.options.store.put(wav(24000 * 70 + 1, 2077), {
+      ...pcmDescription,
+      durationMs: 70001,
+    });
+    if (asset.kind !== "audio") throw Error("fixture");
+    const source = {
+      ...parent.source,
+      asset,
+      transcript,
+      narrationHash: hash(transcript),
+    };
+    const input = {
+      ...f.input,
+      scene: { ...scene, narration: transcript },
+      source,
+      record: await generateCaptionRecord(
+        f.options.primary,
+        f.options.store,
+        source,
+      ),
+    };
+    expect(await recoverSegmentedSpeech(input, f.options)).toBeUndefined();
+    f.synthesize.mockClear();
+    const result = await recoverSegmentedSpeech(input, {
+      ...f.options,
+      parent,
+    });
+    expect(result).toBeDefined();
+    expect(
+      result!.provenance.receipts.some(
+        (r) =>
+          r.inheritedFrom?.revisionId === "parent" &&
+          r.source.transcript.includes("oldest queue age"),
+      ),
+    ).toBe(true);
+    expect(result!.provenance.receipts.at(-1)?.inheritedFrom).toBeUndefined();
+    expect(
+      reviewSegmentedCaptionRecovery(
+        input,
+        result!.input,
+        result!.independent,
+        result!.provenance.receipts,
+        true,
+      )?.status,
+    ).toBe("ready");
+    expect(f.synthesize).not.toHaveBeenCalled();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
