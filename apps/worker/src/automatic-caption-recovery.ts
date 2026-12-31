@@ -101,12 +101,37 @@ export async function reviewCaptionsWithAutomaticRecovery(
     )
       continue;
     try {
-      if (!eligibleAutomaticCaptionRecovery(input.record, input.source))
-        continue;
+      const eligible = eligibleAutomaticCaptionRecovery(
+        input.record,
+        input.source,
+      );
+      if (!eligible) {
+        console.log(
+          JSON.stringify({
+            event: "media.caption.recovery-admission",
+            revisionId: options.revisionId,
+            sceneId: input.scene.id,
+            reason: "primary-transcript-ineligible",
+            segmentedAvailable: !!options.segmented,
+          }),
+        );
+        // Admission for correcting existing audio is not admission for
+        // synthesizing new audio. Fresh segments must pass their own guards.
+        if (!options.segmented || regenerated) continue;
+      }
       attempts++;
       const alternate = await options.alternate(input.record.provider);
-      if (!alternate || alternate.provider.id === input.record.provider)
+      if (!alternate || alternate.provider.id === input.record.provider) {
+        console.log(
+          JSON.stringify({
+            event: "media.caption.recovery-admission",
+            revisionId: options.revisionId,
+            sceneId: input.scene.id,
+            reason: "independent-recognizer-unavailable",
+          }),
+        );
         continue;
+      }
       await options.beforeInference?.();
       options.signal.throwIfAborted();
       const candidate = await generateCaptionRecord(

@@ -629,15 +629,24 @@ it.each([true, false])(
   },
 );
 
-it.each([true, false])(
-  "segmented recovery follows a previous failed whole-scene reservation and commits only verified audio (%s)",
-  async (accept) => {
+it.each([
+  [true, false],
+  [false, false],
+  [true, true],
+  [false, true],
+])(
+  "segmented recovery verifies fresh audio (accept=%s, primary ineligible=%s)",
+  async (accept, ineligible) => {
     const dir = await mkdtemp(join(tmpdir(), "fp-segment-review-"));
     try {
       const f = await fixture(QWEN_ID, dir, []);
       const record = f.records[1]!;
       record.cues[1]!.text = "Generate the importance phrase.";
       const source = f.sources[1]!;
+      if (ineligible) record.cues[1]!.text += " 999";
+      expect(eligibleAutomaticCaptionRecovery(record, source)).toBe(
+        !ineligible,
+      );
       const original = {
         scene: board.scenes[1]!,
         sceneIndex: 2,
