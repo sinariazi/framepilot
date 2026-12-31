@@ -281,3 +281,31 @@ and export. Do not create another project, retry the held parent or
 approve a failed caption by guesswork. Any remaining HOLD requires
 specific evidence and owner review. Full playback and publication
 approval are separate.
+
+## Contextual recognition of retained speech
+
+The b330c252 native successor retained 11 recordings. The remaining scene
+still failed after isolated speech segmentation. The cause of the individual
+disagreements remains unconfirmed. The ordinary authored Qwen worker now
+tries adjacent audio context automatically after completed clip holds.
+It uses existing verified recordings, including eligible first splits, and
+the usual PCM assembly with measured pauses. Each window is at most 48
+words and 30 seconds. At most six windows are processed sequentially per
+eligible recovery, with one recording per model result and both local
+Whisper providers. No added TTS, prompt, downloaded model, changed runtime
+fingerprint, resource threshold or migration. This performs recognition on
+combined audio, without forced alignment.
+
+A complete nonoverlapping sequence must reproduce the script and pass
+the existing corroboration, aggregate, timing and anchor checks. Every
+context receipt is bound to the component identities and audio hashes.
+Retries validate the reconstructed PCM hash and reuse positive and negative
+recognition receipts. Missing reserved work or invalid evidence cannot
+be treated as accepted. For an unresolved disagreement keep the hold and
+inspect the saved evidence. Never infer speech correctness from the script.
+
+Restart the idle worker on the updated source with the existing qualified
+local-only settings. Retry the current approved successor once. Look for
+context-v1 positions in segment-recovery or segment-restored and an accepted
+segmented-recovery event. Inspect the final measured manifest and actual
+playback. The original parent requires no changes.

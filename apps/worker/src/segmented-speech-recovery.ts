@@ -191,13 +191,24 @@ export async function recoverSegmentedSpeech(
     };
   }
 
-  async function attempt(text: string, position: string) {
+  async function attempt(
+    text: string,
+    position: string,
+    context?: ReturnType<typeof assemblePcmSegments>,
+  ) {
+    const expectedHash =
+      context && createHash("sha256").update(context.bytes).digest("hex");
+    function checkContext(source: CaptionSource) {
+      if (expectedHash && source.asset.sha256 !== expectedHash)
+        throw new Error("Context recording differs from its measured parts.");
+    }
     const identity = digest(JSON.stringify([fingerprint, position, text]));
     // Position keyed independently of fingerprint so an unchecked runtime
     // change cannot create an unlimited new attempt budget.
     const path = join(dir, digest(position) + ".json");
     const saved = await readReceipt<Receipt>(path);
     if (saved) {
+      checkContext(saved.source);
       const restored = await checkReceipt(saved, identity, text);
       console.log(
         JSON.stringify({
@@ -220,7 +231,29 @@ export async function recoverSegmentedSpeech(
       if (staged.identity !== identity)
         throw new Error("Segment recovery checkpoint identity mismatch.");
       source = staged.source;
+      checkContext(source);
       await checkSource(source, text);
+    } else if (context) {
+      // Only concatenate previously checked audio. This branch cannot invoke TTS.
+      signal.throwIfAborted();
+      const asset = await store.put(context.bytes, {
+        kind: "audio",
+        mimeType: "audio/wav",
+        durationMs: context.durationMs,
+        provenance: { source: "generated", provider: provider.id },
+      });
+      if (asset.kind !== "audio") throw Error("Expected context audio.");
+      source = {
+        sceneId: input.scene.id,
+        narrationHash: digest(text),
+        language: settings.language,
+        asset,
+        transcript: text,
+      };
+      checkContext(source);
+      await checkSource(source, text);
+      signal.throwIfAborted();
+      await publishReceipt(stagePath, { identity, source });
     } else {
       await options.beforeInference?.();
       signal.throwIfAborted();
@@ -329,6 +362,11 @@ export async function recoverSegmentedSpeech(
   }
 
   const verified: NonNullable<Awaited<ReturnType<typeof attempt>>>[] = [];
+  const groups: {
+    clips: typeof verified;
+    resolved: boolean;
+    split?: typeof verified;
+  }[] = [];
   let adaptive = 0;
   let held = false;
   let deepSplits = 0;
@@ -336,7 +374,7 @@ export async function recoverSegmentedSpeech(
     signal.throwIfAborted();
     const first = await attempt(text, String(i));
     if (first?.decision) {
-      verified.push(first);
+      groups.push({ clips: [first], resolved: true });
       continue;
     }
     // A crashed/reserved attempt is held; do not retry an uncertain operation.
@@ -347,9 +385,11 @@ export async function recoverSegmentedSpeech(
     adaptive++;
     const smaller = splitFailedSpeechSegment(text);
     const children: typeof verified = [];
+    const split: typeof verified = [];
     let completed = 0;
     for (const [j, part] of smaller.entries()) {
       const result = await attempt(part, i + "." + j);
+      if (result) split.push(result);
       if (result?.decision) {
         children.push(result);
         completed++;
@@ -364,6 +404,7 @@ export async function recoverSegmentedSpeech(
       const grandchildren = [];
       for (const [k, piece] of pieces.entries()) {
         const child = await attempt(piece, i + "." + j + "." + k);
+        if (!child) held = true;
         if (child?.decision) grandchildren.push(child);
       }
       if (grandchildren.length === pieces.length) {
@@ -371,13 +412,77 @@ export async function recoverSegmentedSpeech(
         completed++;
       }
     }
-    if (completed === smaller.length) verified.push(...children);
-    else held = true;
+    if (completed === smaller.length)
+      groups.push({ clips: children, resolved: true });
+    else if (split.length !== smaller.length) held = true;
+    else
+      groups.push({
+        clips: [first],
+        resolved: false,
+        split: smaller.length > 1 ? split : undefined,
+      });
   }
+  if (held) return undefined;
+
+  // Find a complete partition of the script. Prefer verified single groups.
+  // A held group can also be measured with one adjacent passage, without
+  // changing words, guessing cue times or transferring old recognition.
+  const paths = new Map<number, typeof verified>([[0, []]]);
+  let windows = 0;
+  for (const [i, group] of groups.entries()) {
+    signal.throwIfAborted();
+    const prefix = paths.get(i);
+    if (!prefix) continue;
+    if (group.resolved && !paths.has(i + 1))
+      paths.set(i + 1, [...prefix, ...group.clips]);
+    const next = groups[i + 1];
+    if (!next || (paths.has(i + 1) && next.resolved) || paths.has(i + 2))
+      continue;
+    const variants = [[...group.clips, ...next.clips]];
+    if (group.split || next.split)
+      variants.push([
+        ...(group.split ?? group.clips),
+        ...(next.split ?? next.clips),
+      ]);
+    for (const clips of variants) {
+      if (windows >= 6) break;
+      const text = clips.map((c) => c.receipt.source.transcript).join(" ");
+      if (
+        text.split(/\s+/u).length > 48 ||
+        clips.reduce((n, c) => n + c.receipt.source.asset.durationMs + 100, 0) >
+          30000
+      )
+        continue;
+      windows++;
+      const position =
+        "context-v1-" +
+        i +
+        "-" +
+        digest(
+          JSON.stringify(
+            clips.map((c) => [
+              c.receipt.identity,
+              c.receipt.source.asset.sha256,
+            ]),
+          ),
+        );
+      const window = await attempt(
+        text,
+        position,
+        assemblePcmSegments(clips.map((c) => c.bytes)),
+      );
+      if (window?.decision) {
+        paths.set(i + 2, [...prefix, window]);
+        break;
+      }
+    }
+  }
+  const complete = paths.get(groups.length);
+  if (!complete) return undefined;
+  verified.push(...complete);
   if (
-    held ||
     spacing(verified.map((v) => v.receipt.source.transcript).join(" ")) !==
-      spacing(input.scene.narration)
+    spacing(input.scene.narration)
   )
     return undefined;
   const assembled = assemblePcmSegments(verified.map((v) => v.bytes));

@@ -535,3 +535,78 @@ it("requires at least one exact recognizer; refuses omissions, changed meaning, 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it("recovers two separated held passages in context and resumes with no inference", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fp-context-"));
+  try {
+    const f = await fixture(dir);
+    const plan = planSpeechSegments(scene.narration);
+    const held = [plan[1]!, plan.at(-1)!];
+    const calls: string[] = [];
+    for (const model of [f.options.primary, f.options.alternate]) {
+      model.align = async ({ audio, transcript }) => {
+        calls.push(model.id);
+        const isolated = held.some((line) => line.includes(transcript));
+        return cues(
+          isolated && audio.asset.durationMs === 6001
+            ? "Completely unrelated words."
+            : transcript,
+        );
+      };
+    }
+    const result = await recoverSegmentedSpeech(f.input, f.options);
+    expect(result).toBeDefined();
+    const receipts = result!.provenance.receipts;
+    expect(
+      receipts.filter((r) => r.source.asset.durationMs > 6001),
+    ).toHaveLength(2);
+    expect(receipts.map((r) => r.source.transcript).join(" ")).toBe(
+      scene.narration,
+    );
+    expect(
+      reviewSegmentedCaptionRecovery(
+        f.input,
+        result!.input,
+        result!.independent,
+        receipts,
+        true,
+      )?.status,
+    ).toBe("ready");
+    expect(
+      f.synthesize.mock.calls.every(
+        ([req]) =>
+          !held.some((line) => req.text.includes(line) && req.text !== line),
+      ),
+    ).toBe(true);
+    const before = [calls.length, f.synthesize.mock.calls.length];
+    const retry = await recoverSegmentedSpeech(f.input, f.options);
+    expect(retry!.speech.asset.id).toBe(result!.speech.asset.id);
+    expect([calls.length, f.synthesize.mock.calls.length]).toEqual(before);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it("keeps a missing negation held in context and caches both negative decisions", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fp-context-negative-"));
+  try {
+    const f = await fixture(dir, true);
+    const long = vi.fn();
+    for (const model of [f.options.primary, f.options.alternate]) {
+      model.align = async ({ audio, transcript }) => {
+        if (audio.asset.durationMs > 6001) long();
+        return cues(
+          transcript.replace("oldest queue age", "not oldest queue age"),
+        );
+      };
+    }
+    expect(await recoverSegmentedSpeech(f.input, f.options)).toBeUndefined();
+    const count = long.mock.calls.length;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThanOrEqual(12);
+    expect(await recoverSegmentedSpeech(f.input, f.options)).toBeUndefined();
+    expect(long).toHaveBeenCalledTimes(count);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

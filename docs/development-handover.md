@@ -366,3 +366,15 @@ inference and no production mutation in this checkout. Next: fast-forward,
 run scoped native gates, create and review one draft successor in the
 existing project, approve and prepare; verify retained original assets
 and measured changed scene. No duplicate project or same-text retry.
+
+### 2026-12-31 — Contextual recognition
+Parent b330c252. The revised documentary still held Scene 10 after
+11 other recordings were retained. Worker segmented-speech-recovery.ts
+and its tests now cover bounded adjacent-window recognition over verified
+PCM and restart reuse. Linux cached checkout passed Worker tsc --noEmit,
+changed-file ESLint, git diff --check and 186 Vitest cases across
+segmented-speech-recovery, caption-checkpoints, qwen-batch,
+automatic-caption-recovery and caption-reconciliation. New contextual
+cases use synthetic speech and recognition doubles. No database changes,
+model calls or native export here. See production-reliability.md for
+the single same-successor retry and pending Mac acceptance.
