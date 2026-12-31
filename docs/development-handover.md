@@ -342,3 +342,27 @@ remain environment-blocked (missing cached Rough.js and Next ESLint
 dependency); the native Node 22 gate must pass with the actual locked
 dependencies. No native PostgreSQL, MLX or final render run in this
 checkout. Patch application is qualified separately against the parent.
+
+
+### 2026-12-31 — Reviewable spoken wording successor
+
+Verified source parent `06e6bf2bc67b11157942f3de2c3f547de068d592`;
+native job `9d7c83bd-4cd3-486f-b28c-726eac64628c` restored 12 original
+checkpoints and still held Scene 10 after two new segment calls. No
+resource stop. Both recognizers repeatedly disagree on “oldest queue
+age”; no conclusive listening diagnosis. See [production reliability](production-reliability.md#reviewable-spoken-wording-and-successor-checkpoint-retention).
+Canonical changes: schemas shared spoken wording policy + fork request,
+storage lifecycle/workflow atomic fork, Studio Script/Media and local API,
+Worker successor checkpoint verification and bounded batch skipping,
+source gate and authoring skill. Original package, approved revision,
+historical media, model/fingerprint inputs and schema unchanged.
+Source qualification in cached Linux Node 24 checkout: 98/98 focused
+Vitest tests (10 suites), schemas/storage/worker typecheck and changed
+file ESLint passed. The 7 Node sealed-package tests and 3 Python import-gate tests also passed; source-only report remains PASS with a Scene 10 suggestion. Studio typecheck and lint blocked by missing cloud
+Rough.js and Next parser dependencies; require actual locked-dependency
+Mac checks before startup. Native isolated DB, browser action, real
+speech/caption and export remain unverified. No new synthesis or paid
+inference and no production mutation in this checkout. Next: fast-forward,
+run scoped native gates, create and review one draft successor in the
+existing project, approve and prepare; verify retained original assets
+and measured changed scene. No duplicate project or same-text retry.

@@ -16,6 +16,9 @@ import type { WorkspaceStage } from "../../../lib/workspace-stage";
 import { resolveSceneId } from "../../../lib/workspace-scene";
 import {
   DEFAULT_NARRATION_SETTINGS,
+  suggestNarrationReformulation,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
+  type NarrationReformulationRequest,
   NarrationSettingsSchema,
   type NarrationSettings,
   type RevisionDetailResponse,
@@ -239,6 +242,8 @@ export function MediaPanel({
   correctionActionLabel,
   correctionActionDisabled,
   onCorrectDuration,
+  onReformulate,
+  reformulationDisabled,
   onOpenMedia,
   onOpenPreview,
   selectedSceneId,
@@ -255,6 +260,8 @@ export function MediaPanel({
   correctionActionLabel: string;
   correctionActionDisabled: boolean;
   onCorrectDuration: () => void;
+  onReformulate: (proposal: NarrationReformulationRequest) => void;
+  reformulationDisabled: boolean;
   onOpenMedia: () => void;
   onOpenPreview: () => void;
   selectedSceneId: string | undefined;
@@ -668,38 +675,73 @@ export function MediaPanel({
                     difference. Animation and export remain held until alignment
                     is verified.
                   </p>
-                  {state.captionIssues.map((issue) => (
-                    <details key={issue.sceneId}>
-                      <summary>
-                        Scene {issue.sceneIndex} · {issue.reason}
-                      </summary>
-                      <p>
-                        <strong>Approved narration</strong> {issue.script}
-                      </p>
-                      <p>
-                        <strong>Recognized captions</strong>{" "}
-                        {issue.rawTranscript || "Unavailable"}
-                      </p>
-                      {issue.audioAssetId && (
-                        <audio
-                          controls
-                          preload="none"
-                          src={assetContentUrl(issue.audioAssetId)}
-                          aria-label={
-                            "Scene " + issue.sceneIndex + " narration"
-                          }
-                        />
-                      )}
-                      {issue.recovery && (
-                        <CaptionRecoveryEditor
-                          key={issue.recovery.rawSha256}
-                          revisionId={id}
-                          issue={{ ...issue, recovery: issue.recovery }}
-                          onSaved={() => act("refresh")}
-                        />
-                      )}
-                    </details>
-                  ))}
+                  {state.captionIssues.map((issue) => {
+                    const scene = state.revision.storyboard?.scenes.find(
+                      (item) => item.id === issue.sceneId,
+                    );
+                    const proposal =
+                      scene &&
+                      state.authoredPacingProfileId ===
+                        QWEN_AUTHORED_PACING_PROFILE_ID &&
+                      issue.phase === "caption-reconciliation" &&
+                      !state.manifestId
+                        ? suggestNarrationReformulation(scene)
+                        : undefined;
+                    return (
+                      <details key={issue.sceneId}>
+                        <summary>
+                          Scene {issue.sceneIndex} · {issue.reason}
+                        </summary>
+                        <p>
+                          <strong>Approved narration</strong> {issue.script}
+                        </p>
+                        <p>
+                          <strong>Recognized captions</strong>{" "}
+                          {issue.rawTranscript || "Unavailable"}
+                        </p>
+                        {issue.audioAssetId && (
+                          <audio
+                            controls
+                            preload="none"
+                            src={assetContentUrl(issue.audioAssetId)}
+                            aria-label={
+                              "Scene " + issue.sceneIndex + " narration"
+                            }
+                          />
+                        )}
+                        {proposal && (
+                          <div className="notice">
+                            <strong>Suggested spoken wording</strong>
+                            <p>{proposal.proposed}</p>
+                            <p className="muted small">
+                              Creates a new editable script draft. No recording
+                              or caption is approved by this action.
+                            </p>
+                            <button
+                              type="button"
+                              disabled={reformulationDisabled}
+                              onClick={() =>
+                                onReformulate({
+                                  sceneId: issue.sceneId,
+                                  ...proposal,
+                                })
+                              }
+                            >
+                              Create revised script draft
+                            </button>
+                          </div>
+                        )}
+                        {issue.recovery && (
+                          <CaptionRecoveryEditor
+                            key={issue.recovery.rawSha256}
+                            revisionId={id}
+                            issue={{ ...issue, recovery: issue.recovery }}
+                            onSaved={() => act("refresh")}
+                          />
+                        )}
+                      </details>
+                    );
+                  })}
                 </>
               ) : state.captionRecoveredScenes?.length ? null : (
                 <>

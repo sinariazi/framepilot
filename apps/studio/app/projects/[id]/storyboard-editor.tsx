@@ -2,6 +2,8 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   LIMITS,
+  suggestNarrationReformulation,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
   type RevisionDetailResponse,
   type Storyboard,
   type SceneType,
@@ -95,6 +97,20 @@ export function StoryboardEditor({
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const index = board.scenes.findIndex((scene) => scene.id === selectedId);
   const selected = board.scenes[index];
+  const speechSuggestions =
+    state.authoredPacingProfileId === QWEN_AUTHORED_PACING_PROFILE_ID
+      ? board.scenes.flatMap((scene, i) => {
+          const proposal = suggestNarrationReformulation(scene);
+          return proposal &&
+            proposal.proposed.length <= LIMITS.maxNarrationChars
+            ? [{ sceneId: scene.id, sceneNumber: i + 1, proposal }]
+            : [];
+        })
+      : [];
+  const selectedSpeech = speechSuggestions.find(
+    (item) => item.sceneId === selected?.id,
+  );
+
   useLayoutEffect(() => {
     const id = pendingSceneFocus.current;
     if (id === undefined) return;
@@ -544,6 +560,31 @@ export function StoryboardEditor({
                   }
                 />
               </label>
+              {selectedSpeech && (
+                <div className="notice small">
+                  <strong>Suggested spoken wording</strong>
+                  <p>{selectedSpeech.proposal.proposed}</p>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={blocked}
+                    onClick={() =>
+                      update(
+                        replaceScene(board, {
+                          ...selected,
+                          narration: selectedSpeech.proposal.proposed,
+                        }),
+                      )
+                    }
+                  >
+                    Use suggested wording
+                  </button>
+                  <p>
+                    Review meaning, word count and phrase bindings before
+                    saving. This is not synthesized audio evidence.
+                  </p>
+                </div>
+              )}
               <SceneProperties
                 scene={selected}
                 onChange={(scene) => update(replaceScene(board, scene))}
@@ -727,6 +768,32 @@ export function StoryboardEditor({
             script in a new draft if the revision is already approved.
           </p>
         </div>
+        {speechSuggestions.length > 0 && (
+          <div className="notice">
+            <strong>Spoken wording review</strong>
+            <p>
+              These known technical phrases may be ambiguous when spoken. Review
+              the suggested wording before approving.
+            </p>
+            <ul>
+              {speechSuggestions.map((item) => (
+                <li key={item.sceneId}>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={blocked}
+                    onClick={() => {
+                      setSelectedId(item.sceneId);
+                      focusSceneButton(sceneList.current, item.sceneId);
+                    }}
+                  >
+                    Scene {item.sceneNumber}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {dirty && <p className="notice">Save your changes before approval.</p>}
         {approvalErrors.length > 0 && (
           <div className="notice error" role="alert">

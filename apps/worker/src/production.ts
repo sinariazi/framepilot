@@ -14,11 +14,13 @@ import {
   DOCUMENTARY_PACING_PROFILE_ID,
   AUTHORED_CACHE_DIRECTOR_VERSION,
   resolveAuthoredPacingProfile,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
 } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { narrationProvider } from "./narration-provider.ts";
 import { prepareQwenSpeech } from "./qwen-batch.ts";
+import { retainSuccessorCheckpoints } from "./successor-checkpoints.ts";
 import {
   CaptionCheckpointError,
   restoreCaptionCheckpoints,
@@ -988,6 +990,39 @@ export function productionHandlers(service: WorkflowService): Handlers {
           (await service.get(job.input.revisionId)).preparedScenes ===
             board.scenes.length;
         const restoreRetained = recoveringCaptions || retainedComplete;
+        const successorInputs =
+          !restoreRetained &&
+          speechProvider instanceof QwenSpeechProvider &&
+          authoredProfile === QWEN_AUTHORED_PACING_PROFILE_ID &&
+          run.source_revision_id
+            ? await retainSuccessorCheckpoints(
+                service,
+                job,
+                run.source_revision_id,
+                board.scenes,
+                store,
+                {
+                  language: brief.language,
+                  voiceId: settings.voiceId,
+                  speed: settings.speed,
+                  speechProvider: speechProvider.id,
+                  captionProvider: captionProvider.id,
+                  signal,
+                  authoredReview: authoredReview || mixedAuthored,
+                },
+              )
+            : new Map<string, MeasuredCaptionInput>();
+        for (const input of successorInputs.values())
+          console.log(
+            JSON.stringify({
+              event: "media.successor.checkpoint-retained",
+              revisionId: job.input.revisionId,
+              sourceRevisionId: run.source_revision_id,
+              sceneId: input.scene.id,
+              audioAssetId: input.source.asset.id,
+              audioSha256: input.source.asset.sha256,
+            }),
+          );
         if (!restoreRetained && speechProvider instanceof QwenSpeechProvider) {
           phase = "qwen-speech-batches";
           await prepareQwenSpeech(
@@ -1004,6 +1039,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             },
             fingerprints.speech,
             progress,
+            new Set(successorInputs.keys()),
           );
         }
         let inputs: MeasuredCaptionInput[] = [];
@@ -1043,6 +1079,15 @@ export function productionHandlers(service: WorkflowService): Handlers {
           : board.scenes
         ).entries()) {
           sceneIndex = i + 1;
+          const inherited = successorInputs.get(scene.id);
+          if (inherited) {
+            signal.throwIfAborted();
+            inputs.push(inherited);
+            await progress(
+              40 + Math.floor(((i + 1) * 50) / board.scenes.length),
+            );
+            continue;
+          }
           phase = "speech-cache";
           signal.throwIfAborted();
           const voiceId = settings.voiceId,

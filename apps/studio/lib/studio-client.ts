@@ -273,14 +273,17 @@ export const approveRevision = (revisionId: string, expectedVersion: number) =>
       ),
     },
   );
-export const forkRevision = (revisionId: string) =>
+export const forkRevision = (
+  revisionId: string,
+  reformulation?: import("@framepilot/schemas").NarrationReformulationRequest,
+) =>
   apiRequest(
     "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/fork",
     ForkRevisionResponseSchema,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(ForkRevisionRequestSchema.parse({})),
+      body: JSON.stringify(ForkRevisionRequestSchema.parse({ reformulation })),
     },
   );
 

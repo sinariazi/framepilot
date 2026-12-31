@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
+  confirmedNarrationReformulation,
+  type NarrationReformulationRequest,
   CreateNativeVideoRequestSchema,
   AuthoredStoryboardRecordSchema,
   isAuthoredStoryboardRecord,
@@ -808,18 +810,72 @@ export class WorkflowService {
     return readChannelBinding(this.pool, revisionId);
   }
 
-  async fork(approvedRevisionId: string, themeInput?: Theme) {
+  async fork(
+    approvedRevisionId: string,
+    themeInput?: Theme,
+    reformulation?: NarrationReformulationRequest,
+  ) {
     return transaction(this.pool, async (client) => {
       const source = await locked(client, approvedRevisionId);
       const theme = ThemeSchema.parse(themeInput ?? source.theme);
       const binding = await readBrandBinding(client, source.revision_id);
       if (binding && !isDeepStrictEqual(theme, binding.preset.theme))
         throw new WorkflowError("Fork must preserve the bound brand theme.");
+      if (reformulation) {
+        const media = source.media_job_id
+          ? await repositories(client).jobs.get(source.media_job_id)
+          : undefined;
+        if (
+          binding ||
+          !isDeepStrictEqual(theme, ThemeSchema.parse(source.theme)) ||
+          source.manifest_id ||
+          source.render_job_id ||
+          source.generation_job_id ||
+          media?.status !== "failed" ||
+          media.input.kind !== "prepare-media" ||
+          media.input.projectId !== source.project_id ||
+          media.input.revisionId !== source.revision_id ||
+          media.input.automaticPrivateExport ||
+          media.input.narrationSettings?.voiceId !== QWEN_AUTHORED_VOICE_ID
+        )
+          throw new WorkflowError(
+            "Reformulation requires an ordinary failed authored Qwen media revision.",
+          );
+      }
       const draft = await forkDraftInTransaction(
         client,
         source.project_id,
         source.revision_id,
+        reformulation
+          ? (board) => {
+              const scene = board?.scenes.find(
+                (item) => item.id === reformulation.sceneId,
+              );
+              const proposal =
+                scene && confirmedNarrationReformulation(scene, reformulation);
+              if (!board || !scene || !proposal)
+                throw new WorkflowError(
+                  "Narration reformulation is stale or unavailable.",
+                );
+              return StoryboardSchema.parse({
+                ...board,
+                scenes: board.scenes.map((item) =>
+                  item.id === scene.id
+                    ? { ...item, narration: proposal.proposed }
+                    : item,
+                ),
+              });
+            }
+          : undefined,
       );
+      if (
+        reformulation &&
+        authoredProfile(draft.provenance.promptVersion, source) !==
+          QWEN_AUTHORED_PACING_PROFILE_ID
+      )
+        throw new WorkflowError(
+          "Reformulation requires authored Qwen provenance.",
+        );
       if (theme.id !== draft.revision.brief.themeId)
         throw new WorkflowError("Fork theme ID must match original brief.");
       await client.query(

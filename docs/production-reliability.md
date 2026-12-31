@@ -215,3 +215,69 @@ run the focused tests and restart one native pair with the existing
 qualified local-only environment. Retry the same revision once. If a
 new short clip is still ambiguous, inspect its exact WAV and evidence;
 do not erase reservations, blindly retry or auto-approve.
+
+
+## Reviewable spoken wording and successor checkpoint retention
+
+Native v2 evidence at `06e6bf2b`, job
+`9d7c83bd-4cd3-486f-b28c-726eac64628c`: all 12 original checkpoints
+restored; previously rejected segments 1, 6 and 8.0 qualified under
+corroboration, both 7 children qualified, and only 8.1.0 / 8.1.1 were
+synthesized. Peak swap 3,202.81 MiB, minimum reported free pressure 50%,
+scratch 66.20 GiB; no resource stop. Scene 10 is still held. The supplied
+private recognizer records and WAVs (24 kHz mono 16-bit PCM) show both
+recognizers transcribing “track oldest queue age” as “Track all this
+QH.” The following fragment “and verify payment outcomes” is exact for
+Small but Base omits “and.” Correlated recognition errors do not establish
+either the correct spoken words or a defective voice. Do not retry the
+same text indefinitely, relax the acceptance policy, or approve it
+from the transcript alone.
+
+The shared, advisory `spoken-imperatives-v1` policy proposes bounded
+complete-clause alternatives for known technical phrases; it is not
+a general paraphraser, pronunciation model or acoustic verification.
+The sealed package gate reports the original and suggested narration in
+`speechReformulations` without modifying accepted content. Qwen-authored
+drafts expose the same choices in Script; apply only after editorial
+review, then save and approve normally. The proposed Scene 10 sentence
+is “Check how often requests are served from the cache. Monitor database
+replication delays. Measure how long the oldest message has been waiting
+in the queue. Verify payment outcomes.” All original phrase bindings
+are retained; user must review meaning, planned duration and entire script.
+
+After a failed ordinary authored Qwen job with actual raw caption
+reconciliation HOLD and complete checkpoints, Media exposes **Create
+revised script draft**. The existing fork API rechecks raw measured
+identity and hold, rejects stale/altered proposals, and creates a single
+editable same-project successor atomically with the original theme,
+storyboard visual objects and provenance. No approval or media submission
+is automatic. A normal existing fork is unaffected; the new action is
+unavailable with another current draft or a frozen/active source.
+The original sealed package and approved revision remain unchanged.
+
+On approval and Media preparation, the Worker considers only an immediate
+approved same-project authored Qwen parent with failed media and matching
+language, voice, speed and complete unchanged scene content. It validates
+the existing registered audio bytes/PCM, raw caption record identity
+and ordinary measured review before lease-fenced copying. It never
+copies owner-recovery receipts or fabricates a new cache fingerprint.
+Retained scenes skip Qwen and Whisper and still enter final caption and
+animation review in order; changed or unverified scenes use the normal
+speech, checkpoint, recognition and measured binding path. If native
+checks pass, the current case should retain 11 assets and generate the
+changed scene only. This is a prediction, not a native result. Resource
+limits, model files, provider identities and fingerprint source inputs
+are unchanged. No schema migration or new paid inference.
+
+Native next gate: stop idle Studio/Worker normally, fast-forward main,
+run focused source tests and native Studio/Worker typecheck/lint. Confirm
+schema 029 and existing qualified private Qwen fingerprint are unchanged.
+Start one Studio and one Worker with the previously qualified local-only
+flags. Open the existing project, review the scene 10 proposal, create
+one revised script draft, review/save if needed, approve and prepare
+media. Observe `media.successor.checkpoint-retained` with original asset
+IDs, one changed scene's measured media, final anchor review, preview
+and export. Do not create another project, retry the held parent or
+approve a failed caption by guesswork. Any remaining HOLD requires
+specific evidence and owner review. Full playback and publication
+approval are separate.

@@ -205,6 +205,21 @@ describe("Qwen durable speech batches", () => {
       );
       expect(batch).toHaveBeenCalledTimes(2);
       expect(service.checkpoint).toHaveBeenCalledTimes(2);
+      // A successor's independently verified parent asset deliberately has
+      // no current fingerprint cache entry. Its scene must be skipped.
+      await prepareQwenSpeech(
+        provider,
+        store,
+        service,
+        job,
+        scenes,
+        settings,
+        "b".repeat(64),
+        progress,
+        new Set(scenes.map((s) => s.id)),
+      );
+      expect(batch).toHaveBeenCalledTimes(2);
+      expect(service.checkpoint).toHaveBeenCalledTimes(2);
       const longer = Array.from({ length: 6 }, (_, i) =>
         SceneSchema.parse({
           id: "long-" + i,

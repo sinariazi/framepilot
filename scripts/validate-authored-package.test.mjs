@@ -16,6 +16,7 @@ test("sealed real authored package passes the source-only gate", () => {
   assert.equal(result.status, 0, result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.status, "PASS");
+  assert(report.speechReformulations.some((entry) => entry.sceneId === "sd15-10" && entry.proposed.includes("oldest message has been waiting in the queue")));
   assert(report.speechAdvisories.some((entry) => entry.sceneId === "sd15-10" && entry.advisory.includes("ambiguous technical phrasing")));
 });
 

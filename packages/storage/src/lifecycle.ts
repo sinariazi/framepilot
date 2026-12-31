@@ -182,6 +182,7 @@ export async function forkDraftInTransaction(
   client: PoolClient,
   projectId: string,
   approvedRevisionId: string,
+  transform?: (board: Storyboard | undefined) => Storyboard,
 ) {
   if ((await lockProject(client, projectId)) !== null)
     throw new Error("Project already has a draft.");
@@ -200,7 +201,9 @@ export async function forkDraftInTransaction(
     projectId,
     r.rows[0]!.next,
     source.revision.brief,
-    source.revision.storyboard,
+    transform
+      ? transform(source.revision.storyboard)
+      : source.revision.storyboard,
     source.provenance,
   );
 }

@@ -58,6 +58,8 @@ import {
   EditStoryboardRequestSchema,
   ApproveRevisionRequestSchema,
   ForkRevisionRequestSchema,
+  confirmedNarrationReformulation,
+  QWEN_AUTHORED_PACING_PROFILE_ID,
   ForkRevisionResponseSchema,
   RevisionStateResponseSchema,
   RevisionDetailResponseSchema,
@@ -1551,10 +1553,64 @@ export function createLocalApi(
             parsed.data.theme.id !== state.revision.brief.themeId
           )
             throw invalid();
+          if (parsed.data.reformulation) {
+            const scene = state.revision.storyboard?.scenes.find(
+              (item) => item.id === parsed.data.reformulation?.sceneId,
+            );
+            if (
+              !scene ||
+              !confirmedNarrationReformulation(
+                scene,
+                parsed.data.reformulation,
+              ) ||
+              state.authoredPacingProfileId !==
+                QWEN_AUTHORED_PACING_PROFILE_ID ||
+              state.media?.status !== "failed" ||
+              state.manifestId ||
+              state.preparedScenes !== state.revision.storyboard?.scenes.length
+            )
+              throw conflict();
+            const row = await service.mediaRecord(resourceId, scene.id);
+            if (!row?.captions) throw conflict();
+            const store = await LocalAssetStore.openExisting(getDataDir());
+            const source = await loadCaptionSource(
+              scene,
+              row.speech,
+              state.revision.brief.language,
+              store,
+            );
+            const record = validateCaptionRecord(row.captions, source);
+            if (
+              !(await service.matchesRegisteredAsset(source.asset)) ||
+              (await readCaptionRecovery(
+                getDataDir(),
+                resourceId,
+                record,
+                source,
+              ))
+            )
+              throw conflict();
+            const review = reviewMeasuredCaption(
+              { scene, sceneIndex: 1, source, record },
+              process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1" ||
+                isMixedAuthoredVisualPolicy(
+                  state.revision.brief.documentaryVisualPolicy,
+                ),
+            );
+            if (
+              review.status !== "held" ||
+              review.issue.phase !== "caption-reconciliation"
+            )
+              throw conflict();
+          }
           return json(
             ForkRevisionResponseSchema.parse(
               await revisionAction(() =>
-                service.fork(resourceId, parsed.data.theme),
+                service.fork(
+                  resourceId,
+                  parsed.data.theme,
+                  parsed.data.reformulation,
+                ),
               ),
             ),
             201,

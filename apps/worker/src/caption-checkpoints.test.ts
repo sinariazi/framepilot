@@ -726,3 +726,134 @@ it.each([true, false])(
     }
   },
 );
+
+describe("approved authored successor checkpoints", () => {
+  it("retains unchanged registered and reconciled media without relabeling cache keys", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "fp-successor-"));
+    try {
+      const { retainSuccessorCheckpoints } =
+        await import("./successor-checkpoints.ts");
+      const { QWEN_AUTHORED_PACING_PROFILE_ID } =
+        await import("@framepilot/schemas");
+      const f = await fixture(QWEN_ID, dir, []);
+      const parentRows = new Map<
+        string,
+        NonNullable<Awaited<ReturnType<WorkflowService["mediaRecord"]>>>
+      >();
+      for (const [i, scene] of board.scenes.entries()) {
+        const source = f.sources[i]!;
+        const speech = [...f.cache.values()].find(
+          (value) =>
+            (value as { asset?: { id?: string } }).asset?.id ===
+            source.asset.id,
+        );
+        if (scene.type !== "diagram") throw Error("fixture");
+        const texts = scene.authoredMotion!.anchors.map((a) => a.phrase);
+        const record = {
+          ...f.records[i]!,
+          cues: texts.map((text, index) => ({
+            id: "cue-" + index,
+            startMs: 6000 * index,
+            endMs: 6000 * (index + 1),
+            text,
+          })),
+        };
+        parentRows.set(scene.id, { speech, captions: record });
+      }
+      const parent = {
+        projectId: "project",
+        revision: {
+          id: "parent",
+          projectId: "project",
+          status: "approved",
+          brief: { language: "en-us" },
+          storyboard: board,
+        },
+        authoredPacingProfileId: QWEN_AUTHORED_PACING_PROFILE_ID,
+        media: { status: "failed" },
+        narrationSettings: { voiceId: QWEN_VOICE, speed: 1 },
+      } as Awaited<ReturnType<WorkflowService["get"]>>;
+      const get = vi.fn(async () => parent);
+      const service = {
+        ...f.service,
+        get,
+        mediaRecord: vi.fn(async (revision: string, id: string) =>
+          revision === "parent" ? parentRows.get(id) : f.rows.get(id),
+        ),
+      };
+      const scenes = board.scenes.map((scene, i) =>
+        i === 1
+          ? { ...scene, narration: scene.narration + " Changed." }
+          : scene,
+      );
+      const options = { ...f.options, authoredReview: true };
+      const inherited = await retainSuccessorCheckpoints(
+        service,
+        job,
+        "parent",
+        scenes,
+        f.store,
+        options,
+      );
+      expect(inherited.size).toBe(scenes.length - 1);
+      expect(inherited.has(scenes[1]!.id)).toBe(false);
+      expect(f.service.checkpoint).toHaveBeenCalledTimes(scenes.length - 1);
+      expect(
+        f.service.checkpoint.mock.calls.every(
+          (args) => (args as unknown[]).length === 5,
+        ),
+      ).toBe(true);
+      expect(f.service.cached).not.toHaveBeenCalled();
+      const again = await retainSuccessorCheckpoints(
+        service,
+        job,
+        "parent",
+        scenes,
+        f.store,
+        options,
+      );
+      expect(again.size).toBe(inherited.size);
+      expect(f.service.checkpoint).toHaveBeenCalledTimes(inherited.size);
+      expect(
+        (
+          await retainSuccessorCheckpoints(
+            service,
+            job,
+            "parent",
+            scenes,
+            f.store,
+            { ...options, speed: 1.1 },
+          )
+        ).size,
+      ).toBe(0);
+      get.mockResolvedValueOnce({ ...parent, projectId: "another-project" });
+      expect(
+        (
+          await retainSuccessorCheckpoints(
+            service,
+            job,
+            "parent",
+            scenes,
+            f.store,
+            options,
+          )
+        ).size,
+      ).toBe(0);
+      service.matchesRegisteredAsset.mockResolvedValue(false);
+      expect(
+        (
+          await retainSuccessorCheckpoints(
+            service,
+            job,
+            "parent",
+            scenes,
+            f.store,
+            options,
+          )
+        ).size,
+      ).toBe(0);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});

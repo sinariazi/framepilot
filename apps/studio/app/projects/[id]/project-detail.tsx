@@ -8,6 +8,7 @@ import {
 } from "../../../lib/workspace-scene";
 import type {
   ProjectDetailResponse,
+  NarrationReformulationRequest,
   RevisionDetailResponse,
 } from "@framepilot/schemas";
 import {
@@ -275,7 +276,7 @@ export function ProjectDetail({
         " is immutable.",
     );
   }
-  async function fork() {
+  async function fork(reformulation?: NarrationReformulationRequest) {
     if (
       brandBusy ||
       !canLeaveCaptionEditor() ||
@@ -291,7 +292,9 @@ export function ProjectDetail({
       return;
     if (
       !window.confirm(
-        "Create a new editable draft from this approved revision? The approved revision will remain unchanged.",
+        reformulation
+          ? "Create an editable draft with the proposed spoken wording? Review and approve it in Script. The approved revision and its recordings remain unchanged."
+          : "Create a new editable draft from this approved revision? The approved revision will remain unchanged.",
       )
     )
       return;
@@ -302,7 +305,7 @@ export function ProjectDetail({
     setForkMessage("");
     setError("");
     try {
-      const result = await forkRevision(selected.revision.id);
+      const result = await forkRevision(selected.revision.id, reformulation);
       if (signal.aborted) return;
       if (
         result.projectId !== projectId ||
@@ -785,6 +788,15 @@ export function ProjectDetail({
                 choose(data.project.currentDraftRevisionId, "script");
               else void fork();
             }}
+            onReformulate={(proposal) => void fork(proposal)}
+            reformulationDisabled={
+              !!data?.project.currentDraftRevisionId ||
+              forkBusy ||
+              forkUncertain ||
+              loading ||
+              revisionLoading ||
+              !data
+            }
             onOpenMedia={() => navigate("media")}
             onOpenPreview={() => navigate("preview")}
             onUpdate={setRevision}

@@ -52,11 +52,13 @@ export async function prepareQwenSpeech(
   },
   fingerprint: string,
   progress: (value: number) => Promise<void>,
+  retainedSceneIds: ReadonlySet<string> = new Set(),
 ) {
   const { signal, language, voiceId, speed } = settings;
   const missing: { scene: Scene; key: string }[] = [];
   for (const scene of scenes) {
     signal.throwIfAborted();
+    if (retainedSceneIds.has(scene.id)) continue;
     const key = speechCacheKey({
       sceneId: scene.id,
       narration: scene.narration,

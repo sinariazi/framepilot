@@ -1,3 +1,4 @@
+import { NARRATION_REFORMULATION_POLICY } from "./narration-reformulation.ts";
 import { z } from "zod";
 import { IdSchema, TimestampSchema } from "./primitives.ts";
 import {
@@ -42,8 +43,18 @@ export const EditStoryboardRequestSchema = z.strictObject({
 export const ApproveRevisionRequestSchema = z.strictObject({
   expectedVersion: EditVersionSchema,
 });
+export const NarrationReformulationRequestSchema = z.strictObject({
+  policy: z.literal(NARRATION_REFORMULATION_POLICY),
+  sceneId: IdSchema,
+  original: z.string().min(1).max(10000),
+  proposed: z.string().min(1).max(10000),
+});
+export type NarrationReformulationRequest = z.infer<
+  typeof NarrationReformulationRequestSchema
+>;
 export const ForkRevisionRequestSchema = z.strictObject({
   theme: ThemeSchema.optional(),
+  reformulation: NarrationReformulationRequestSchema.optional(),
 });
 export const RevisionStateResponseSchema = z.strictObject({
   revision: ProjectRevisionSchema,

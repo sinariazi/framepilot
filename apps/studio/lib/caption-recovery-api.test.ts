@@ -213,3 +213,163 @@ it("allows only explicitly verified exact-script recovery on a failed unfrozen r
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it("offers an explicit successor only for a verified authored caption hold", async () => {
+  const { suggestNarrationReformulation, QWEN_AUTHORED_PACING_PROFILE_ID } =
+    await import("@framepilot/schemas");
+  const documentary = (
+    await import("../../../content/systems-of-tomorrow/system-design-15-concepts-v1/storyboard.json")
+  ).default;
+  const request = CreateNativeVideoRequestSchema.parse(documentary);
+  const scene = request.authoredStoryboard!.scenes[9]!;
+  const proposal = suggestNarrationReformulation(scene)!;
+  const revision = ProjectRevisionSchema.parse({
+    schemaVersion: 1,
+    id: "original",
+    projectId: "project",
+    revisionNumber: 1,
+    status: "approved",
+    brief: request.brief,
+    storyboard: request.authoredStoryboard,
+    createdAt: "2026-12-30T17:00:00Z",
+    approvedAt: "2026-12-30T17:00:00Z",
+  });
+  const dir = await mkdtemp(join(tmpdir(), "fp-fork-reformulation-"));
+  try {
+    const store = await LocalAssetStore.create(dir);
+    const bytes = Buffer.alloc(44 + 48000 * 12);
+    bytes.write("RIFF");
+    bytes.writeUInt32LE(bytes.length - 8, 4);
+    bytes.write("WAVEfmt ", 8);
+    bytes.writeUInt32LE(16, 16);
+    bytes.writeUInt16LE(1, 20);
+    bytes.writeUInt16LE(1, 22);
+    bytes.writeUInt32LE(24000, 24);
+    bytes.writeUInt32LE(48000, 28);
+    bytes.writeUInt16LE(2, 32);
+    bytes.writeUInt16LE(16, 34);
+    bytes.write("data", 36);
+    bytes.writeUInt32LE(bytes.length - 44, 40);
+    bytes.writeInt16LE(1000, 44);
+    const asset = await store.put(bytes, {
+      kind: "audio",
+      mimeType: "audio/wav",
+      durationMs: 12000,
+      provenance: {
+        source: "generated",
+        provider: "qwen3-tts-1.7b-base-4bit-mlx-v1",
+      },
+    });
+    if (asset.kind !== "audio") throw Error("fixture");
+    const narrationHash = createHash("sha256")
+      .update(scene.narration)
+      .digest("hex");
+    const speech = {
+      schemaVersion: 1,
+      sceneId: scene.id,
+      language: revision.brief.language,
+      narrationHash,
+      asset,
+    };
+    const captions: CaptionRecord = {
+      schemaVersion: 1,
+      sceneId: scene.id,
+      narrationHash,
+      language: revision.brief.language,
+      audioAssetId: asset.id,
+      audioSha256: asset.sha256,
+      audioDurationMs: 12000,
+      provider: "whisper-cpp-base.en",
+      cues: [
+        {
+          id: "cue-1",
+          startMs: 0,
+          endMs: 12000,
+          text: "Track all this QH and verify payment outcomes.",
+        },
+      ],
+    };
+    vi.spyOn(RevisionRepository.prototype, "get").mockResolvedValue(revision);
+    const state = {
+      revision,
+      revisionId: revision.id,
+      projectId: revision.projectId,
+      editVersion: 1,
+      provenance: {},
+      theme: ThemeSchema.parse(theme),
+      sourceRevisionId: null,
+      generation: null,
+      authoredStoryboard: true as const,
+      authoredPacingProfileId: QWEN_AUTHORED_PACING_PROFILE_ID,
+      media: {
+        id: "failed-job",
+        status: "failed" as const,
+        attempt: 1,
+        maxAttempts: 1,
+        progress: 90,
+        errorCode: "PERMANENT_FAILURE",
+        cancelRequestedAt: undefined,
+        finishedAt: undefined,
+      },
+      generationSelection: undefined,
+      pacingProfileId: undefined,
+      narrationSettings: { voiceId: "sina_clone_v1", speed: 1 },
+      render: null,
+      generationResult: undefined,
+      manifestId: null,
+      exportId: null,
+      preparedScenes: 12,
+      preparedSpeechScenes: 12,
+    } satisfies Awaited<ReturnType<WorkflowService["get"]>>;
+    const get = vi
+      .spyOn(WorkflowService.prototype, "get")
+      .mockResolvedValue(state);
+    vi.spyOn(WorkflowService.prototype, "mediaRecord").mockResolvedValue({
+      speech,
+      captions,
+    });
+    const registered = vi
+      .spyOn(WorkflowService.prototype, "matchesRegisteredAsset")
+      .mockResolvedValue(true);
+    const fork = vi
+      .spyOn(WorkflowService.prototype, "fork")
+      .mockResolvedValue({
+        projectId: "project",
+        revisionId: "successor",
+        sourceRevisionId: "original",
+        editVersion: 1,
+      });
+    const db = {
+      query: vi.fn().mockResolvedValue({ rowCount: 0 }),
+    } as unknown as ConstructorParameters<typeof WorkflowService>[0];
+    const api = createLocalApi(
+      () => db,
+      () => dir,
+    );
+    const route = ["revisions", "original", "fork"];
+    const body = { sceneId: scene.id, ...proposal };
+    const post = (reformulation: unknown) =>
+      api(
+        new Request("http://127.0.0.1:3000/api/v1/" + route.join("/"), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ reformulation }),
+        }),
+        route,
+      );
+    expect(
+      (await post({ ...body, proposed: "Unreviewed replacement." })).status,
+    ).toBe(409);
+    get.mockResolvedValueOnce({ ...state, manifestId: "frozen" });
+    expect((await post(body)).status).toBe(409);
+    registered.mockResolvedValueOnce(false);
+    expect((await post(body)).status).toBe(409);
+    expect(fork).not.toHaveBeenCalled();
+    const response = await post(body);
+    expect(response.status).toBe(201);
+    expect(fork).toHaveBeenCalledExactlyOnceWith("original", undefined, body);
+  } finally {
+    vi.restoreAllMocks();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
