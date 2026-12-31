@@ -10,7 +10,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { CreateNativeVideoRequestSchema } from "@framepilot/schemas";
+import {
+  CreateNativeVideoRequestSchema,
+  SceneSchema,
+  type Scene,
+} from "@framepilot/schemas";
 import {
   LocalAssetStore,
   QWEN_ID,
@@ -22,7 +26,7 @@ import {
   reviewSegmentedCaptionRecovery,
   reviewMeasuredCaption,
   corroboratedSegmentRecognition,
-  exactRecognition,
+  legacyExactRecognition,
   SPEECH_SEGMENT_POLICY,
   generateCaptionRecord,
   type CaptionProvider,
@@ -71,7 +75,11 @@ function cues(text: string) {
     endMs: (i + 1) * 1000,
   }));
 }
-async function fixture(dir: string, persistentFailure = false) {
+async function fixture(
+  dir: string,
+  persistentFailure = false,
+  testScene: Scene = scene,
+) {
   const store = await LocalAssetStore.create(dir);
   const asset = await store.put(wav(24000 * 70 + 1), {
     ...pcmDescription,
@@ -79,16 +87,18 @@ async function fixture(dir: string, persistentFailure = false) {
   });
   if (asset.kind !== "audio") throw Error("fixture");
   const source: CaptionSource = {
-    sceneId: scene.id,
-    transcript: scene.narration,
+    sceneId: testScene.id,
+    transcript: testScene.narration,
     language: "en-us",
-    narrationHash: hash(scene.narration),
+    narrationHash: hash(testScene.narration),
     asset,
   };
   const full = {
     id: "whisper-cpp-base.en",
     align: async () =>
-      cues(scene.narration.replace("oldest queue age", "all this queue age")),
+      cues(
+        testScene.narration.replace("oldest queue age", "all this queue age"),
+      ),
   };
   const record = await generateCaptionRecord(full, store, source);
   let count = 0;
@@ -124,7 +134,7 @@ async function fixture(dir: string, persistentFailure = false) {
     },
   });
   const signal = new AbortController().signal;
-  const input = { scene, sceneIndex: 10, source, record };
+  const input = { scene: testScene, sceneIndex: 10, source, record };
   const options = {
     dataDir: dir,
     revisionId: "revision",
@@ -358,8 +368,8 @@ it("reuses v1 receipts, accepts corroborated recognition, and retries only the l
         primary,
         alternate,
         accepted:
-          exactRecognition(primary, source) &&
-          exactRecognition(alternate, source),
+          legacyExactRecognition(primary, source) &&
+          legacyExactRecognition(alternate, source),
       };
       await writeFile(
         join(root, hash(position) + ".json"),
@@ -675,6 +685,125 @@ it("reuses unique verified parent passages after a successor hold without transf
         true,
       )?.status,
     ).toBe("ready");
+    expect(f.synthesize).not.toHaveBeenCalled();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it("re-evaluates unchanged v1 numeric segment receipts without synthesis or recognition", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fp-scaled-segments-"));
+  try {
+    const testScene = SceneSchema.parse({
+      id: "numeric-opening",
+      estimatedDurationSec: 8,
+      type: "typography",
+      props: { headline: "Database indexes", animation: "fade-up" },
+      narration:
+        "Your database has ten million records. You need to find just one customer.",
+    });
+    const f = await fixture(dir, false, testScene);
+    const { options } = f;
+    const key = hash(
+      JSON.stringify([
+        SPEECH_SEGMENT_POLICY,
+        options.revisionId,
+        testScene.id,
+        f.input.source.asset.sha256,
+      ]),
+    );
+    const root = join(dir, "caption-segment-recovery", key);
+    await mkdir(root, { recursive: true });
+    const fingerprint = hash(
+      JSON.stringify({
+        policy: SPEECH_SEGMENT_POLICY,
+        revision: options.revisionId,
+        original: f.input.source.asset.sha256,
+        narration: f.input.source.narrationHash,
+        provider: QWEN_ID,
+        voice: options.settings.voiceId,
+        language: options.settings.language,
+        speed: options.settings.speed,
+        primary: options.primary.id,
+        alternate: options.alternate.id,
+        fingerprints: options.fingerprints,
+      }),
+    );
+    const stored = new Map<string, string>();
+    for (const [i, transcript] of planSpeechSegments(
+      testScene.narration,
+    ).entries()) {
+      const asset = await options.store.put(
+        wav(undefined, 1400 + i),
+        pcmDescription,
+      );
+      if (asset.kind !== "audio") throw Error("fixture");
+      const source = {
+        ...f.input.source,
+        asset,
+        transcript,
+        narrationHash: hash(transcript),
+      };
+      const recognize = (id: string) =>
+        generateCaptionRecord(
+          {
+            id,
+            align: async () =>
+              cues(transcript.replace("ten million", "10 million")),
+          },
+          options.store,
+          source,
+        );
+      const primary = await recognize(options.primary.id);
+      const alternate = await recognize(options.alternate.id);
+      const payload = {
+        identity: hash(JSON.stringify([fingerprint, String(i), transcript])),
+        source,
+        primary,
+        alternate,
+        accepted:
+          legacyExactRecognition(primary, source) &&
+          legacyExactRecognition(alternate, source),
+      };
+      if (i === 0) expect(payload.accepted).toBe(false);
+      const path = join(root, hash(String(i)) + ".json");
+      const bytes =
+        JSON.stringify({ payload, sha256: hash(JSON.stringify(payload)) }) +
+        "\n";
+      await writeFile(path, bytes);
+      stored.set(path, bytes);
+    }
+    const primary = vi.spyOn(options.primary, "align");
+    const alternate = vi.spyOn(options.alternate, "align");
+    const result = await recoverSegmentedSpeech(f.input, options);
+    expect(result).toBeDefined();
+    expect(result!.provenance.receipts[0]!.decision).toBe("dual-exact");
+    expect(
+      reviewSegmentedCaptionRecovery(
+        f.input,
+        result!.input,
+        result!.independent,
+        result!.provenance.receipts,
+        true,
+      )?.status,
+    ).toBe("ready");
+    expect(
+      (await recoverSegmentedSpeech(f.input, options))!.speech.asset,
+    ).toEqual(result!.speech.asset);
+    expect(f.synthesize).not.toHaveBeenCalled();
+    expect(primary).not.toHaveBeenCalled();
+    expect(alternate).not.toHaveBeenCalled();
+    for (const [path, bytes] of stored)
+      expect(await readFile(path, "utf8")).toBe(bytes);
+    // Even re-sealing an inconsistent historical decision is rejected.
+    const path = join(root, hash("0") + ".json");
+    const envelope = JSON.parse(await readFile(path, "utf8"));
+    envelope.payload.accepted = true;
+    envelope.sha256 = hash(JSON.stringify(envelope.payload));
+    await writeFile(path, JSON.stringify(envelope));
+    await expect(recoverSegmentedSpeech(f.input, options)).rejects.toThrow(
+      "decision mismatch",
+    );
     expect(f.synthesize).not.toHaveBeenCalled();
   } finally {
     await rm(dir, { recursive: true, force: true });

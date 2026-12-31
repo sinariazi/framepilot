@@ -1429,3 +1429,109 @@ describe("explicit owner-verified caption recovery", () => {
     );
   });
 });
+
+describe("scaled integer notation with bounded lexical corrections", () => {
+  const approved =
+    "Your database has ten million records. You need to find just one customer. Good database performance starts with understanding how your data is accessed.";
+  const raw = [
+    "Your database has 10 million records, you need to find just one",
+    "customer.",
+    "Good data-based performance starts with understanding how your",
+    "data is accessed.",
+  ];
+  it("replays the Short's opening plus a representative ASR spelling difference with measured timing intact", () => {
+    const { source, record } = fixture(
+      approved,
+      raw,
+      [0, 4590, 5290, 9100, 10520],
+    );
+    source.asset.provenance = {
+      source: "generated",
+      provider: "qwen3-tts-1.7b-base-4bit-mlx-v1",
+    };
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.version).toBe("script-reconcile-v8");
+    expect(result.corrected.cues.map((cue) => cue.text).join(" ")).toBe(
+      approved,
+    );
+    expect(result.raw).toEqual(before);
+    expect(record).toEqual(before);
+    expect(
+      result.corrected.cues.map(({ id, startMs, endMs }) => ({
+        id,
+        startMs,
+        endMs,
+      })),
+    ).toEqual(
+      before.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+    );
+  });
+  it.each([
+    "11 million",
+    "10 thousand",
+    "10.5 million",
+    "-10 million",
+    "10, million",
+    "10 billion",
+    "not 10 million",
+  ])(
+    "rejects protected-value conflict despite other lexical similarities: %s",
+    (value) => {
+      const { source, record } = fixture(approved, [
+        raw[0]!.replace("10 million", value),
+        ...raw.slice(1),
+      ]);
+      expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+    },
+  );
+});
+
+// Full cue text and grouping reconstructed from the owner's review screenshot;
+// synthetic timing only (original WAV and canonical DB row remain private).
+it("reconciles the database-indexing Short's complete screenshot transcript", () => {
+  const approved =
+    "Your database has ten million records. You need to find just one customer. Without a suitable index, the database might have to scan millions of rows. An index creates an organized structure that helps the database locate information without scanning the entire table. But indexes are not free. They consume storage and make inserts and updates more expensive. The solution is to index the columns your application actually searches. Good database performance starts with understanding how your data is accessed.";
+  const raw = [
+    "Your database has 10 million records, you need to find just one",
+    "customer.",
+    "Without a suitable index, the database might have to scan",
+    "millions of rows.",
+    "An index creates an organized structure that helps the database",
+    "locate information without",
+    "scanning the entire table, but indexes are not free.",
+    "They consume storage and make inserts and updates more",
+    "expensive.",
+    "The solution is to index the columns your application actually",
+    "searches.",
+    "Good, data-based performance starts with understanding how your",
+    "data is accessed.",
+  ];
+  const { source, record } = fixture(approved, raw);
+  source.asset.provenance = {
+    source: "generated",
+    provider: "qwen3-tts-1.7b-base-4bit-mlx-v1",
+  };
+  const before = structuredClone(record);
+  const result = reconcileCaptionRecord(record, source);
+  expect(result.version).toBe("script-reconcile-v8");
+  expect(result.corrected.cues.map((cue) => cue.text).join(" ")).toBe(approved);
+  expect(result.raw).toEqual(before);
+  expect(
+    result.corrected.cues.map(({ id, startMs, endMs }) => ({
+      id,
+      startMs,
+      endMs,
+    })),
+  ).toEqual(
+    before.cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs })),
+  );
+});
+
+it("does not accept a missing contracted negation during mixed-number reconciliation", () => {
+  const { source, record } = fixture(
+    "The system won't accept ten million records during maintenance.",
+    ["The system will accept 10 million records during maintenance."],
+  );
+  expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+});

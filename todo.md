@@ -1,5 +1,7 @@
 # FramePilot — active delivery roadmap
 
+- [ ] **Current — database-indexing Short:** consolidate shared admission and scaled-integer caption comparison, verify native retained recording/reconciliation, then retry existing approved revision once and inspect actual preview/export. No new import or manual cue edits when shared recovery passes. See [production reliability](docs/production-reliability.md#unified-scaled-integer-recognition-2026-12-31).
+
 - [ ] Verify native successor passage reuse, complete caption review, preview and export. Synthetic regression coverage passed.
 
 ## Active queue

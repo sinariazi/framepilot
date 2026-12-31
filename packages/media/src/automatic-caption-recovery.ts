@@ -1,7 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 import { QWEN_ID } from "./qwen.ts";
 import { captionRecoveryEvidence } from "./caption-recovery.ts";
-import { captionEquivalence } from "./caption-equivalence.ts";
+import {
+  captionEquivalence,
+  captionNegations,
+  type CaptionNumberPolicy,
+} from "./caption-equivalence.ts";
 import {
   validateCaptionRecord,
   type CaptionRecord,
@@ -14,18 +18,10 @@ import {
 
 // An independently recognized full script is required. Never prompt with
 // the desired answer, force timestamps, or weaken reconciliation thresholds.
-function negations(text: string) {
-  return (
-    text
-      .toLowerCase()
-      .replaceAll("’", "'")
-      .match(
-        /\b(?:no|not|never|without|cannot|neither|nor|none|nothing|nobody|nowhere|[a-z]+n't)\b/g,
-      ) ?? []
-  );
-}
+const equivalent = (text: string) =>
+  captionEquivalence(text, "integer-scale-v1");
 function tokens(text: string) {
-  return captionEquivalence(text).tokens;
+  return equivalent(text).tokens;
 }
 function tokenDistance(a: readonly string[], b: readonly string[]) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -54,14 +50,14 @@ export function eligibleAutomaticCaptionRecovery(
   captionRecoveryEvidence(record, source);
   const approved = source.transcript,
     raw = text(record);
-  const expected = captionEquivalence(approved),
-    recognized = captionEquivalence(raw);
+  const expected = equivalent(approved),
+    recognized = equivalent(raw);
   return (
     expected.tokens.length >= 5 &&
     expected.tokens.length <= 400 &&
     recognized.tokens.length <= 400 &&
     isDeepStrictEqual(expected.protectedValues, recognized.protectedValues) &&
-    isDeepStrictEqual(negations(approved), negations(raw)) &&
+    isDeepStrictEqual(captionNegations(approved), captionNegations(raw)) &&
     tokenDistance(expected.tokens, recognized.tokens) <=
       Math.min(24, Math.floor(expected.tokens.length * 0.2))
   );
@@ -109,16 +105,35 @@ export function reviewFreshCaptionRecovery(
   return result.status === "ready" ? result : undefined;
 }
 
-export function exactRecognition(record: CaptionRecord, source: CaptionSource) {
+function exactRecognitionWithPolicy(
+  record: CaptionRecord,
+  source: CaptionSource,
+  policy: CaptionNumberPolicy,
+) {
   captionRecoveryEvidence(record, source);
+  const recognized = captionEquivalence(text(record), policy);
+  const expected = captionEquivalence(source.transcript, policy);
   return (
-    isDeepStrictEqual(tokens(text(record)), tokens(source.transcript)) &&
+    isDeepStrictEqual(recognized.tokens, expected.tokens) &&
+    isDeepStrictEqual(recognized.protectedValues, expected.protectedValues) &&
     isDeepStrictEqual(
-      captionEquivalence(text(record)).protectedValues,
-      captionEquivalence(source.transcript).protectedValues,
-    ) &&
-    isDeepStrictEqual(negations(text(record)), negations(source.transcript))
+      captionNegations(text(record)),
+      captionNegations(source.transcript),
+    )
   );
+}
+
+// The historical `accepted` field always means the original dual-exact
+// decision, even when a later policy re-evaluates the retained raw evidence.
+export function legacyExactRecognition(
+  record: CaptionRecord,
+  source: CaptionSource,
+) {
+  return exactRecognitionWithPolicy(record, source, "legacy");
+}
+
+export function exactRecognition(record: CaptionRecord, source: CaptionSource) {
+  return exactRecognitionWithPolicy(record, source, "integer-scale-v1");
 }
 
 export function reviewAutomaticCaptionRecovery(
@@ -137,12 +152,12 @@ export function reviewAutomaticCaptionRecovery(
     second.provider === input.record.provider ||
     !isDeepStrictEqual(tokens(text(second)), tokens(input.source.transcript)) ||
     !isDeepStrictEqual(
-      captionEquivalence(text(second)).protectedValues,
-      captionEquivalence(input.source.transcript).protectedValues,
+      equivalent(text(second)).protectedValues,
+      equivalent(input.source.transcript).protectedValues,
     ) ||
     !isDeepStrictEqual(
-      negations(text(second)),
-      negations(input.source.transcript),
+      captionNegations(text(second)),
+      captionNegations(input.source.transcript),
     )
   )
     return undefined;
@@ -157,7 +172,7 @@ export function reviewAutomaticCaptionRecovery(
 // The exact recognizer is mandatory. The other may differ only by a small
 // number of positional English inflections or attested contextual homophones.
 // Neither missing/inserted words nor protected values/negation are relaxed.
-export const SEGMENT_RECOGNITION_POLICY = "segment-corroboration-v2";
+export const SEGMENT_RECOGNITION_POLICY = "segment-corroboration-v3";
 export function corroboratedSegmentRecognition(
   primary: CaptionRecord,
   alternate: CaptionRecord,
@@ -168,15 +183,18 @@ export function corroboratedSegmentRecognition(
   if (primary.provider === alternate.provider) return undefined;
   if (first && second) return "dual-exact" as const;
   if (!first && !second) return undefined;
-  const expected = captionEquivalence(source.transcript);
+  const expected = equivalent(source.transcript);
   const otherText = text(first ? alternate : primary);
-  const other = captionEquivalence(otherText);
+  const other = equivalent(otherText);
   if (
     expected.tokens.length < 4 ||
     expected.tokens.length > 40 ||
     expected.tokens.length !== other.tokens.length ||
     !isDeepStrictEqual(expected.protectedValues, other.protectedValues) ||
-    !isDeepStrictEqual(negations(source.transcript), negations(otherText))
+    !isDeepStrictEqual(
+      captionNegations(source.transcript),
+      captionNegations(otherText),
+    )
   )
     return undefined;
 

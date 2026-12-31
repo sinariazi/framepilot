@@ -325,3 +325,45 @@ Look for media.caption.segment-inherited in worker logs. The position refers
 to the parent plan. Assembly retains source identity, original audio hash and
 parent position. The complete successor must still pass measured review.
 No schema change, Qwen runtime change or new paid provider is involved.
+
+
+## Unified scaled-integer recognition (2026-12-31)
+
+Native worker evidence: database-indexing Short, project
+`0bae82b9-7472-4b97-bbb3-4a0a62cc9f98`, revision
+`c003cdf5-f8a9-431a-8123-15cfc89c6aec`, job
+`86b4612d-d30d-4cd4-b14c-6f20f566d26f`. Owner's screenshot shows
+approved "ten million" versus raw "10 million" and a minor lexical
+recognition difference. Recovery admitted fresh segments but left opening
+positions 0 and 0.0 held, and two context windows held. Resource telemetry
+reported peak swap 3351.69 MiB, at least 49% pressure-free and 65.98 GiB
+scratch. This is a caption HOLD, not a demonstrated memory failure. Actual
+segment transcripts and playback are not available in the source test.
+
+The shared `integer-scale-v1` numeric comparison treats a positive bounded
+integer coefficient (1–999) and a following `million` or `thousand` as one
+exact integer. This covers equivalent spoken, mixed and digit notation
+without changing amounts, dropping units or crossing punctuation barriers.
+Unsupported/signed/decimal forms are not widened. Recovery admission,
+independent recognition, and `segment-corroboration-v3` use the same comparison
+and protected values/negation; fresh segment recovery remains available when
+original-audio recovery is ineligible. The original v1 `accepted` field is
+always validated with the original comparison, and the newer decision is
+calculated separately from unchanged raw evidence. Assembly identity keeps
+its previous namespace for byte-identical input. No receipt is rewritten.
+
+`script-reconcile-v8` is a fallback only after previous reconciliation
+paths fail. It retains the existing edit limits, unique cue alignment,
+computation budget, complete approved script, measured timing and anchor
+checks, plus matching full protected values and negation. Previous successful
+version paths remain unchanged. No model/prompt, policy threshold, provider
+fingerprint input, migration, historical asset or approved narration changes.
+
+Source regression: 215 focused tests across six suites passed in the
+cloud source mirror (Node 24, not supported Mac Node 22 qualification).
+The reconstructed screenshot transcript passes with synthetic timing;
+simulated retained numeric v1 receipts re-evaluate with no synthesis or
+recognition and unchanged raw bytes; wrong values, negations, and inconsistent
+historical receipt decisions remain rejected. Native checkpoint review and
+normal Studio retry/preview/export still need verification on the Mac. No
+paid inference, live data changes, or publication authorization.

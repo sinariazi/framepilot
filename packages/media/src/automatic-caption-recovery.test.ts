@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import {
   eligibleAutomaticCaptionRecovery,
+  exactRecognition,
+  legacyExactRecognition,
+  corroboratedSegmentRecognition,
   reviewAutomaticCaptionRecovery,
   reviewFreshCaptionRecovery,
 } from "./automatic-caption-recovery.ts";
@@ -177,4 +181,76 @@ it("accepts only a different recording with two exact, measured recognitions", (
       true,
     ),
   ).toThrow();
+});
+
+// Text observed in the Short's review panel. Test audio identity/timing are
+// fixtures; this does not assert that the original recording was heard.
+describe("shared exact scaled-integer recognition", () => {
+  function example(approved: string, raw: string) {
+    const exampleSource = {
+      ...source,
+      transcript: approved,
+      narrationHash: createHash("sha256").update(approved).digest("hex"),
+    };
+    const exampleRecord = {
+      ...record,
+      narrationHash: exampleSource.narrationHash,
+      cues: [{ id: "opening", text: raw, startMs: 0, endMs: 4000 }],
+    };
+    return { source: exampleSource, record: exampleRecord };
+  }
+  it.each([
+    [
+      "Your database has ten million records.",
+      "Your database has 10 million records.",
+    ],
+    [
+      "The service receives seven thousand requests.",
+      "The service receives 7 thousand requests.",
+    ],
+    [
+      "The population is 10 million people.",
+      "The population is 10,000,000 people.",
+    ],
+  ])(
+    "matches notation without changing protected values: %s",
+    (approved, raw) => {
+      const f = example(approved, raw);
+      expect(legacyExactRecognition(f.record, f.source)).toBe(false);
+      expect(exactRecognition(f.record, f.source)).toBe(true);
+      expect(eligibleAutomaticCaptionRecovery(f.record, f.source)).toBe(true);
+      expect(
+        corroboratedSegmentRecognition(
+          f.record,
+          { ...f.record, provider: "whisper-cpp-small.en" },
+          f.source,
+        ),
+      ).toBe("dual-exact");
+      expect(
+        corroboratedSegmentRecognition(f.record, f.record, f.source),
+      ).toBeUndefined();
+    },
+  );
+  it.each([
+    "11 million",
+    "10 thousand",
+    "10.5 million",
+    "-10 million",
+    "10, million",
+    "10 billion",
+    "10 million more",
+    "not 10 million",
+  ])("holds incorrect or unsupported quantities: %s", (value) => {
+    const approved = "Your database has ten million records.";
+    const f = example(approved, `Your database has ${value} records.`);
+    const exact = example(approved, approved).record;
+    expect(exactRecognition(f.record, f.source)).toBe(false);
+    expect(
+      corroboratedSegmentRecognition(
+        f.record,
+        { ...exact, provider: "whisper-cpp-small.en" },
+        f.source,
+      ),
+    ).toBeUndefined();
+  });
 });

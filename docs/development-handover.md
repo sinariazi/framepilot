@@ -1,5 +1,7 @@
 # FramePilot development handover
 
+2026-12-31 — Database-indexing Short caption HOLD: consolidate admission fix and exact scaled-integer recognition across recovery and reconciliation; see [production reliability](production-reliability.md#unified-scaled-integer-recognition-2026-12-31). Source regressions passed; native retained-checkpoint preflight, one normal Media retry and audiovisual review pending. Preserve existing source/receipts and user-created untracked Short packages. No Qwen fingerprint change or paid inference.
+
 2026-12-31 — Parent passage reuse passed synthetic successor recovery with zero new synthesis on retry. Verify native recovery and measured preview before release.
 
 ## 2026-12-30 — Corroborated Qwen segment recovery

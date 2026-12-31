@@ -1,6 +1,6 @@
 # FramePilot capability catalog and current operating boundary
 
-Shared Qwen recovery revalidates unique unchanged parent passages in edited scenes. See [production reliability](production-reliability.md).
+Shared Qwen recovery revalidates unique unchanged parent passages in edited scenes and uses exact, versioned scaled-integer recognition with immutable legacy receipts. Native verification of the database-indexing Short remains pending. See [production reliability](production-reliability.md).
 
 ## Complete illustrated boards
 

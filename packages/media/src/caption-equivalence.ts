@@ -17,6 +17,19 @@ const tens = [
   "ninety",
 ];
 
+// Shared guard for contractions and explicit negation. The exact wording
+// is retained; no semantic substitutions are made.
+export function captionNegations(text: string) {
+  return (
+    text
+      .toLowerCase()
+      .replaceAll("’", "'")
+      .match(
+        /\b(?:no|not|never|without|cannot|neither|nor|none|nothing|nobody|nowhere|[a-z]+n't)\b/g,
+      ) ?? []
+  );
+}
+
 const clean = (word: string) =>
   word
     .normalize("NFKC")
@@ -104,7 +117,12 @@ export function technicalRecognitionTexts(
   return cueWords.map((tokens) => tokens.join(" "));
 }
 
-export function captionEquivalence(text: string) {
+// Legacy is retained for existing receipts and earlier reconciliation versions.
+export type CaptionNumberPolicy = "legacy" | "integer-scale-v1";
+export function captionEquivalence(
+  text: string,
+  numberPolicy: CaptionNumberPolicy = "legacy",
+) {
   const words = text
     .trim()
     .split(/\s+/)
@@ -171,9 +189,19 @@ export function captionEquivalence(text: string) {
       i++;
       continue;
     }
-    const parsed = digit(word)
-      ? { value: Number(word.replaceAll(",", "")), end: i + 1 }
-      : spokenInteger(words, i);
+    // A positive bounded integer coefficient followed by a scale is a
+    // single quantity, e.g. "10 million" = "ten million" = "10000000".
+    // Punctuation barriers, decimals, signs and unsupported scales remain
+    // protected. Do not guess or round any magnitude.
+    const factor =
+      numberPolicy === "integer-scale-v1" && /^[1-9]\d{0,2}$/.test(word)
+        ? scale(words[i + 1])
+        : 0;
+    const parsed = factor
+      ? { value: Number(word) * factor, end: i + 2 }
+      : digit(word)
+        ? { value: Number(word.replaceAll(",", "")), end: i + 1 }
+        : spokenInteger(words, i);
     if (parsed) {
       let end = parsed.end,
         fractional = "";

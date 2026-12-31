@@ -6,8 +6,10 @@ import { CaptionError, validateCaptions } from "./captions.ts";
 import { validateCaptionRecord, type CaptionSource } from "./caption-record.ts";
 import {
   captionEquivalence,
+  captionNegations,
   exactRecognitionTexts,
   technicalRecognitionTexts,
+  type CaptionNumberPolicy,
 } from "./caption-equivalence.ts";
 
 // Review-only reconciliation of verified, synthesized English narration.
@@ -198,7 +200,9 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     splits: ReadonlyMap<number, string>,
     comparisonTexts: readonly string[] = recognized,
     exactOnly = false,
+    numberPolicy: CaptionNumberPolicy = "legacy",
   ) {
+    const equivalent = (text: string) => captionEquivalence(text, numberPolicy);
     if (tokens.length > 400 || tokens.length < raw.cues.length)
       return undefined;
     let states = new Map<number, Match>([
@@ -207,11 +211,10 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     let rawCount = 0;
     const drift = Math.min(12, Math.max(3, Math.ceil(tokens.length * 0.12)));
     const prefixCounts = tokens.map(
-      (_, i) =>
-        captionEquivalence(scriptText(tokens, splits, 0, i + 1)).tokens.length,
+      (_, i) => equivalent(scriptText(tokens, splits, 0, i + 1)).tokens.length,
     );
     for (const [cueIndex, cue] of raw.cues.entries()) {
-      const rawForm = captionEquivalence(comparisonTexts[cueIndex]!);
+      const rawForm = equivalent(comparisonTexts[cueIndex]!);
       const original = rawForm.value;
       const originalWords = normalizedWords(cue.text);
       if (!original) reject("Empty normalized cue.");
@@ -246,7 +249,7 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
           const key = start + ":" + end;
           let form = memo.get(key);
           if (!form) {
-            form = captionEquivalence(text);
+            form = equivalent(text);
             memo.set(key, form);
           }
           if (
@@ -339,6 +342,31 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
       splitUsed = false;
     }
   }
+  // Preserve all previously accepted reconciliation versions. Only the
+  // unresolved case may use the new exact numeric notation equivalence with
+  // the existing bounded lexical alignment, never relaxed numeric checks.
+  let scaleUsed = false;
+  if (!best) {
+    const rawFull = rawTexts.join(" ");
+    const equivalent = (text: string) =>
+      captionEquivalence(text, "integer-scale-v1");
+    const rawValues = equivalent(rawFull).protectedValues;
+    const scriptValues = equivalent(source.transcript).protectedValues;
+    const changed = [source.transcript, ...rawTexts].some(
+      (text) => captionEquivalence(text).value !== equivalent(text).value,
+    );
+    if (
+      changed &&
+      JSON.stringify(rawValues) === JSON.stringify(scriptValues) &&
+      JSON.stringify(captionNegations(rawFull)) ===
+        JSON.stringify(captionNegations(source.transcript))
+    ) {
+      tokens = script;
+      splits = new Map();
+      best = align(tokens, splits, rawTexts, false, "integer-scale-v1");
+      scaleUsed = !!best;
+    }
+  }
   if (!best) reject("No sufficiently close monotonic alignment.");
   let start = 0;
   const cues = raw.cues.map((cue, i) => {
@@ -347,17 +375,19 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     start = end;
     return { ...cue, text };
   });
-  const version = exactUsed
-    ? "script-reconcile-v7"
-    : usedClockEquivalence
-      ? "script-reconcile-v6"
-      : splitUsed
-        ? "script-reconcile-v5"
-        : usedTechnicalHomophone
-          ? "script-reconcile-v4"
-          : best.usedEquivalence
-            ? "script-reconcile-v3"
-            : VERSION;
+  const version = scaleUsed
+    ? "script-reconcile-v8"
+    : exactUsed
+      ? "script-reconcile-v7"
+      : usedClockEquivalence
+        ? "script-reconcile-v6"
+        : splitUsed
+          ? "script-reconcile-v5"
+          : usedTechnicalHomophone
+            ? "script-reconcile-v4"
+            : best.usedEquivalence
+              ? "script-reconcile-v3"
+              : VERSION;
   const corrected = validateCaptionRecord(
     {
       ...raw,

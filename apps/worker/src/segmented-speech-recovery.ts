@@ -7,7 +7,7 @@ import {
   assemblePcmSegments,
   corroboratedSegmentRecognition,
   SEGMENT_RECOGNITION_POLICY,
-  exactRecognition,
+  legacyExactRecognition,
   generateCaptionRecord,
   inspectPcmWav,
   MAX_SPEECH_SEGMENTS,
@@ -233,8 +233,8 @@ export async function recoverSegmentedSpeech(
     )
       throw new Error("Segment recovery checkpoint identity mismatch.");
     const bytes = await checkSource(receipt.source, text);
-    const first = exactRecognition(receipt.primary, receipt.source);
-    const second = exactRecognition(receipt.alternate, receipt.source);
+    const first = legacyExactRecognition(receipt.primary, receipt.source);
+    const second = legacyExactRecognition(receipt.alternate, receipt.source);
     if ((first && second) !== receipt.accepted)
       throw new Error("Segment recovery checkpoint decision mismatch.");
     return {
@@ -396,8 +396,8 @@ export async function recoverSegmentedSpeech(
     }
     const first = await recognize(primary, ".primary.json");
     const second = await recognize(alternate, ".alternate.json");
-    const primaryExact = exactRecognition(first, source);
-    const alternateExact = exactRecognition(second, source);
+    const primaryExact = legacyExactRecognition(first, source);
+    const alternateExact = legacyExactRecognition(second, source);
     const accepted = primaryExact && alternateExact;
     const receipt: Receipt = {
       identity,
@@ -555,7 +555,9 @@ export async function recoverSegmentedSpeech(
     .digest("hex");
   const assemblyIdentity = digest(
     JSON.stringify([
-      SEGMENT_RECOGNITION_POLICY,
+      // Assembly identity depends on exact bytes/inputs, not on the
+      // current recognition decision version. Keep the existing namespace.
+      "segment-corroboration-v2",
       fingerprint,
       assembledSha256,
       verified.map((v) => [
