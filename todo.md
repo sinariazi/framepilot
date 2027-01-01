@@ -1,6 +1,6 @@
 # FramePilot — active delivery roadmap
 
-- [ ] **Current — database-indexing Short:** consolidate shared admission and scaled-integer caption comparison, verify native retained recording/reconciliation, then retry existing approved revision once and inspect actual preview/export. No new import or manual cue edits when shared recovery passes. See [production reliability](docs/production-reliability.md#unified-scaled-integer-recognition-2026-12-31).
+- [ ] **Current — database-indexing Short editorial HOLD:** native technical export passed after retained speech + Small Whisper recovery at local `6ba70582`; owner reported an unnatural opening and abrupt ending. Apply source-qualified ordinary authored one-second closing hold; fork the completed parent into one editable successor with revised opening/closing and synchronized anchors. Verify native tests, explicitly approve Script, prepare media and review the actual corrected export before publication. No duplicate project, manual caption bypass, paid inference, migration or fingerprint change. See [production reliability](docs/production-reliability.md#database-indexing-short-editorial-follow-up-2027-01-01).
 
 - [ ] Verify native successor passage reuse, complete caption review, preview and export. Synthetic regression coverage passed.
 

@@ -367,3 +367,34 @@ recognition and unchanged raw bytes; wrong values, negations, and inconsistent
 historical receipt decisions remain rejected. Native checkpoint review and
 normal Studio retry/preview/export still need verification on the Mac. No
 paid inference, live data changes, or publication authorization.
+
+## Database-indexing Short editorial follow-up (2027-01-01)
+
+The native source gate passed 215 tests at the owner’s local `6ba70582`.
+Project `0bae82b9-7472-4b97-bbb3-4a0a62cc9f98`, revision
+`c003cdf5-f8a9-431a-8123-15cfc89c6aec`, restored the same narration asset
+`a6243d10-1262-4741-bc7b-7e91866aee1c`; independent Small Whisper accepted,
+reconciliation reported two changes without timing changes, and the exported
+portrait 1080×1920 H.264/AAC video decoded successfully (983 frames at 30 fps,
+32.7667 s). Last SRT cue ended at 32.740 s. Owner listening review: “ten
+million” sounds wrong and the conclusion feels unfinished. The raw ASR and
+reconciled transcript are not evidence of pronunciation; an accepted cue does
+not override a listening HOLD. The uploaded audio had no detected trailing
+silence of 150 ms at −35 dB. This does not prove which phoneme was spoken or
+whether original synthesis clipped it.
+
+Shared source correction: ordinary authored native media requests the bounded
+`one-second-v1` timeline closing hold. No Qwen adapter/runtime fingerprint,
+caption equivalence, voice profile, DB schema, resource guard or existing
+manifest changes. A successor in the same project replaces the ambiguous
+illustrative opening with a search through millions of orders (matching
+existing SQL/record visuals), retains the middle, and closes with indexing
+frequently searched columns, measuring the result and balancing write cost.
+The two affected phase/motion anchors and final panel copy are synchronized.
+Preserve the original package, approved revision, asset and export; only fork
+and PATCH the editable successor using the exact current edit version. Never
+automatically approve it. The authored data is verified against the existing
+native schema before fork and after the edit. Retain the actual new recording
+and verify the final spoken words and settling visual in the new export. No
+new paid inference or model installations. Source checks are not Mac runtime,
+actual speech, render or editorial qualification.

@@ -103,13 +103,19 @@ export interface VerifiedSceneAudio {
   pauseAfterMs: number;
 }
 
+export interface AudioTimelineOptions extends SilentTimelineOptions {
+  // New ordinary authored media only. Historical manifests and callers without
+  // the explicit policy retain their original durations.
+  closingHold?: "one-second-v1";
+}
+
 // Only call with source records already bound to the current narration and
 // independently verified audio bytes. This pure compiler has no I/O.
 export function compileAudioTimeline(
   storyboardInput: unknown,
   themeInput: unknown,
   sources: readonly VerifiedSceneAudio[],
-  options: SilentTimelineOptions,
+  options: AudioTimelineOptions,
 ): VideoManifest {
   const storyboard = StoryboardSchema.safeParse(storyboardInput);
   const theme = ThemeSchema.safeParse(themeInput);
@@ -148,6 +154,20 @@ export function compileAudioTimeline(
     })),
     fps,
   );
+  if (options.closingHold !== undefined) {
+    if (options.closingHold !== "one-second-v1" || theme.data.brandPresentation)
+      throw new TimelineError("Invalid authored closing hold policy.");
+    // Extend only the last resolved range, after measured audio and any
+    // existing pause. No audio, cue, start frame or prior range is changed.
+    // Never make previously legal speech fail at the hard duration limits.
+    const last = ranges[ranges.length - 1]!;
+    const extraFrames = Math.min(
+      fps,
+      LIMITS.maxSceneSeconds * fps - last.durationInFrames,
+      LIMITS.maxVideoSeconds * fps - last.startFrame - last.durationInFrames,
+    );
+    last.durationInFrames += extraFrames;
+  }
   const transitions = new Map<string, ResolvedScene["transition"]>();
   if (options.transitions !== undefined) {
     if (

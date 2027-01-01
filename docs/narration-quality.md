@@ -314,3 +314,16 @@ long-form synthesis, caption quality, renderer correctness or publication.
 ### Successor resource policy
 
 The active relative swap growth rule above is historical. The successor preserves the 4,096 MiB starting limit, 25% pressure-free minimum, 25 GiB scratch floor and previous worst-case 5,120 MiB active absolute limit. It does not stop merely because macOS has swapped 1,024 MiB more than an initially low reading. See [production reliability](production-reliability.md) for telemetry, checkpoint preservation and rollout. Native qualification of the changed fingerprint is required.
+
+### Pronunciation and final-cut review
+
+The database-indexing Short demonstrated that independent ASR acceptance of an
+exact numeric meaning is not proof that the cloned voice pronounced it naturally.
+A user-reported listening defect remains an editorial HOLD even after a passing
+caption gate. Rephrase an illustrative expression that is repeatedly unclear in a
+same-project editable successor, preserving meaning and synchronized anchors.
+Review the new actual recording. Do not silently change the approved voice,
+relabel an old audio asset, edit a cue to disguise mispronunciation, or mark the
+new cut approved based solely on recognition. The ordinary authored closing
+hold is a visual duration policy in the measured timeline, not a speech-model
+or caption correction, and must not be used to mask missing words.

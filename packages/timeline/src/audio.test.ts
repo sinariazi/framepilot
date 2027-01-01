@@ -70,6 +70,65 @@ describe("audio-first timeline", () => {
     );
   });
   it.each([24, 30, 60] as const)(
+    "adds a one-second authored final hold without changing audio or captions at %i fps",
+    (fps) => {
+      for (const count of [1, 2]) {
+        const board = story();
+        board.format.fps = fps;
+        board.scenes = board.scenes.slice(0, count);
+        const input = board.scenes.map((scene, i) =>
+          source(scene.id, 32740 + i, i === count - 1 ? 0 : 250),
+        );
+        const before = compileAudioTimeline(board, theme, input, options);
+        const after = compileAudioTimeline(board, theme, input, {
+          ...options,
+          closingHold: "one-second-v1",
+        });
+        expect(after.durationInFrames).toBe(before.durationInFrames + fps);
+        expect(after.assets).toEqual(before.assets);
+        expect(after.scenes.slice(0, -1)).toEqual(before.scenes.slice(0, -1));
+        expect(after.scenes.at(-1)).toEqual({
+          ...before.scenes.at(-1),
+          durationInFrames: before.scenes.at(-1)!.durationInFrames + fps,
+        });
+        expect(compileAudioTimeline(board, theme, input, options)).toEqual(
+          before,
+        );
+      }
+    },
+  );
+  it("caps the authored hold at the existing scene limit without shortening the speech", () => {
+    const board = story();
+    board.scenes = board.scenes.slice(0, 1);
+    const input = [source(board.scenes[0]!.id, 119500, 0)];
+    const before = compileAudioTimeline(board, theme, input, options);
+    const after = compileAudioTimeline(board, theme, input, {
+      ...options,
+      closingHold: "one-second-v1",
+    });
+    expect(after.durationInFrames).toBe(120 * board.format.fps);
+    expect(after.scenes[0]!.audioDurationMs).toBe(119500);
+    expect(after.scenes[0]!.captions).toEqual(before.scenes[0]!.captions);
+  });
+  it("preserves a full-duration legal video rather than rejecting it for a hold", () => {
+    const board = story();
+    const template = board.scenes[0]!;
+    board.scenes = Array.from({ length: 16 }, (_, i) => ({
+      ...template,
+      id: `scene-${i}`,
+      estimatedDurationSec: 112.5,
+    }));
+    const input = board.scenes.map((scene) => source(scene.id, 112500, 0));
+    const before = compileAudioTimeline(board, theme, input, options);
+    expect(before.durationInFrames).toBe(1800 * board.format.fps);
+    expect(
+      compileAudioTimeline(board, theme, input, {
+        ...options,
+        closingHold: "one-second-v1",
+      }),
+    ).toEqual(before);
+  });
+  it.each([24, 30, 60] as const)(
     "avoids cumulative rounding drift with pause slack at %i fps",
     (fps) => {
       const timings = Array.from({ length: 120 }, () => ({

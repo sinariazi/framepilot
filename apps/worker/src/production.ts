@@ -1464,6 +1464,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
             revisionId: job.input.revisionId,
             componentVersion: COMPONENT_VERSION,
             seed: 42,
+            ...(job.input.kind === "prepare-media" &&
+            !job.input.automaticPrivateExport &&
+            authoredProfile !== undefined &&
+            !binding
+              ? { closingHold: "one-second-v1" as const }
+              : {}),
           }),
           "burned-in",
         );

@@ -6,6 +6,20 @@ The pure timeline compiler accepts verified scene audio metadata and captions, n
 
 Use integer millisecond timing. For each scene, the ideal cumulative boundary is ceil(sum(audioMs + requestedPauseMs) * fps / 1000). Its end is at least its start plus max(ceil(audioMs * fps / 1000), floor((audioMs + requestedPauseMs) * fps / 1000)). This guarantees narration fits and a pause target cannot be shortened by a full frame. With sufficient pause slack, rounding does not accumulate (120-scene tests at 24/30/60 fps); without slack, each clip must individually fit, so up to just under one frame per scene of extra padding is unavoidable. Pauses are targets, not exact sample-level durations. No narration speed changes. Maximum 120 seconds per scene and 1800 seconds per video. Captions remain scene-relative milliseconds in the manifest; frame ranges use ceil(startMs * fps / 1000) and exclusive ceil(endMs * fps / 1000), so adjacent cues cannot overlap. Sub-frame cues with no visible frame are rejected rather than silently omitted.
 
+## Ordinary authored closing hold (one-second-v1)
+
+New ordinary authored native Media preparations request an explicit closing
+hold after the measured last scene. The timeline compiler extends the last
+resolved range by one second (one `fps` worth of frames), bounded by the
+existing hard scene/video duration limits. Prior ranges, start frames, audio
+assets and measured caption cues are unchanged. The final visual continues
+without inventing a caption or extending a WAV file. No change to a frozen
+manifest, imported voice profile, historical CLI/brand/automatic defaults or
+existing export. At a hard duration limit the hold is shortened or omitted,
+not the speech. Source tests cover one and multiple scenes at 24/30/60 fps,
+unchanged inputs/cues/assets, and both duration limits. Real playback still
+needs its own review.
+
 ## Real verification
 
 Complete missing narration/captions for habit3, preserving corrected habit2 captions:

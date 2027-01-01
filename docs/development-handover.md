@@ -1,5 +1,7 @@
 # FramePilot development handover
 
+2027-01-01 — Database-indexing Short native technical export completed at local `6ba70582`; independent caption fallback passed but owner listening and closing review HOLD. Added explicit bounded closing hold to the timeline for newly prepared ordinary authored Media, preserving speech/captions and previous exports. Source checks: 10 focused suites / 126 tests, timeline and worker TypeScript/lint passed; revised storyboard source schema and three tamper cases passed against reconstructed original authored data. Native source gate, successor creation, new Qwen speech and actual preview/export listening review remain pending. See [production reliability](production-reliability.md#database-indexing-short-editorial-follow-up-2027-01-01). No new paid inference, runtime fingerprint or migration.
+
 2026-12-31 — Database-indexing Short caption HOLD: consolidate admission fix and exact scaled-integer recognition across recovery and reconciliation; see [production reliability](production-reliability.md#unified-scaled-integer-recognition-2026-12-31). Source regressions passed; native retained-checkpoint preflight, one normal Media retry and audiovisual review pending. Preserve existing source/receipts and user-created untracked Short packages. No Qwen fingerprint change or paid inference.
 
 2026-12-31 — Parent passage reuse passed synthetic successor recovery with zero new synthesis on retry. Verify native recovery and measured preview before release.
