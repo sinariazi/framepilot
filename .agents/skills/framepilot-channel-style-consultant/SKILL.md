@@ -5,6 +5,16 @@ description: Create or revise a persistent, original channel style bible from sa
 
 # FramePilot channel style consultant
 
+## Hybrid production default — 2027-01-01
+
+For new FramePilot videos, including Shorts and long form, default to hybrid authoring unless the owner chooses another mode. ChatGPT researches and supplies the script, scene direction, artwork choices and timed animation instructions. FramePilot owns the saved channel project, local speech, measured alignment, rendering and export. Preserve the existing automatic workflow and reproducibility of older projects. This is a workflow preference, not evidence that a Hybrid button, custom renderer or automatic import exists. Check the actual checkout and Studio before promising capabilities. When resuming without history, use the channel ID, playlist, project and revision IDs, current authoring export and verified files. Never infer completion from a previous chat.
+
+For Systems of Tomorrow (`systems-of-tomorrow`), use the owner-approved local Sina Qwen voice `sina_clone_v1` at 1.0, profile `qwen-sina-clone-en-us-1.0-authored-v1`, subject to current channel and runtime verification. Keep private reference audio and runtime secrets local. Use native Mac Studio and Worker, PostgreSQL in Docker, no paid inference, hosted recovery or remote Ollama. Avoid redundant local script generation. Preserve required health checks and resource limits.
+
+The AWS order-tracking pilot was rendered separately and appeared as a read-only import under Videos and Systems of Tomorrow on the owner's Mac. Its script-based segment captions are unverified. Local patches may be absent from GitHub. Never present an imported MP4 as an editable revision, a registered native export or a verified publication.
+
+Treat playlist styling as a scoped choice. Cloud & Distributed Systems has a bright AWS training-inspired pilot with original composition, high-contrast type and exact AWS service artwork. Preserve the channel's existing dark default. Check approved theme bindings, icon digests, permitted use and phone readability. Verify the pilot with the owner before expanding to long form. If playlist themes are unavailable, describe the limitation and keep any style proof separate. Never overwrite the channel default to simulate playlist support.
+
 ## Start from current evidence, not memory
 
 Read the newest verified `sinariazi/framepilot` main (Mac checkout `~/Projects/framepilot`): AGENTS.md, the top of todo.md, docs/production-handoff.md (sections 1–6), the capability catalog and scoped contracts. Use `framepilot-project-continuity` to recover missing runtime evidence. Global ChatGPT's continuity skill includes a bundled production-handoff fallback; it is a routing guide, not authority to mutate when current repo/live evidence is unavailable. Use exact installed sibling skill names if repository-relative links do not resolve. A cloud checkout, successful test, commit or git pull is not active Mac runtime evidence.
