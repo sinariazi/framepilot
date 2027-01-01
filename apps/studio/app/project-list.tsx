@@ -211,10 +211,12 @@ function VideoActions({ video, trashed, onSaved }: {
 // undefined retains the original all-projects route. null means standalone.
 export function ProjectList({
   compact = false,
+  importedCards = [],
   channelId,
   createHref = "/projects/new",
 }: {
   compact?: boolean;
+  importedCards?: import("react").ReactNode[];
   channelId?: string | null;
   createHref?: string | null;
 }) {
@@ -289,8 +291,8 @@ export function ProjectList({
             {trash ? "Trash" : compact ? "Your projects" : "Video library"}
           </h2>
           <p className="muted">
-            {projects.length
-              ? projects.length +
+            {projects.length + importedCards.length > 0
+              ? (projects.length + importedCards.length) +
                 " loaded" +
                 (cursor ? " · more available" : "")
               : "Projects saved on this machine"}
@@ -310,6 +312,7 @@ export function ProjectList({
           </button>
         )}
       </div>
+      {!trash && importedCards.length > 0 && <section aria-label="Imported videos">{importedCards}</section>}
       {!compact && channelId === undefined && (
         <div className="form-actions" aria-label="Video library state">
           <button type="button" className="button secondary" aria-pressed={!trash} onClick={() => {if (trash) {setProjects([]); setCursor(null); setTrash(false); reload();}}}>Active videos</button>
@@ -335,7 +338,7 @@ export function ProjectList({
           Loading projects…
         </p>
       )}
-      {!loading && !error && !projects.length && (
+      {!loading && !error && !projects.length && !importedCards.length && (
         <div className="empty-state">
           <span className="empty-icon">
             <StudioIcon name="film" />

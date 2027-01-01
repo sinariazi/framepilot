@@ -1,0 +1,263 @@
+{
+  "title": "Your Server Is Slow. But Why?",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Your Server Is Slow. But Why?",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 45,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "instructions": "Original portrait technical Short. Use composed artwork V2 and phrase-bound visual treatment. All examples illustrative. Local Sina clone at normal speed. No hosted inference.",
+    "documentaryVisualPolicy": "authored-native-artwork-v2"
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Your Server Is Slow. But Why?",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "observability-short-v1-01",
+        "estimatedDurationSec": 45,
+        "narration": "Your application suddenly becomes slow. Is it the database, the network, or another service? Metrics tell you that something is wrong. Logs provide details about individual events. They help you understand what happened. Distributed traces show how a request travels through your system and where it spends its time. A slow database call might explain most of the delay. Observability turns guesswork into evidence. Do not just build systems that work. Build systems you can understand when they fail.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Your Server Is Slow. But Why?",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "customer",
+              "label": "Customer",
+              "kind": "browser"
+            },
+            {
+              "id": "app",
+              "label": "Store application",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "label": "Order database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "to": "app",
+              "from": "customer"
+            },
+            {
+              "to": "db",
+              "from": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "customer",
+              "assetId": "contextual:storefront",
+              "sha256": "bd7fef317440aca596ca349d96cb52e1b308725032be5a43575b5b1932e19eb8"
+            },
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Your Server Is Slow. But Why?",
+          "phases": [
+            {
+              "phrase": "Metrics tell you that something is wrong",
+              "summary": "Inspect metrics",
+              "note": "These are signal types, not live measurements.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Signals to inspect",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Latency",
+                      "meaning": "Distribution of request times",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Errors",
+                      "meaning": "Failed request rate",
+                      "tone": "failure"
+                    },
+                    {
+                      "label": "Saturation",
+                      "meaning": "Resource utilization",
+                      "tone": "pending"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Logs provide details about individual events",
+              "summary": "Inspect events",
+              "note": "Sanitized illustrative events.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Illustrative events",
+                  "tone": "neutral",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Service",
+                    "Event"
+                  ],
+                  "rows": [
+                    [
+                      "Order",
+                      "Request received"
+                    ],
+                    [
+                      "Database",
+                      "Query started"
+                    ],
+                    [
+                      "Order",
+                      "Timed out"
+                    ]
+                  ],
+                  "highlightRows": [
+                    3
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Distributed traces show how a request",
+              "summary": "Trace the slow dependency",
+              "note": "Relative positions are illustrative, not elapsed seconds.",
+              "panels": [
+                {
+                  "type": "timeline",
+                  "title": "Illustrative trace",
+                  "tone": "accent",
+                  "rows": [
+                    {
+                      "label": "Browser",
+                      "tone": "neutral",
+                      "positions": [
+                        0.05,
+                        0.95
+                      ]
+                    },
+                    {
+                      "label": "Application",
+                      "tone": "accent",
+                      "positions": [
+                        0.15,
+                        0.85
+                      ]
+                    },
+                    {
+                      "label": "Database",
+                      "tone": "pending",
+                      "positions": [
+                        0.28,
+                        0.75
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "Observability turns guesswork into evidence",
+              "summary": "Verify the outcome",
+              "note": "Choose the next improvement from evidence.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Verify the outcome",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Cache",
+                      "meaning": "Hit rate and freshness",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Queue",
+                      "meaning": "Oldest pending age",
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Orders",
+                      "meaning": "Correct business outcomes",
+                      "tone": "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "customer",
+              "phrase": "Metrics tell you that something is wrong"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "customer",
+              "phrase": "Logs provide details about individual events"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "customer",
+              "phrase": "Distributed traces show how a request"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "customer",
+              "phrase": "Observability turns guesswork into evidence"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "authoredPacingProfileId": "qwen-sina-clone-en-us-1.0-authored-v1"
+}

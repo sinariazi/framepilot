@@ -1,3 +1,4 @@
+import { channelImports } from "../channel-imports";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChannelManager } from "./channel-manager";
@@ -6,7 +7,7 @@ import { CreatorChannelLibrary } from "./creator-channel-library";
 export const metadata: Metadata = { title: "Channels" };
 export const dynamic = "force-dynamic";
 
-export default function ChannelsPage() {
+export default async function ChannelsPage() {
   const authoring = process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1";
   if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1")
     return (
@@ -20,7 +21,7 @@ export default function ChannelsPage() {
             </p>
           </div>
         </div>
-        <CreatorChannelLibrary authoring={authoring} />
+        <CreatorChannelLibrary authoring={authoring} imports={await channelImports()} />
       </>
     );
   if (!authoring) notFound();

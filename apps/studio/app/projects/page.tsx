@@ -1,3 +1,4 @@
+import { ImportedVideos } from "../imported-videos";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ProjectList } from "../project-list";
@@ -21,6 +22,7 @@ export default function ProjectsPage() {
         </Link>}
       </div>
       {creator && <nav aria-label="Video library views" className="form-actions"><Link href="/projects" aria-current="page" className="button primary">All videos</Link><Link href="/standalone" className="button secondary">Standalone videos</Link></nav>}
+      <ImportedVideos />
       <ProjectList createHref={creator ? "/projects/new?choose=1" : "/projects/new"} />
     </>
   );

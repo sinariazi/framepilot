@@ -20,7 +20,7 @@ import { errorMessage, StudioApiError } from "../../lib/studio-client";
 import { ProjectList } from "../project-list";
 import { ChannelEditorialStyle } from "./channel-editorial-style";
 
-export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
+export function CreatorChannelLibrary({ authoring, imports = [] }: { authoring: boolean; imports?: {channelId:string;card:import("react").ReactNode}[] }) {
   const [channels, setChannels] = useState<StoredCreatorChannelV1[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CreatorThemeOption[]>([]);
@@ -376,6 +376,7 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
         <ProjectList
           key={selected.channel.id}
           channelId={selected.channel.id}
+          importedCards={imports.filter(item=>item.channelId===selected.channel.id).map(item=>item.card)}
           createHref={null}
         />
       )}

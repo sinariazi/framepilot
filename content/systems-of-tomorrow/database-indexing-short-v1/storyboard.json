@@ -1,0 +1,232 @@
+{
+  "title": "Why Your Database Gets Slow",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Why Your Database Gets Slow",
+    "audience": "Software engineers, solution architects and curious developers",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 45,
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "instructions": "Original portrait technical Short. Use composed artwork V2 and phrase-bound visual treatment. All examples illustrative. Local Sina clone at normal speed. No hosted inference.",
+    "documentaryVisualPolicy": "authored-native-artwork-v2"
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "Why Your Database Gets Slow",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "database-indexing-short-v1-01",
+        "estimatedDurationSec": 45,
+        "narration": "Your database has ten million records. You need to find just one customer. Without a suitable index, the database might have to scan millions of rows. An index creates an organized structure that helps the database locate information without scanning the entire table. But indexes are not free. They consume storage and make inserts and updates more expensive. The solution is to index the columns your application actually searches. Good database performance starts with understanding how your data is accessed.",
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Why Your Database Gets Slow",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "app",
+              "label": "Store application",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "label": "Order database",
+              "kind": "database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "to": "db",
+              "from": "app"
+            }
+          ],
+          "animation": "reveal"
+        },
+        "visualIntent": "conceptual-v1",
+        "actorArtwork": {
+          "version": 2,
+          "nodes": [
+            {
+              "nodeId": "app",
+              "assetId": "contextual:service",
+              "sha256": "0f9226502bd6414816eb1ae626de5de6b55fa83f8ac6158474167d857fc5661a"
+            },
+            {
+              "nodeId": "db",
+              "assetId": "contextual:database",
+              "sha256": "3c30039ec3d0b0667273f2c327a39d279838f0bf3baec559140ac59b4dc766e2"
+            }
+          ]
+        },
+        "conceptualDetail": {
+          "kind": "comparison-v2",
+          "motion": "action-only-v1",
+          "intro": "Why Your Database Gets Slow",
+          "phases": [
+            {
+              "phrase": "Your database has ten million records",
+              "summary": "Find a specific record",
+              "note": "Illustrative rows; no measured scan costs.",
+              "panels": [
+                {
+                  "type": "records",
+                  "title": "Orders",
+                  "tone": "neutral",
+                  "provenance": {
+                    "kind": "illustrative"
+                  },
+                  "columns": [
+                    "Order",
+                    "State"
+                  ],
+                  "rows": [
+                    [
+                      "O-17",
+                      "Paid"
+                    ],
+                    [
+                      "O-26",
+                      "Pending"
+                    ],
+                    [
+                      "O-32",
+                      "Paid"
+                    ],
+                    [
+                      "O-41",
+                      "Shipped"
+                    ]
+                  ],
+                  "highlightRows": [
+                    3
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "An index creates an organized structure",
+              "summary": "Create an access path",
+              "note": "The optimizer may choose another plan.",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Index example",
+                  "tone": "accent",
+                  "language": "SQL",
+                  "lines": [
+                    "CREATE INDEX orders_id_idx",
+                    "ON orders (order_id);",
+                    "SELECT * FROM orders",
+                    "WHERE order_id = 32;"
+                  ],
+                  "highlightLines": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "But indexes are not free",
+              "summary": "Read benefit, write cost",
+              "note": "Indexing is a trade-off, not magic.",
+              "panels": [
+                {
+                  "type": "code",
+                  "title": "Select an order",
+                  "tone": "accent",
+                  "language": "SQL",
+                  "lines": [
+                    "CREATE INDEX orders_id_idx",
+                    "ON orders (order_id);",
+                    "SELECT * FROM orders",
+                    "WHERE order_id = 32;"
+                  ],
+                  "highlightLines": [
+                    3,
+                    4
+                  ]
+                }
+              ]
+            },
+            {
+              "phrase": "The solution is to index",
+              "summary": "Measure the workload",
+              "note": "Optimize at the current boundary first.",
+              "panels": [
+                {
+                  "type": "metrics",
+                  "title": "Review the workload",
+                  "tone": "accent",
+                  "items": [
+                    {
+                      "label": "Query plan",
+                      "meaning": "Chosen access path",
+                      "tone": "accent"
+                    },
+                    {
+                      "label": "Write cost",
+                      "meaning": "Index maintenance",
+                      "tone": "pending"
+                    },
+                    {
+                      "label": "Latency",
+                      "meaning": "Observed request duration",
+                      "tone": "neutral"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "authoredMotion": {
+          "version": 1,
+          "anchors": [
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "Your database has ten million records"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "An index creates an organized structure"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "But indexes are not free"
+            },
+            {
+              "type": "highlight",
+              "nodeId": "app",
+              "phrase": "The solution is to index"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "authoredPacingProfileId": "qwen-sina-clone-en-us-1.0-authored-v1"
+}
